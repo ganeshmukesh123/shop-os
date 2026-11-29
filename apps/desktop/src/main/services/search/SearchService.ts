@@ -43,6 +43,11 @@ export class SearchService {
     this.refreshFamiliesOf([survivorId, mergedId]);
   }
 
+  /** Read every entry again, as at start: after an import adds many families at once (T076). */
+  refreshAll(): void {
+    this.index.replaceAll(this.source.entries(), this.source.billCounts());
+  }
+
   refreshSalesCounts(): void {
     this.index.setBillCounts(this.source.billCounts());
   }

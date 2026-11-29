@@ -17,9 +17,9 @@ const SHADES_CSV = [
 
 function shadeImport() {
   const shop = tintShop();
-  const imports = new ImportService(shop.testDb.db, shop.testDb.ctx, () =>
-    new TextEncoder().encode(SHADES_CSV),
-  );
+  const imports = new ImportService(shop.testDb.db, shop.testDb.ctx, {
+    readFile: () => new TextEncoder().encode(SHADES_CSV),
+  });
   return { ...shop, imports, tints: new TintService(shop.testDb.db, shop.testDb.ctx) };
 }
 

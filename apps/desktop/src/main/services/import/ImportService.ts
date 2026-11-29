@@ -17,6 +17,7 @@ import type { DB } from "../../db/connection";
 import type { Ctx } from "../../db/seed";
 import { ImportRepository } from "../../repositories/ImportRepository";
 import { CatalogueService } from "../catalogue";
+import type { SearchService } from "../search";
 import { commitFamilies } from "./commitFamilies";
 import { PreviewStore } from "./PreviewStore";
 import { readImportFile } from "./readImportFile";
@@ -27,6 +28,13 @@ interface IKeptItemPreview {
   errors: IImportError[];
 }
 
+/** What an ImportService reads with, its clock, and the search it refreshes; tests replace them. */
+export interface IImportServiceOptions {
+  readFile?: (filePath: string) => Uint8Array;
+  nowMs?: () => number;
+  search?: Pick<SearchService, "refreshAll">;
+}
+
 /**
  * import.items.preview and .commit (spec 002 T076, FR-011): read the file, check every row and
  * show what would happen with nothing saved; then save the good rows in one transaction.
@@ -35,15 +43,18 @@ export class ImportService {
   private readonly itemPreviews: PreviewStore<IKeptItemPreview>;
   private readonly shadePreviews: PreviewStore<{ ready: IReadyShade[]; errors: IImportError[] }>;
 
+  private readonly readFile: (filePath: string) => Uint8Array;
+  private readonly search?: Pick<SearchService, "refreshAll">;
+
   constructor(
     private readonly db: DB,
     private readonly ctx: Ctx,
-    private readonly readFile: (filePath: string) => Uint8Array = (filePath) =>
-      fs.readFileSync(filePath),
-    nowMs: () => number = Date.now,
+    options: IImportServiceOptions = {},
   ) {
-    this.itemPreviews = new PreviewStore(nowMs);
-    this.shadePreviews = new PreviewStore(nowMs);
+    this.readFile = options.readFile ?? ((filePath) => fs.readFileSync(filePath));
+    this.search = options.search;
+    this.itemPreviews = new PreviewStore(options.nowMs ?? Date.now);
+    this.shadePreviews = new PreviewStore(options.nowMs ?? Date.now);
   }
 
   previewItems(raw: ImportPreviewInput): IItemImportPreview {
@@ -86,6 +97,8 @@ export class ImportService {
       commitFamilies(transaction, this.ctx, preview.families),
     );
     this.itemPreviews.forget(input.previewId);
+    // The new families join the bill search now, not at the next start
+    if (totals.variantsCreated > 0) this.search?.refreshAll();
     return totals;
   }
 

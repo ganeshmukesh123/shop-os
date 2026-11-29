@@ -69,7 +69,7 @@ export function buildHandlersFixture(options: IFixtureOptions = {}): IHandlersFi
     merges: new MergeService(testDb.db, testDb.ctx, search),
     variantCodes: new VariantCodesService(testDb.db, testDb.ctx, search),
     tints: new TintService(testDb.db, testDb.ctx),
-    imports: new ImportService(testDb.db, testDb.ctx),
+    imports: new ImportService(testDb.db, testDb.ctx, { search }),
     labels: new LabelService(testDb.db, testDb.ctx, htmlRenderer),
     billing: new BillingService(testDb.db, testDb.ctx),
     settings: new SettingsService(testDb.db, testDb.ctx),

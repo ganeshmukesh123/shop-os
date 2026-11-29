@@ -1,5 +1,6 @@
 import { CoreError } from "@shopos/core";
 import { createTestDb, type TestDb } from "../../../../tests/helpers/testDb";
+import { SearchService } from "../search";
 import { ImportService } from "./ImportService";
 
 /**
@@ -20,7 +21,7 @@ function importShop(files: Record<string, string>) {
     if (text === undefined) throw new Error("ENOENT");
     return new TextEncoder().encode(text);
   };
-  return { testDb, imports: new ImportService(testDb.db, testDb.ctx, readFile) };
+  return { testDb, imports: new ImportService(testDb.db, testDb.ctx, { readFile }) };
 }
 
 const countOf = (testDb: TestDb, table: string) =>
@@ -72,6 +73,19 @@ describe("ImportService items (spec 002 T073)", () => {
     expect(countOf(testDb, "item_variant")).toBe(variantsAfterFirst);
   });
 
+  it("makes the imported items findable in the bill search at once", () => {
+    const testDb = createTestDb();
+    const search = new SearchService(testDb.db, testDb.ctx);
+    const imports = new ImportService(testDb.db, testDb.ctx, {
+      readFile: () => new TextEncoder().encode(ITEMS_CSV),
+      search,
+    });
+
+    imports.commitItems({ previewId: imports.previewItems({ filePath: "items.csv" }).previewId });
+
+    expect(search.search("copper").length).toBeGreaterThan(0);
+  });
+
   it("keeps the first of two identical rows and saves the rest of the file", () => {
     const { imports } = importShop({
       "items.csv": `${ITEMS_CSV}\nPVC Pipe,1 in,pcs,125,2`,
@@ -117,12 +131,10 @@ describe("ImportService items (spec 002 T073)", () => {
   it("says when the file cannot be read, is not a sheet, or the preview has expired", () => {
     let nowMs = Date.now();
     const testDb = createTestDb();
-    const imports = new ImportService(
-      testDb.db,
-      testDb.ctx,
-      () => new TextEncoder().encode(ITEMS_CSV),
-      () => nowMs,
-    );
+    const imports = new ImportService(testDb.db, testDb.ctx, {
+      readFile: () => new TextEncoder().encode(ITEMS_CSV),
+      nowMs: () => nowMs,
+    });
     const preview = imports.previewItems({ filePath: "items.csv" });
     nowMs += 31 * 60 * 1000;
 
@@ -134,8 +146,10 @@ describe("ImportService items (spec 002 T073)", () => {
     );
     expect(
       codeOf(() =>
-        new ImportService(testDb.db, testDb.ctx, () => {
-          throw new Error("ENOENT");
+        new ImportService(testDb.db, testDb.ctx, {
+          readFile: () => {
+            throw new Error("ENOENT");
+          },
         }).previewItems({ filePath: "gone.csv" }),
       ),
     ).toBe("UNREADABLE_FILE");
