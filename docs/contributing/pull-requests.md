@@ -81,6 +81,7 @@ Every PR uses `.github/pull_request_template.md`. Required sections:
 - [ ] `pnpm pr:size` is within the limits above
 - [ ] You reviewed your own diff with `shopos-code-review`
 - [ ] Docs, contract, data model and `tasks.md` are updated in the same PR
+- [ ] A flow added, changed or removed: `docs/onboarding/` is updated in the same PR (`docs/onboarding/README.md`)
 - [ ] Nothing unrelated is in the diff
 
 ## 7. Reviewing
