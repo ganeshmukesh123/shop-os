@@ -51,6 +51,14 @@ pnpm audit --prod --audit-level high && pnpm audit --audit-level high
 
 Not run locally: the PR title check (it reads the PR, so run `node scripts/ci/check-pr-title.mjs "your title"` by hand), PR size (`pnpm pr:size` after pushing) and the Secret scan (TruffleHog, CI only).
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:66cbc8d65e791ab5e6cfaace9d4dcf062789715bd429f36e43fbb28213dfa9dc -->
+
+For a stacked PR, run `pnpm pr:size <target-branch>` after pushing, using the PR's actual target branch (the branch for the PR below it). Keep that branch available and up to date locally so changes from lower PRs are not counted.
+
+<!-- /coderabbit-ai-generated:v1 -->
+
 `pnpm test:e2e` needs `pnpm build` first. Run `pnpm test` (not `npx vitest`) because the tests run inside Electron's Node; see CLAUDE.md for the better-sqlite3 note. CI installs with `pnpm install --frozen-lockfile`: if you changed a dependency, commit `pnpm-lock.yaml`.
 
 ## 4. Which checks block a merge
