@@ -19,6 +19,7 @@ export * from "./import/importColumns";
 export * from "./import/itemImportCells";
 export * from "./import/itemImportRows";
 export * from "./import/importDuplicates";
+export * from "./import/shadeImportRows";
 export * from "./numbering";
 export * from "./numberGap";
 export * from "./catalogue/axisSignature";
