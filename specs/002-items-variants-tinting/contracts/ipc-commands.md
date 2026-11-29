@@ -99,10 +99,10 @@ The guarantees of 001 hold: one transaction (bill, lines, `bill_line_tint` rows,
 
 ## Owner answers, 2026-11-29 (read-only commands and changed shapes)
 
-| Command              | Input           | Result                                                                                                                                                                                                     | Error codes |
-| -------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
-| `tint.formulas.list` | `{ shadeId }`   | `{ formulas[{ id, baseVariantId, baseName, version, lines[{ colorantVariantId, name, qtyMilli }], createdAt }] }`, newest version first per base can                                                       | `NOT_FOUND` |
-| `items.history`      | `{ variantId }` | `{ events[{ at, kind: "bill" \| "bill_cancel" \| "adjustment" \| "merge" \| "merge_reverse", qtyMilli, billNo?, note?, variantId }] }`, newest first; includes the events of variants merged into this one | `NOT_FOUND` |
+| Command              | Input           | Result                                                                                                                                                                                                                         | Error codes |
+| -------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------- |
+| `tint.formulas.list` | `{ shadeId }`   | `{ formulas[{ id, baseVariantId, baseName, version, lines[{ colorantVariantId, name, qtyMilli }], createdAt }] }`, newest version first per base can                                                                           | `NOT_FOUND` |
+| `items.history`      | `{ variantId }` | `{ events[{ at, kind: "opening" \| "bill" \| "bill_cancel" \| "adjustment" \| "merge" \| "merge_reverse", qtyMilli (signed), billNo, note, variantId }] }`, newest first; includes the events of variants merged into this one | `NOT_FOUND` |
 
 Changed shapes:
 

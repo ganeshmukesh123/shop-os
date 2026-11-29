@@ -126,6 +126,8 @@ export const billLine = sqliteTable(
   },
   (tableColumns) => [
     index("bill_line_bill_idx").on(tableColumns.billId),
+    // Spec 002 T093 (OD-7): an item's history reads its bill lines through this index
+    index("bill_line_variant_idx").on(tableColumns.variantId),
     // The formula-freeze triggers look up "is this formula on any bill line"
     index("bill_line_tint_formula_idx").on(tableColumns.tintFormulaId),
     check("bill_line_qty_pos", sql`${tableColumns.qtyBaseMilli} > 0`),

@@ -187,6 +187,22 @@ export class TintRepository {
     return this.formulasFor(shadeId, baseIds);
   }
 
+  /** Every formula of a shade with the time it was saved (for the versions list). */
+  formulasWithTimesForShade(shadeId: string): (ITintFormula & { createdAt: number })[] {
+    const savedAt = new Map(
+      this.databaseHandle
+        .select({ id: tintFormula.id, createdAt: tintFormula.createdAt })
+        .from(tintFormula)
+        .where(eq(tintFormula.shadeId, shadeId))
+        .all()
+        .map(({ id, createdAt }) => [id, createdAt]),
+    );
+    return this.formulasForShade(shadeId).map((formula) => ({
+      ...formula,
+      createdAt: savedAt.get(formula.id) ?? 0,
+    }));
+  }
+
   highestVersion(shadeId: string, baseVariantId: string): number {
     const [found] = this.databaseHandle
       .select({ highest: max(tintFormula.version) })

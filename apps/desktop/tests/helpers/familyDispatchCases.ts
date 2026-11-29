@@ -65,6 +65,7 @@ export const MERGE_DISPATCH_CASES = {
     input: { variantId: "no-such-item", barcodes: [] },
     expected: notFound,
   },
+  "items.history": { input: { variantId: "no-such-item" }, expected: notFound },
   "variants.setSearchNames": {
     input: { variantIds: ["no-such-item"], names: [] },
     expected: notFound,
@@ -99,6 +100,7 @@ export const TINT_DISPATCH_CASES = {
     expected: notFound,
   },
   "tint.repeat.list": { input: {}, expected: { ok: true, data: { shades: [] } } },
+  "tint.formulas.list": { input: { shadeId: "no-such-shade" }, expected: notFound },
   "tint.charges.list": { input: {}, expected: { ok: true, data: { rules: [] } } },
   "tint.charges.save": { input: { rules: [] }, expected: { ok: true, data: { rules: [] } } },
 } satisfies Record<keyof ITintCommandMap, { input: unknown; expected: object }>;
