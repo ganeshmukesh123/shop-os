@@ -62,6 +62,13 @@ const EXPECTED_COMMAND_NAMES = [
   "tint.repeat.list",
   "tint.charges.list",
   "tint.charges.save",
+  "import.pickFile",
+  "import.items.preview",
+  "import.items.commit",
+  "import.shades.preview",
+  "import.shades.commit",
+  "labels.exportPdf",
+  "labels.print",
 ];
 
 describe("command list", () => {

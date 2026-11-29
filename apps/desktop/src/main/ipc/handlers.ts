@@ -15,6 +15,7 @@ import {
   type IFamilyCommandMap,
   type IMergeCommandMap,
   type ITintCommandMap,
+  type IImportLabelCommandMap,
   type CommandName,
   type Result,
 } from "@shopos/core";
@@ -31,6 +32,9 @@ import { cmd, none } from "./command";
 import { createFamilyHandlers } from "./familyHandlers";
 import { createMergeHandlers } from "./mergeHandlers";
 import { createTintHandlers } from "./tintHandlers";
+import { createImportLabelHandlers } from "./importLabelHandlers";
+import type { ImportService } from "../services/import";
+import type { LabelService } from "../services/labels";
 import type { TintService } from "../services/tinting";
 import type { BarcodeService } from "../services/barcode";
 import type { DataIssueService } from "../services/dataIssues";
@@ -56,6 +60,9 @@ export interface Services {
   variantCodes: VariantCodesService;
   /** Spec 002 US3: shades, formulas, tint charges */
   tints: TintService;
+  /** Spec 002 US4: item and shade import, labels */
+  imports: ImportService;
+  labels: LabelService;
   families: FamilyService;
   billing: BillingService;
   settings: SettingsService;
@@ -68,6 +75,8 @@ export interface Shell {
   pickFolder(): Promise<string | null>;
   pickBackupFile(): Promise<string | null>;
   pickPdfPath(defaultName: string): Promise<string | null>;
+  /** An item or shade file to import (.csv, .xlsx or .xls) */
+  pickImportFile(): Promise<string | null>;
   /** Close the database, put the backup in place and relaunch. */
   scheduleRestore(filePath: string, numbering?: IRestoreNumberingPlan): void;
 }
@@ -86,6 +95,7 @@ type BillCommandName = Exclude<
   | keyof IFamilyCommandMap
   | keyof IMergeCommandMap
   | keyof ITintCommandMap
+  | keyof IImportLabelCommandMap
 >;
 
 /** After a bill is saved or cancelled, the bill search re-reads the 90-day sales (spec 002 T048). */
@@ -158,6 +168,7 @@ export function createHandlers(services: Services, shell: Shell): Handlers {
     ...createFamilyHandlers(services),
     ...createMergeHandlers(services),
     ...createTintHandlers(services),
+    ...createImportLabelHandlers(services, shell),
     // The screen's theme choice, kept in the database (spec 018 T035).
     "settings.getTheme": cmd<"settings.getTheme">(none(), () => services.settings.getTheme()),
     "settings.setTheme": cmd<"settings.setTheme">(settingsSetThemeInput, (commandInput) =>

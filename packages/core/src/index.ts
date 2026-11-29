@@ -23,6 +23,8 @@ export * from "./import/shadeImportRows";
 export * from "./barcode/code128";
 export * from "./labels/shelfTag";
 export * from "./import/importCommands";
+export * from "./import/importLabelCommandMap";
+export * from "./labels/labelCommands";
 export * from "./numbering";
 export * from "./numberGap";
 export * from "./catalogue/axisSignature";
