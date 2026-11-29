@@ -44,6 +44,23 @@ export class TintRepository {
     return (shadeRow as ITintShade | undefined) ?? null;
   }
 
+  /** The library shade of this brand and code, if the shop has one (OD-6). */
+  findLibraryShade(brandId: string, shadeCode: string): ITintShade | null {
+    const shadeRow = this.databaseHandle
+      .select()
+      .from(tintShade)
+      .where(
+        and(
+          eq(tintShade.shopId, this.ctx.shopId),
+          eq(tintShade.source, "library"),
+          eq(tintShade.brandId, brandId),
+          eq(tintShade.shadeCode, shadeCode),
+        ),
+      )
+      .get();
+    return (shadeRow as ITintShade | undefined) ?? null;
+  }
+
   countCustomShades(): number {
     return this.databaseHandle
       .select({ id: tintShade.id })
