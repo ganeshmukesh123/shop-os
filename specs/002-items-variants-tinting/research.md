@@ -172,7 +172,7 @@ This table is the **single source** for dates: when a window moves, update it he
 | OI-3 | Tally item-master export columns                                                                      | A real export from the shop's accountant             | 002 M5             |
 | OI-4 | Legal Metrology view of tinting inside a sealed base can (spec assumption)                            | Brand representative or local Legal Metrology office | Before go-live     |
 | OI-5 | Brand shade cards: format of the formula file the owner can get (Excel columns, units: ml or "shots") | Owner, from the brand's dealer portal                | 002 M4             |
-| OI-6 | Label sheet size the shop buys (65-up or other)                                                       | Owner                                                | 002 M5             |
+| OI-6 | Label sheet size the shop buys (65-up or other). Built for now (T077): A4 65-up, 38.1 x 21.2 mm, 5 across and 13 down, 2.5 mm between columns, 10.7 mm top and 4.75 mm side margins; a single label 50 mm wide | Owner                                                | 002 M5             |
 | OI-7 | Code 128 encoder (`packages/core/src/barcode/code128.ts`) checked against ISO/IEC 15417 example encodings (T072 asks for three); the table is checked for shape and hand-worked checksums only | Builder, with the standard or a reference encoder; the printed-label scan in T082 is the practical check | 002 M5             |
 
 ## Owner decisions needed (before the named milestone)

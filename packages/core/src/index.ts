@@ -21,6 +21,7 @@ export * from "./import/itemImportRows";
 export * from "./import/importDuplicates";
 export * from "./import/shadeImportRows";
 export * from "./barcode/code128";
+export * from "./labels/shelfTag";
 export * from "./import/importCommands";
 export * from "./numbering";
 export * from "./numberGap";
