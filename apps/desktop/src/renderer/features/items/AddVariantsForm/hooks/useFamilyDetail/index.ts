@@ -1,0 +1,1 @@
+export { useFamilyDetail } from "./useFamilyDetail";

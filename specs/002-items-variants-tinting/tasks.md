@@ -225,8 +225,8 @@ description: "Task list for feature 002: item families, variants, search, merge,
 
 **Add variants to an existing family (OD-10, own PR; not yet confirmed by the owner)**
 
-- [ ] T099 [P] Write tests: an Add variants screen on an existing family shows only combinations the family does not have and saves the chosen ones with `families.addVariants`
-- [ ] T100 Build it, reusing the family form's attribute values and preview grid (light and dark by eye stays open)
+- [x] T099 [P] Write tests: an Add variants screen on an existing family shows only combinations the family does not have and saves the chosen ones with `families.addVariants` _(2026-11-29: AddVariantsForm.test.tsx, 3 tests, and addVariantsDraft.test.ts, 4 tests)_
+- [ ] T100 Build it, reusing the family form's attribute values and preview grid (light and dark by eye stays open) _(2026-11-29: built; opened from an item row's Add variants button, shown only on an item with a family. Not ticked: light and dark not checked by eye)_
 
 The 500-combination cap stays (OD-9).
 

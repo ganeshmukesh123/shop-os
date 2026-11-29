@@ -23,14 +23,14 @@ export function parseAxisValues(valuesText: string): string[] {
     .filter((value) => value !== "");
 }
 
-interface IReadRow {
+export interface IReadRow {
   row: IPreviewRow;
   pricePaise: number | null;
   openingQtyMilli: number | null;
   hsnCode: string | null;
 }
 
-function readRow(row: IPreviewRow, allowDecimal: boolean): IReadRow {
+export function readRow(row: IPreviewRow, allowDecimal: boolean): IReadRow {
   const openingQtyMilli = row.openingText.trim() === "" ? 0 : parseQuantity(row.openingText);
   const isWhole = openingQtyMilli !== null && openingQtyMilli % WHOLE_UNIT_MILLI === 0;
   return {
@@ -41,12 +41,10 @@ function readRow(row: IPreviewRow, allowDecimal: boolean): IReadRow {
   };
 }
 
-/** The messages for what is missing or mistyped; empty means the family can be sent. */
-function draftErrors(state: IFamilyFormState, readRows: readonly IReadRow[]): string[] {
+/** What is wrong with the ticked rows: none ticked, a price, opening stock or HSN mistyped. */
+export function rowErrors(readRows: readonly IReadRow[]): string[] {
   const text = uiText.family;
   return [
-    state.name.trim() === "" ? text.nameRequired : null,
-    state.unit === "" ? text.unitRequired : null,
     readRows.length === 0 ? text.noneChosen : null,
     readRows.some(({ pricePaise }) => pricePaise === null) ? text.priceInvalid : null,
     readRows.some(({ openingQtyMilli }) => openingQtyMilli === null) ? text.openingInvalid : null,
@@ -54,6 +52,16 @@ function draftErrors(state: IFamilyFormState, readRows: readonly IReadRow[]): st
       ? text.hsnInvalid
       : null,
   ].filter((message): message is NonNullable<typeof message> => message !== null);
+}
+
+/** The messages for what is missing or mistyped; empty means the family can be sent. */
+function draftErrors(state: IFamilyFormState, readRows: readonly IReadRow[]): string[] {
+  const text = uiText.family;
+  const headerErrors = [
+    state.name.trim() === "" ? text.nameRequired : null,
+    state.unit === "" ? text.unitRequired : null,
+  ].filter((message): message is NonNullable<typeof message> => message !== null);
+  return [...headerErrors, ...rowErrors(readRows)];
 }
 
 /** One duplicate check per kept variant: its full name ("Pipe PVC 1 in") and attribute values. */
