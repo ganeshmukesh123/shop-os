@@ -7,6 +7,7 @@ import { dataIssuesText } from "./dataIssuesText";
 import { mergeLogText } from "./mergeLogText";
 import { mergeText } from "./mergeText";
 import { importText } from "./importText";
+import { labelsText } from "./labelsText";
 import { namesText } from "./namesText";
 import { tintingText } from "./tintingText";
 
@@ -19,6 +20,7 @@ export const uiText = {
   dataIssues: dataIssuesText,
   names: namesText,
   importFile: importText,
+  labels: labelsText,
   tinting: tintingText,
   nav: {
     items: "Items",
