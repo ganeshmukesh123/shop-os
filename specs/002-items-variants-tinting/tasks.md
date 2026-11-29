@@ -191,10 +191,10 @@ description: "Task list for feature 002: item families, variants, search, merge,
 ## Phase 7: Polish and cross-cutting
 
 - [ ] T083 [P] Check every new screen in System, Light and Dark against `docs/design/design-guidelines.md`'s new-screen checklist (quickstart scenario 5); labels and bills print black on white
-- [ ] T084 [P] Move every new screen string into `desktop/src/renderer/strings.ts` (Hindi later, feature 014)
-- [ ] T085 [P] Update `docs/reference/architecture.md` only where this feature deviates (Generic template only, merge by pointer, cancel by movement) with a dated note
-- [ ] T086 Update `specs/001-shop-os-mvp/data-model.md` "Target shape" to point to this feature's data model for the item, stock and bill-line columns it added
-- [ ] T087 Run `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build && pnpm test:e2e`; fix size and naming warnings in new files
+- [x] T084 [P] Move every new screen string into `desktop/src/renderer/strings.ts` (Hindi later, feature 014) _(2026-11-29: every 002 screen's text is in `uiText` (shared/text/*, joined in strings.ts); a search for literal JSX text and labels found none in 002's screens. Three 001 literals remain (the nav's "Main", Settings' "No folder chosen", BillLineRow's "Discount type") for a 001 clean-up)_
+- [x] T085 [P] Update `docs/reference/architecture.md` only where this feature deviates (Generic template only, merge by pointer, cancel by movement) with a dated note _(2026-11-29: architecture.md section 6.12, a dated note on the Generic template, merge by pointer and cancel by movement)_
+- [x] T086 Update `specs/001-shop-os-mvp/data-model.md` "Target shape" to point to this feature's data model for the item, stock and bill-line columns it added _(2026-11-29: a dated pointer under 001 data-model.md "Target shape" to this feature's data model)_
+- [x] T087 Run `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build && pnpm test:e2e`; fix size and naming warnings in new files _(2026-11-29 at #237: pnpm typecheck clean; ESLint clean on all 460 files this stack added (warnings left are in files over their limits before 002); desktop 171 files and 1259 tests, core 366, e2e 10 passed and 1 skipped by design)_
 - [ ] T088 Counter trial from 22 Feb 2027: owner enters the top families and the 30 most-sold shades; record SC-001 to SC-006 results and the top 3 complaints in `specs/002-items-variants-tinting/plan.md`
 
 ---
