@@ -26,17 +26,20 @@ Same rules as `specs/001-shop-os-mvp/contracts/ipc-commands.md`: every command r
 `items.create` and `items.update` from 001 stay and act on a one-variant family.
 
 Status (2026-11-28, tasks T031 to T035): the US1 commands of this table are built and registered:
+
 - `catalogue.categories.list` and `.save`, `catalogue.brands.list` and `.save`, and `catalogue.units.list`;
 - `families.previewVariants`, `.create`, `.get`, `.update` and `.addVariants`;
 - `variants.update`, `.setActive` and `.setConversions`.
 
 `variants.setPrices` and `.addBatch` are not built yet (US4). `variants.setBarcodes` and `.setSearchNames` are built with US2: `sharedWith` rows are `{ code, variantId, displayName }`, after following merges. Notes on the built commands:
+
 - Every write refreshes the search index.
 - `families.previewVariants` also returns `TOO_MANY_COMBINATIONS` and `INVALID_FIELD` (PR #153).
 - `catalogue.categories.save` returns `NOT_FOUND` for an unknown parent.
 - `variants.setConversions` returns `UNKNOWN_UNIT` for a unit the shop does not have.
 
 Status (2026-11-28, task T038): `items.search` and `families.grid` (second table) are built early, for the bill's variant grid.
+
 - `items.search` returns `{ results[] }` in rank order, as in the table. Each row also carries `item`, the variant as the bill needs it (unit, decimals), or null for a family row. A family row's `stockMilli` is the sum of its active variants' stock and `pricePaise` its lowest price.
 - `families.grid` returns `{ axisKeys, tabs[{ tabAxes, rowValues, columnValues, cells }], items[] }` instead of the table's flat `{ rowAxis, columnAxis, tabAxes, cells }`, so the screen gets the grid exactly as core's `buildVariantGrid` lays it out, plus every variant as a billable item.
 
@@ -93,6 +96,19 @@ New error codes: `INEXACT_CONVERSION` (the entered quantity does not convert to 
 The guarantees of 001 hold: one transaction (bill, lines, `bill_line_tint` rows, every stock movement including colorants, the sales statistic), idempotent by `clientBillId`, and no rejection for insufficient stock (`negativeStockItems` lists bases and colorants that went below zero).
 
 `bills.cancel` reverses every `sale` movement of the bill, not one per line.
+
+## Owner answers, 2026-11-29 (read-only commands and changed shapes)
+
+| Command              | Input           | Result                                                                                                                                                                                                     | Error codes |
+| -------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| `tint.formulas.list` | `{ shadeId }`   | `{ formulas[{ id, baseVariantId, baseName, version, lines[{ colorantVariantId, name, qtyMilli }], createdAt }] }`, newest version first per base can                                                       | `NOT_FOUND` |
+| `items.history`      | `{ variantId }` | `{ events[{ at, kind: "bill" \| "bill_cancel" \| "adjustment" \| "merge" \| "merge_reverse", qtyMilli, billNo?, note?, variantId }] }`, newest first; includes the events of variants merged into this one | `NOT_FOUND` |
+
+Changed shapes:
+
+- `families.create`, `families.addVariants`: each variant takes an optional `hsnCode` (4, 6 or 8 digits); `variants.update` takes `hsnCode` (or null to clear). The variant returns `hsnCode`. Error `INVALID_FIELD` for any other HSN.
+- `import.shades.preview` result gains `unchanged`, `newVersions` and `newShades` counts; `import.shades.commit` returns `{ shadesCreated, formulasCreated }` as before, where `formulasCreated` counts new versions too.
+- Built in 002 beyond the first contract: `import.pickFile` (`{}` → `{ path }`) and the optional `excludeErrorRows` on `import.items.commit` and `import.shades.commit`.
 
 ## Import and labels
 

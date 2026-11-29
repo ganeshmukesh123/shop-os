@@ -44,16 +44,16 @@ Sources read: the spec, PRD section 5 (FR-ITM-001 to 017, FR-TNT-001 to 009), PR
   - **Machine**: the development Mac (Apple M5, 16 GB), in a test run inside Electron's Node. This is not the packaged app, and not the 016 benchmark harness, which does not exist yet.
 
   | Run | Index build at start | Median per query | 95th percentile | Slowest |
-  | --- | --- | --- | --- | --- |
-  | 1 | 516 ms | 16.2 ms | 20.0 ms | 77.5 ms |
-  | 2 | 502 ms | 15.9 ms | 20.7 ms | 68.8 ms |
-  | 3 | 522 ms | 16.5 ms | 20.0 ms | 75.3 ms |
-
+  | --- | -------------------- | ---------------- | --------------- | ------- |
+  | 1   | 516 ms               | 16.2 ms          | 20.0 ms         | 77.5 ms |
+  | 2   | 502 ms               | 15.9 ms          | 20.7 ms         | 68.8 ms |
+  | 3   | 522 ms               | 16.5 ms          | 20.0 ms         | 75.3 ms |
   - **First measurement**: the first measurement missed: median 178 ms, 95th percentile 348 ms. Ranking ran an edit distance for every word of every name on each query. Caching each query word's verdict per distinct name word fixed it (PR #173). The test asserts the 95th percentile under 200 ms.
   - **Still open**:
     - The 0.5 s index build at start is not in any budget.
     - The packaged app on an older or slower counter PC is not measured, and needs the 016 harness.
     - The slowest query, a two-letter prefix that matches thousands of families, is about 75 ms.
+
 - **Hinglish**: no automatic transliteration. Staff add trade and Hindi names as search names (FR-006); "paipa" works because someone entered it. Transliteration is noted for feature 014.
 
 ### D5. Duplicate warning is a pure scoring function
@@ -165,24 +165,39 @@ This table is the **single source** for dates: when a window moves, update it he
 
 ## Open items (unverified facts, constitution "Unconfirmed facts")
 
-| ID   | Item                                                                                                  | Resolve by                                           | Milestone          |
-| ---- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ------------------ |
-| OI-1 | UQC codes per unit                                                                                    | Shop's CA                                            | Before 008 exports |
-| OI-2 | 0.2 s search at 50,000 variants with the in-house index                                               | Benchmark on the owner's Mac                         | 002 M1             |
-| OI-3 | Tally item-master export columns                                                                      | A real export from the shop's accountant             | 002 M5             |
-| OI-4 | Legal Metrology view of tinting inside a sealed base can (spec assumption)                            | Brand representative or local Legal Metrology office | Before go-live     |
-| OI-5 | Brand shade cards: format of the formula file the owner can get (Excel columns, units: ml or "shots") | Owner, from the brand's dealer portal                | 002 M4             |
-| OI-6 | Label sheet size the shop buys (65-up or other). Built for now (T077): A4 65-up, 38.1 x 21.2 mm, 5 across and 13 down, 2.5 mm between columns, 10.7 mm top and 4.75 mm side margins; a single label 50 mm wide | Owner                                                | 002 M5             |
-| OI-7 | Code 128 encoder (`packages/core/src/barcode/code128.ts`) checked against ISO/IEC 15417 example encodings (T072 asks for three); the table is checked for shape and hand-worked checksums only | Builder, with the standard or a reference encoder; the printed-label scan in T082 is the practical check | 002 M5             |
+| ID   | Item                                                                                                                                                                                                           | Resolve by                                                                                               | Milestone          |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------ |
+| OI-1 | UQC codes per unit                                                                                                                                                                                             | Shop's CA                                                                                                | Before 008 exports |
+| OI-2 | 0.2 s search at 50,000 variants with the in-house index                                                                                                                                                        | Benchmark on the owner's Mac                                                                             | 002 M1             |
+| OI-3 | Tally item-master export columns                                                                                                                                                                               | A real export from the shop's accountant                                                                 | 002 M5             |
+| OI-4 | Legal Metrology view of tinting inside a sealed base can (spec assumption)                                                                                                                                     | Brand representative or local Legal Metrology office                                                     | Before go-live     |
+| OI-5 | Brand shade cards: format of the formula file the owner can get (Excel columns, units: ml or "shots")                                                                                                          | Owner, from the brand's dealer portal                                                                    | 002 M4             |
+| OI-6 | Label sheet size the shop buys (65-up or other). Built for now (T077): A4 65-up, 38.1 x 21.2 mm, 5 across and 13 down, 2.5 mm between columns, 10.7 mm top and 4.75 mm side margins; a single label 50 mm wide | Owner                                                                                                    | 002 M5             |
+| OI-7 | Code 128 encoder (`packages/core/src/barcode/code128.ts`) checked against ISO/IEC 15417 example encodings (T072 asks for three); the table is checked for shape and hand-worked checksums only                 | Builder, with the standard or a reference encoder; the printed-label scan in T082 is the practical check | 002 M5             |
 
 ## Owner decisions needed (before the named milestone)
 
-| ID   | Question                                                             | Recommendation                                                                                                             | Needed by         |
-| ---- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ----------------- |
-| OD-1 | Item and shade import in 002 (reused by 012), not only in 012?       | Yes, D12                                                                                                                   | 002 M5            |
+| ID   | Question                                                             | Recommendation                                                                                                                                                                                                                                                                               | Needed by         |
+| ---- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| OD-1 | Item and shade import in 002 (reused by 012), not only in 012?       | Yes, D12                                                                                                                                                                                                                                                                                     | 002 M5            |
 | OD-2 | XLSX parser package: SheetJS Community Edition, exceljs, or CSV only | **Decided 2026-11-28 (owner approved SheetJS CE):** `xlsx` 0.20.3 from `https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz` (the npm `xlsx` is an old 0.18.5), read-only, formulas never evaluated (`apps/desktop/src/main/services/import/sheetRows.ts`); CSV goes through the same reader | 002 M5            |
-| OD-3 | Code 128: in-house encoder or a package                              | In-house, D13                                                                                                              | 002 M5            |
-| OD-4 | Go-live scope and date                                               | Option (b) in D16                                                                                                          | Before 005 starts |
+| OD-3 | Code 128: in-house encoder or a package                              | In-house, D13                                                                                                                                                                                                                                                                                | 002 M5            |
+| OD-4 | Go-live scope and date                                               | Option (b) in D16                                                                                                                                                                                                                                                                            | Before 005 starts |
+
+## Owner answers, 2026-11-29
+
+The owner's answers to the questions raised while building US2 to US4. Tasks T089 to T100 build them.
+
+| Item  | Question                                                | Answer                                                                                                                                                                                                                                                                                                             |
+| ----- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| OD-5  | Store HSN on items?                                     | **Yes.** An optional HSN (4, 6 or 8 digits) on each variant, in the reserved 001 column `item_variant.hsn_code` if it fits (otherwise a migration). Accepted by `families.create`, `families.addVariants` and `variants.update`, saved by the item import (which already checks it), and shown in the family form. |
+| OD-6  | A shade file imported twice?                            | **Match on brand + shade code.** An existing code gets a new formula version only when its mix changed; otherwise the row is skipped. The preview says so, for example "48 unchanged, 2 new formula versions, 0 new shades".                                                                                       |
+| OD-7  | Formula versions and item history (T066 and T047 gaps)  | **Build both as read-only commands with screens:** `tint.formulas.list { shadeId }` with a versions list on the Tinting screen, and `items.history { variantId }` (bills, adjustments, merges; follows `merged_into_id`) with a panel on the Items screen. Add an index on `bill_line(variant_id)` by migration.   |
+| OD-8  | The sales ranking only re-ages at app start             | **Refresh daily:** rebuild `item_sales_stat` when the shop's business date changes (at the first search after midnight shop time).                                                                                                                                                                                 |
+| OD-9  | The 500-combination cap per family (`MAX_COMBINATIONS`) | **Keep it.** No change.                                                                                                                                                                                                                                                                                            |
+| OD-10 | Add variants to an existing family                      | **Build an "Add variants" screen** on an existing family that calls `families.addVariants`: pick new values, show only the new combinations, reuse the family form's grid. Not yet confirmed by the owner, so it is built as its own PR that can be closed if unwanted.                                            |
+
+Example (OD-6): the same shade card imported a month later, with Sky Blue's Pastel 4 L mix changed from Blue 12.5 ml to 13 ml and nothing else changed: the preview says "48 unchanged, 1 new formula version, 0 new shades", and the commit saves version 2 of that one formula only.
 
 ## References
 
