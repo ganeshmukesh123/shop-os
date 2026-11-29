@@ -203,8 +203,8 @@ description: "Task list for feature 002: item families, variants, search, merge,
 
 **HSN on each variant (OD-5)**
 
-- [ ] T089 [P] Write tests: `families.create`, `families.addVariants` and `variants.update` accept an optional HSN (4, 6 or 8 digits, refused otherwise) stored in `item_variant.hsn_code` and returned on the variant; the item import saves the HSN it reads
-- [ ] T090 Implement T089 in core `familyCommands.ts`, the family repository and `commitFamilies`; show and edit HSN per variant in `FamilyForm` (light and dark by eye stays open)
+- [x] T089 [P] Write tests: `families.create`, `families.addVariants` and `variants.update` accept an optional HSN (4, 6 or 8 digits, refused otherwise) stored in `item_variant.hsn_code` and returned on the variant; the item import saves the HSN it reads _(2026-11-29: FamilyService.hsn.test.ts, 4 tests; the reserved 001 column fits, so no migration)_
+- [ ] T090 Implement T089 in core `familyCommands.ts`, the family repository and `commitFamilies`; show and edit HSN per variant in `FamilyForm` (light and dark by eye stays open) _(2026-11-29: built; FamilyForm.hsn.test.tsx, 2 tests (HSN sent, a bad one refused before sending). Not ticked: light and dark not checked by eye)_
 
 **Shade import matches brand + shade code (OD-6)**
 
