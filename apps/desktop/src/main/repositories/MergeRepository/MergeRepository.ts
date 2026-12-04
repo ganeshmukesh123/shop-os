@@ -1,4 +1,4 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, sql, type SQL } from "drizzle-orm";
 import type { IMergeLog, IMergeMove } from "@shopos/core";
 import type { Handle } from "../../db/connection";
 import { newId, nowMs } from "../../db/ids";
@@ -8,6 +8,10 @@ import type { Ctx } from "../../db/seed";
 import { stockMovement } from "../../db/stockSchema";
 import { itemBatch } from "../../db/variantDetailSchema";
 import { toMergeLog } from "./mergeLogRows";
+import { netBalances } from "./netBalances";
+
+/** The movement column read as a location: to (stock in) or from (stock out). */
+type LocationColumn = typeof stockMovement.toLocationId | typeof stockMovement.fromLocationId;
 
 export type INewMergeLog = Omit<IMergeLog, "id" | "createdAt">;
 
@@ -20,15 +24,27 @@ export class MergeRepository {
 
   /** The variant's non-zero balance in each location and batch, signed (negative stock stays negative). */
   balancesOf(variantId: string): IMergeMove[] {
-    const locationId = sql<string>`coalesce(${stockMovement.toLocationId}, ${stockMovement.fromLocationId})`;
-    const signedQty = sql<number>`sum(case when ${stockMovement.toLocationId} is not null then ${stockMovement.qtyBaseMilli} else -${stockMovement.qtyBaseMilli} end)`;
+    const ofVariant = and(
+      eq(stockMovement.variantId, variantId),
+      eq(stockMovement.shopId, this.ctx.shopId),
+    );
+    return netBalances(
+      this.totalsAt(stockMovement.toLocationId, ofVariant),
+      this.totalsAt(stockMovement.fromLocationId, ofVariant),
+    );
+  }
+
+  /** Quantity per location and batch on one side of the movements (to = in, from = out). */
+  private totalsAt(locationColumn: LocationColumn, ofVariant: SQL | undefined) {
     return this.databaseHandle
-      .select({ locationId, batchId: stockMovement.batchId, qtyMilli: signedQty })
+      .select({
+        locationId: sql<string>`${locationColumn}`,
+        batchId: stockMovement.batchId,
+        qtyMilli: sql<number>`sum(${stockMovement.qtyBaseMilli})`,
+      })
       .from(stockMovement)
-      .where(and(eq(stockMovement.variantId, variantId), eq(stockMovement.shopId, this.ctx.shopId)))
-      .groupBy(locationId, stockMovement.batchId)
-      .having(sql`${signedQty} <> 0`)
-      .orderBy(locationId)
+      .where(and(ofVariant, isNotNull(locationColumn)))
+      .groupBy(locationColumn, stockMovement.batchId)
       .all();
   }
 
