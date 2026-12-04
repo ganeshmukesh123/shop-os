@@ -23,6 +23,31 @@ async function shopWithTwoPipes() {
 }
 
 describe("items.checkDuplicates (spec 002 T047)", () => {
+  it.each([
+    ["AB", "XAB"],
+    ["AB%Valve", "AB-Valve"],
+    ["AB_Valve", "AB-Valve"],
+    ["AB\\Valve", "AB-Valve"],
+  ])("finds the unbranded variant named %s and excludes %s", async (name, otherName) => {
+    const { handlers } = buildHandlersFixture();
+    const itemInput = { unit: "pcs", pricePaise: 100, openingQtyMilli: 0 };
+    const created = await handlers["items.create"]({ ...itemInput, name });
+    if (!created.ok) throw new Error(created.message);
+    const other = await handlers["items.create"]({ ...itemInput, name: otherName });
+    if (!other.ok) throw new Error(other.message);
+
+    const result = await handlers["items.checkDuplicates"]({ draft: { name, axisSignature: "" } });
+
+    expect(result).toEqual({
+      ok: true,
+      data: {
+        candidates: [
+          { variantId: created.data.item.id, displayName: name, reason: "similar_name" },
+        ],
+      },
+    });
+  });
+
   it("lists an existing item whose name is the draft's words in another order", async () => {
     const { handlers, survivor } = await shopWithTwoPipes();
 
