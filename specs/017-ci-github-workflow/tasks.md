@@ -109,10 +109,11 @@ description: "Task list for the GitHub workflow (CI and merge protection)"
 
 - [X] T039 [P] [US4] Write `docs/contributing/ci.md`: the pipeline diagram, each check and how to fix a failure, how to run everything locally (`pnpm lint && pnpm typecheck && pnpm test:coverage && pnpm build && pnpm test:e2e`), required checks and branch rules, how to read the run summary
 - [X] T040 [US5] Add `.github/workflows/smoke.yml`: build and start the packaged app on macOS and Windows after merge to `main` and nightly, run the core scenario (add item, save bill); first confirm the runner-minutes allowance and cost (resolves O3) _(2026-11-27: proven by the Smoke run on its own PR: macOS 1m4s and Windows 2m46s both passed (run 45042091806). The first Windows run failed because `e2e-packaged.mjs` could not start `pnpm` without a shell; fixed in this PR. O3: the repository is public, so the runners should cost no minutes (GitHub documentation); recheck if it becomes private. The nightly and after-merge triggers have not fired yet.)_
-- [ ] T041 [P] [US4] Add a weekly flake report (tests that passed only on retry) to the run summary or a scheduled job; a test that flakes twice in a week gets an issue
+- [ ] T041 [P] [US4] Add a weekly flake report (tests that passed only on retry) to the run summary or a scheduled job; a test that flakes twice in a week gets an issue _(2026-11-27: `flaky-weekly.yml` and `scripts/ci/flaky-weekly.mjs` written; dry run against the real repository checked 265 runs and found no flakes. The box stays open: the part that opens an issue has not run on a real flake, and the scheduled workflow has not yet run on GitHub.)_
 - [ ] T042 [P] [US6] Add `.github/dependabot.yml` for weekly dependency updates (optional) _(2026-11-22: file written and formatted; the box stays open until Dependabot opens its first pull request and the PR title check accepts it. Titles use the `build(deps)` prefix because `ci` is not an allowed type.)_
 - [X] T043 [P] [US4] Update `CLAUDE.md`, the PR template and the `shopos-testing` and `shopos-feature-workflow` skills with the real check names, the 90% gate and the local commands
-- [ ] T044 [US4] Measure the run time against the 10-minute target (SC-003), tune caches and job parallelism, and record the result
+- [X] T044 [US4] Measure the run time against the 10-minute target (SC-003), tune caches and job parallelism, and record the result
+- [ ] T045 [US4] Re-measure the run time once T036 has switched the 90% coverage gate on (research F11: coverage adds time), against the same 10-minute target (SC-003); record it in `research.md` next to the T044 figure and tune again if it is over
 
 **Checkpoint (M5 exit)**: smoke runs on macOS and Windows; documentation complete; run time within target.
 
@@ -136,12 +137,13 @@ description: "Task list for the GitHub workflow (CI and merge protection)"
                                                                          |
                                               T036 -> T037 -> T038 (gate ON, M4)
                                                                          |
-                                                  T039-T044 (M5)
+                                                  T039-T044 (M5) <-------+-------> T045 (gate-on re-measure)
 ```
 
 - T036 must not start until T035 confirms 90% on `main`.
 - T030 (splitting `NewBillScreen`) is several PRs; each keeps tests green.
 - T030 and T031 were done ahead of T028 and T029, as spec 001 T089 (behaviour tests first, then one extraction per PR). The diagram's order was for re-estimating M3 coverage, not a build dependency; T028 and T029 stay open and still feed that estimate.
+- T044 was done ahead of T036 to T038, so it measured the pipeline without the coverage gate. That figure stands for the gate-off pipeline; T045 repeats the measurement once the gate is on (after T038), because coverage adds time; it does not wait for T039 to T044.
 - Feature work on spec 001 continues in parallel and writes its own tests so the gap does not grow.
 
 ## Implementation strategy
@@ -153,4 +155,4 @@ description: "Task list for the GitHub workflow (CI and merge protection)"
 
 ## Format validation
 
-Every task starts with `- [ ]` or `- [X]`, has a sequential ID (T001 to T044), carries a story label only in story phases, and names exact files or settings. Each task is sized for one PR of 400 changed lines or fewer.
+Every task starts with `- [ ]` or `- [X]`, has a sequential ID (T001 to T045), carries a story label only in story phases, and names exact files or settings. Each task is sized for one PR of 400 changed lines or fewer.
