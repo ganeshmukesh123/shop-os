@@ -272,10 +272,16 @@ importers:
 
   packages/core:
     dependencies:
+      luxon:
+        specifier: ^3.7.2
+        version: 3.7.2
       zod:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
+      '@types/luxon':
+        specifier: ^3.7.6
+        version: 3.7.6
       '@vitest/coverage-v8':
         specifier: 4.1.12
         version: 4.1.12(vitest@4.1.12)
