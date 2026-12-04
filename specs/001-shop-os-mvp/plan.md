@@ -12,7 +12,7 @@ A desktop counter app (Mac first, then Windows/Linux) where the owner enters inv
 
 **Language/Version**: TypeScript 5.x (strict), Node.js 22 LTS
 
-**Primary Dependencies**: Electron ^43.8, React 18, Radix UI (`@radix-ui/themes` for ready-made styled components, with `radix-ui` primitives for anything custom such as dialogs, dropdowns and toasts), electron-vite and Vite 6, drizzle-orm ^0.45 + drizzle-kit ^0.31 (migrations), better-sqlite3 ^13 (Electron build; SQLCipher deferred, research D4), Zod 4 (validation), Electron `printToPDF`/`print` for bill output. No import library: spreadsheet import moved to feature 012.
+**Primary Dependencies**: Electron ^43.8, React 18, Radix UI (`@radix-ui/themes` for ready-made styled components, with `radix-ui` primitives for anything custom such as dialogs, dropdowns and toasts), electron-vite and Vite 6, drizzle-orm ^0.45 + drizzle-kit ^0.31 (migrations), better-sqlite3 ^13 (Electron build; SQLCipher deferred, research D4), Zod 4 (validation), Luxon 3 (dates and time zones, research D25), Electron `printToPDF`/`print` for bill output. No import library: spreadsheet import moved to feature 012.
 
 **Storage**: Single local SQLite file in the OS user-data folder; WAL mode; encryption-ready (key hook present, off by default for MVP); automatic backup copies to a second folder/drive
 
@@ -141,6 +141,7 @@ Assumes one full-time solo builder starting on the PRD date of 7 Dec 2026; part-
 |---|---|---|---|
 | Constitution IX: renderer screens over the size limits, no component folders | Screens were written before the React skill and the folder rule (constitution 1.2.0 to 1.3.0) | Rewriting every screen at once mixes refactor and behaviour change in one PR (development workflow) | T088 to T090 (and spec 017 T030), before M6 |
 | Constitution X: no light, dark and System choice; inline styles; no shared message components | Same as above (principle X added in 1.3.0) | Same as above | T085 to T087, before M6 |
+| Luxon in `@shopos/core`, a runtime package in the pure rules layer | Named-zone dates and date maths without hand-written code, which D22 requires (research D25, task T092) | Built-in `Intl` leaves parsing and arithmetic hand-written; `Temporal` is not verified on Electron 43; date-fns needs a second package for zones | Accepted by the owner 2026-11-29; costs +234 kB in the renderer bundle (measured 2026-11-27) |
 | Tables for later features' shape (`item_family` with one variant, one `location`, `bill_tender` for a label) | Owner decision 2026-11-15 (D18): no data move when 002, 003 and 007 arrive | Keeping flat tables means migrating real shop data later | Not a violation; recorded here because it adds tables the spec alone would not need |
 
 Two workspace packages is the only structure beyond a single project, justified by the architecture requirement that rules be shared with a future server and phone apps.
