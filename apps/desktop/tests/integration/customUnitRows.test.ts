@@ -8,7 +8,7 @@ import { createDatabaseFileAtMigration0004WithOneBill } from "../helpers/upgrade
 
 /**
  * Spec 002 data-model.md "uom": a custom unit from 001 (any text up to 20 characters) gets a uom
- * row with dimension count and no UQC (migration 0022), so a family can use it too.
+ * row with dimension count and no UQC (migration 0023), so a family can use it too.
  */
 function upgradeShopWithBagItem(allowsDecimal: 0 | 1 = 0) {
   const databasePath = createDatabaseFileAtMigration0004WithOneBill({
@@ -24,7 +24,7 @@ const unitRow = (sqlite: Database.Database, code: string) =>
     .prepare("select code, label, dimension, uqc, allow_decimal from uom where code = ?")
     .get(code);
 
-describe("custom units from 001 (spec 002, migration 0022)", () => {
+describe("custom units from 001 (spec 002, migration 0023)", () => {
   it("gives an old item's custom unit a uom row, and the item keeps its unit", () => {
     const { sqlite } = upgradeShopWithBagItem();
 
