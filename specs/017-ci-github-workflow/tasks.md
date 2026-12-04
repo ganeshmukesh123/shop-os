@@ -26,7 +26,7 @@ description: "Task list for the GitHub workflow (CI and merge protection)"
 - [X] T003 Measure the baseline for core and desktop and record it in `specs/017-ci-github-workflow/research.md` S2 (vitest 2: core 67.2%, desktop 38.2% lines; renderer 0%). Re-measured under vitest 4 (the numbers are not comparable): core 77.4% lines / 85.2% branches, desktop 39.8% / 30.4%, main-process slice 74.2% / 64.5% (research F9)
 - [X] T004 Create `config/coverage.ts` exporting `COVERAGE_THRESHOLD_PERCENT = 90`, `COVERAGE_EXCLUDED_PATHS` (generated files, `*.d.ts`, test folders only) and `COVERAGE_ENFORCE = false`
 - [X] T005 Use `config/coverage.ts` in `packages/core/vitest.config.ts` and `apps/desktop/vitest.config.ts`: provider `v8`, reporters `text`, `lcov`, `json-summary`, `html`, include `src/**`, thresholds (lines, statements, functions, branches) applied only when `COVERAGE_ENFORCE` is true; add `test:coverage` scripts in root, core and desktop `package.json` _(verified: `pnpm test:coverage` runs core in Node and desktop through Electron's Node; report-only exits 0; with `COVERAGE_ENFORCE=true` both packages fail naming the 90% threshold. Root script uses `--no-bail --no-sort` because desktop depends on core and pnpm otherwise skips it when core fails.)_
-- [ ] T006 Owner action: push the repository to GitHub, confirm the default branch is `main`, and note whether the repository is private (affects runner minutes) (resolves O5) _(2026-11-15: pushed; `origin` is on GitHub and `origin/HEAD` points to `main`. Still to note: private or public.)_
+- [x] T006 Owner action: push the repository to GitHub, confirm the default branch is `main`, and note whether the repository is private (affects runner minutes) (resolves O5) _(2026-11-15: pushed; `origin` is on GitHub and `origin/HEAD` points to `main`. 2026-11-27: owner confirmed the default branch is `main`; `gh repo view` shows it is public.)_
 
 **Checkpoint**: `pnpm test:coverage` prints per-package coverage locally and fails nothing yet.
 
@@ -80,13 +80,13 @@ description: "Task list for the GitHub workflow (CI and merge protection)"
 **Goal**: the React renderer at 90%, with the desktop total at 90%. Estimate to be revised after T029 (see plan).
 
 - [X] T027 [US3] Renderer test setup: `apps/desktop/tests/setup/renderer.ts` (jsdom, Testing Library cleanup), a typed fake of `window.shopos`, a `renderWithTheme` helper wrapping Radix `Theme`; configure Vitest so `tests/renderer/**` runs under jsdom _(done 2026-11-15, built with spec 001 T085: `vitest.config.ts` now has two projects, `main` and `renderer` (jsdom); `helpers/fakeShopos.ts` builds the fake through the real preload bridge so it uses the same command list; `helpers/fakeMatchMedia.ts` fakes the operating-system theme; `renderWithTheme.tsx`; `tests/renderer/rendererSetup.test.tsx`, 4 tests; the 221 existing tests still pass)_
-- [ ] T028 [P] [US3] Tests for `renderer/shared/api/api.ts`, `features/billing/billForm`, `features/billing/hooks/useDraftAutosave`, `features/inventory/hooks/useItems` and `shared/text/strings.ts` (command client success and failure, draft autosave and recovery, items list reload)
-- [ ] T029 [P] [US3] Tests for `renderer/components`: `Toast`, `AdjustStockDialog`, `BillLineRow` (render, keyboard, validation messages); then re-estimate M3 from the effort and coverage gained
+- [X] T028 [P] [US3] Tests for `renderer/shared/api/api.ts`, `features/billing/billForm`, `features/billing/hooks/useDraftAutosave`, `features/inventory/hooks/useItems` and `shared/text/strings.ts` (command client success and failure, draft autosave and recovery, items list reload) _(done 2026-11-22: `api.test.ts`, `billForm.test.ts`, `useDraftAutosave.test.ts`, `useItems.test.ts`; `strings.ts` holds only text and is exercised, and shown at 100%, by every screen test, so it has no test of its own)_
+- [X] T029 [P] [US3] Tests for `renderer/components`: `Toast`, `AdjustStockDialog`, `BillLineRow` (render, keyboard, validation messages); then re-estimate M3 from the effort and coverage gained _(done 2026-11-22: `AdjustStockDialog.test.tsx` and `Toast.test.tsx` existed; added keyboard dismissal to Toast and the amount, typing, Enter, discount-type and Remove cases to `BillLineRow.test.tsx`. Re-estimate: the desktop total is already above 90% on all four metrics, so M3 needs no further test work, see T035)_
 - [X] T030 [US3] Split `NewBillScreen.tsx` (472 lines) following `shopos-react-components`: one extraction per PR (`useBillForm`, `useBillSave`, `BillSearchBox`, `BillLinesTable`, `BillSummaryPanel`, `RecoverDraftDialog`), tests green before and after each _(done 2026-11-21: same work as 001 T089, see there)_
 - [X] T031 [US3] Tests for the extracted `NewBillScreen` hooks and components (search and add by keyboard, totals, save with a `clientBillId`, double-save, error toast, draft recovery) _(done 2026-11-21: behaviour tests for the whole screen (search and add by keyboard, totals, save once with a clientBillId, no double save, error toast, draft recovery and discard) plus tests for each extracted hook and component)_
-- [ ] T032 [P] [US3] Tests for `ItemsScreen` and `ItemForm` (search, add, duplicate warning, decimal rules, deactivate) _(2026-11-21: the ItemForm half is done: 12 behaviour tests, a validator test, hook tests and component tests; the ItemsScreen half (search, add, deactivate) is still open)_
+- [X] T032 [P] [US3] Tests for `ItemsScreen` and `ItemForm` (search, add, duplicate warning, decimal rules, deactivate) _(2026-11-21: the ItemForm half is done: 12 behaviour tests, a validator test, hook tests and component tests; the ItemsScreen half (search, add, deactivate) is still open)_ _(2026-11-22: the ItemsScreen half was done by `ItemsScreen.test.tsx` (list, search, filters, deactivate, add form, edit, adjust stock; PR #107))_
 - [X] T033 [P] [US3] Tests for `BillView` and `SettingsScreen` (print and PDF success and failure, backup section, number template warning) _(2026-11-21: the BillView half is done in BillView.test.tsx (print and PDF success and failure); the Settings half is still open)_ _(2026-11-21: the Settings half is done too: SettingsScreen.profile.test.tsx and SettingsScreen.backup.test.tsx, 20 cases)_
-- [ ] T034 [US3] Tests for `App.tsx` and `main.tsx` (navigation, shortcuts, negative-stock badge); re-measure; if branch coverage of 90% is out of reach for some UI code, write the evidence in `research.md` and raise it with the owner (resolves O6); never lower the threshold silently
+- [X] T034 [US3] Tests for `App.tsx` and `main.tsx` (navigation, shortcuts, negative-stock badge); re-measure; if branch coverage of 90% is out of reach for some UI code, write the evidence in `research.md` and raise it with the owner (resolves O6); never lower the threshold silently _(done 2026-11-22: `App.test.tsx` (PR #107) covers navigation, shortcuts and the badge; `main.test.tsx` mounts the entry. Re-measured: branches 96.92% desktop total, so no evidence file or owner decision is needed)_
 - [ ] T035 [US3] Confirm the desktop total and `main` are at 90% on lines, statements, functions and branches; record it in `research.md`
 
 **Checkpoint (M3 exit)**: every package at 90% on every metric.
@@ -107,12 +107,13 @@ description: "Task list for the GitHub workflow (CI and merge protection)"
 
 ## Phase 6: Other platforms and hardening (M5) - US5, US4
 
-- [ ] T039 [P] [US4] Write `docs/contributing/ci.md`: the pipeline diagram, each check and how to fix a failure, how to run everything locally (`pnpm lint && pnpm typecheck && pnpm test:coverage && pnpm build && pnpm test:e2e`), required checks and branch rules, how to read the run summary
-- [ ] T040 [US5] Add `.github/workflows/smoke.yml`: build and start the packaged app on macOS and Windows after merge to `main` and nightly, run the core scenario (add item, save bill); first confirm the runner-minutes allowance and cost (resolves O3)
-- [ ] T041 [P] [US4] Add a weekly flake report (tests that passed only on retry) to the run summary or a scheduled job; a test that flakes twice in a week gets an issue
-- [ ] T042 [P] [US6] Add `.github/dependabot.yml` for weekly dependency updates (optional)
-- [ ] T043 [P] [US4] Update `CLAUDE.md`, the PR template and the `shopos-testing` and `shopos-feature-workflow` skills with the real check names, the 90% gate and the local commands
-- [ ] T044 [US4] Measure the run time against the 10-minute target (SC-003), tune caches and job parallelism, and record the result
+- [X] T039 [P] [US4] Write `docs/contributing/ci.md`: the pipeline diagram, each check and how to fix a failure, how to run everything locally (`pnpm lint && pnpm typecheck && pnpm test:coverage && pnpm build && pnpm test:e2e`), required checks and branch rules, how to read the run summary
+- [X] T040 [US5] Add `.github/workflows/smoke.yml`: build and start the packaged app on macOS and Windows after merge to `main` and nightly, run the core scenario (add item, save bill); first confirm the runner-minutes allowance and cost (resolves O3) _(2026-11-27: proven by the Smoke run on its own PR: macOS 1m4s and Windows 2m46s both passed (run 45042091806). The first Windows run failed because `e2e-packaged.mjs` could not start `pnpm` without a shell; fixed in this PR. O3: the repository is public, so the runners should cost no minutes (GitHub documentation); recheck if it becomes private. The nightly and after-merge triggers have not fired yet.)_
+- [ ] T041 [P] [US4] Add a weekly flake report (tests that passed only on retry) to the run summary or a scheduled job; a test that flakes twice in a week gets an issue _(2026-11-27: `flaky-weekly.yml` and `scripts/ci/flaky-weekly.mjs` written; dry run against the real repository checked 265 runs and found no flakes. The box stays open: the part that opens an issue has not run on a real flake, and the scheduled workflow has not yet run on GitHub.)_
+- [ ] T042 [P] [US6] Add `.github/dependabot.yml` for weekly dependency updates (optional) _(2026-11-22: file written and formatted; the box stays open until Dependabot opens its first pull request and the PR title check accepts it. Titles use the `build(deps)` prefix because `ci` is not an allowed type.)_
+- [X] T043 [P] [US4] Update `CLAUDE.md`, the PR template and the `shopos-testing` and `shopos-feature-workflow` skills with the real check names, the 90% gate and the local commands
+- [X] T044 [US4] Measure the run time against the 10-minute target (SC-003), tune caches and job parallelism, and record the result
+- [ ] T045 [US4] Re-measure the run time once T036 has switched the 90% coverage gate on (research F11: coverage adds time), against the same 10-minute target (SC-003); record it in `research.md` next to the T044 figure and tune again if it is over
 
 **Checkpoint (M5 exit)**: smoke runs on macOS and Windows; documentation complete; run time within target.
 
@@ -136,12 +137,13 @@ description: "Task list for the GitHub workflow (CI and merge protection)"
                                                                          |
                                               T036 -> T037 -> T038 (gate ON, M4)
                                                                          |
-                                                  T039-T044 (M5)
+                                                  T039-T044 (M5) <-------+-------> T045 (gate-on re-measure)
 ```
 
 - T036 must not start until T035 confirms 90% on `main`.
 - T030 (splitting `NewBillScreen`) is several PRs; each keeps tests green.
 - T030 and T031 were done ahead of T028 and T029, as spec 001 T089 (behaviour tests first, then one extraction per PR). The diagram's order was for re-estimating M3 coverage, not a build dependency; T028 and T029 stay open and still feed that estimate.
+- T044 was done ahead of T036 to T038, so it measured the pipeline without the coverage gate. That figure stands for the gate-off pipeline; T045 repeats the measurement once the gate is on (after T038), because coverage adds time; it does not wait for T039 to T044.
 - Feature work on spec 001 continues in parallel and writes its own tests so the gap does not grow.
 
 ## Implementation strategy
@@ -153,4 +155,4 @@ description: "Task list for the GitHub workflow (CI and merge protection)"
 
 ## Format validation
 
-Every task starts with `- [ ]` or `- [X]`, has a sequential ID (T001 to T044), carries a story label only in story phases, and names exact files or settings. Each task is sized for one PR of 400 changed lines or fewer.
+Every task starts with `- [ ]` or `- [X]`, has a sequential ID (T001 to T045), carries a story label only in story phases, and names exact files or settings. Each task is sized for one PR of 400 changed lines or fewer.
