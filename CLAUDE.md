@@ -47,7 +47,7 @@ Limits (lint warnings): file 200 lines (tests 300), function 40, component 120, 
 
 ## Stack
 
-TypeScript (strict), pnpm workspace, Electron + React 18 + Radix UI (`@radix-ui/themes`, `radix-ui`), Vite, SQLite via better-sqlite3 + Drizzle, Zod for validation, Vitest (unit, integration), Playwright for Electron (end to end).
+TypeScript (strict), pnpm workspace, Electron + React 18 + Radix UI (`@radix-ui/themes`, `radix-ui`), Vite, SQLite via better-sqlite3 + Drizzle, Zod for validation, Luxon for dates and time zones (never hand-written date code; research D25), Vitest (unit, integration), Playwright for Electron (end to end).
 
 ## Layout
 
