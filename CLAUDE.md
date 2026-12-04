@@ -47,7 +47,7 @@ Limits (lint warnings): file 200 lines (tests 300), function 40, component 120, 
 
 ## Stack
 
-TypeScript (strict), pnpm workspace, Electron + React 18 + Radix UI (`@radix-ui/themes`, `radix-ui`), Vite, SQLite via better-sqlite3 + Drizzle, Zod for validation, Vitest (unit, integration), Playwright for Electron (end to end).
+TypeScript (strict), pnpm workspace, Electron + React 18 + Radix UI (`@radix-ui/themes`, `radix-ui`), Vite, SQLite via better-sqlite3 + Drizzle, Zod for validation, Luxon for dates and time zones (never hand-written date code; research D25), Vitest (unit, integration), Playwright for Electron (end to end).
 
 ## Layout
 
@@ -67,7 +67,7 @@ specs/                    one folder per feature
 - `pnpm test`: Vitest for `packages/core` and `apps/desktop` (unit and integration, in-memory SQLite)
 - `pnpm typecheck`, `pnpm lint`, `pnpm format`
 - `pnpm dev`: run the desktop app against a throwaway dev database
-- `pnpm build`: production bundle; `pnpm --filter @shopos/desktop package`: installer
+- `pnpm build`: production bundle; `pnpm --filter @shopos/desktop package`: installer (hardened with fuses; check with `check:fuses`); `package:e2e`: the packaged flavour Playwright drives (`test:e2e:packaged`), never shipped (spec 018)
 - `pnpm test:e2e`: Playwright for Electron (run `pnpm build` first)
 - `pnpm test:coverage`: tests with a coverage report; `pnpm test:scripts`: tests of the CI scripts; `pnpm check:migrations`: migrations match the schema; `pnpm format:check`: formatting without writing
 - CI (`.github/workflows/ci.yml`) runs these checks: Quick checks (format, lint, types, script tests, migrations, PR title), Tests and coverage, Build, End-to-end; PR size, Dependency audit and Secret scan are informational or alongside. The 90% coverage gate is written but not enforced until `COVERAGE_ENFORCE` is switched on (spec 017 T036). Details and how to fix each check: `docs/contributing/ci.md`
