@@ -1,5 +1,11 @@
 import { CoreError } from "../errors";
-import { MAX_AXES, buildAxisSignature, cleanAxisValue, isAxisKey } from "./axisSignature";
+import {
+  MAX_AXES,
+  buildAxisSignature,
+  canonicalAxisValue,
+  cleanAxisValue,
+  isAxisKey,
+} from "./axisSignature";
 
 export interface IVariantCombination {
   axes: Record<string, string>;
@@ -22,11 +28,19 @@ function assertValidAxisKeys(axisKeys: readonly string[]): void {
   }
 }
 
-/** The values chosen for one axis: trimmed, repeats dropped, at least one. */
+/**
+ * The values chosen for one axis: cleaned, and a value that differs from an earlier one only in case
+ * or spacing dropped (the first, as typed, is kept), so no two grid rows share a signature.
+ */
 function chosenValues(key: string, rawValues: readonly string[] | undefined): string[] {
-  const axisValues = [
-    ...new Set((rawValues ?? []).map((rawValue) => cleanAxisValue(key, rawValue))),
-  ];
+  const valueByCanonical = new Map<string, string>();
+  for (const rawValue of rawValues ?? []) {
+    const canonicalValue = canonicalAxisValue(key, rawValue);
+    if (!valueByCanonical.has(canonicalValue)) {
+      valueByCanonical.set(canonicalValue, cleanAxisValue(key, rawValue));
+    }
+  }
+  const axisValues = [...valueByCanonical.values()];
   if (axisValues.length === 0) {
     throw new CoreError("INVALID_FIELD", `Pick at least one value for ${key}`);
   }
