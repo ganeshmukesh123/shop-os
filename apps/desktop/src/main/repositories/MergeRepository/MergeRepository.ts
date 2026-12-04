@@ -111,13 +111,39 @@ export class MergeRepository {
       .run();
   }
 
-  /** B points at its survivor and is no longer sold, or (survivor null) is restored by a reversal. */
-  setMergedInto(variantId: string, survivorId: string | null): void {
+  /**
+   * B points at its survivor and is no longer sold, or (survivor null, a reversal) points at nothing
+   * and is active again only if it was active before the merge.
+   */
+  setMergedInto(variantId: string, survivorId: string | null, isActive: boolean): void {
     this.databaseHandle
       .update(itemVariant)
-      .set({ mergedIntoId: survivorId, isActive: survivorId === null ? 1 : 0, updatedAt: nowMs() })
+      .set({ mergedIntoId: survivorId, isActive: isActive ? 1 : 0, updatedAt: nowMs() })
       .where(and(eq(itemVariant.id, variantId), eq(itemVariant.shopId, this.ctx.shopId)))
       .run();
+  }
+
+  /** A merge log row and the code rows it moved, or null. */
+  getLog(mergeLogId: string): { mergeLog: IMergeLog; movedRows: unknown[] } | null {
+    const logRow = this.databaseHandle
+      .select()
+      .from(itemMergeLog)
+      .where(and(eq(itemMergeLog.id, mergeLogId), eq(itemMergeLog.shopId, this.ctx.shopId)))
+      .get();
+    return logRow
+      ? { mergeLog: toMergeLog(logRow), movedRows: JSON.parse(logRow.movedRowsJson) as unknown[] }
+      : null;
+  }
+
+  /** Whether a reverse row already points at this merge. */
+  isReversed(mergeLogId: string): boolean {
+    return (
+      this.databaseHandle
+        .select({ id: itemMergeLog.id })
+        .from(itemMergeLog)
+        .where(eq(itemMergeLog.mergeLogId, mergeLogId))
+        .get() !== undefined
+    );
   }
 
   insertLog(newLog: INewMergeLog, movedRows: readonly unknown[] = []): IMergeLog {
@@ -142,6 +168,7 @@ export class MergeRepository {
         reason: newLog.reason,
         userLabel: newLog.userLabel,
         reversibleUntil: newLog.reversibleUntil,
+        mergedWasActive: newLog.mergedWasActive ? 1 : 0,
       })
       .returning()
       .get();

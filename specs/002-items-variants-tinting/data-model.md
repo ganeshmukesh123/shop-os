@@ -79,20 +79,20 @@ The UQC codes above are seeded as written but stay **unverified** (open item OI-
 
 Existing columns stay. New columns:
 
-| Field                            | Rule                                                                             |
-| -------------------------------- | -------------------------------------------------------------------------------- |
-| axes                             | JSON object text, default `{}`; keys must equal the family's `axis_keys`         |
-| axis_signature                   | text, not null, default `''`; `UNIQUE(family_id, axis_signature)`                |
-| purchase_price_paise             | integer, nullable, 0 or more                                                     |
-| reorder_level_milli              | integer, nullable, 0 or more                                                     |
-| location_tag                     | text up to 30, nullable (for example "Rack B3")                                  |
+| Field                            | Rule                                                                                                                              |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| axes                             | JSON object text, default `{}`; keys must equal the family's `axis_keys`                                                          |
+| axis_signature                   | text, not null, default `''`; `UNIQUE(family_id, axis_signature)`                                                                 |
+| purchase_price_paise             | integer, nullable, 0 or more                                                                                                      |
+| reorder_level_milli              | integer, nullable, 0 or more                                                                                                      |
+| location_tag                     | text up to 30, nullable (for example "Rack B3")                                                                                   |
 | petroleum_class                  | `A`, `B`, `C`, `NA`, nullable, no default (2026-11-27: a default `NA` would silently satisfy FR-009 for paint; the owner chooses) |
-| declared_qty_milli, declared_uom | both null or both set; quantity above 0 (CHECK)                                  |
-| trade_label                      | text up to 20, nullable                                                          |
-| sealed_pack_only                 | 0 or 1, default 0; CHECK `sealed_pack_only = 0 or allow_decimal = 0`             |
-| warranty_months                  | integer 0-120, nullable                                                          |
-| is_serial_tracked                | 0 or 1, default 0                                                                |
-| merged_into_id                   | nullable FK to `item_variant`; set only by a merge; CHECK `merged_into_id <> id` |
+| declared_qty_milli, declared_uom | both null or both set; quantity above 0 (CHECK)                                                                                   |
+| trade_label                      | text up to 20, nullable                                                                                                           |
+| sealed_pack_only                 | 0 or 1, default 0; CHECK `sealed_pack_only = 0 or allow_decimal = 0`                                                              |
+| warranty_months                  | integer 0-120, nullable                                                                                                           |
+| is_serial_tracked                | 0 or 1, default 0                                                                                                                 |
+| merged_into_id                   | nullable FK to `item_variant`; set only by a merge; CHECK `merged_into_id <> id`                                                  |
 
 Rules checked in `@shopos/core` (`validateVariantDraft`):
 
@@ -138,7 +138,8 @@ One row per variant: `sold_qty_90d_milli`, `bill_count_90d`, `last_sold_at`. Upd
 | moved_json                               | JSON list of `{ locationId, batchId, qtyMilli }` moved from merged to survivor (signed), one entry per location and batch |
 | moved_batch_ids                          | JSON array of batch IDs reassigned to the survivor                                                                        |
 | moved_barcode_ids, moved_search_name_ids | JSON arrays of IDs actually moved; log also stores their original row contents for reversal                               |
-| moved_rows_json                          | JSON array: those moved barcode and search-name rows as they were, for a reversal to restore (accepted 2026-11-28)       |
+| moved_rows_json                          | JSON array: those moved barcode and search-name rows as they were, for a reversal to restore (accepted 2026-11-28)        |
+| merged_was_active                        | 0 or 1: whether B was active before the merge; a reversal restores it (PRD FR-ITM-009; migration 0024, 2026-12-04)        |
 | reason                                   | text 1-200                                                                                                                |
 | user_label                               | text (the user name; roles arrive in 005)                                                                                 |
 | reversible_until                         | epoch ms = merged time + 30 days (for `merge` rows)                                                                       |
@@ -151,13 +152,13 @@ Triggers reject UPDATE and DELETE. A `reverse` row must point at a `merge` row (
 
 ## Lookup tables (research D17)
 
-| Table               | Columns                                                                      | Seeded values                                                                                                                                                              |
-| ------------------- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Table               | Columns                                                                                                     | Seeded values                                                                                                                                                              |
+| ------------------- | ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `movement_type`     | `code`, `direction` (`in`, `out`, `either`, `both`), `requires_doc`, `required_doc_type`, `requires_reason` | `opening` in, `adjustment` in or out (direction from the locations, reason required), `sale` out (doc), `sale_cancel` in (doc), `merge_in` in (doc), `merge_out` out (doc) |
-| `movement_doc_type` | `code`                                                                       | `bill`, `item_merge`                                                                                                                                                       |
-| `tender_mode`       | `code`                                                                       | `cash`, `upi`, `card`, `unpaid`                                                                                                                                            |
-| `tender_status`     | `code`                                                                       | `label`                                                                                                                                                                    |
-| `exception_kind`    | `code`                                                                       | `duplicate_barcode`, `duplicate_suspect`                                                                                                                                   |
+| `movement_doc_type` | `code`                                                                                                      | `bill`, `item_merge`                                                                                                                                                       |
+| `tender_mode`       | `code`                                                                                                      | `cash`, `upi`, `card`, `unpaid`                                                                                                                                            |
+| `tender_status`     | `code`                                                                                                      | `label`                                                                                                                                                                    |
+| `exception_kind`    | `code`                                                                                                      | `duplicate_barcode`, `duplicate_suspect`                                                                                                                                   |
 
 `stock_movement.movement_type` and `doc_type`, `bill_tender.mode` and `status`, and `exception_event.kind` become foreign keys to these. A trigger replaces 001's CHECKs on movements: it reads `movement_type` to require exactly one location for `in` and `out`, both (different) for `both`, a doc for `requires_doc`, and a reason or note for `requires_reason`. Later features add rows, never rebuild.
 
@@ -186,15 +187,15 @@ Accepted 2026-11-28 (PR #163):
 
 ### `tint_shade`
 
-| Field                      | Rule                                                            |
-| -------------------------- | --------------------------------------------------------------- |
-| shade_code                 | text 1-20; unique per brand among `library` shades              |
-| shade_name                 | text 1-60                                                       |
-| brand_id                   | FK to `brand`, nullable for custom shades                       |
-| shade_card                 | text up to 60, nullable                                         |
-| source                     | `library` or `custom`                                           |
+| Field                      | Rule                                                                                |
+| -------------------------- | ----------------------------------------------------------------------------------- |
+| shade_code                 | text 1-20; unique per brand among `library` shades                                  |
+| shade_name                 | text 1-60                                                                           |
+| brand_id                   | FK to `brand`, nullable for custom shades                                           |
+| shade_card                 | text up to 60, nullable                                                             |
+| source                     | `library` or `custom`                                                               |
 | customer_label, site_label | text up to 80, nullable; at least one nonblank after trimming for `custom` (FR-016) |
-| party_id                   | nullable text, no FK until feature 004 adds `party`             |
+| party_id                   | nullable text, no FK until feature 004 adds `party`                                 |
 
 The code rule is a partial unique index on `(brand_id, shade_code)` where `source = 'library'`. SQLite treats NULLs as distinct, so a library shade **with no brand** is not covered: two brandless library shades may share a code. Library shades are expected to carry a brand; the tint service should refuse one without (noted 2026-11-28, PR #165).
 
@@ -256,7 +257,7 @@ Example: tinted 4 L "Sky Blue" from base "Pastel 3.6 L" priced ₹1,450.00 plus 
 
 ## State transitions
 
-- Variant: active, inactive (deactivated), merged (inactive with `merged_into_id`); merged goes back to active only by a reversal within 30 days.
+- Variant: active, inactive (deactivated), merged (inactive with `merged_into_id`); merged goes back to its state before the merge (active or inactive) only by a reversal within 30 days.
 - Formula: current, superseded (when a new version is saved). Never deleted.
 - Exception event: open, then resolved.
 - Shade: library shades are replaced by import (new rows; old shades keep their formulas for old bills).
