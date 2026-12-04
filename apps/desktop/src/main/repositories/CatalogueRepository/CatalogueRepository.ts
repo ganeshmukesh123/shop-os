@@ -56,7 +56,7 @@ export class CatalogueRepository {
 
   /**
    * A 001 custom unit (any text up to 20 characters) gets a uom row with dimension count and no
-   * UQC the first time an item uses it (spec 002 data-model.md "uom"; migration 0022 did the same
+   * UQC the first time an item uses it (spec 002 data-model.md "uom"; migration 0023 did the same
    * for units used before the upgrade).
    */
   ensureCustomUnit(code: string, allowDecimal: boolean): void {

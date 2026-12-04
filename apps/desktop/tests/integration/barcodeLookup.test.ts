@@ -28,7 +28,7 @@ function shopWithMergeChain(linkCount: number, code: string) {
   let terminalId = first.id;
   for (let link = 1; link <= linkCount; link += 1) {
     const next = create(`Pipe ${link}`);
-    merges.setMergedInto(terminalId, next.id);
+    merges.setMergedInto(terminalId, next.id, false);
     terminalId = next.id;
   }
   return { barcodes, terminalId };

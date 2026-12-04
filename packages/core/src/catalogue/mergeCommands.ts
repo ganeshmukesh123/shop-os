@@ -38,5 +38,7 @@ export interface IMergeLog {
   userLabel: string;
   /** For a merge: until when it may be reversed (merged time + 30 days, epoch ms) */
   reversibleUntil: number | null;
+  /** Whether B was active before the merge; a reversal restores it (PRD FR-ITM-009) */
+  mergedWasActive: boolean;
   createdAt: number;
 }

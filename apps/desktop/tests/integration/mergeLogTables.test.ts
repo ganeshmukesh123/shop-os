@@ -85,8 +85,61 @@ describe("item_merge_log (spec 002 T020)", () => {
       });
     const reversalId = reverse(mergeId)();
 
-    expect(reverse(mergeId)).toThrow(/UNIQUE/);
+    expect(reverse(mergeId)).toThrow(/already reversed/);
     expect(reverse(reversalId)).toThrow(/reverses only a merge/);
+  });
+
+  it.each(["same merge", "different merge"])(
+    "keeps the original reversal on REPLACE: %s",
+    (target) => {
+      const { sqlite } = createTestDb();
+      sqlite.pragma("recursive_triggers = OFF");
+      const variants = twoVariants(sqlite);
+      const mergeId = insertMergeLog(sqlite, variants);
+      const reversalId = insertMergeLog(sqlite, {
+        ...variants,
+        action: "reverse",
+        merge_log_id: mergeId,
+        reversible_until: null,
+      });
+      const isSameMerge = target === "same merge";
+      const targetMergeId = isSameMerge ? mergeId : insertMergeLog(sqlite, variants);
+      const replacementId = isSameMerge ? "replacement-reversal" : reversalId;
+      const findReversals = sqlite.prepare("select * from item_merge_log where action = 'reverse'");
+      const original = findReversals.get();
+
+      expect(() =>
+        sqlite
+          .prepare(
+            `insert or replace into item_merge_log
+             (id, business_id, shop_id, created_at, updated_at, action, survivor_id, merged_id, merge_log_id, reason, user_label)
+           select ?, business_id, shop_id, created_at, updated_at, action, survivor_id, merged_id, ?, ?, user_label
+           from item_merge_log where id = ?`,
+          )
+          .run(replacementId, targetMergeId, "Changed reason", reversalId),
+      ).toThrow(isSameMerge ? /already reversed/ : /append-only/);
+      expect(findReversals.all()).toEqual([original]);
+    },
+  );
+
+  it("keeps the original merge row on REPLACE, so its reason and window cannot be rewritten", () => {
+    const { sqlite } = createTestDb();
+    sqlite.pragma("recursive_triggers = OFF");
+    const mergeId = insertMergeLog(sqlite, twoVariants(sqlite));
+    const findMerge = sqlite.prepare("select * from item_merge_log where id = ?");
+    const original = findMerge.get(mergeId);
+
+    expect(() =>
+      sqlite
+        .prepare(
+          `insert or replace into item_merge_log
+           (id, business_id, shop_id, created_at, updated_at, action, survivor_id, merged_id, reason, user_label, reversible_until)
+         select id, business_id, shop_id, created_at, updated_at, action, survivor_id, merged_id, ?, user_label, ?
+         from item_merge_log where id = ?`,
+        )
+        .run("Changed reason", 2 + THIRTY_DAYS_MS, mergeId),
+    ).toThrow(/append-only/);
+    expect(findMerge.get(mergeId)).toEqual(original);
   });
 
   it("needs a reversal window on a merge and a merge to point at on a reversal", () => {
