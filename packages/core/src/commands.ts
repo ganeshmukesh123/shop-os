@@ -1,4 +1,5 @@
 import type { ClockWarning } from "./clockCheck";
+import type { IRecordedNumberGap } from "./numberGap";
 import type {
   Bill,
   BackupPlanRestoreInput,
@@ -21,6 +22,7 @@ import type {
   StockAdjustInput,
   StockMovement,
 } from "./types";
+import type { SavedTheme, SettingsSetThemeInput } from "./theme";
 
 /** Renderer to main-process commands (specs/001-shop-os-mvp/contracts/ipc-commands.md): name -> [input, data]. */
 export interface CommandMap {
@@ -34,12 +36,17 @@ export interface CommandMap {
   "bills.list": [BillsListInput, { bills: Bill[]; total: number }];
   "bills.get": [{ id: string }, { bill: Bill; lines: BillLine[] }];
   "bills.cancel": [BillsCancelInput, { bill: Bill }];
+  /** Read only: the bill numbers a restore lost, newest record first (FR-013b). */
+  "bills.gaps": [Record<string, never>, { gaps: IRecordedNumberGap[] }];
   "bills.print": [{ id: string; target: PrintTarget }, { printed: boolean }];
   "bills.exportPdf": [{ id: string; target: PrintTarget; filePath: string }, { filePath: string }];
   "settings.get": [Record<string, never>, ShopProfile];
   "settings.update": [ShopProfile, ShopProfile];
   /** Warnings only, never an error: the device zone differs from the shop's, or the clock went back. */
   "settings.clockCheck": [SettingsClockCheckInput, { warnings: ClockWarning[] }];
+  /** The screen's theme, kept in the database so a new page origin cannot lose it (spec 018 T035). */
+  "settings.getTheme": [Record<string, never>, SavedTheme];
+  "settings.setTheme": [SettingsSetThemeInput, { theme: SettingsSetThemeInput["theme"] }];
   "backup.run": [Record<string, never>, { path: string; finishedAt: string }];
   "backup.status": [Record<string, never>, BackupStatus];
   /** Read only: what a restore of this file would do to the bill numbers (FR-013b). */
@@ -64,11 +71,14 @@ export const COMMAND_NAMES = [
   "bills.list",
   "bills.get",
   "bills.cancel",
+  "bills.gaps",
   "bills.print",
   "bills.exportPdf",
   "settings.get",
   "settings.update",
   "settings.clockCheck",
+  "settings.getTheme",
+  "settings.setTheme",
   "backup.run",
   "backup.status",
   "backup.planRestore",

@@ -74,6 +74,7 @@ const DISPATCH_CASES = {
     input: { id: "missing-bill", reason: "Wrong items" },
     expected: { ok: false, code: "NOT_FOUND", message: "Bill not found" },
   },
+  "bills.gaps": { input: {}, expected: { ok: true, data: { gaps: [] } } },
   "bills.print": {
     input: { id: "bill-id", target: "invalid" },
     expected: invalidField(INVALID_PRINT_TARGET),
@@ -110,6 +111,11 @@ const DISPATCH_CASES = {
   "settings.clockCheck": {
     input: { deviceTimeZone: "Asia/Kolkata" },
     expected: { ok: true, data: { warnings: [] } },
+  },
+  "settings.getTheme": { input: {}, expected: { ok: true, data: { theme: null } } },
+  "settings.setTheme": {
+    input: { theme: "dark" },
+    expected: { ok: true, data: { theme: "dark" } },
   },
   "backup.run": {
     input: {},
