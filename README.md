@@ -62,7 +62,7 @@ Out of scope for this release (each needs its own spec): bill list and search, r
 | **Internet, once** | `pnpm install` downloads the Electron app runtime (about 100 MB) and a prebuilt SQLite binary. After that the app itself works fully offline. |
 | ~1 GB free disk | For `node_modules`. |
 | A printer (optional) | PDF export works without one. See [Printing](#printing). |
-| `sqlite3` command line (optional) | Preinstalled on macOS. Used by the end-to-end tests and handy for inspecting data. |
+| `sqlite3` command line (required for `pnpm test:e2e`) | Install it before running the end-to-end tests if your system does not include it. |
 
 You do **not** need Xcode, Python or a C++ compiler for the normal setup, because a prebuilt SQLite binary is downloaded. (If no prebuilt binary exists for your platform, the setup falls back to telling you to compile, see [Troubleshooting](#troubleshooting).)
 

@@ -141,6 +141,28 @@ describe("BillView: the saved bill", () => {
 });
 
 describe("BillView: Print", () => {
+  it("disables both actions until the print finishes", async () => {
+    let finishPrint = () => {};
+    const { callsTo } = renderBillView({
+      "bills.print": () =>
+        new Promise((resolve) => {
+          finishPrint = () => resolve({ printed: true });
+        }),
+    });
+    const print = screen.getByRole<HTMLButtonElement>("button", { name: "Print" });
+    const pdf = screen.getByRole<HTMLButtonElement>("button", { name: "Save PDF" });
+
+    await userEvent.click(print);
+    expect(print.disabled).toBe(true);
+    expect(pdf.disabled).toBe(true);
+    await userEvent.click(pdf);
+    expect(callsTo("system.pickPdfPath")).toHaveLength(0);
+
+    finishPrint();
+    await waitFor(() => expect(pdf.disabled).toBe(false));
+    expect(print.disabled).toBe(false);
+  });
+
   it("prints the saved bill as a receipt by default", async () => {
     const { callsTo } = renderBillView({ "bills.print": () => ({ printed: true }) });
 

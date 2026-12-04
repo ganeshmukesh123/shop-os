@@ -12,18 +12,20 @@ export function BillActions({
   onPdf,
   leaveLabel,
   onLeave,
+  leaveButtonRef,
   onCancel,
 }: IBillActionsProps) {
+  const isBusy = busy !== null;
   return (
     <Flex gap="3" align="center" wrap="wrap">
       <PrintTargetSelect target={target} onTargetChange={onTargetChange} />
-      <Button size="3" onClick={onPrint} loading={busy === "print"} autoFocus>
+      <Button size="3" onClick={onPrint} disabled={isBusy} loading={busy === "print"} autoFocus>
         {uiText.bill.print}
       </Button>
-      <Button size="3" variant="soft" onClick={onPdf} loading={busy === "pdf"}>
+      <Button size="3" variant="soft" onClick={onPdf} disabled={isBusy} loading={busy === "pdf"}>
         {uiText.bill.pdf}
       </Button>
-      <Button size="3" variant="outline" onClick={onLeave}>
+      <Button size="3" variant="outline" ref={leaveButtonRef} onClick={onLeave}>
         {leaveLabel}
       </Button>
       {onCancel && (

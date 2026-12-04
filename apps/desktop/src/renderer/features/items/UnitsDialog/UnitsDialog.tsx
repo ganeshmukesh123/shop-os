@@ -27,7 +27,7 @@ export function UnitsDialog({ item, onClose }: IUnitsDialogProps) {
               {error ?? lists.error}
             </StatusMessage>
           )}
-          {!isReady && !error && <Text>{uiText.common.loading}…</Text>}
+          {!isReady && !error && !lists.error && <Text>{uiText.common.loading}…</Text>}
           {isReady && (
             <UnitConversions
               variantId={item.id}

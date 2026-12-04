@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
 import { buildBill, buildBillLine } from "../../../../../tests/helpers/billFixtures";
@@ -31,7 +31,7 @@ const openBill = async () =>
   userEvent.click(await screen.findByRole("button", { name: "C1/26-27/000001" }));
 
 describe("Bills screen: cancelling an opened bill (spec US3 scenario 5)", () => {
-  it("cancels with a reason and then shows the CANCELLED banner with the reason", async () => {
+  it("cancels with a reason shows the reason and returns focus to Back to bills", async () => {
     renderOpenedBill();
     await openBill();
 
@@ -44,6 +44,10 @@ describe("Bills screen: cancelling an opened bill (spec US3 scenario 5)", () => 
     expect(await screen.findByText(/This bill was cancelled\. Reason: Wrong item\./)).toBeTruthy();
     expect(screen.getAllByText("Cancelled").length).toBeGreaterThan(0);
     expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Cancel bill" })).toBeNull();
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Back to bills" })),
+    );
   });
 
   it("offers no cancel on a bill that is already cancelled, and keeps its number and lines", async () => {
