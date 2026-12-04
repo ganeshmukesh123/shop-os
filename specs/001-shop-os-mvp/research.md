@@ -162,7 +162,6 @@ The audit report is in the 2026-11-15 conversation; its finding IDs (C1, C2, H2,
 ## Unresolved items (non-blocking, tracked as milestone work)
 
 - Verify that Shop OS can be built and launched as a packaged app with `better-sqlite3-multiple-ciphers` (M0; T009). The Electron 43 spike on macOS arm64 did not cover packaging; Windows and Intel Mac are also unverified. The design for key storage, recovery and backups remains open (D4).
-
-- Thermal printer model and driver behaviour at 80 mm (T008, T058).
+- Thermal printer model and driver behaviour at 80 mm (T008, T058). Deferred 2026-11-27: no printer is available. The 80 mm receipt layout is tested as HTML, and PDF export is tested; the PDF layout remains unverified until checked in a PDF viewer. The first printer test needs one 80 mm printer, and it must happen before the first counter use.
 - CA confirmation of D19 (retention), D20 (rounding), D21 (gap handling) and D23 (title) before the printout is used as a legal bill (before feature 008).
 - Counsel: must a walk-in customer's name be kept on the bill (D19).
