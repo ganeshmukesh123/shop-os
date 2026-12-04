@@ -29,6 +29,7 @@ vi.mock("electron", () => {
   return {
     app: {
       isPackaged: false,
+      commandLine: { hasSwitch: () => false },
       setPath: electronMocks.setPath,
       getPath: () => electronMocks.userDataFolder.value,
       whenReady: async () => {},
@@ -39,6 +40,7 @@ vi.mock("electron", () => {
       exit: vi.fn(),
     },
     BrowserWindow: FakeBrowserWindow,
+    Menu: { buildFromTemplate: vi.fn(), setApplicationMenu: vi.fn() },
     dialog: {
       showOpenDialog: electronMocks.showOpenDialog,
       showSaveDialog: vi.fn(),
