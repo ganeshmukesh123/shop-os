@@ -15,32 +15,46 @@ import { useToast } from "../../../shared/components/Toast";
 import { uiText } from "../../../shared/text/strings";
 import { ApiError, call, messageOf } from "../../../shared/api/api";
 import { RoundOffLine } from "../RoundOffLine/RoundOffLine";
+import { CancelledBanner } from "./components/CancelledBanner";
 
-/** The saved bill, with Print / Save PDF / New bill. Printing happens after the bill is committed. */
+/** Why a print failed; the bill is saved either way, and says so unless the printer itself failed. */
+const printFailureText = (caughtError: unknown): string =>
+  caughtError instanceof ApiError && caughtError.code === "PRINT_FAILED"
+    ? messageOf(caughtError)
+    : `${messageOf(caughtError)} ${uiText.bill.printFailedHint}`;
+
+/**
+ * The saved bill, with Print / Save PDF and "New bill". Printing happens after the bill is committed.
+ * Opened from the Bills screen (`onBack`), the last button goes back to the list instead.
+ */
 export function BillView({
   bill,
   lines,
   negativeStockItems,
   onNew,
+  onBack,
+  onCancel,
 }: {
   bill: Bill;
   lines: BillLine[];
   negativeStockItems: Item[];
-  onNew: () => void;
+  onNew?: () => void;
+  onBack?: () => void;
+  /** Offered as "Cancel bill" while the bill is posted; the Bills screen asks for the reason. */
+  onCancel?: () => void;
 }) {
   const toast = useToast();
   const [target, setTarget] = useState<PrintTarget>("receipt");
   const [busy, setBusy] = useState<"print" | "pdf" | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   async function print() {
     setBusy("print");
+    setActionError(null);
     try {
       await call("bills.print", { id: bill.id, target });
     } catch (caughtError) {
-      toast(
-        "error",
-        `${messageOf(caughtError)} ${caughtError instanceof ApiError && caughtError.code === "PRINT_FAILED" ? "" : uiText.bill.printFailedHint}`,
-      );
+      setActionError(printFailureText(caughtError));
     } finally {
       setBusy(null);
     }
@@ -48,6 +62,7 @@ export function BillView({
 
   async function pdf() {
     setBusy("pdf");
+    setActionError(null);
     try {
       const { path } = await call("system.pickPdfPath", {
         defaultName: `${bill.number.replace(/[/\\]/g, "-")}.pdf`,
@@ -56,7 +71,7 @@ export function BillView({
       await call("bills.exportPdf", { id: bill.id, target, filePath: path });
       toast("success", `${uiText.bill.pdfSaved}: ${path}`);
     } catch (caughtError) {
-      toast("error", messageOf(caughtError));
+      setActionError(messageOf(caughtError));
     } finally {
       setBusy(null);
     }
@@ -66,7 +81,7 @@ export function BillView({
     <Flex direction="column" gap="3" maxWidth={LAYOUT.pageMedium}>
       <Flex align="center" gap="3">
         <Heading size="6">
-          {uiText.bill.saved}: {bill.number}
+          {onBack ? uiText.bill.opened : uiText.bill.saved}: {bill.number}
         </Heading>
         {bill.status === "cancelled" && (
           <StatusBadge role="danger" label={uiText.status.cancelled} size="3" />
@@ -76,6 +91,9 @@ export function BillView({
         {bill.billDate.replace("T", " ").slice(0, 16)} · {uiText.payment[bill.paymentMode]}
         {bill.customerName ? ` · ${bill.customerName}` : ""}
       </Text>
+      {bill.status === "cancelled" && (
+        <CancelledBanner cancelReason={bill.cancelReason} cancelledAt={bill.cancelledAt} />
+      )}
       {negativeStockItems.length > 0 && (
         <StatusMessage role="warning" label={uiText.status.negativeStock}>
           {uiText.bill.negativeWarn}{" "}
@@ -146,10 +164,20 @@ export function BillView({
         <Button size="3" variant="soft" onClick={() => void pdf()} loading={busy === "pdf"}>
           {uiText.bill.pdf}
         </Button>
-        <Button size="3" variant="outline" onClick={onNew}>
-          {uiText.bill.newBill}
+        <Button size="3" variant="outline" onClick={onBack ?? onNew}>
+          {onBack ? uiText.bills.back : uiText.bill.newBill}
         </Button>
+        {onCancel && bill.status === "posted" && (
+          <Button size="3" variant="soft" color="red" onClick={onCancel}>
+            {uiText.bills.cancel.open}
+          </Button>
+        )}
       </Flex>
+      {actionError && (
+        <StatusMessage role="danger" label={uiText.status.error}>
+          {actionError}
+        </StatusMessage>
+      )}
     </Flex>
   );
 }
