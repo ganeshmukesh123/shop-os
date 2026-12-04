@@ -21,7 +21,6 @@ export function BillView({
   negativeStockItems,
   onNew,
   onBack,
-  backButtonRef,
   onCancel,
 }: IBillViewProps) {
   const [target, setTarget] = useState<PrintTarget>("receipt");
@@ -44,7 +43,6 @@ export function BillView({
         onPrint={() => void print()}
         onPdf={() => void pdf()}
         leaveLabel={isOpenedFromList ? uiText.bills.back : uiText.bill.newBill}
-        leaveButtonRef={backButtonRef}
         onLeave={onBack ?? onNew}
         onCancel={canCancel ? onCancel : undefined}
       />

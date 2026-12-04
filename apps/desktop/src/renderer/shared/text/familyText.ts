@@ -6,7 +6,6 @@ export const familyText = {
   addTitle: "New item family",
   open: "New family",
   requiredNote: "Fields marked * are required.",
-  catalogueRetryHint: "Close and reopen New family to try again.",
   name: "Family name",
   kind: "Kind",
   kinds: {

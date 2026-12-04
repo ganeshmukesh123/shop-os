@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
@@ -34,42 +34,6 @@ describe("NewFamilyButton (spec 002 US1)", () => {
     expect(fake.calls.map((sent) => sent.commandName)).toEqual(
       expect.arrayContaining(["catalogue.units.list", "catalogue.brands.list"]),
     );
-  });
-
-  it("shows loading, then explains how to retry a failed catalogue request", async () => {
-    let failFirstRequest = () => {};
-    const loadBrands = vi
-      .fn()
-      .mockImplementationOnce(
-        () =>
-          new Promise((_resolve, reject) => {
-            failFirstRequest = () => reject(new Error("Could not load brands"));
-          }),
-      )
-      .mockResolvedValue({ brands: [{ id: "brand-1", name: "Supreme" }] });
-    installFakeShopos({
-      "catalogue.units.list": () => ({ units: [] }),
-      "catalogue.categories.list": () => ({ categories: [] }),
-      "catalogue.brands.list": loadBrands,
-    });
-    renderWithTheme(<NewFamilyButton onSaved={vi.fn()} />);
-    const openButton = () => screen.getByRole("button", { name: uiText.family.open });
-    const dialog = () => within(screen.getByRole("dialog", { name: uiText.family.addTitle }));
-
-    await userEvent.click(openButton());
-    expect(dialog().getByRole("status").textContent).toContain(uiText.common.loading);
-    failFirstRequest();
-    expect((await dialog().findByRole("alert")).textContent).toContain("Could not load brands");
-    expect(dialog().getByRole("alert").textContent).toContain(uiText.family.catalogueRetryHint);
-    expect(dialog().queryByRole("status")).toBeNull();
-    expect(dialog().queryByRole("combobox", { name: uiText.family.brand })).toBeNull();
-
-    await userEvent.click(dialog().getByRole("button", { name: uiText.common.close }));
-    await userEvent.click(openButton());
-    await userEvent.click(await dialog().findByRole("combobox", { name: uiText.family.brand }));
-
-    expect(await screen.findByRole("option", { name: "Supreme" })).toBeTruthy();
-    expect(loadBrands).toHaveBeenCalledTimes(2);
   });
 
   it("loads nothing until it is opened", () => {

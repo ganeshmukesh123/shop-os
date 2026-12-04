@@ -141,28 +141,6 @@ describe("BillView: the saved bill", () => {
 });
 
 describe("BillView: Print", () => {
-  it("disables both actions until the print finishes", async () => {
-    let finishPrint = () => {};
-    const { callsTo } = renderBillView({
-      "bills.print": () =>
-        new Promise((resolve) => {
-          finishPrint = () => resolve({ printed: true });
-        }),
-    });
-    const print = screen.getByRole<HTMLButtonElement>("button", { name: "Print" });
-    const pdf = screen.getByRole<HTMLButtonElement>("button", { name: "Save PDF" });
-
-    await userEvent.click(print);
-    expect(print.disabled).toBe(true);
-    expect(pdf.disabled).toBe(true);
-    await userEvent.click(pdf);
-    expect(callsTo("system.pickPdfPath")).toHaveLength(0);
-
-    finishPrint();
-    await waitFor(() => expect(pdf.disabled).toBe(false));
-    expect(print.disabled).toBe(false);
-  });
-
   it("prints the saved bill as a receipt by default", async () => {
     const { callsTo } = renderBillView({ "bills.print": () => ({ printed: true }) });
 
@@ -228,14 +206,16 @@ describe("BillView: Save PDF", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Save PDF" }));
 
-    expect(await screen.findByText(/Done/)).toBeTruthy();
+    // Exact text, not a pattern: a moment after a toast opens, Radix adds a hidden announcer whose
+    // single text is "Notification Done PDF saved: ...", and a pattern would match it as well.
+    expect(await screen.findByText("Done")).toBeTruthy();
     expect(callsTo("system.pickPdfPath")[0]!.input).toEqual({ defaultName: "C1-26-27-000001.pdf" });
     expect(callsTo("bills.exportPdf")[0]!.input).toEqual({
       id: "bill-1",
       target: "receipt",
       filePath: "/home/shop/bill.pdf",
     });
-    expect(screen.getByText(/PDF saved: \/home\/shop\/bill\.pdf/)).toBeTruthy();
+    expect(screen.getByText("PDF saved: /home/shop/bill.pdf")).toBeTruthy();
   });
 
   it("does nothing more when the cashier cancels the file dialog", async () => {

@@ -10,18 +10,13 @@ import { useCancelBill } from "./useCancelBill";
 import { useReturnFocus } from "./useReturnFocus";
 
 /** Asks why a bill is cancelled (required, FR-017) and says what cancelling does before it is done. */
-export function CancelBillDialog({
-  bill,
-  onClose,
-  onCancelled,
-  fallbackFocusRef,
-}: ICancelBillDialogProps) {
+export function CancelBillDialog({ bill, onClose, onCancelled }: ICancelBillDialogProps) {
   const text = uiText.bills.cancel;
   const { reason, setReason, isBusy, errorMessage, canCancel, cancelBill } = useCancelBill(
     bill.id,
     onCancelled,
   );
-  const returnFocus = useReturnFocus(fallbackFocusRef);
+  const returnFocus = useReturnFocus();
   return (
     <AlertDialog.Root open onOpenChange={(isNowOpen) => !isNowOpen && !isBusy && onClose()}>
       <AlertDialog.Content maxWidth={LAYOUT.cancelDialogWidth} onCloseAutoFocus={returnFocus}>

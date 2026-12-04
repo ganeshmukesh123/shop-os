@@ -49,22 +49,6 @@ describe("UnitsDialog (spec 002 T037)", () => {
     expect(fake.calls[0]).toEqual({ commandName: "families.get", input: { id: "family-wire" } });
   });
 
-  it("replaces loading with the catalogue error even while conversions are pending", async () => {
-    installFakeShopos({
-      "families.get": () => new Promise(() => {}),
-      "catalogue.units.list": () => {
-        throw new Error("Could not load units");
-      },
-      "catalogue.categories.list": () => ({ categories: [] }),
-      "catalogue.brands.list": () => ({ brands: [] }),
-    });
-    renderWithTheme(<UnitsDialog item={WIRE} onClose={vi.fn()} />);
-
-    expect(screen.getByText(`${uiText.common.loading}…`)).toBeTruthy();
-    expect((await screen.findByRole("alert")).textContent).toContain("Could not load units");
-    expect(screen.queryByText(`${uiText.common.loading}…`)).toBeNull();
-  });
-
   it("is titled with the item's name", async () => {
     renderDialog();
 

@@ -36,11 +36,7 @@ function renderFamilyForm() {
   });
   const onSaved = vi.fn();
   renderWithTheme(
-    <FamilyForm
-      catalogue={{ categories: [], brands: [], units: UNITS, isLoaded: true, error: null }}
-      onClose={vi.fn()}
-      onSaved={onSaved}
-    />,
+    <FamilyForm categories={[]} brands={[]} units={UNITS} onClose={vi.fn()} onSaved={onSaved} />,
   );
   return { fake, onSaved };
 }
