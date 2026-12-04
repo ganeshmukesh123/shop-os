@@ -127,3 +127,42 @@ describe("variants.setSearchNames (spec 002 T047)", () => {
     ).toMatchObject({ ok: false, code: "INVALID_FIELD" });
   });
 });
+
+describe("variants.setSearchNames after a merge (PRD FR-ITM-009, review of #200)", () => {
+  it("a reversal still gives B its names after A's names were saved again", async () => {
+    const { handlers, create, testDb } = await shop();
+    const survivor = await create("PVC Pipe 1 inch");
+    const merged = await create("Pipe PVC one inch");
+    await handlers["variants.setSearchNames"]({
+      variantIds: [merged.id],
+      names: [{ name: "paipa", language: "hinglish", kind: "trade" }],
+    });
+    const merge = await handlers["items.merge"]({
+      survivorId: survivor.id,
+      mergedId: merged.id,
+      reason: "Entered twice",
+    });
+    if (!merge.ok) throw new Error(merge.message);
+
+    // Saving A's list deletes its rows and inserts new ones, so the moved row's id is gone
+    await handlers["variants.setSearchNames"]({
+      variantIds: [survivor.id],
+      names: [
+        { name: "paipa", language: "hinglish", kind: "trade" },
+        { name: "pipe one inch", language: "en", kind: "alias" },
+      ],
+    });
+    const reversal = await handlers["items.merge.reverse"]({
+      mergeLogId: merge.data.mergeLog.id,
+      reason: "Not the same pipe",
+    });
+
+    const namesOf = (variantId: string) =>
+      testDb.sqlite
+        .prepare("select name from item_search_name where variant_id = ? order by name")
+        .all(variantId);
+    expect(reversal.ok).toBe(true);
+    expect(namesOf(merged.id)).toEqual([{ name: "paipa" }]);
+    expect(namesOf(survivor.id)).toEqual([{ name: "pipe one inch" }]);
+  });
+});
