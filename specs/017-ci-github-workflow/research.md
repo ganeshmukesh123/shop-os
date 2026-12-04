@@ -447,6 +447,19 @@ O6 answered: branch coverage of 90% was reachable on the UI code (renderer 98.00
 - **Rejected**: forcing `tar` 8 (likely breaks `pnpm package` and the smoke builds); auditing runtime dependencies only (`--prod`, which would also hide future tooling advisories and reverse F4).
 - **Check again**: by 2027-01-04, or as soon as `electron-builder` depends on `tar` 8; then remove the ignore list and the overrides.
 
+### F14. Reuse a pass when the files are identical (2026-12-04): ADOPTED, owner approved
+
+GitHub stacks rebase every pull request above a merged one onto `main`. Each rebase is a new commit, so CI ran again on every PR above it: about 55 full runs to merge the 11 PRs of stack 262 one at a time. Most of those runs test the same files as before, because each PR is brought up to date with `main` before the one below it merges.
+
+- **Decision**: a `reuse-gate` job takes the tree hash (git's fingerprint of all files) of the commit CI checks out, which on a pull request is the PR merged into its base. If a cache entry `ci-passed-v1-<tree>` exists, Tests and coverage, Build and End-to-end still run as jobs and report success, but skip every step. `record-pass` saves the entry only after all four main jobs passed.
+- **Always in full**: Quick checks (the PR title can change without the files), the dependency audit (a new advisory needs no code change), every run on `main`, and manual runs.
+- **Why the tree and not "skip GitHub's restack pushes"**: on 2026-12-04 the rerun mattered three times: #164 (the audit fix arrived on `main` beneath it), #144 (a conflicting export in `index.ts`) and #167 (the #141 signature fix changed its combinations). In all three the files changed, so the tree changed and CI ran. GitHub's restack commit also carries the owner's name, so "who pushed" cannot tell the cases apart.
+- **Why steps and not jobs are skipped**: a skipped job reports "skipped", which a merge script or a later required check reads as missing. Skipped steps keep the check green.
+- **Fail-safe**: if the cache lookup fails, it counts as a miss and everything runs. A cache entry only ever says "these exact files passed".
+- **Accepted**: a test that passed by luck (a flaky end-to-end) is reused for the same files rather than retried.
+- **Rejected**: skipping restack pushes by author (unsafe, above); merging a whole stack in one call from the top (each squash commit on `main` untested on its own); merge commits instead of squash (the repository is squash-only by choice); a merge queue (needs a ruleset and does not stop restack reruns).
+- **Practice**: Bazel caches results by a hash of the exact inputs and skips a test only when they are identical ([Bazel remote caching](https://bazel.build/remote/caching), official docs).
+
 ## Open items (unverified; each resolved by the task named)
 
 | # | Item | Resolved by |
@@ -457,3 +470,4 @@ O6 answered: branch coverage of 90% was reachable on the UI code (renderer 98.00
 | O4 | **Answered (F4): not stable, stays non-required.** *Updated 2026-11-14 (F8): after the tooling upgrades the high-level audit exits 0 and the job is no longer informational.* Was: whether `pnpm audit` is stable enough to be a required check (it can fail on advisories the project cannot fix) | T014 |
 | O5 | ~~The repository is not on GitHub yet: hosting and the default branch name (`main`)~~ **Resolved 2026-11-27**: the repository is on GitHub, the default branch is `main` (owner confirmed; `gh repo view` agrees) and it is public, so standard runners cost no minutes (GitHub's documentation; not measured here) | T006 (owner action) |
 | O6 | ~~Branch coverage at 90% on UI code may be hard~~ **Answered 2026-11-22 (F12): not hard; renderer branches 98.00%, desktop total 96.92%** | T034 |
+| O7 | Whether a restacked PR's run can read the `ci-passed-v1-<tree>` entry its earlier run saved. GitHub's documentation scopes a pull request's caches to that PR (`refs/pull/<n>/merge`) and its base, so it should; confirmed when the first restacked PR's Reuse check says "reusing" | F14 (first restack after merge) |
