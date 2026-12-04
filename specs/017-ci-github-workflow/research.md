@@ -437,6 +437,16 @@ Lowest remaining spots among files that contain code: `ItemForm.tsx` 90.9% lines
 
 O6 answered: branch coverage of 90% was reachable on the UI code (renderer 98.00%). No exclusion was added and no threshold changed.
 
+### F13. Dependency audit red on `main` from build-tool advisories (2026-12-04): PINNED, rest ACCEPTED
+
+`pnpm audit --audit-level high` failed on `main` and every pull request: 1 critical and 1 high in `cross-spawn` 7.0.6, and 19 high in `tar` 7.5.23. Both come only through `electron-builder` 26.18.0 (`app-builder-lib`, `@electron/rebuild`, `node-gyp`); neither ships inside the app.
+
+- **`cross-spawn`**: pinned to 7.1.2 with a pnpm override (`pnpm-workspace.yaml`). Same major version; fixes GHSA-ghv9-86vm-4v8m and GHSA-m6qr-m48x-3xhh.
+- **`tar`**: pinned to 7.5.24, the last 7.x, which fixes GHSA-ph3c-p786-j4rp. The other 18 advisories are fixed only in `tar` 8, a rewrite (promises and web streams, no `sync` option, `Pack` and `Unpack` are no longer streams). `app-builder-lib` 26.18.0 and `node-gyp` 12 call the 7.x API, and the latest `electron-builder` (26.18.0) still asks for `tar ^7.5.7`, so forcing 8 would likely break packaging.
+- **Why the 18 are accepted**: `tar` runs only at build time, on archives this project does not author: `app-builder-lib` unpacks the Electron download (from GitHub over https) and `node-gyp` unpacks Node headers (from nodejs.org over https), the latter only when a native module is compiled from source (better-sqlite3 uses a prebuilt binary). The advisories need a crafted archive. They are listed in `auditConfig.ignoreGhsas` so a new advisory still fails the job.
+- **Rejected**: forcing `tar` 8 (likely breaks `pnpm package` and the smoke builds); auditing runtime dependencies only (`--prod`, which would also hide future tooling advisories and reverse F4).
+- **Check again**: by 2027-01-04, or as soon as `electron-builder` depends on `tar` 8; then remove the ignore list and the overrides.
+
 ## Open items (unverified; each resolved by the task named)
 
 | # | Item | Resolved by |
