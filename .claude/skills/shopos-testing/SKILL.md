@@ -16,12 +16,13 @@ Authority: constitution VI. Architecture: `docs/reference/architecture.md` 11.11
 | Integration | Service + repositories + real SQLite (in memory, all migrations applied) | `apps/desktop/tests/integration` | Vitest, `createTestDb` |
 | Contract | Same suite against every repository adapter (when a second adapter exists) | beside the repositories | Vitest |
 | Component and layout | Bill HTML, pure components | `apps/desktop/tests/unit` | Vitest |
+| Screen to database | A screen driven by userEvent against the real handlers, services and in-memory SQLite; asserts screen and rows | `apps/desktop/tests/renderer/integration` | Vitest + jsdom, `installRealShopos` (skill `shopos-screen-integration-tests`) |
 | End to end | Real window, the quickstart scenarios | `apps/desktop/tests/e2e` | Playwright for Electron (run `pnpm build` first) |
 | Drills | Backup and restore, offline run, packaged app | `quickstart.md` | By hand until scripted |
 
 **Where tests live.** A test for one component or one service sits **in that component's or service's folder** (`BillLineRow/BillLineRow.test.tsx`, `BillingService/BillingService.test.ts`). Only tests that span several parts stay in `apps/desktop/tests/` (IPC, end to end, shared helpers). The table above shows the level, not the folder, for single-component tests. Until task T093 moves them, existing tests stay under `tests/`.
 
-Commands: `pnpm test` (all unit and integration), `pnpm test:e2e`, `pnpm typecheck`, `pnpm lint`. Run a single desktop file inside Electron's Node with `pnpm --filter @shopos/desktop exec node scripts/vitest-electron.mjs run tests/integration/billing.test.ts` (plain `vitest` uses plain Node and fails on the SQLite binary, see section 6). Coverage: `pnpm test:coverage`.
+Commands: `pnpm test` (all unit and integration), `pnpm test:e2e`, `pnpm typecheck`, `pnpm lint`. Run a single desktop file inside Electron's Node with `pnpm --filter @shopos/desktop exec node scripts/vitest-electron.mjs run tests/integration/billing.test.ts` (plain `vitest` uses plain Node and fails on the SQLite binary, see section 6). Coverage: `pnpm test:coverage`. CI check names: Quick checks, Tests and coverage, Build, End-to-end (`docs/contributing/ci.md`); run them all locally before opening a PR.
 
 ## 3. Test-first rule
 
