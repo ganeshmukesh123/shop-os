@@ -8,6 +8,8 @@ export * from "./search/normaliseSearchText";
 export * from "./search/editDistance";
 export * from "./numbering";
 export * from "./numberGap";
+export * from "./catalogue/axisSignature";
+export * from "./catalogue/variantCombinations";
 export * from "./businessDate";
 export * from "./clockCheck";
 export * from "./catalogue/variantDraft";
