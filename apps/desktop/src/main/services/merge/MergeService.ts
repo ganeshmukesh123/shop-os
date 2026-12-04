@@ -1,4 +1,5 @@
 import {
+  assertQuantity,
   CoreError,
   itemsMergeInput,
   type IMergeLog,
@@ -20,7 +21,7 @@ export const REVERSAL_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
 /** Who merged: one user until roles arrive in feature 005. */
 export const MERGE_USER_LABEL = "Owner";
 
-export type IMergeSearchRefresher = Pick<SearchService, "refreshAfterMerge">;
+export type IMergeSearchRefresher = Pick<SearchService, "refreshAfterMerge" | "markForRebuild">;
 
 /**
  * items.merge (spec 002 T046, research D6): in ONE transaction, move B's stock to survivor A with a
@@ -46,7 +47,12 @@ export class MergeService {
       const mergeLog = this.moveEverything(transaction, survivor, merged, reason);
       return { mergeLog, survivor: new ItemRepository(transaction, this.ctx).get(survivor.id)! };
     });
-    this.search?.refreshAfterMerge(input.survivorId, input.mergedId);
+    try {
+      this.search?.refreshAfterMerge(input.survivorId, input.mergedId);
+    } catch {
+      // The merge is already committed; search can rebuild from that state on demand.
+      this.search?.markForRebuild();
+    }
     return result;
   }
 
@@ -76,6 +82,8 @@ export class MergeService {
   ): IMergeLog {
     const merges = new MergeRepository(handle, this.ctx);
     const balances = merges.balancesOf(merged.id);
+    const movedMilli = balances.reduce((total, balance) => total + balance.qtyMilli, 0);
+    assertQuantity(survivor.stockMilli + movedMilli, survivor.allowDecimal);
     const batchIds = merges.batchIdsOf(merged.id);
     const movedRows = new VariantCodesRepository(handle, this.ctx).moveNoncolliding(
       merged.id,
@@ -99,7 +107,7 @@ export class MergeService {
       },
       movedRows,
     );
-    this.moveStock(handle, mergeLog, merged.id, survivor.id);
+    this.moveStock(handle, mergeLog, movedMilli);
     merges.reassignBatches(batchIds, survivor.id);
     merges.setMergedInto(merged.id, survivor.id);
     return mergeLog;
@@ -109,14 +117,14 @@ export class MergeService {
    * Move the logged balances from `fromId` to `toId` and keep both cached stocks equal to their
    * movements. A positive balance goes from-to; a negative one is moved the other way (D6 step 3).
    */
-  private moveStock(handle: Handle, mergeLog: IMergeLog, fromId: string, toId: string): void {
+  private moveStock(handle: Handle, mergeLog: IMergeLog, movedMilli: number): void {
+    const { mergedId: fromId, survivorId: toId } = mergeLog;
     const merges = new MergeRepository(handle, this.ctx);
     mergeLog.moved.forEach((balance) =>
       balance.qtyMilli > 0
         ? merges.moveStock(fromId, toId, balance, mergeLog.id)
         : merges.moveStock(toId, fromId, { ...balance, qtyMilli: -balance.qtyMilli }, mergeLog.id),
     );
-    const movedMilli = mergeLog.moved.reduce((total, balance) => total + balance.qtyMilli, 0);
     const items = new ItemRepository(handle, this.ctx);
     items.addStockDelta(toId, movedMilli);
     items.addStockDelta(fromId, -movedMilli);
