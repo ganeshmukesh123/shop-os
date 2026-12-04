@@ -13,9 +13,7 @@ export const isValidBarcode = (code: string): boolean => BARCODE_PATTERN.test(co
 export const variantsSetBarcodesInput = z.object({
   variantId: z.string().min(1),
   /** Codes are checked by the service, so a bad one is INVALID_BARCODE, not INVALID_FIELD */
-  barcodes: z
-    .array(z.object({ code: z.string().trim().max(64), source: z.enum(BARCODE_SOURCES) }))
-    .max(20),
+  barcodes: z.array(z.object({ code: z.string().trim(), source: z.enum(BARCODE_SOURCES) })).max(20),
 });
 export type VariantsSetBarcodesInput = z.infer<typeof variantsSetBarcodesInput>;
 
