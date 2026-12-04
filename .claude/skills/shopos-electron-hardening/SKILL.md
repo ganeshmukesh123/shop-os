@@ -66,6 +66,6 @@ Table-driven navigation test (names say what they hold):
 - [ ] Navigation by parsed URL, exact match
 - [ ] No new Electron or Node access in the renderer; no raw `ipcRenderer`
 - [ ] Fuses and ASAR integrity on packaged output only; fuse report checked
-- [ ] No way to open DevTools in a packaged release: no debug switch, no default View menu
+- [ ] A packaged release refuses the DevTools switches and has no default View menu (both keyed on `app.isPackaged`, so not tamper-proof: see the release checklist's accepted gaps)
 - [ ] No sync IPC or long main-process work; no database module in workers
 - [ ] Every recommendation in a PR carries why, trade-off, industry practice and references
