@@ -78,6 +78,18 @@ describe("variants.setBarcodes (spec 002 T047)", () => {
       await handlers["variants.setBarcodes"]({ variantId: "no-such-item", barcodes: [] }),
     ).toMatchObject({ ok: false, code: "NOT_FOUND" });
   });
+
+  it.each([49, 65])("returns INVALID_BARCODE for a %i-character code", async (length) => {
+    const { handlers, create } = await shop();
+    const elbow = await create("Elbow 1 inch");
+
+    const result = await handlers["variants.setBarcodes"]({
+      variantId: elbow.id,
+      barcodes: [{ code: "9".repeat(length), source: "manufacturer" }],
+    });
+
+    expect(result).toMatchObject({ ok: false, code: "INVALID_BARCODE" });
+  });
 });
 
 describe("variants.setSearchNames (spec 002 T047)", () => {
