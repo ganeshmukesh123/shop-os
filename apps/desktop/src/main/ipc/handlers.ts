@@ -71,10 +71,10 @@ function createItemHandlers(services: Services): Pick<Handlers, ItemCommandName>
       services.inventory.listItems(commandInput),
     ),
     "items.create": cmd<"items.create">(itemsCreateInput, (commandInput) =>
-      searchRefreshedAfter(services.search, services.inventory.createItem(commandInput)),
+      searchRefreshedAfter(services.inventory.createItem(commandInput), services.search),
     ),
     "items.update": cmd<"items.update">(itemsUpdateInput, (commandInput) =>
-      searchRefreshedAfter(services.search, services.inventory.updateItem(commandInput)),
+      searchRefreshedAfter(services.inventory.updateItem(commandInput), services.search),
     ),
     "stock.adjust": cmd<"stock.adjust">(stockAdjustInput, (commandInput) =>
       services.inventory.adjustStock(commandInput),
@@ -106,6 +106,7 @@ function createBillHandlers(services: Services): Pick<Handlers, BillCommandName>
     "bills.cancel": cmd<"bills.cancel">(billsCancelInput, (commandInput) =>
       services.billing.cancelBill(commandInput),
     ),
+    "bills.gaps": cmd<"bills.gaps">(none(), () => ({ gaps: services.billing.listNumberGaps() })),
     "bills.print": cmd<"bills.print">(
       billsPrintInput,
       (commandInput: { id: string; target: "receipt" | "a4" | "a5" }) =>
