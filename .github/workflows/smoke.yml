@@ -1,7 +1,8 @@
 # Packaged-app smoke test (spec 017, task T040). Not part of the pull request gate.
 #
-# Builds the real app, unpacks it with electron-builder, and runs the end-to-end scenarios (add an item,
-# save a bill, restart and read the database) against that packaged executable on macOS and Windows.
+# Builds the app, packages the e2e flavour (release-e2e/, spec 018 O15: the release build refuses the
+# debugger Playwright needs, so it is checked by `pnpm smoke:release` instead) and runs the end-to-end
+# scenarios (add an item, save a bill, restart and read the database) against it on macOS and Windows.
 # ci.yml tests the unpackaged build on Linux; this catches problems only an installer's output shows
 # (missing migrations, a native module in the wrong place, a path that differs per operating system).
 #
@@ -50,8 +51,9 @@ jobs:
         run: command -v sqlite3 || choco install sqlite --no-progress -y
       - name: Build the app bundle
         run: pnpm build
-      - name: Unpack the app with electron-builder (no installer needed)
-        run: pnpm --filter @shopos/desktop exec electron-builder --dir
+      # The same flavour `pnpm test:e2e:packaged` looks for; ASAR integrity stays on, as in the release.
+      - name: Package the e2e flavour of the app
+        run: pnpm --filter @shopos/desktop package:e2e
       - name: Run the end-to-end scenarios against the packaged app
         run: pnpm --filter @shopos/desktop test:e2e:packaged
       - name: Upload Playwright report, traces and screenshots
