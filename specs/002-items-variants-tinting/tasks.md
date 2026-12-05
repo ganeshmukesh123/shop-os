@@ -227,8 +227,8 @@ description: "Task list for feature 002: item families, variants, search, merge,
 
 **Daily sales-ranking refresh (OD-8)**
 
-- [ ] T097 [P] Write a test: after the shop's business date changes, the first search rebuilds `item_sales_stat` so sales older than 90 days drop out of the ranking
-- [ ] T098 Implement T097 in `SearchService` (business date in the shop's time zone)
+- [x] T097 [P] Write a test: after the shop's business date changes, the first search rebuilds `item_sales_stat` so sales older than 90 days drop out of the ranking _(2026-11-29: SearchService.daily.test.ts, 2 tests; the business date is read in the shop's time zone, taken from the profile when search starts)_
+- [x] T098 Implement T097 in `SearchService` (business date in the shop's time zone) _(2026-11-29: SearchService.daily.test.ts, 2 tests; the business date is read in the shop's time zone, taken from the profile when search starts)_
 
 **Add variants to an existing family (OD-10, own PR; not yet confirmed by the owner)**
 
