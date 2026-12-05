@@ -1,0 +1,1 @@
+CREATE INDEX `bill_line_variant_idx` ON `bill_line` (`variant_id`);

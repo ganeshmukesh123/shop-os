@@ -8,6 +8,7 @@ import {
   itemsMergeReverseInput,
   variantsSetBarcodesInput,
   variantsSetSearchNamesInput,
+  itemsHistoryInput,
   type IMergeCommandMap,
   type ItemsLookupBarcodeInput,
 } from "@shopos/core";
@@ -21,6 +22,7 @@ export function createMergeHandlers({
   duplicates,
   merges,
   variantCodes,
+  history,
 }: Services): Pick<Handlers, keyof IMergeCommandMap> {
   return {
     "items.lookupBarcode": cmd<"items.lookupBarcode">(
@@ -48,5 +50,6 @@ export function createMergeHandlers({
       variantsSetSearchNamesInput,
       (input) => variantCodes.setSearchNames(input),
     ),
+    "items.history": cmd<"items.history">(itemsHistoryInput, (input) => history.history(input)),
   };
 }
