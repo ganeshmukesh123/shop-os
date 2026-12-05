@@ -72,10 +72,13 @@ async function setUpShop(page: Page) {
       warrantyMonths: null,
       isSerialTracked: false,
     };
+    // A shade takes its base paint's brand, so Royale needs one (owner decision C, #277)
+    const brand = await api["catalogue.brands.save"]({ name: "Asian Paints" });
     await api["families.create"]({
       family: {
         name: "Royale",
         kind: "base_paint",
+        brandId: brand.ok ? brand.data.brand.id : null,
         spec: {},
         axisKeys: ["base_type", "pack_size"],
       },
