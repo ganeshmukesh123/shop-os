@@ -67,4 +67,17 @@ describe("CustomShadeForm (spec 002 T064)", () => {
       true,
     );
   });
+
+  it("removes a colorant added by mistake", async () => {
+    renderForm();
+    await addBlue();
+
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: text.custom.removeColorant.replace("{colorant}", "Blue"),
+      }),
+    );
+
+    expect(screen.queryByRole("textbox", { name: "ml of Blue" })).toBeNull();
+  });
 });

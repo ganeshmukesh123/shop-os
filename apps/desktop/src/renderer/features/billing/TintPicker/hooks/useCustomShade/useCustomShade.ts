@@ -67,5 +67,7 @@ export function useCustomShade(
 
   const addColorant = (item: Item) =>
     change({ colorants: [...draft.colorants, { item, amountText: "" }] });
-  return { search, draft, change, addColorant, error, isSaving, save };
+  const removeColorant = (itemId: string) =>
+    change({ colorants: draft.colorants.filter((colorant) => colorant.item.id !== itemId) });
+  return { search, draft, change, addColorant, removeColorant, error, isSaving, save };
 }
