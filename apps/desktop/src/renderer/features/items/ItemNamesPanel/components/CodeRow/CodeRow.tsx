@@ -3,7 +3,7 @@ import { uiText } from "../../../../../shared/text/strings";
 import type { ICodeRowProps } from "./types";
 
 /** One name or code, what it is, and Remove (T049). */
-export function CodeRow({ value, detail, onRemove }: ICodeRowProps) {
+export function CodeRow({ value, detail, onRemove, isDisabled }: ICodeRowProps) {
   return (
     <Flex gap="3" align="center" justify="between">
       <Flex gap="3" align="baseline">
@@ -17,6 +17,7 @@ export function CodeRow({ value, detail, onRemove }: ICodeRowProps) {
         variant="ghost"
         color="gray"
         aria-label={uiText.names.remove.replace("{value}", value)}
+        disabled={isDisabled}
         onClick={onRemove}
       >
         {uiText.names.removeButton}
