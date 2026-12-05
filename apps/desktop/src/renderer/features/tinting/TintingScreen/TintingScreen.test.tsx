@@ -62,6 +62,22 @@ describe("TintingScreen: tint charges (spec 002 T066)", () => {
     ]);
   });
 
+  it("keeps an unsaved charge edit when the Shades tab is opened and closed", async () => {
+    renderScreen();
+    const charge = await screen.findByDisplayValue("60.00");
+
+    await userEvent.clear(charge);
+    await userEvent.type(charge, "75");
+    await userEvent.click(
+      screen.getByRole("tab", { name: new RegExp(`^${uiText.tinting.shadesTab}`) }),
+    );
+    await userEvent.click(
+      screen.getByRole("tab", { name: new RegExp(`^${uiText.tinting.chargesTab}`) }),
+    );
+
+    expect(await screen.findByDisplayValue("75")).toBeTruthy();
+  });
+
   it("does not save a row with no size", async () => {
     const fake = renderScreen();
     const text = uiText.tinting.charges;
