@@ -56,6 +56,17 @@ describe("generateVariantCombinations (task T005, FR-001)", () => {
     ]);
   });
 
+  it("drops values that differ only in case or spacing, keeping the first as typed", () => {
+    const combinations = generateVariantCombinations(["colour"], {
+      colour: ["Red", "red", " RED ", "Signal  Red", "signal red"],
+    });
+
+    expect(combinations).toEqual([
+      { axes: { colour: "Red" }, axisSignature: "colour=red" },
+      { axes: { colour: "Signal Red" }, axisSignature: "colour=signal red" },
+    ]);
+  });
+
   it("rejects 5 axes with TOO_MANY_AXES and says why", () => {
     const error = errorOf(() =>
       generateVariantCombinations(["size", "gauge", "shade", "colour", "length"], {
