@@ -15,10 +15,15 @@ const SHADES_CSV = [
   "GG-03,Grey,Royale,Deep,4 L,Black,1",
 ].join("\n");
 
-function shadeImport() {
+const CLEAN_CSV = [
+  "Shade code,Shade name,Brand,Base type,Pack,Colorant,ml",
+  "SB-01,Sky Blue,Royale,Pastel,4 L,Blue,12.5",
+].join("\n");
+
+function shadeImport(csv = SHADES_CSV) {
   const shop = tintShop();
   const imports = new ImportService(shop.testDb.db, shop.testDb.ctx, {
-    readFile: () => new TextEncoder().encode(SHADES_CSV),
+    readFile: () => new TextEncoder().encode(csv),
   });
   return { ...shop, imports, tints: new TintService(shop.testDb.db, shop.testDb.ctx) };
 }
@@ -69,6 +74,39 @@ describe("ImportService shades (spec 002 T073)", () => {
     expect(resolved.lines.map(({ name, qtyMilli }) => [name, qtyMilli])).toEqual([
       ["Blue", 12_500],
       ["Black", 750],
+    ]);
+  });
+
+  it("lists a colorant name that two colorants share, and saves no formula with it", () => {
+    const { imports, families } = shadeImport(CLEAN_CSV);
+    families.create({
+      family: { name: "Blue Stainer", kind: "colorant", spec: {}, axisKeys: ["brand"] },
+      variants: [
+        {
+          axes: { brand: "Other" },
+          displayName: "Blue",
+          baseUom: "ml",
+          allowDecimal: true,
+          sellingPricePaise: 300,
+          openingQtyMilli: 0,
+          petroleumClass: "B",
+          declaredQtyMilli: 1_000_000,
+          declaredUom: "ml",
+          sealedPackOnly: false,
+          isSerialTracked: false,
+        },
+      ],
+    });
+
+    const preview = imports.previewShades({ filePath: "shades.csv" });
+
+    expect(preview).toMatchObject({ shadesOk: 0, formulasOk: 0 });
+    expect(preview.errors).toEqual([
+      {
+        row: 2,
+        column: "Colorant",
+        message: 'Colorant "Blue" is the name of more than one item. Rename one of them',
+      },
     ]);
   });
 });

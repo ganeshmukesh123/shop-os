@@ -79,9 +79,13 @@ export class ImportRepository {
     };
   }
 
-  /** The shop's colorants by name and its base cans, for a shade file (spec 002 T076). */
+  /**
+   * The shop's colorants by name, the names more than one colorant has, and its base cans, for a
+   * shade file (spec 002 T076).
+   */
   tintCatalogue(): {
     colorantIdByName: Map<string, string>;
+    ambiguousColorants: Set<string>;
     baseCans: { familyName: string; axes: Record<string, string>; variantId: string }[];
   } {
     const rows = this.databaseHandle
@@ -102,11 +106,12 @@ export class ImportRepository {
         ),
       )
       .all();
+    const colorants = rows.filter((row) => row.kind === "colorant");
+    const colorantNames = colorants.map((row) => row.displayName);
     return {
-      colorantIdByName: new Map(
-        rows
-          .filter((row) => row.kind === "colorant")
-          .map((row) => [row.displayName, row.variantId]),
+      colorantIdByName: new Map(colorants.map((row) => [row.displayName, row.variantId])),
+      ambiguousColorants: new Set(
+        colorantNames.filter((name, nameIndex) => colorantNames.indexOf(name) !== nameIndex),
       ),
       baseCans: rows
         .filter((row) => row.kind === "base_paint")
