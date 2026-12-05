@@ -28,6 +28,7 @@ export function BillSettingsFields({ settings, onChange }: IBillSettingsFieldsPr
           aria-describedby="bill-doc-title-help"
           size="3"
           maxLength={DOC_TITLE_MAX_LENGTH}
+          placeholder={uiText.placeholders.settings.docTitle}
           value={settings.docTitle}
           onChange={(changeEvent) => onChange({ docTitle: changeEvent.target.value })}
         />
@@ -63,6 +64,7 @@ export function BillSettingsFields({ settings, onChange }: IBillSettingsFieldsPr
           aria-describedby={zoneDescription}
           size="3"
           maxLength={64}
+          placeholder={uiText.placeholders.settings.timeZone}
           value={settings.timeZone}
           onChange={(changeEvent) => onChange({ timeZone: changeEvent.target.value })}
         />

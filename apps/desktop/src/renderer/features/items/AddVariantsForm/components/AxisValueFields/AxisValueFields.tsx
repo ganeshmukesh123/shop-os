@@ -15,6 +15,7 @@ export function AxisValueFields({ axisKeys, valuesText, onChange }: IAxisValueFi
             mt="1"
             size="3"
             value={valuesText[key] ?? ""}
+            placeholder={uiText.placeholders.axisExamples[key]}
             onChange={(changeEvent) => onChange(key, changeEvent.target.value)}
           />
         </Text>

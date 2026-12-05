@@ -15,6 +15,7 @@ export function ColorantFinder({ form }: IColorantFinderProps) {
       <LabelledField
         label={text.findColorant}
         value={form.search.query}
+        placeholder={uiText.placeholders.tint.colorant}
         onChange={form.search.setQuery}
       />
       {form.search.error && (

@@ -21,6 +21,7 @@ export function ColorantLines({ form }: IColorantLinesProps) {
             aria-label={text.amountFor.replace("{colorant}", item.name)}
             inputMode="decimal"
             value={amountText}
+            placeholder={uiText.placeholders.tint.colorantAmount}
             onChange={(event) => setAmount(item.id, event.target.value)}
           />
           <Button

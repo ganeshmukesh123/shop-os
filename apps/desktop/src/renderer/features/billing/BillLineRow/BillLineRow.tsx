@@ -38,6 +38,7 @@ export const BillLineRow = forwardRef<HTMLInputElement, Props>(function BillLine
             inputMode="decimal"
             aria-label={`${uiText.bill.qty} ${line.name}`}
             value={line.qty}
+            placeholder={uiText.placeholders.bill.qty}
             onFocus={(focusEvent) => focusEvent.target.select()}
             onChange={(changeEvent) => onChange({ qty: changeEvent.target.value })}
             onKeyDown={(keyboardEvent) => keyboardEvent.key === "Enter" && onEnterQty()}
@@ -49,6 +50,7 @@ export const BillLineRow = forwardRef<HTMLInputElement, Props>(function BillLine
             inputMode="decimal"
             aria-label={`${uiText.bill.rate} ${line.name}`}
             value={line.rate}
+            placeholder={uiText.placeholders.bill.rate}
             onFocus={(focusEvent) => focusEvent.target.select()}
             onChange={(changeEvent) => onChange({ rate: changeEvent.target.value })}
           />
@@ -61,6 +63,7 @@ export const BillLineRow = forwardRef<HTMLInputElement, Props>(function BillLine
                 inputMode="decimal"
                 aria-label={`${uiText.bill.discount} ${line.name}`}
                 value={line.disc}
+                placeholder={uiText.placeholders.bill.discount}
                 onChange={(changeEvent) => onChange({ disc: changeEvent.target.value })}
               />
             </Box>

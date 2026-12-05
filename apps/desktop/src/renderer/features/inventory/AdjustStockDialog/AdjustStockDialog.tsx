@@ -72,6 +72,7 @@ export function AdjustStockDialog({
               autoFocus
               inputMode="decimal"
               value={qty}
+              placeholder={uiText.placeholders.item.adjustQuantity}
               onChange={(changeEvent) => setQty(changeEvent.target.value)}
               onKeyDown={(keyboardEvent) => keyboardEvent.key === "Enter" && void save()}
             />
@@ -84,6 +85,7 @@ export function AdjustStockDialog({
               size="3"
               maxLength={200}
               value={note}
+              placeholder={uiText.placeholders.item.adjustNote}
               onChange={(changeEvent) => setNote(changeEvent.target.value)}
             />
           </label>

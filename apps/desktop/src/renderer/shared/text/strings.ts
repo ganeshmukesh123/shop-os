@@ -10,6 +10,7 @@ import { historyText } from "./historyText";
 import { importText } from "./importText";
 import { labelsText } from "./labelsText";
 import { namesText } from "./namesText";
+import { placeholderText } from "./placeholderText";
 import { tintingText } from "./tintingText";
 
 /** All screen text lives here so Hindi can be added later. */
@@ -20,6 +21,7 @@ export const uiText = {
   mergeLog: mergeLogText,
   dataIssues: dataIssuesText,
   names: namesText,
+  placeholders: placeholderText,
   importFile: importText,
   history: historyText,
   labels: labelsText,

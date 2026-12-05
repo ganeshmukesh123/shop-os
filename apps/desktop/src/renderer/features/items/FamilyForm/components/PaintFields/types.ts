@@ -11,6 +11,7 @@ export interface IPaintFieldsProps {
 export interface ITextFieldRowProps {
   label: string;
   value: string;
+  placeholder: string;
   inputMode?: "decimal" | "numeric" | "text";
   maxLength?: number;
   required?: boolean;
@@ -20,6 +21,7 @@ export interface ITextFieldRowProps {
 export interface ISelectRowProps {
   label: string;
   value: string;
+  placeholder: string;
   options: readonly { value: string; label: string }[];
   required?: boolean;
   onChange: (value: string) => void;

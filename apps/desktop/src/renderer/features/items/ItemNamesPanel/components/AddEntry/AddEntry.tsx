@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, Flex, TextField } from "@radix-ui/themes";
+import { Box, Button, Flex, TextField } from "@radix-ui/themes";
 import { StatusMessage } from "../../../../../shared/components/StatusMessage";
 import { uiText } from "../../../../../shared/text/strings";
 import type { IAddEntryProps } from "./types";
@@ -24,12 +24,15 @@ export function AddEntry(props: IAddEntryProps) {
   return (
     <Flex direction="column" gap="2">
       <Flex gap="2">
-        <TextField.Root
-          aria-label={props.boxLabel}
-          value={draft}
-          disabled={props.isDisabled}
-          onChange={(event) => setDraft(event.target.value)}
-        />
+        <Box flexGrow="1">
+          <TextField.Root
+            aria-label={props.boxLabel}
+            placeholder={props.boxPlaceholder}
+            value={draft}
+            disabled={props.isDisabled}
+            onChange={(event) => setDraft(event.target.value)}
+          />
+        </Box>
         <Button variant="soft" disabled={props.isDisabled} onClick={add}>
           {props.buttonLabel}
         </Button>

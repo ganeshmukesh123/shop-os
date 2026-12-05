@@ -29,6 +29,7 @@ export function BillSummaryPanel({
             size="3"
             maxLength={80}
             value={form.customerName}
+            placeholder={uiText.placeholders.bill.customer}
             onChange={(changeEvent) => onFormChange({ customerName: changeEvent.target.value })}
           />
         </label>
@@ -67,6 +68,7 @@ export function BillSummaryPanel({
               inputMode="decimal"
               aria-label={uiText.bill.billDiscount}
               value={form.draft.billDisc}
+              placeholder={uiText.placeholders.bill.discount}
               onChange={(changeEvent) => onDraftChange({ billDisc: changeEvent.target.value })}
             />
           </Box>

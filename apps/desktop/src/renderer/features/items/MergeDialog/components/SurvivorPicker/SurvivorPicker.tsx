@@ -19,6 +19,7 @@ export function SurvivorPicker({
           mt="1"
           size="3"
           value={query}
+          placeholder={uiText.placeholders.merge.survivor}
           onChange={(event) => onQuery(event.target.value)}
         />
       </Text>

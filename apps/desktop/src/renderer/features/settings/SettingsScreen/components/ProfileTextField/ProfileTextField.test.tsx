@@ -7,7 +7,13 @@ describe("ProfileTextField", () => {
   it("shows the value under its label and reports the typed text", async () => {
     const onTextChange = vi.fn();
     renderWithTheme(
-      <ProfileTextField label="Phone" value="98" maxLength={20} onTextChange={onTextChange} />,
+      <ProfileTextField
+        label="Phone"
+        value="98"
+        placeholder="10-digit mobile number"
+        maxLength={20}
+        onTextChange={onTextChange}
+      />,
     );
 
     await userEvent.type(screen.getByLabelText("Phone"), "7");
@@ -17,7 +23,13 @@ describe("ProfileTextField", () => {
 
   it("stops the owner typing past the limit", () => {
     renderWithTheme(
-      <ProfileTextField label="Series" value="" maxLength={8} onTextChange={() => {}} />,
+      <ProfileTextField
+        label="Series"
+        value=""
+        placeholder="e.g. C1"
+        maxLength={8}
+        onTextChange={() => {}}
+      />,
     );
 
     expect((screen.getByLabelText("Series") as HTMLInputElement).maxLength).toBe(8);

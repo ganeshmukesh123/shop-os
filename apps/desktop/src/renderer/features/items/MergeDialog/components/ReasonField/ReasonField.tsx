@@ -10,7 +10,12 @@ export function ReasonField({ reason, error, onReason }: IReasonFieldProps) {
     <Flex direction="column" gap="3">
       <Text as="label" size="2" weight="medium">
         {text.reason}
-        <TextArea mt="1" value={reason} onChange={(event) => onReason(event.target.value)} />
+        <TextArea
+          mt="1"
+          placeholder={uiText.placeholders.merge.reason}
+          value={reason}
+          onChange={(event) => onReason(event.target.value)}
+        />
       </Text>
       {error && (
         <StatusMessage role="danger" label={text.errorLabel}>
