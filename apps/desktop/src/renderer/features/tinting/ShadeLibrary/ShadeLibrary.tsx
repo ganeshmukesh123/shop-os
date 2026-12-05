@@ -1,19 +1,13 @@
-import { useState } from "react";
 import { Flex, Text, TextField } from "@radix-ui/themes";
-import type { ITintShade } from "@shopos/core";
-import { call } from "../../../shared/api/api";
+import { StatusMessage } from "../../../shared/components/StatusMessage";
+import { useShadeSearch } from "../../../shared/hooks/useShadeSearch";
 import { uiText } from "../../../shared/text/strings";
 import { ShadeTable } from "./components/ShadeTable";
 
 /** The library and custom shades, found by name or code (spec 002 T066). */
 export function ShadeLibrary() {
   const text = uiText.tinting.shades;
-  const [query, setQuery] = useState("");
-  const [shades, setShades] = useState<ITintShade[]>([]);
-  const search = async (nextQuery: string) => {
-    setQuery(nextQuery);
-    setShades((await call("tint.shades.search", { query: nextQuery })).shades);
-  };
+  const search = useShadeSearch();
   return (
     <Flex direction="column" gap="3" pt="3">
       <Text as="label" size="2" weight="medium">
@@ -21,12 +15,17 @@ export function ShadeLibrary() {
         <TextField.Root
           mt="1"
           size="3"
-          value={query}
-          onChange={(event) => void search(event.target.value)}
+          value={search.query}
+          onChange={(event) => search.setQuery(event.target.value)}
         />
       </Text>
-      {query !== "" && shades.length === 0 && <Text color="gray">{text.none}</Text>}
-      {shades.length > 0 && <ShadeTable shades={shades} />}
+      {search.error && (
+        <StatusMessage role="danger" label={uiText.tinting.errorLabel}>
+          {search.error}
+        </StatusMessage>
+      )}
+      {search.isNoMatch && <Text color="gray">{text.none}</Text>}
+      {search.shades.length > 0 && <ShadeTable shades={search.shades} />}
     </Flex>
   );
 }

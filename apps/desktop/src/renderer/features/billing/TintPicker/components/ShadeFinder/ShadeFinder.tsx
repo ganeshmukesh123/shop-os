@@ -1,10 +1,11 @@
 import { Flex, Text, TextField } from "@radix-ui/themes";
+import { StatusMessage } from "../../../../../shared/components/StatusMessage";
 import { uiText } from "../../../../../shared/text/strings";
 import { ChoiceList } from "../ChoiceList";
 import type { IShadeFinderProps } from "./types";
 
 /** Type part of a shade's name or code and pick it (spec 002 T064). */
-export function ShadeFinder({ query, shades, shadeId, onQuery, onChoose }: IShadeFinderProps) {
+export function ShadeFinder({ search, shadeId, onChoose }: IShadeFinderProps) {
   const text = uiText.bill.tintPicker;
   return (
     <Flex direction="column" gap="2">
@@ -13,18 +14,23 @@ export function ShadeFinder({ query, shades, shadeId, onQuery, onChoose }: IShad
         <TextField.Root
           mt="1"
           size="3"
-          value={query}
-          onChange={(event) => onQuery(event.target.value)}
+          value={search.query}
+          onChange={(event) => search.setQuery(event.target.value)}
         />
       </Text>
+      {search.error && (
+        <StatusMessage role="danger" label={text.errorLabel}>
+          {search.error}
+        </StatusMessage>
+      )}
       <ChoiceList
         label={text.shades}
-        choices={shades.map((shade) => ({
+        choices={search.shades.map((shade) => ({
           id: shade.id,
           label: `${shade.shadeName} (${shade.shadeCode})`,
         }))}
         value={shadeId}
-        emptyText={query ? text.noShades : undefined}
+        emptyText={search.isNoMatch ? text.noShades : undefined}
         onChoose={onChoose}
       />
     </Flex>

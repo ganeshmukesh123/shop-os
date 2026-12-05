@@ -1,9 +1,7 @@
-import type { ITintShade } from "@shopos/core";
+import type { IShadeSearch } from "../../../../../shared/hooks/useShadeSearch/types";
 
 export interface IShadeFinderProps {
-  query: string;
-  shades: readonly ITintShade[];
+  search: IShadeSearch;
   shadeId: string;
-  onQuery: (query: string) => void;
   onChoose: (shadeId: string) => void;
 }

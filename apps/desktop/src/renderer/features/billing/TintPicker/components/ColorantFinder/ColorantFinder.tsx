@@ -1,4 +1,5 @@
 import { Button, Flex } from "@radix-ui/themes";
+import { StatusMessage } from "../../../../../shared/components/StatusMessage";
 import { uiText } from "../../../../../shared/text/strings";
 import { LabelledField } from "../LabelledField";
 import type { IColorantFinderProps } from "./types";
@@ -14,8 +15,13 @@ export function ColorantFinder({ form }: IColorantFinderProps) {
       <LabelledField
         label={text.findColorant}
         value={form.search.query}
-        onChange={(query) => void form.search.setQuery(query)}
+        onChange={form.search.setQuery}
       />
+      {form.search.error && (
+        <StatusMessage role="danger" label={uiText.bill.tintPicker.errorLabel}>
+          {form.search.error}
+        </StatusMessage>
+      )}
       <Flex gap="2" wrap="wrap">
         {unused.map((match) => (
           <Button

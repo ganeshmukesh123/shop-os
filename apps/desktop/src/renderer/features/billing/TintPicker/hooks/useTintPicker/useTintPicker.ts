@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
-import type { ITintShade, IVariant } from "@shopos/core";
-import { call } from "../../../../../shared/api/api";
-import { useShadeSearch } from "../useShadeSearch";
+import { useRef, useState } from "react";
+import type { ITintShade } from "@shopos/core";
+import { useShadeSearch } from "../../../../../shared/hooks/useShadeSearch";
+import { useFamilyPacks } from "../useFamilyPacks";
 import { NO_OUTCOME, resolveOutcome } from "./resolveOutcome";
 import type { IResolveOutcome, ITintChoice } from "./types";
 
@@ -13,18 +13,11 @@ const NO_CHOICE: ITintChoice = { shade: null, packId: "" };
  */
 export function useTintPicker(familyId: string) {
   const search = useShadeSearch();
-  const [packs, setPacks] = useState<IVariant[]>([]);
+  const { packs, loadError } = useFamilyPacks(familyId);
   const [choice, setChoice] = useState<ITintChoice>(NO_CHOICE);
   const [outcome, setOutcome] = useState<IResolveOutcome>(NO_OUTCOME);
   // Numbers each choice, so a slow reply for Sky Blue never lands under Rose chosen after it
   const latestRequest = useRef(0);
-
-  // Read the product's cans from main once, when the desk opens
-  useEffect(() => {
-    void call("families.get", { id: familyId }).then((detail) =>
-      setPacks(detail.variants.filter((variant) => variant.isActive && !variant.mergedIntoId)),
-    );
-  }, [familyId]);
 
   const choose = async (change: Partial<ITintChoice>) => {
     const next = { ...choice, ...change };
@@ -52,5 +45,5 @@ export function useTintPicker(familyId: string) {
     const shade: ITintShade | undefined = search.shades.find((found) => found.id === shadeId);
     return shade ? choose({ shade }) : Promise.resolve();
   };
-  return { ...search, packs, choice, choose, chooseShade, ...outcome };
+  return { search, packs, loadError, choice, choose, chooseShade, ...outcome };
 }
