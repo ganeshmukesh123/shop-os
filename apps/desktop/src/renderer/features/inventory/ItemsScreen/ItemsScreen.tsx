@@ -10,6 +10,7 @@ import { call, messageOf } from "../../../shared/api/api";
 import { useItems } from "../hooks/useItems";
 import { ItemForm } from "../ItemForm";
 import { ImportButton } from "../../import/ImportButton";
+import { LabelButton } from "../../labels/LabelButton";
 import { DataIssuesButton } from "../../items/DataIssues";
 import { MergeLogButton } from "../../items/MergeLog";
 import { NewFamilyButton } from "../../items/NewFamilyButton";
@@ -41,6 +42,7 @@ export function ItemsScreen() {
         <Heading size="6">{uiText.items.title}</Heading>
         <Flex gap="3">
           <ImportButton onImported={() => reload()} />
+          <LabelButton />
           <DataIssuesButton />
           <MergeLogButton onReversed={() => reload()} />
           <NewFamilyButton
