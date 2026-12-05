@@ -30,6 +30,19 @@ const asNewVariant = ({
   ...variant
 }: IImportFamily["variants"][number]) => ({ ...variant, isSerialTracked: false });
 
+/** The family's rows to save: not ones the shop has, and of identical rows only the first. */
+function newVariantsOf(family: IImportFamily, existingKeys: ReadonlySet<string>) {
+  const lowerName = family.name.toLowerCase();
+  const signatures = family.variants.map((variant) => buildAxisSignature(variant.axes));
+  return family.variants
+    .filter((_variant, variantIndex) => {
+      const signature = signatures[variantIndex]!;
+      const isFirst = signatures.indexOf(signature) === variantIndex;
+      return isFirst && !existingKeys.has(`${lowerName}|${signature}`);
+    })
+    .map(asNewVariant);
+}
+
 /**
  * Inside the caller's transaction (spec 002 T076): each family's new variants, added to the
  * shop's family of that name or as a new family. Variants the shop already has are skipped.
@@ -46,9 +59,7 @@ export function commitFamilies(
   const totals = { familiesCreated: 0, variantsCreated: 0 };
   families.forEach((family) => {
     const lowerName = family.name.toLowerCase();
-    const variants = family.variants
-      .filter((variant) => !existing.keys.has(`${lowerName}|${buildAxisSignature(variant.axes)}`))
-      .map(asNewVariant);
+    const variants = newVariantsOf(family, existing.keys);
     if (variants.length === 0) return;
     const familyId = existing.familyIdByName.get(lowerName);
     if (familyId) {

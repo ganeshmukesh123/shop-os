@@ -72,6 +72,19 @@ describe("ImportService items (spec 002 T073)", () => {
     expect(countOf(testDb, "item_variant")).toBe(variantsAfterFirst);
   });
 
+  it("keeps the first of two identical rows and saves the rest of the file", () => {
+    const { imports } = importShop({
+      "items.csv": `${ITEMS_CSV}\nPVC Pipe,1 in,pcs,125,2`,
+    });
+    const preview = imports.previewItems({ filePath: "items.csv" });
+
+    expect(preview.duplicateGroups).toEqual([{ rows: [2, 5], existing: [] }]);
+    expect(imports.commitItems({ previewId: preview.previewId })).toEqual({
+      familiesCreated: 2,
+      variantsCreated: 3,
+    });
+  });
+
   it("refuses a commit with error rows unless they are left out", () => {
     const { testDb, imports } = importShop({
       "items.csv": `${ITEMS_CSV}\nElbow,1 in,,45,`,
