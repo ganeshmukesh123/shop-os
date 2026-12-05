@@ -1,5 +1,5 @@
 import { CoreError } from "@shopos/core";
-import { tintShop } from "../../../../tests/helpers/tintShop";
+import { shadeImportShop } from "../../../../tests/helpers/shadeImportShop";
 import { TintService } from "../tinting";
 import { ImportService } from "./ImportService";
 
@@ -15,13 +15,13 @@ const SHADES_CSV = [
   "GG-03,Grey,Royale,Deep,4 L,Black,1",
 ].join("\n");
 
-function shadeImport() {
-  const shop = tintShop();
-  const imports = new ImportService(shop.testDb.db, shop.testDb.ctx, {
-    readFile: () => new TextEncoder().encode(SHADES_CSV),
-  });
-  return { ...shop, imports, tints: new TintService(shop.testDb.db, shop.testDb.ctx) };
-}
+const CLEAN_CSV = [
+  "Shade code,Shade name,Brand,Base type,Pack,Colorant,ml",
+  "SB-01,Sky Blue,Royale,Pastel,4 L,Blue,12.5",
+].join("\n");
+
+/** Royale belongs to Asian Paints: a shade takes its base paint's brand (owner decision C). */
+const shadeImport = (csv = SHADES_CSV) => shadeImportShop(csv);
 
 const codeOf = (action: () => unknown) => {
   try {
@@ -71,6 +71,39 @@ describe("ImportService shades (spec 002 T073)", () => {
       ["Black", 750],
     ]);
   });
+
+  it("lists a colorant name that two colorants share, and saves no formula with it", () => {
+    const { imports, families } = shadeImport(CLEAN_CSV);
+    families.create({
+      family: { name: "Blue Stainer", kind: "colorant", spec: {}, axisKeys: ["brand"] },
+      variants: [
+        {
+          axes: { brand: "Other" },
+          displayName: "Blue",
+          baseUom: "ml",
+          allowDecimal: true,
+          sellingPricePaise: 300,
+          openingQtyMilli: 0,
+          petroleumClass: "B",
+          declaredQtyMilli: 1_000_000,
+          declaredUom: "ml",
+          sealedPackOnly: false,
+          isSerialTracked: false,
+        },
+      ],
+    });
+
+    const preview = imports.previewShades({ filePath: "shades.csv" });
+
+    expect(preview).toMatchObject({ shadesOk: 0, formulasOk: 0 });
+    expect(preview.errors).toEqual([
+      {
+        row: 2,
+        column: "Colorant",
+        message: 'Colorant "Blue" is the name of more than one item. Rename one of them',
+      },
+    ]);
+  });
 });
 
 /** Spec 002 T091 (OD-6): a shade file imported again is matched on brand + shade code. */
@@ -81,8 +114,9 @@ const SKY_BLUE = (blueMl: string) =>
     "SB-01,Sky Blue,Royale,Pastel,4 L,Black,0.75",
   ].join("\n");
 
+/** Royale is Asian Paints' base paint, so its shades go under that brand (owner decision C). */
 function importTwice(secondFile: string) {
-  const shop = tintShop();
+  const shop = shadeImportShop(SKY_BLUE("12.5"));
   let file = SKY_BLUE("12.5");
   const imports = new ImportService(shop.testDb.db, shop.testDb.ctx, {
     readFile: () => new TextEncoder().encode(file),

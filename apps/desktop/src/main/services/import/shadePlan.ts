@@ -1,7 +1,6 @@
 import type { ITintFormulaLine } from "@shopos/core";
 import type { Handle } from "../../db/connection";
 import type { Ctx } from "../../db/seed";
-import { CatalogueRepository } from "../../repositories/CatalogueRepository";
 import { TintRepository } from "../../repositories/TintRepository";
 import type { IReadyShade } from "./shadeImport";
 
@@ -24,16 +23,6 @@ function isSameMix(first: readonly ITintFormulaLine[], second: readonly ITintFor
   return key(first) === key(second);
 }
 
-/** The shop's brand of this name (case ignored), if it has one. */
-export function brandIdByName(handle: Handle, ctx: Ctx, name: string | null): string | null {
-  if (!name) return null;
-  const lower = name.toLowerCase();
-  const brand = new CatalogueRepository(handle, ctx)
-    .listBrands()
-    .find((candidate) => candidate.name.toLowerCase() === lower);
-  return brand?.id ?? null;
-}
-
 /**
  * Match each shade on brand + shade code (OD-6): a new code is a new shade at version 1; an
  * existing code gets the next version for a can whose mix changed, and nothing for one that did not.
@@ -41,8 +30,7 @@ export function brandIdByName(handle: Handle, ctx: Ctx, name: string | null): st
 export function planShades(handle: Handle, ctx: Ctx, ready: readonly IReadyShade[]): IShadePlan[] {
   const tints = new TintRepository(handle, ctx);
   return ready.map((shadeReady) => {
-    const brandId = brandIdByName(handle, ctx, shadeReady.shade.brandName);
-    const existing = brandId ? tints.findLibraryShade(brandId, shadeReady.shade.shadeCode) : null;
+    const existing = tints.findLibraryShade(shadeReady.brandId, shadeReady.shade.shadeCode);
     if (!existing)
       return {
         ready: shadeReady,

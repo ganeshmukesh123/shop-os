@@ -1,72 +1,69 @@
-import { readShadeImportRows, type IImportError, type IImportShade } from "@shopos/core";
+import {
+  CoreError,
+  mergeShadesByBrand,
+  readShadeImportRows,
+  type IImportError,
+} from "@shopos/core";
 import type { Handle } from "../../db/connection";
 import type { Ctx } from "../../db/seed";
 import { ImportRepository } from "../../repositories/ImportRepository";
 import { TintRepository } from "../../repositories/TintRepository";
-import type { DB } from "../../db/connection";
-import { CatalogueService } from "../catalogue";
-import { brandIdByName, planShades } from "./shadePlan";
+import { PREVIEW_CHANGED_MESSAGE } from "./constants";
+import { matchShade, type IReadyShade } from "./shadeMatch";
+import { planShades } from "./shadePlan";
 
-/** A shade from the file with its cans and colorants found in the shop, ready to save. */
-export interface IReadyShade {
-  shade: IImportShade;
-  formulas: { baseVariantId: string; lines: { colorantVariantId: string; qtyMilli: number }[] }[];
-}
+export type { IReadyShade } from "./shadeMatch";
 
 /**
- * Check a shade file against the shop (spec 002 T076, FR-013): colorants by name, and each
- * formula's can by the product (the file's Brand), base type and pack. A shade with a can the shop
- * lacks is left out whole, with the problem on the formula's first row.
+ * Check a shade file against the shop (spec 002 T076, FR-013): each shade's product, cans and
+ * colorants (shadeMatch), and one brand's code across products as one shade (owner decision 3A).
+ * A shade the library already has is not an error: saving it adds only changed mixes (OD-6).
  */
 export function checkShadeFile(handle: Handle, ctx: Ctx, rows: readonly (readonly string[])[]) {
   const catalogue = new ImportRepository(handle, ctx).tintCatalogue();
   const read = readShadeImportRows(rows, {
     knownColorants: [...catalogue.colorantIdByName.keys()],
   });
-  const errors: IImportError[] = [...read.errors];
-  const ready = read.shades.flatMap((shade): IReadyShade[] => {
-    const product = (shade.brandName ?? "").toLowerCase();
-    const formulas = shade.formulas.map((formula) => {
-      const can = catalogue.baseCans.find(
-        (candidate) =>
-          candidate.familyName.toLowerCase() === product &&
-          candidate.axes.base_type === formula.baseType &&
-          candidate.axes.pack_size === formula.packSize,
-      );
-      if (!can) {
-        const message = `${shade.brandName ?? "This product"} has no ${formula.baseType} ${formula.packSize} can`;
-        errors.push({ row: formula.rowNumber, column: "Base type", message });
-      }
-      return can
-        ? {
-            baseVariantId: can.variantId,
-            lines: formula.lines.map((line) => ({
-              colorantVariantId: catalogue.colorantIdByName.get(line.colorantName)!,
-              qtyMilli: line.qtyMilli,
-            })),
-          }
-        : null;
-    });
-    return formulas.every((formula) => formula !== null)
-      ? [{ shade, formulas: formulas as IReadyShade["formulas"] }]
-      : [];
-  });
-  return { ready, errors: errors.sort((first, second) => first.row - second.row) };
+  const matched = read.shades.map((shade) => matchShade(shade, catalogue));
+  const merged = mergeShadesByBrand(matched.flatMap((match) => (match.ready ? [match.ready] : [])));
+  const errors: IImportError[] = [
+    ...read.errors,
+    ...matched.flatMap((match) => match.errors),
+    ...merged.errors,
+  ];
+  return {
+    ready: merged.shades,
+    errors: errors.sort((first, second) => first.row - second.row),
+  };
+}
+
+/** PREVIEW_EXPIRED when a can or colorant the preview found was merged or made inactive since. */
+function assertStillLive(imports: ImportRepository, ready: readonly IReadyShade[]): void {
+  const usedIds = new Set(
+    ready.flatMap(({ formulas }) =>
+      formulas.flatMap((formula) => [
+        formula.baseVariantId,
+        ...formula.lines.map((line) => line.colorantVariantId),
+      ]),
+    ),
+  );
+  const hasGoneVariant = imports.liveVariantIds([...usedIds]).size < usedIds.size;
+  if (hasGoneVariant) {
+    throw new CoreError("PREVIEW_EXPIRED", PREVIEW_CHANGED_MESSAGE);
+  }
 }
 
 /**
- * Inside the caller's transaction (OD-6): plan again against the shop as it is now, then save
- * new shades (under their brand, made by name if needed) and the new formula versions only.
+ * Inside the caller's transaction: check the preview's cans and colorants are still sold, plan
+ * again against the shop as it is now (OD-6), then save new shades under their base paint's brand
+ * (owner decision C: never a new brand) and the new formula versions only.
  */
 export function saveShades(handle: Handle, ctx: Ctx, ready: readonly IReadyShade[]) {
+  assertStillLive(new ImportRepository(handle, ctx), ready);
   const tints = new TintRepository(handle, ctx);
-  const catalogue = new CatalogueService(handle as unknown as DB, ctx);
   const totals = { shadesCreated: 0, formulasCreated: 0 };
   planShades(handle, ctx, ready).forEach((plan) => {
-    const { shade, formulas } = plan.ready;
-    const brandId =
-      brandIdByName(handle, ctx, shade.brandName) ??
-      (shade.brandName ? catalogue.saveBrand({ name: shade.brandName }).brand.id : null);
+    const { brandId, shade, formulas } = plan.ready;
     const shadeId =
       plan.existingShadeId ??
       tints.insertShade({

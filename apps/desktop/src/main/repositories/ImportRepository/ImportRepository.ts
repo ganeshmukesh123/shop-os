@@ -5,6 +5,16 @@ import { brand } from "../../db/catalogueSchema";
 import { itemFamily, itemVariant } from "../../db/itemSchema";
 import type { Ctx } from "../../db/seed";
 
+/** A base paint can the shop sells, with its family and the family's brand (if any). */
+export interface IBaseCan {
+  familyId: string;
+  familyName: string;
+  brandId: string | null;
+  brandName: string | null;
+  axes: Record<string, string>;
+  variantId: string;
+}
+
 /** A family the shop has, as an import compares a file's family with it. */
 export interface IShopFamily {
   familyId: string;
@@ -79,42 +89,67 @@ export class ImportRepository {
     };
   }
 
-  /** The shop's colorants by name and its base cans, for a shade file (spec 002 T076). */
+  /**
+   * The shop's colorants by name, the names more than one colorant has, and its base cans, for a
+   * shade file (spec 002 T076).
+   */
   tintCatalogue(): {
     colorantIdByName: Map<string, string>;
-    baseCans: { familyName: string; axes: Record<string, string>; variantId: string }[];
+    ambiguousColorants: Set<string>;
+    baseCans: IBaseCan[];
   } {
     const rows = this.databaseHandle
       .select({
         variantId: itemVariant.id,
         displayName: itemVariant.displayName,
         axes: itemVariant.axes,
+        familyId: itemFamily.id,
         familyName: itemFamily.name,
         kind: itemFamily.kind,
+        brandId: itemFamily.brandId,
+        brandName: brand.name,
       })
       .from(itemVariant)
       .innerJoin(itemFamily, eq(itemFamily.id, itemVariant.familyId))
-      .where(
-        and(
-          eq(itemVariant.shopId, this.ctx.shopId),
-          isNull(itemVariant.mergedIntoId),
-          inArray(itemFamily.kind, ["colorant", "base_paint"]),
-        ),
-      )
+      .leftJoin(brand, eq(brand.id, itemFamily.brandId))
+      .where(and(...this.liveVariantFilter(), inArray(itemFamily.kind, ["colorant", "base_paint"])))
       .all();
+    const colorants = rows.filter((row) => row.kind === "colorant");
+    const colorantNames = colorants.map((row) => row.displayName);
     return {
-      colorantIdByName: new Map(
-        rows
-          .filter((row) => row.kind === "colorant")
-          .map((row) => [row.displayName, row.variantId]),
+      colorantIdByName: new Map(colorants.map((row) => [row.displayName, row.variantId])),
+      ambiguousColorants: new Set(
+        colorantNames.filter((name, nameIndex) => colorantNames.indexOf(name) !== nameIndex),
       ),
       baseCans: rows
         .filter((row) => row.kind === "base_paint")
-        .map((row) => ({
-          familyName: row.familyName,
-          axes: JSON.parse(row.axes) as Record<string, string>,
-          variantId: row.variantId,
+        .map(({ familyId, familyName, brandId, brandName, axes, variantId }) => ({
+          familyId,
+          familyName,
+          brandId,
+          brandName,
+          axes: JSON.parse(axes) as Record<string, string>,
+          variantId,
         })),
     };
+  }
+
+  /** The shop's variants a bill can use: active and not merged into another. */
+  private liveVariantFilter() {
+    return [
+      eq(itemVariant.shopId, this.ctx.shopId),
+      isNull(itemVariant.mergedIntoId),
+      eq(itemVariant.isActive, 1),
+    ];
+  }
+
+  /** Of these variants, the ones still active and not merged (a commit re-checks its preview). */
+  liveVariantIds(variantIds: readonly string[]): Set<string> {
+    const rows = this.databaseHandle
+      .select({ variantId: itemVariant.id })
+      .from(itemVariant)
+      .where(and(...this.liveVariantFilter(), inArray(itemVariant.id, [...variantIds])))
+      .all();
+    return new Set(rows.map((row) => row.variantId));
   }
 }
