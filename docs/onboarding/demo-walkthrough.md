@@ -73,7 +73,7 @@ The app opens on **New bill** with "Unsaved bill found".
    bill again.
 4. Continue, then **Clear bill** for the next step.
 
-### 2. Make bills (W8, W9, W12 to W15)
+### 2. Make bills (W8, W9, W12 to W15, W28 to W32, W35, W36)
 
 | Try             | Type or do                                       | Expect                                   |
 | --------------- | ------------------------------------------------ | ---------------------------------------- |
@@ -103,7 +103,7 @@ try **Print**, **Save PDF** and **New bill**.
 4. Open 000002, **Cancel bill**, give a reason. The stock comes back, the bill
    stays in the list and its number is not used again.
 
-### 4. Items and stock (W3 to W7)
+### 4. Items and stock (W3 to W7, W26, W27, W31 to W34, W40 to W42)
 
 `Ctrl/Cmd+1`.
 
@@ -125,7 +125,7 @@ try **Print**, **Save PDF** and **New bill**.
 | Reverse a merge  | **Merge log**, **Reverse**, reason                  | both items back (allowed for 30 days)       |
 | Labels           | **Labels**: add items, **Export PDF**               | a label sheet                               |
 
-### 5. Import a file
+### 5. Import a file (W38)
 
 On Items, **Import**, kind **Items**, and choose a `.csv` with this text:
 
@@ -141,7 +141,7 @@ Expect 3 rows ready, of which 1 (LED Bulb) is already in the shop and will not
 be added again, and 1 error (row 5, no price). Tick **Leave out the rows with
 errors** and **Confirm import**: 2 items are added.
 
-### 6. Tinting
+### 6. Tinting (W37)
 
 `Ctrl/Cmd+5`.
 
@@ -167,4 +167,4 @@ errors** and **Confirm import**: 2 items are added.
 | Damaged database at start-up (W21)      | read W21; covered by `startApp.test.ts`          |
 | Clock and time-zone warnings (W22)      | set the computer to another time zone            |
 | Page tries to leave or open a window    | no screen does this; see W25                     |
-| Importing a shade file                  | needs your own shade file                        |
+| Importing a shade file (W39)            | needs your own shade file                        |
