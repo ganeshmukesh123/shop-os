@@ -38,6 +38,7 @@ import { createMergeHandlers } from "./mergeHandlers";
 import { createTintHandlers } from "./tintHandlers";
 import { createImportLabelHandlers } from "./importLabelHandlers";
 import type { ImportService } from "../services/import";
+import type { ItemHistoryService } from "../services/history";
 import type { LabelService } from "../services/labels";
 import type { TintService } from "../services/tinting";
 import type { BarcodeService } from "../services/barcode";
@@ -66,6 +67,8 @@ export interface Services {
   tints: TintService;
   /** Spec 002 US4: item and shade import, labels */
   imports: ImportService;
+  /** Spec 002 T095: an item's stock history */
+  history: ItemHistoryService;
   labels: LabelService;
   families: FamilyService;
   billing: BillingService;

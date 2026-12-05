@@ -74,6 +74,7 @@ describe("FamilyForm (spec 002 T036)", () => {
         sealedPackOnly: false,
         warrantyMonths: null,
         isSerialTracked: false,
+        hsnCode: null,
       },
     ]);
     expect(onSaved).toHaveBeenCalledWith(expect.objectContaining({ id: "family-1" }));

@@ -33,11 +33,39 @@ function formulaFor(families: FamilyRepository, tints: TintRepository, input: Ti
       packSize: pack.axes.pack_size ?? "",
     },
     bases,
-    tints.formulasFor(
+    formulasOnCans(
+      families,
+      tints,
       input.shadeId,
       variants.map(({ id }) => id),
     ),
   ).formula;
+}
+
+/**
+ * The shade's formulas on these cans. A can merged into one of them brings its formula along, used
+ * when the survivor has none of its own for the shade (PRD FR-ITM-009: history moves to the
+ * survivor). The formula keeps its id; only the can it is listed on changes.
+ */
+function formulasOnCans(
+  families: FamilyRepository,
+  tints: TintRepository,
+  shadeId: string,
+  canIds: readonly string[],
+) {
+  const own = tints.formulasFor(shadeId, canIds);
+  const mergedIn = tints
+    .formulasForShade(shadeId)
+    .map((formula) => ({
+      ...formula,
+      baseVariantId: finalSurvivorOf(families, formula.baseVariantId),
+    }))
+    .filter(
+      (formula) =>
+        canIds.includes(formula.baseVariantId) &&
+        !own.some((ownFormula) => ownFormula.baseVariantId === formula.baseVariantId),
+    );
+  return [...own, ...mergedIn];
 }
 
 /**
@@ -46,15 +74,15 @@ function formulaFor(families: FamilyRepository, tints: TintRepository, input: Ti
  */
 export function resolveTint(handle: Handle, ctx: Ctx, input: TintResolveInput): ITintResolved {
   const families = new FamilyRepository(handle, ctx);
-  const formula = formulaFor(families, new TintRepository(handle, ctx), input);
-  const tinted = prepareTintedLine(handle, ctx, {
-    itemId: formula.baseVariantId,
-    tint: { formulaId: formula.id },
-  })!;
+  const tints = new TintRepository(handle, ctx);
+  const { id: formulaId } = formulaFor(families, tints, input);
+  const formula = tints.getFormula(formulaId)!;
+  const canId = finalSurvivorOf(families, formula.baseVariantId);
+  const tinted = prepareTintedLine(handle, ctx, { itemId: canId, tint: { formulaId } })!;
   const stockOf = (colorantId: string) =>
     families.getVariant(finalSurvivorOf(families, colorantId))?.stockMilli ?? 0;
   return {
-    baseVariant: families.getVariant(formula.baseVariantId)!,
+    baseVariant: families.getVariant(canId)!,
     formula,
     lines: tinted.colorants.map((colorant) => ({
       colorantVariantId: colorant.colorantVariantId,
@@ -63,7 +91,7 @@ export function resolveTint(handle: Handle, ctx: Ctx, input: TintResolveInput): 
       stockMilli: stockOf(colorant.colorantVariantId),
     })),
     unitPricePaise: tinted.unitPricePaise,
-    chargePaise: tinted.chargePaise,
+    chargePaise: tinted.tintChargePaise,
     costPaise: tinted.costPaise,
   };
 }

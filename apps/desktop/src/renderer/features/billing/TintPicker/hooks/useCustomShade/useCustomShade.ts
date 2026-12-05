@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { parseQuantity, type ITintShade, type Item } from "@shopos/core";
 import { call, messageOf } from "../../../../../shared/api/api";
 import { uiText } from "../../../../../shared/text/strings";
@@ -14,6 +14,19 @@ function linesOf(colorants: readonly IDraftColorant[]) {
   return lines.length > 0 && lines.every((line) => line.qtyMilli > 0) ? lines : null;
 }
 
+/** The labels typed, without empty ones. */
+const labelsOf = (draft: ICustomShadeDraft) => ({
+  ...(draft.customerLabel.trim() ? { customerLabel: draft.customerLabel.trim() } : {}),
+  ...(draft.siteLabel.trim() ? { siteLabel: draft.siteLabel.trim() } : {}),
+});
+
+const emptyDraftFor = (customerName: string): ICustomShadeDraft => ({
+  name: "",
+  customerLabel: customerName,
+  siteLabel: "",
+  colorants: [],
+});
+
 /** A custom shade for the chosen can (spec 002 T064, FR-016), saved with tint.customShade.save. */
 export function useCustomShade(
   baseVariantId: string,
@@ -21,38 +34,40 @@ export function useCustomShade(
   onSaved: (shade: ITintShade) => void,
 ) {
   const search = useColorantSearch();
-  const [draft, setDraft] = useState<ICustomShadeDraft>({
-    name: "",
-    customerLabel: customerName,
-    siteLabel: "",
-    colorants: [],
-  });
+  const [draft, setDraft] = useState<ICustomShadeDraft>(() => emptyDraftFor(customerName));
   const [error, setError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  // Read at once by a second click, before the disabled button has rendered: one shade per Save
+  const isSavingNow = useRef(false);
   const change = (patch: Partial<ICustomShadeDraft>) =>
     setDraft((current) => ({ ...current, ...patch }));
 
   const save = async () => {
     const lines = linesOf(draft.colorants);
-    if (draft.name.trim() === "" || !lines)
+    const isIncomplete = draft.name.trim() === "" || lines === null;
+    if (isIncomplete) {
       return setError(uiText.bill.tintPicker.custom.incomplete);
-    const labels = {
-      ...(draft.customerLabel.trim() ? { customerLabel: draft.customerLabel.trim() } : {}),
-      ...(draft.siteLabel.trim() ? { siteLabel: draft.siteLabel.trim() } : {}),
-    };
+    }
+    if (isSavingNow.current) {
+      return undefined;
+    }
+    isSavingNow.current = true;
+    setIsSaving(true);
     try {
-      const saved = await call("tint.customShade.save", {
-        shadeName: draft.name.trim(),
-        ...labels,
-        baseVariantId,
-        lines,
-      });
-      onSaved(saved.shade);
+      const input = { shadeName: draft.name.trim(), ...labelsOf(draft), baseVariantId, lines };
+      onSaved((await call("tint.customShade.save", input)).shade);
     } catch (caughtError) {
       setError(messageOf(caughtError));
+    } finally {
+      isSavingNow.current = false;
+      setIsSaving(false);
     }
+    return undefined;
   };
 
   const addColorant = (item: Item) =>
     change({ colorants: [...draft.colorants, { item, amountText: "" }] });
-  return { search, draft, change, addColorant, error, save };
+  const removeColorant = (itemId: string) =>
+    change({ colorants: draft.colorants.filter((colorant) => colorant.item.id !== itemId) });
+  return { search, draft, change, addColorant, removeColorant, error, isSaving, save };
 }

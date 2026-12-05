@@ -43,6 +43,7 @@ export * from "./catalogue/mergeCommands";
 export * from "./catalogue/mergeCommandMap";
 export * from "./catalogue/issueCommands";
 export * from "./catalogue/codeCommands";
+export * from "./catalogue/historyCommands";
 export * from "./types";
 export * from "./theme";
 export * from "./commands";

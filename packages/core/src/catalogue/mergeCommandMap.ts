@@ -1,4 +1,5 @@
 import type { ILikelyDuplicate } from "../search/likelyDuplicates";
+import type { IItemHistoryEvent, ItemsHistoryInput } from "./historyCommands";
 import type {
   IBarcode,
   IBarcodeShare,
@@ -36,6 +37,7 @@ export interface IMergeCommandMap {
     { barcodes: IBarcode[]; sharedWith: IBarcodeShare[] },
   ];
   "variants.setSearchNames": [VariantsSetSearchNamesInput, { searchNames: ISearchName[] }];
+  "items.history": [ItemsHistoryInput, { events: IItemHistoryEvent[] }];
 }
 
 export const MERGE_COMMAND_NAMES = [
@@ -48,4 +50,5 @@ export const MERGE_COMMAND_NAMES = [
   "exceptions.resolve",
   "variants.setBarcodes",
   "variants.setSearchNames",
+  "items.history",
 ] as const satisfies readonly (keyof IMergeCommandMap)[];

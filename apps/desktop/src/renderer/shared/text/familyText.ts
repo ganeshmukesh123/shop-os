@@ -23,6 +23,20 @@ export const familyText = {
   axisLimit: "A family can have at most 4 attributes. Untick one to choose another.",
   limitLabel: "Limit",
   errorLabel: "Error",
+  hsn: "HSN",
+  hsnFor: "HSN for {variant}",
+  hsnInvalid: "HSN must be 4, 6 or 8 digits.",
+  addVariants: {
+    open: "Add variants",
+    title: "Add variants: {family}",
+    description:
+      "Add new values to the attributes, then Preview. Only combinations this item does not have yet are shown.",
+    noAttributes: "This item has no attributes, so it has no other variants to add.",
+    noneNew: "Every combination of these values is already an item. Add a new value first.",
+    noneNewLabel: "Nothing new",
+    save: "Add variants",
+    saved: "{count} variants added.",
+  },
   duplicates: {
     label: "Possible duplicate",
     intro: "These items look the same. Open one of them, or save this family anyway.",

@@ -8,6 +8,7 @@ export const importText = {
   chooseFile: "Choose file",
   rowsOk: "{count} rows ready to save",
   shadesOk: "{count} shades ready to save",
+  shadePlan: "{unchanged} unchanged, {versions} new formula versions, {shades} new shades",
   errorsTitle: "Rows with errors",
   row: "Row",
   column: "Column",

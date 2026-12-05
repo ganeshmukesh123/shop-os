@@ -29,7 +29,7 @@ Example: you open a PR titled `feat(core): round bill total`. Quick checks runs 
 | Check (name on GitHub) | What it runs | Fix it locally |
 |---|---|---|
 | **Quick checks** | `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test:scripts`, `pnpm check:migrations`, and on a PR `node scripts/ci/check-pr-title.mjs` | `pnpm format` for formatting; read the lint or type error; for migrations run `pnpm --filter @shopos/desktop db:generate` and commit the result; rename the PR to `type(scope): summary`, 72 characters or fewer |
-| **Tests and coverage** | `pnpm test:coverage` (Vitest for `packages/core` and `apps/desktop`), then a coverage table in the run summary | `pnpm test`; open `apps/desktop/coverage/index.html` for the uncovered lines |
+| **Tests and coverage** | `pnpm test:coverage` (Vitest for `packages/core` and `apps/desktop`), then a coverage table in the run summary, then the SonarQube Cloud scan (section 8) | `pnpm test`; open `apps/desktop/coverage/index.html` for the uncovered lines |
 | **Build** | `pnpm build`, then uploads `apps/desktop/out` for the next job | `pnpm build` |
 | **End-to-end** | Playwright for Electron under a virtual display (`xvfb-run`), one retry | `pnpm build && pnpm test:e2e`; download the `playwright-report` artifact for the trace and screenshot |
 | PR size (informational) | `scripts/pr-size.sh`, red over 800 changed lines unless the PR has the `mechanical` label | `pnpm pr:size`; split the PR |
@@ -84,5 +84,42 @@ Artifacts on the run: `coverage-reports` and `playwright-report` (14 days), `app
 ## 7. Safety rules for the workflow files
 
 - Third-party actions are pinned to a full commit SHA, with the release named in a comment.
-- Workflows have read-only `contents` permission and use no secrets; `pull_request_target` is never used.
+- Workflows have read-only `contents` permission; `pull_request_target` is never used. The one secret, `SONAR_TOKEN`, is given only to the two SonarQube Cloud steps (the scan and the new-code coverage check).
 - Add an exception or exclusion only with a written reason in the PR.
+
+## 8. SonarQube Cloud (issues, hotspots and coverage of new code)
+
+The last steps of **Tests and coverage** send the code and both `lcov.info` files to SonarQube Cloud, which then comments on the PR. Settings live in `sonar-project.properties`.
+
+```
+pnpm test:coverage --> packages/core/coverage/lcov.info  (SF:src/money.ts)
+                   --> apps/desktop/coverage/lcov.info
+      |
+      v  sed: SF:src/money.ts --> SF:packages/core/src/money.ts
+SonarQube Cloud scan (SONAR_TOKEN) --> PR comment: "Coverage on New Code"
+```
+
+The scan runs only when both reports were written and rewritten; a run whose tests crashed sends nothing, so `main` never gets a near-0% baseline. If you add a path to `COVERAGE_EXCLUDED_PATHS`, add it to `sonar.exclusions` too.
+
+Sonar's "Coverage" is not Vitest's lines figure: it combines lines and branch conditions, so it reads lower (for example 95.7% in Sonar against 97.75% lines and 91.42% branches in Vitest).
+
+Example: a PR adds `calculateLineAmount` with tests for 2 pcs x ₹120 = ₹240; the comment shows the share of its new lines that the tests ran.
+
+### New code must reach 90% too
+
+SonarQube Cloud's free gate ("Sonar way") passes new code at 80% and cannot be edited. So, on pull requests, a last step (`scripts/ci/check-new-code-coverage.mjs`) waits for the analysis, reads the PR's `new_coverage` and `new_lines_to_cover`, and fails below `COVERAGE_THRESHOLD_PERCENT` in `config/coverage.ts`. The Sonar comment still says "required ≥ 80%"; this step is the one that holds 90%.
+
+| Pull request | New lines | Tested | Result |
+|---|---|---|---|
+| Docs or YAML only | 0 | 0 | Pass: nothing to cover |
+| `calculateLineAmount`, good tests | 20 | 19 (95%) | Pass |
+| Same, weaker tests | 20 | 17 (85%) | Fail: Sonar alone would pass it |
+
+Fix a failure by testing the new lines; the job summary names the percentage and the line count. Run the rules' tests with `pnpm test:scripts`.
+
+| Problem                                                           | Fix                                                                                     |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| "You are running CI analysis while Automatic Analysis is enabled" | SonarQube Cloud, project, Administration, Analysis Method: turn Automatic Analysis off  |
+| "Not authorized" or a missing token                               | Make a new token (My Account, Security) and replace the `SONAR_TOKEN` repository secret |
+| Coverage shows 0.0% while tests ran                               | Check the `SF:` lines in the `coverage-reports` artifact and the path rewrite step      |
+| PR from a fork or Dependabot                                      | The Sonar steps skip there on purpose: GitHub does not give them the secret             |

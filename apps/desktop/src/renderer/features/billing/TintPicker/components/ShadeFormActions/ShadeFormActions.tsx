@@ -4,7 +4,7 @@ import { uiText } from "../../../../../shared/text/strings";
 import type { IShadeFormActionsProps } from "./types";
 
 /** What went wrong, if anything, then Back and Save shade (T064). */
-export function ShadeFormActions({ error, onCancel, onSave }: IShadeFormActionsProps) {
+export function ShadeFormActions({ error, isSaving, onCancel, onSave }: IShadeFormActionsProps) {
   const text = uiText.bill.tintPicker;
   return (
     <Flex direction="column" gap="3">
@@ -14,10 +14,10 @@ export function ShadeFormActions({ error, onCancel, onSave }: IShadeFormActionsP
         </StatusMessage>
       )}
       <Flex gap="3" justify="end">
-        <Button size="3" variant="soft" color="gray" onClick={onCancel}>
+        <Button size="3" variant="soft" color="gray" disabled={isSaving} onClick={onCancel}>
           {text.custom.cancel}
         </Button>
-        <Button size="3" onClick={onSave}>
+        <Button size="3" disabled={isSaving} onClick={onSave}>
           {text.custom.save}
         </Button>
       </Flex>

@@ -25,12 +25,11 @@ function idByName(
   return found?.id ?? catalogue.saveCategory({ name }).category.id;
 }
 
-/** A variant as families.create takes it: the import's row number and HSN are not fields there. */
-const asNewVariant = ({
-  rowNumber: _row,
-  hsnCode: _hsn,
-  ...variant
-}: IImportFamily["variants"][number]) => ({ ...variant, isSerialTracked: false });
+/** A variant as families.create takes it: the import's row number is not a field there. */
+const asNewVariant = ({ rowNumber: _row, ...variant }: IImportFamily["variants"][number]) => ({
+  ...variant,
+  isSerialTracked: false,
+});
 
 /** The family's rows to save: not ones the shop has, and of identical rows only the first. */
 function newVariantsOf(family: IImportFamily, existingKeys: ReadonlySet<string>) {

@@ -1,4 +1,4 @@
-import { Flex, Text, TextField } from "@radix-ui/themes";
+import { Button, Flex, Text, TextField } from "@radix-ui/themes";
 import { uiText } from "../../../../../shared/text/strings";
 import { ColorantFinder } from "../ColorantFinder";
 import type { IColorantLinesProps } from "./types";
@@ -23,6 +23,15 @@ export function ColorantLines({ form }: IColorantLinesProps) {
             value={amountText}
             onChange={(event) => setAmount(item.id, event.target.value)}
           />
+          <Button
+            size="2"
+            variant="ghost"
+            color="gray"
+            aria-label={text.removeColorant.replace("{colorant}", item.name)}
+            onClick={() => form.removeColorant(item.id)}
+          >
+            {text.remove}
+          </Button>
         </Flex>
       ))}
       <ColorantFinder form={form} />

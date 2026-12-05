@@ -62,4 +62,51 @@ describe("tint.repeat.list (spec 002 T058)", () => {
     expect(tints.repeatList({ customerName: "Gupta" }).shades).toEqual([]);
     expect(tints.repeatList({}).shades).toEqual([]);
   });
+
+  it("finds a site's billed shade by the site alone, with its source line (FR-016)", () => {
+    const { tints, testDb, pastel4l, blue } = shopWithSharma();
+    const { formula } = tints.saveCustomShade({
+      shadeName: "Rose",
+      siteLabel: "Villa",
+      baseVariantId: pastel4l.id,
+      lines: [{ colorantVariantId: blue.id, qtyMilli: 3_000 }],
+    });
+    const billed = new BillingService(testDb.db, testDb.ctx).saveBill({
+      clientBillId: "0193b5a2-7c1e-7d3a-8f00-000000000602",
+      paymentMode: "cash",
+      billDiscountPaise: 0,
+      customerName: "Verma contractor",
+      lines: [
+        {
+          itemId: pastel4l.id,
+          quantityMilli: 1_000,
+          ratePaise: 145_000,
+          lineDiscountPaise: 0,
+          tint: { formulaId: formula.id },
+        },
+      ],
+    });
+
+    const { shades } = tints.repeatList({ siteLabel: "villa" });
+
+    expect(shades.map((entry) => entry.shade.shadeName)).toEqual(["Rose"]);
+    expect(shades[0]!.sourceBillLineId).toBe(billed.lines[0]!.id);
+  });
+
+  it("reads _ and % in a site as letters: Block_A is found, BlockXA is not", () => {
+    const { tints, pastel4l, blue } = shopWithSharma();
+    const site = (shadeName: string, siteLabel: string) =>
+      tints.saveCustomShade({
+        shadeName,
+        siteLabel,
+        baseVariantId: pastel4l.id,
+        lines: [{ colorantVariantId: blue.id, qtyMilli: 1_000 }],
+      });
+    site("Peach", "Block_A");
+    site("Sand", "BlockXA");
+
+    const { shades } = tints.repeatList({ siteLabel: "block_a" });
+
+    expect(shades.map((entry) => entry.shade.shadeName)).toEqual(["Peach"]);
+  });
 });
