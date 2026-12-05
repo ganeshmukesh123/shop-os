@@ -3,6 +3,7 @@ import { insertCatalogueRow } from "../../../../tests/helpers/catalogueRows";
 import { createTestDb, type TestDb } from "../../../../tests/helpers/testDb";
 import { BillingService } from "../BillingService";
 import { InventoryService } from "../InventoryService";
+import { SearchService } from "../search";
 import { MergeService } from "./MergeService";
 
 /**
@@ -13,13 +14,14 @@ import { MergeService } from "./MergeService";
 function shop() {
   const testDb = createTestDb();
   const inventory = new InventoryService(testDb.db, testDb.ctx);
-  const create = (name: string, openingQtyMilli: number, unit = "pcs") =>
-    inventory.createItem({ name, unit, pricePaise: 12_000, openingQtyMilli }).item;
+  const create = (name: string, openingQtyMilli: number, unit = "pcs", allowsDecimal?: boolean) =>
+    inventory.createItem({ name, unit, pricePaise: 12_000, openingQtyMilli, allowsDecimal }).item;
   const survivor = create("PVC Pipe 1 inch", 10_000);
   const merged = create("Pipe PVC one inch", 4_000);
   const refreshed: string[][] = [];
   const merges = new MergeService(testDb.db, testDb.ctx, {
     refreshAfterMerge: (survivorId, mergedId) => refreshed.push([survivorId, mergedId]),
+    markForRebuild: vi.fn(),
   });
   return { testDb, create, survivor, merged, merges, refreshed };
 }
@@ -84,6 +86,19 @@ describe("MergeService.merge: stock (spec 002 T042)", () => {
         doc_id: mergeLog.id,
       },
     ]);
+  });
+
+  it("allows different decimal settings when the survivor balance is whole", () => {
+    const { create, survivor, merges } = shop();
+    const decimalItem = create("Pipe sold in fractions", 2_000, "pcs", true);
+
+    const result = merges.merge({
+      survivorId: survivor.id,
+      mergedId: decimalItem.id,
+      reason: "Entered twice",
+    });
+
+    expect(result.survivor).toMatchObject({ stockMilli: 12_000, allowsDecimal: false });
   });
 
   it("moves each location separately: 3 on the shop floor and 1 in the godown give two pairs", () => {
@@ -173,6 +188,35 @@ describe("MergeService.merge: the variant, its codes and its bills (spec 002 T04
     expect(refreshed).toEqual([[survivor.id, merged.id]]);
   });
 
+  it("returns the committed merge and repairs search after a refresh failure", () => {
+    const { testDb, survivor, merged } = shop();
+    insertCatalogueRow(testDb.sqlite, "item_barcode", {
+      variant_id: merged.id,
+      code: "DUPLICATE-PIPE",
+      source: "shop_label",
+    });
+    const search = new SearchService(testDb.db, testDb.ctx);
+    let wasInTransaction: boolean | undefined;
+    const refresh = vi.spyOn(search, "refreshAfterMerge").mockImplementationOnce(() => {
+      wasInTransaction = testDb.sqlite.inTransaction;
+      throw new Error("Search refresh failed");
+    });
+    const merges = new MergeService(testDb.db, testDb.ctx, search);
+    expect(search.searchRows("DUPLICATE-PIPE", 10).results[0]).toMatchObject({ id: merged.id });
+
+    const result = merges.merge({
+      survivorId: survivor.id,
+      mergedId: merged.id,
+      reason: "Duplicate",
+    });
+
+    expect(result.survivor.stockMilli).toBe(14_000);
+    expect(mergeMovements(testDb)).toHaveLength(2);
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(wasInTransaction).toBe(false);
+    expect(search.searchRows("DUPLICATE-PIPE", 10).results[0]).toMatchObject({ id: survivor.id });
+  });
+
   it("moves B's noncolliding barcode and name to A and keeps colliding ones on B", () => {
     const { testDb, survivor, merged, merges } = shop();
     const row = (table: string, variantId: string, columns: Record<string, unknown>) =>
@@ -246,6 +290,31 @@ describe("MergeService.merge: the variant, its codes and its bills (spec 002 T04
 });
 
 describe("MergeService.merge: refusals (spec 002 T042)", () => {
+  it("rejects a fractional whole-unit survivor balance without changing stock or catalogue", () => {
+    const { testDb, create, survivor, merges, refreshed } = shop();
+    const decimalItem = create("Pipe sold in fractions", 1_500, "pcs", true);
+    const barcodeId = insertCatalogueRow(testDb.sqlite, "item_barcode", {
+      variant_id: decimalItem.id,
+      code: "FRACTIONAL-PIPE",
+      source: "shop_label",
+    });
+
+    expect(
+      codeOf(() =>
+        merges.merge({ survivorId: survivor.id, mergedId: decimalItem.id, reason: "Duplicate" }),
+      ),
+    ).toBe("INVALID_QUANTITY");
+
+    expect(stockOf(testDb, survivor.id)).toBe(10_000);
+    expect(stockOf(testDb, decimalItem.id)).toBe(1_500);
+    expect(mergeMovements(testDb)).toEqual([]);
+    expect(testDb.sqlite.prepare("select id from item_merge_log").all()).toEqual([]);
+    expect(
+      testDb.sqlite.prepare("select variant_id from item_barcode where id = ?").get(barcodeId),
+    ).toEqual({ variant_id: decimalItem.id });
+    expect(refreshed).toEqual([]);
+  });
+
   it("refuses different base units, the same item, an empty reason and an item already merged", () => {
     const { survivor, merged, merges, create } = shop();
     const wire = create("Copper wire", 1_000, "metre");

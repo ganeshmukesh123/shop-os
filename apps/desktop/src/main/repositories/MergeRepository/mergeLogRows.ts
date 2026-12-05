@@ -19,6 +19,7 @@ export function toMergeLog(logRow: MergeLogRow): IMergeLog {
     reason: logRow.reason,
     userLabel: logRow.userLabel,
     reversibleUntil: logRow.reversibleUntil,
+    mergedWasActive: logRow.mergedWasActive === 1,
     createdAt: logRow.createdAt,
   };
 }
