@@ -58,4 +58,5 @@ Guideline: docs/contributing/pull-requests.md
 - [ ] Saved bills, lines and movements still immutable; money is integer paise; repeatable writes idempotent
 - [ ] Looks right in light and dark; every status has a word; keyboard works
 - [ ] Spec, contract, data model, quickstart and `tasks.md` updated
+- [ ] Flow added, changed or removed: `docs/onboarding/` updated (or no flow differs)
 - [ ] Unverified facts recorded as open items, not stated as fact
