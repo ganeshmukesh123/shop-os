@@ -3,10 +3,8 @@ import { AXIS_KEYS } from "@shopos/core";
 import { StatusMessage } from "../../../../../shared/components/StatusMessage";
 import { fillText } from "../../../../../shared/text/fillText";
 import { uiText } from "../../../../../shared/text/strings";
+import { attributeName } from "./attributeName";
 import type { IAxisPickerProps } from "./types";
-
-const attributeName = (key: string) =>
-  uiText.family.attributeNames[key as keyof typeof uiText.family.attributeNames] ?? key;
 
 /** Tick up to 4 attributes; each ticked one gets a field for its comma-separated values. */
 export function AxisPicker({

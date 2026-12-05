@@ -20,7 +20,8 @@ on:
     branches: [main]
   workflow_dispatch:
 
-# Least privilege: read-only. No job uses secrets. Never use pull_request_target here.
+# Least privilege: read-only. One secret, SONAR_TOKEN, given only to the two SonarQube Cloud steps (the scan
+# and the new-code coverage check). Never use pull_request_target here.
 permissions:
   contents: read
 
@@ -87,9 +88,13 @@ jobs:
     needs: quick-checks
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      # Forks and Dependabot get no SONAR_TOKEN, so the SonarQube Cloud steps skip there instead of failing.
+      IS_SONAR_SCAN_ALLOWED: ${{ github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0 # SonarQube Cloud uses the history (blame) to tell new code from old
           persist-credentials: false
       - uses: ./.github/actions/setup-workspace
       - name: Unit and integration tests with coverage
@@ -110,6 +115,32 @@ jobs:
             apps/desktop/coverage
           retention-days: 14
           if-no-files-found: ignore
+      # SonarQube Cloud: issues, hotspots and coverage of new code (settings in sonar-project.properties).
+      # Vitest writes paths relative to each package (SF:src/money.ts); Sonar reads them from the repository
+      # root (SF:packages/core/src/money.ts). Rewritten after the upload, so the artifact keeps the original.
+      - name: Point coverage paths at the repository root
+        id: lcov-paths
+        if: ${{ !cancelled() && env.IS_SONAR_SCAN_ALLOWED == 'true' && hashFiles('packages/core/coverage/lcov.info') != '' && hashFiles('apps/desktop/coverage/lcov.info') != '' }}
+        run: |
+          sed -i 's#^SF:#SF:packages/core/#' packages/core/coverage/lcov.info
+          sed -i 's#^SF:#SF:apps/desktop/#' apps/desktop/coverage/lcov.info
+          # Fail loudly if Vitest ever changes its path format; Sonar would only warn and show 0%.
+          grep -q '^SF:packages/core/src/' packages/core/coverage/lcov.info
+          grep -q '^SF:apps/desktop/src/' apps/desktop/coverage/lcov.info
+      # Only with both reports rewritten: a partial upload from main would become a ~0% baseline for every PR.
+      - name: SonarQube Cloud scan
+        id: sonar-scan
+        if: ${{ !cancelled() && steps.lcov-paths.outcome == 'success' }}
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1 (looked up 2026-12-05)
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      # The free "Sonar way" gate fixes new code at 80%; this holds each PR's new lines to config/coverage.ts (90%).
+      - name: New code coverage (same threshold as config/coverage.ts)
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && steps.sonar-scan.outcome == 'success' }}
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          PULL_REQUEST_NUMBER: ${{ github.event.pull_request.number }}
+        run: node scripts/ci/check-new-code-coverage.mjs
 
   build:
     name: Build

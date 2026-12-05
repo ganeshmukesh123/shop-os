@@ -74,6 +74,7 @@ function optionalFields(family: IFamilyShape, variant: NewVariantInput) {
   const orNull = <TValue>(value: TValue | null | undefined): TValue | null => value ?? null;
   return {
     purchasePricePaise: orNull(variant.purchasePricePaise),
+    hsnCode: orNull(variant.hsnCode),
     reorderLevelMilli: orNull(variant.reorderLevelMilli),
     locationTag: orNull(draft.locationTag),
     petroleumClass: orNull(draft.petroleumClass),

@@ -155,7 +155,7 @@ description: "Task list for feature 002: item families, variants, search, merge,
 - [x] T060 [US3] Implement `desktop/src/main/repositories/TintRepository.ts` and `desktop/src/main/services/tinting/TintService.ts` to pass T058 _(2026-11-28: TintService.test.ts, TintService.resolve.test.ts, tintedBill.test.ts (the used-formula trigger) and tintRepeat.test.ts)_
 - [x] T061 [US3] Extend `desktop/src/main/services/BillingService.ts` and `desktop/src/main/repositories/BillRepository.ts` for tinted lines to pass T056 _(2026-11-28: tests/integration/tintedBill.test.ts, 9 tests; the tint work lives in BillingService/tintedLines.ts and tintedMovements.ts, called inside the one bill transaction)_
 - [x] T062 [US3] Change cancel in `desktop/src/main/services/BillingService.ts` to reverse every `sale` movement of the bill, to pass T057 _(2026-11-28: cancelByMovement.test.ts, 2 tests; every 001 cancel test passes unchanged)_
-- [x] T063 [US3] Register `tint.*` commands in `desktop/src/main/ipc/handlers.ts` with schemas in `core/src/commands.ts` _(2026-11-28: seven tint.* commands in core ITintCommandMap and ipc/tintHandlers.ts; tintCommands.test.ts (2) and a dispatch case each in ipcRegistration.test.ts; bills.save takes tinted lines through its line input (#211))_
+- [x] T063 [US3] Register `tint.*` commands in `desktop/src/main/ipc/handlers.ts` with schemas in `core/src/commands.ts` _(2026-11-28: seven tint.\* commands in core ITintCommandMap and ipc/tintHandlers.ts; tintCommands.test.ts (2) and a dispatch case each in ipcRegistration.test.ts; bills.save takes tinted lines through its line input (#211))_
 - [ ] T064 [P] [US3] Build `desktop/src/renderer/features/billing/TintPicker/` (product, shade search, pack; colorant amounts in a large readable list for the tinter; price breakdown; "No formula for this pack" with "Custom shade") _(2026-11-28: TintPicker (#218) and its custom shade form built and tested; it opens for a base-paint family in the bill search. Not ticked: light and dark not checked by eye)_
 - [ ] T065 [P] [US3] Build `desktop/src/renderer/features/billing/RepeatShades/` (shown when a customer name is entered; one tap adds "same as last time") _(2026-11-28: built and tested (NewBillScreen.repeat.test.tsx); listed from 3 letters of the customer name, a tap adds the saved mix at today's price. tint.repeat.list lines now carry the colorant name too. Not ticked: light and dark not checked by eye)_
 - [ ] T066 [P] [US3] Build `desktop/src/renderer/features/tinting/ShadeLibrary/` (shades, formula versions, custom shades) and `TintCharges/` (charge per pack size) _(2026-11-28: a Tinting screen (nav, Ctrl+5) with Tint charges (edit and save the charge per pack size) and Shades (find library and custom shades, whose each is); TintingScreen.test.tsx, 3 tests. Not ticked: the formula versions view needs a read command the contract does not have (no command lists a shade's formulas), and light and dark not checked by eye)_
@@ -175,21 +175,21 @@ description: "Task list for feature 002: item families, variants, search, merge,
 
 ### Tests first
 
-- [ ] T070 [P] [US4] Write tests in `core/tests/import/itemImportRows.test.ts`: maps columns to family, axes, unit, price, opening quantity, HSN (4, 6 or 8 digits), paint fields; reports missing unit, bad HSN, bad number, missing paint fields with row and column; groups duplicate rows by `findLikelyDuplicates`
-- [ ] T071 [P] [US4] Write tests in `core/tests/import/shadeImportRows.test.ts`: shade code, name, brand, base type, pack, colorant, ml; unknown colorant and non-positive ml reported
-- [ ] T072 [P] [US4] If OD-3 is in-house: write tests in `core/tests/barcode/code128.test.ts` against known encodings (checksum and bar pattern for `ITM-0042` and three more strings from ISO/IEC 15417 examples)
-- [ ] T073 [P] [US4] Write tests in `desktop/src/main/services/import/ImportService.test.ts`: preview saves nothing; commit refuses `PREVIEW_HAS_ERRORS` unless error rows are excluded; commit is one transaction; running the same file twice finds every row as a duplicate and creates nothing new; shade preview returns the `previewId` used by shade commit
+- [x] T070 [P] [US4] Write tests in `core/tests/import/itemImportRows.test.ts`: maps columns to family, axes, unit, price, opening quantity, HSN (4, 6 or 8 digits), paint fields; reports missing unit, bad HSN, bad number, missing paint fields with row and column; groups duplicate rows by `findLikelyDuplicates` _(2026-11-28: itemImportRows.test.ts (5) and importDuplicates.test.ts (2). The columns are our own template (Family, Kind, Brand, Category, one per attribute, Unit, Price, Purchase price, Opening stock, HSN, the paint fields); a Tally export maps onto it once OI-3 is checked)_
+- [x] T071 [P] [US4] Write tests in `core/tests/import/shadeImportRows.test.ts`: shade code, name, brand, base type, pack, colorant, ml; unknown colorant and non-positive ml reported _(2026-11-28: shadeImportRows.test.ts, 4 tests; a shade with any bad row is left out whole)_
+- [ ] T072 [P] [US4] If OD-3 is in-house: write tests in `core/tests/barcode/code128.test.ts` against known encodings (checksum and bar pattern for `ITM-0042` and three more strings from ISO/IEC 15417 examples) _(2026-11-28, in progress: code128.test.ts (6) checks the table's shape, start B and stop, and hand-worked checksums for ITM-0042 (72), A (34) and ITM 0042b (99); the three ISO/IEC 15417 examples are open item OI-7)_
+- [x] T073 [P] [US4] Write tests in `desktop/src/main/services/import/ImportService.test.ts`: preview saves nothing; commit refuses `PREVIEW_HAS_ERRORS` unless error rows are excluded; commit is one transaction; running the same file twice finds every row as a duplicate and creates nothing new; shade preview returns the `previewId` used by shade commit _(2026-11-29: items in ImportService.test.ts (ImportService.test.ts, 5 tests: nothing saved by a preview, one transaction, the same file twice creates nothing, PREVIEW_HAS_ERRORS unless error rows are left out, 30-minute expiry, UNSUPPORTED_FORMAT and UNREADABLE_FILE) and shades in ImportService.shades.test.ts (2: an unknown colorant and a missing can listed with nothing saved; the good shade committed and resolvable))_
 
 ### Implementation
 
-- [ ] T074 [P] [US4] Implement `core/src/import/itemImportRows.ts` and `shadeImportRows.ts` to pass T070 and T071
-- [ ] T075 [P] [US4] Implement `core/src/barcode/code128.ts` to pass T072 (or add the approved package under OD-3 and write the same tests against it)
-- [ ] T076 [US4] Implement `desktop/src/main/services/import/ImportService.ts` (CSV reader; XLSX reader only if OD-2 approves a package; previews kept in memory for 30 minutes) to pass T073; record the Tally column map in `specs/002-items-variants-tinting/research.md` under OI-3
-- [ ] T077 [US4] Implement `desktop/src/main/services/labels/LabelService.ts` (HTML for 65-up sheets 38.1 x 21.2 mm and a single label; shelf tag with name, price, unit price per litre or kg from the declared quantity, location tag) rendered through `desktop/src/main/services/electronRenderer.ts`; record the sheet size under OI-6
-- [ ] T078 [US4] Register `import.*` and `labels.*` commands in `desktop/src/main/ipc/handlers.ts` with schemas in `core/src/commands.ts`
-- [ ] T080 [P] [US4] Build `desktop/src/renderer/features/import/ImportPreview/` (rows OK, errors with row and column, duplicate groups, missing units; confirm button disabled until errors are excluded)
-- [ ] T081 [P] [US4] Build `desktop/src/renderer/features/labels/LabelPrint/` (pick items, layout, kind; export PDF or print)
-- [ ] T082 [US4] Write the e2e spec `desktop/tests/e2e/importLabels.spec.ts` for quickstart scenario 4; measure SC-005 with a generated 3,000-row file; scan 10 printed labels with a USB scanner (manual, result in `specs/002-items-variants-tinting/research.md`); cover shade-file preview and confirmation in scenario 4 step 5
+- [x] T074 [P] [US4] Implement `core/src/import/itemImportRows.ts` and `shadeImportRows.ts` to pass T070 and T071 _(2026-11-28: itemImportRows (#226, with importColumns, itemImportCells, importDuplicates) and shadeImportRows pass T070 and T071)_
+- [x] T075 [P] [US4] Implement `core/src/barcode/code128.ts` to pass T072 (or add the approved package under OD-3 and write the same tests against it) _(2026-11-28: in-house, set B, passes code128.test.ts)_
+- [ ] T076 [US4] Implement `desktop/src/main/services/import/ImportService.ts` (CSV reader; XLSX reader only if OD-2 approves a package; previews kept in memory for 30 minutes) to pass T073; record the Tally column map in `specs/002-items-variants-tinting/research.md` under OI-3 _(2026-11-29, in progress: item preview and commit done (ImportService.test.ts, 5 tests: nothing saved by a preview, one transaction, the same file twice creates nothing, PREVIEW_HAS_ERRORS unless error rows are left out, 30-minute expiry, UNSUPPORTED_FORMAT and UNREADABLE_FILE); the shade preview and commit done too. Not ticked: the Tally column map waits for a real export (OI-3))_
+- [x] T077 [US4] Implement `desktop/src/main/services/labels/LabelService.ts` (HTML for 65-up sheets 38.1 x 21.2 mm and a single label; shelf tag with name, price, unit price per litre or kg from the declared quantity, location tag) rendered through `desktop/src/main/services/electronRenderer.ts`; record the sheet size under OI-6 _(2026-11-29: labelHtml.test.ts (4), LabelService.test.ts (3), core shelfTag.test.ts (4); the sheet layout is recorded under OI-6 as an assumption until the owner's label stock is measured)_
+- [x] T078 [US4] Register `import.*` and `labels.*` commands in `desktop/src/main/ipc/handlers.ts` with schemas in `core/src/commands.ts` _(2026-11-29: core IImportLabelCommandMap and ipc/importLabelHandlers.ts; importLabelCommands.test.ts (3) and a dispatch case each; plus import.pickFile, the file dialog the screen needs, not in the contract)_
+- [ ] T080 [P] [US4] Build `desktop/src/renderer/features/import/ImportPreview/` (rows OK, errors with row and column, duplicate groups, missing units; confirm button disabled until errors are excluded) _(2026-11-29: built and tested (ImportPreview.test.tsx, 2 tests); Import on the Items screen, items or shades. Not ticked: light and dark not checked by eye)_
+- [ ] T081 [P] [US4] Build `desktop/src/renderer/features/labels/LabelPrint/` (pick items, layout, kind; export PDF or print) _(2026-11-29: built and tested (LabelPrint.test.tsx, 2 tests); Labels on the Items screen. Not ticked: light and dark not checked by eye)_
+- [ ] T082 [US4] Write the e2e spec `desktop/tests/e2e/importLabels.spec.ts` for quickstart scenario 4; measure SC-005 with a generated 3,000-row file; scan 10 printed labels with a USB scanner (manual, result in `specs/002-items-variants-tinting/research.md`); cover shade-file preview and confirmation in scenario 4 step 5 _(2026-11-29: tests/e2e/importLabels.spec.ts covers steps 2, 3 and 5: SC-005 measured, a 3,000-row preview in 0.6 to 1.1 s and 2,980 saved; 10 barcode labels exported to a PDF; a shade file with 2 bad rows listed with nothing saved, then confirmed. Not ticked: steps 1 and 4 are covered by the FamilyForm paint-field tests (T079), not this e2e, and scanning 10 printed labels with a USB scanner needs a person)_
 
 **Checkpoint**: all four stories work; quickstart 4 passes.
 
@@ -198,13 +198,44 @@ description: "Task list for feature 002: item families, variants, search, merge,
 ## Phase 7: Polish and cross-cutting
 
 - [ ] T083 [P] Check every new screen in System, Light and Dark against `docs/design/design-guidelines.md`'s new-screen checklist (quickstart scenario 5); labels and bills print black on white
-- [ ] T084 [P] Move every new screen string into `desktop/src/renderer/strings.ts` (Hindi later, feature 014)
-- [ ] T085 [P] Update `docs/reference/architecture.md` only where this feature deviates (Generic template only, merge by pointer, cancel by movement) with a dated note
-- [ ] T086 Update `specs/001-shop-os-mvp/data-model.md` "Target shape" to point to this feature's data model for the item, stock and bill-line columns it added
-- [ ] T087 Run `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build && pnpm test:e2e`; fix size and naming warnings in new files
+- [x] T084 [P] Move every new screen string into `desktop/src/renderer/strings.ts` (Hindi later, feature 014) _(2026-11-29: every 002 screen's text is in `uiText` (shared/text/\*, joined in strings.ts); a search for literal JSX text and labels found none in 002's screens. Three 001 literals remain (the nav's "Main", Settings' "No folder chosen", BillLineRow's "Discount type") for a 001 clean-up)_
+- [x] T085 [P] Update `docs/reference/architecture.md` only where this feature deviates (Generic template only, merge by pointer, cancel by movement) with a dated note _(2026-11-29: architecture.md section 6.12, a dated note on the Generic template, merge by pointer and cancel by movement)_
+- [x] T086 Update `specs/001-shop-os-mvp/data-model.md` "Target shape" to point to this feature's data model for the item, stock and bill-line columns it added _(2026-11-29: a dated pointer under 001 data-model.md "Target shape" to this feature's data model)_
+- [x] T087 Run `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build && pnpm test:e2e`; fix size and naming warnings in new files _(2026-11-29 at #237: pnpm typecheck clean; ESLint clean on all 460 files this stack added (warnings left are in files over their limits before 002); desktop 171 files and 1259 tests, core 366, e2e 10 passed and 1 skipped by design)_
 - [ ] T088 Counter trial from 22 Feb 2027: owner enters the top families and the 30 most-sold shades; record SC-001 to SC-006 results and the top 3 complaints in `specs/002-items-variants-tinting/plan.md`
 
 ---
+
+## Phase 8: Owner answers of 2026-11-29 (research "Owner answers, 2026-11-29")
+
+**HSN on each variant (OD-5)**
+
+- [x] T089 [P] Write tests: `families.create`, `families.addVariants` and `variants.update` accept an optional HSN (4, 6 or 8 digits, refused otherwise) stored in `item_variant.hsn_code` and returned on the variant; the item import saves the HSN it reads _(2026-11-29: FamilyService.hsn.test.ts, 4 tests; the reserved 001 column fits, so no migration)_
+- [ ] T090 Implement T089 in core `familyCommands.ts`, the family repository and `commitFamilies`; show and edit HSN per variant in `FamilyForm` (light and dark by eye stays open) _(2026-11-29: built; FamilyForm.hsn.test.tsx, 2 tests (HSN sent, a bad one refused before sending). Not ticked: light and dark not checked by eye)_
+
+**Shade import matches brand + shade code (OD-6)**
+
+- [x] T091 [P] Write tests in `ImportService.shades.test.ts`: a shade whose brand and code exist with the same mix is unchanged and skipped; a changed mix saves a new formula version; a new code saves a new shade; the preview counts each ("48 unchanged, 2 new formula versions, 0 new shades") _(2026-11-29: 4 tests in ImportService.shades.test.ts)_
+- [ ] T092 Implement T091 in `services/import/shadeImport.ts` and the import preview screen _(2026-11-29: built (shadePlan.ts; the preview line tested in ImportPreview.test.tsx). Not ticked: light and dark not checked by eye)_
+
+**Formula versions and item history (OD-7)**
+
+- [x] T093 Migration: index on `bill_line(variant_id)` _(2026-11-29: migration 0025_bill_line_variant_index (0023 before it was put on main), generated by drizzle-kit; every test database applies it)_
+- [x] T094 [P] Write tests: `tint.formulas.list { shadeId }` lists every version per base can, newest first, with its colorants; `items.history { variantId }` lists the item's bill lines, stock adjustments and merges, newest first, including those of variants merged into it (following `merged_into_id`) _(2026-11-29: tests/integration/historyAndVersions.test.ts, 4 tests)_
+- [x] T095 Implement T094 (services, commands in core, contract rows) _(2026-11-29: ItemHistoryService (from stock movements, with bill numbers and merge actions; history kinds include opening) and TintService.listFormulas; commands in core's merge and tint command maps)_
+- [ ] T096 [P] Build the versions list on the Tinting screen's Shades tab and the history panel on the Items screen (light and dark by eye stays open) _(2026-11-29: built and tested (ShadeLibrary.versions.test.tsx, ItemHistory.test.tsx). Not ticked: light and dark not checked by eye)_
+
+**Daily sales-ranking refresh (OD-8)**
+
+- [x] T097 [P] Write a test: after the shop's business date changes, the first search rebuilds `item_sales_stat` so sales older than 90 days drop out of the ranking _(2026-11-29: SearchService.daily.test.ts, 2 tests; the business date is read in the shop's time zone, taken from the profile when search starts)_
+- [x] T098 Implement T097 in `SearchService` (business date in the shop's time zone) _(2026-11-29: SearchService.daily.test.ts, 2 tests; the business date is read in the shop's time zone, taken from the profile when search starts)_
+
+**Add variants to an existing family (OD-10, own PR; not yet confirmed by the owner)**
+
+- [x] T099 [P] Write tests: an Add variants screen on an existing family shows only combinations the family does not have and saves the chosen ones with `families.addVariants` _(2026-11-29: AddVariantsForm.test.tsx, 3 tests, and addVariantsDraft.test.ts, 4 tests)_
+- [ ] T100 Build it, reusing the family form's attribute values and preview grid (light and dark by eye stays open) _(2026-11-29: built; opened from an item row's Add variants button, shown only on an item with a family. Not ticked: light and dark not checked by eye)_
+
+The 500-combination cap stays (OD-9).
 
 ## Dependencies and execution order
 

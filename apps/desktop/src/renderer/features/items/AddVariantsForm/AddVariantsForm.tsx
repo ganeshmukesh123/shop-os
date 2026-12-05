@@ -1,0 +1,68 @@
+import { Button, Dialog, Flex } from "@radix-ui/themes";
+import { StatusMessage } from "../../../shared/components/StatusMessage";
+import { fillText } from "../../../shared/text/fillText";
+import { uiText } from "../../../shared/text/strings";
+import { VariantPreview } from "../VariantPreview";
+import { ValuesStep } from "./components/ValuesStep";
+import { useAddVariants } from "./hooks/useAddVariants";
+import type { IAddVariantsFormProps } from "./types";
+
+/**
+ * Add variants to an existing family (spec 002 T100, OD-10): add values to its attributes,
+ * preview only the new combinations in the family form's grid, then save the ticked ones.
+ */
+export function AddVariantsForm({ familyId, onClose, onSaved }: IAddVariantsFormProps) {
+  const form = useAddVariants(familyId, onSaved);
+  const text = uiText.family;
+  const hasAttributes = form.axisKeys.length > 0;
+  const familyName = form.detail?.family.name ?? "";
+  const unit = form.detail?.variants[0]?.baseUom ?? "";
+  return (
+    <Dialog.Root open onOpenChange={(isOpen) => !isOpen && onClose()}>
+      <Dialog.Content maxWidth="760px">
+        <Dialog.Title>{fillText(text.addVariants.title, { family: familyName })}</Dialog.Title>
+        <Dialog.Description size="2" mb="3">
+          {text.addVariants.description}
+        </Dialog.Description>
+        <Flex direction="column" gap="4">
+          {form.detail && (
+            <ValuesStep
+              axisKeys={form.axisKeys}
+              valuesText={form.valuesText}
+              onChange={form.setValues}
+              onPreview={() => void form.preview()}
+            />
+          )}
+          {form.isNoneNew && (
+            <StatusMessage role="neutral" label={text.addVariants.noneNewLabel}>
+              {text.addVariants.noneNew}
+            </StatusMessage>
+          )}
+          <VariantPreview
+            rows={form.rows}
+            unit={unit}
+            onToggle={form.toggleRow}
+            onPrice={form.setRowPrice}
+            onOpening={form.setRowOpening}
+            onHsn={form.setRowHsn}
+          />
+          {form.errors.length > 0 && (
+            <StatusMessage role="danger" label={text.errorLabel}>
+              {form.errors.join(" ")}
+            </StatusMessage>
+          )}
+          <Flex gap="3" justify="end">
+            <Button size="3" variant="soft" color="gray" onClick={onClose}>
+              {uiText.common.close}
+            </Button>
+            {hasAttributes && (
+              <Button size="3" loading={form.isBusy} onClick={() => void form.save()}>
+                {text.addVariants.save}
+              </Button>
+            )}
+          </Flex>
+        </Flex>
+      </Dialog.Content>
+    </Dialog.Root>
+  );
+}

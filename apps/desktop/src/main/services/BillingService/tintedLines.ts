@@ -13,13 +13,13 @@ import { BillTintRepository, type ISavedColorant } from "../../repositories/Bill
 import { FamilyRepository } from "../../repositories/FamilyRepository";
 import { TintChargeRepository, TintRepository } from "../../repositories/TintRepository";
 import { finalSurvivorOf } from "../barcode";
+import { requireMillilitres } from "../tinting/tintChecks";
 
 /** What a tinted line saves besides the line itself (contracts "Bills (changed)"). */
 export interface ITintedLine {
   formulaId: string;
-  /** The can's price: the shade price, or base price + charge (FR-015) */
   unitPricePaise: number;
-  chargePaise: number;
+  tintChargePaise: number;
   /** Null when the base's purchase price is not known */
   costPaise: number | null;
   colorants: ISavedColorant[];
@@ -79,27 +79,36 @@ export function prepareTintedLine(
   const families = new FamilyRepository(handle, ctx);
   const base = families.getVariant(line.itemId)!;
   const { formula, amounts } = formulaAndAmounts(handle, ctx, line.itemId, line.tint);
-  const pricePerMl = (colorantVariantId: string) =>
-    families.getVariant(colorantVariantId)?.purchasePricePaise ?? 0;
-  const colorants: ISavedColorant[] = amounts.map(({ colorantVariantId, qtyMilli }) => ({
+  // The ml are taken from the colorant's survivor, so it must be stocked in ml (FR-TNT-001)
+  amounts.forEach(({ colorantVariantId }) =>
+    requireMillilitres(families, finalSurvivorOf(families, colorantVariantId)),
+  );
+  // Null when the colorant's purchase price is not known: the line's cost is then unknown too
+  const pricesPerMl = amounts.map(
+    ({ colorantVariantId }) =>
+      families.getVariant(finalSurvivorOf(families, colorantVariantId))?.purchasePricePaise ?? null,
+  );
+  const colorantCosts = amounts.map(({ colorantVariantId, qtyMilli }, amountIndex) => ({
     colorantVariantId,
-    colorantNameSnapshot: families.getVariant(colorantVariantId)?.displayName ?? "",
     qtyMilli,
-    costPaise: mulQtyRate(qtyMilli, pricePerMl(colorantVariantId)),
+    pricePerMlPaise: pricesPerMl[amountIndex] ?? 0,
   }));
-  const colorantCosts = amounts.map(({ colorantVariantId, qtyMilli }) => ({
-    pricePerMlPaise: pricePerMl(colorantVariantId),
-    qtyMilli,
-  }));
-  const price = priceFor(handle, ctx, base, formula.shadeId);
-  const costPaise =
-    base.purchasePricePaise === null
-      ? null
-      : tintCostPaise({ basePurchasePaise: base.purchasePricePaise, colorants: colorantCosts });
+  const colorants: ISavedColorant[] = colorantCosts.map(
+    ({ colorantVariantId, qtyMilli, pricePerMlPaise }) => ({
+      colorantVariantId,
+      colorantNameSnapshot: families.getVariant(colorantVariantId)?.displayName ?? "",
+      qtyMilli,
+      costPaise: mulQtyRate(qtyMilli, pricePerMlPaise),
+    }),
+  );
+  // FR-TNT-004: colorant cost counts in landed cost, so an unknown price makes the cost unknown
+  const isCostKnown = base.purchasePricePaise !== null && !pricesPerMl.includes(null);
+  const costPaise = isCostKnown
+    ? tintCostPaise({ basePurchasePaise: base.purchasePricePaise!, colorants: colorantCosts })
+    : null;
   return {
     formulaId: formula.id,
-    unitPricePaise: price.unitPricePaise,
-    chargePaise: price.tintChargePaise,
+    ...priceFor(handle, ctx, base, formula.shadeId),
     costPaise,
     colorants,
   };
@@ -110,7 +119,7 @@ export const tintColumns = (tintedLine: ITintedLine | null | undefined) =>
   tintedLine
     ? {
         tintFormulaId: tintedLine.formulaId,
-        tintChargePaise: tintedLine.chargePaise,
+        tintChargePaise: tintedLine.tintChargePaise,
         costPaise: tintedLine.costPaise,
         isReturnable: false,
       }

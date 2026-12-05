@@ -5,6 +5,7 @@ import {
   tintResolveInput,
   tintSaveVersionInput,
   tintShadesSearchInput,
+  tintFormulasListInput,
   type ITintCommandMap,
 } from "@shopos/core";
 import { cmd, none } from "./command";
@@ -25,6 +26,9 @@ export function createTintHandlers({ tints }: Services): Pick<Handlers, keyof IT
     ),
     "tint.repeat.list": cmd<"tint.repeat.list">(tintRepeatListInput, (input) =>
       tints.repeatList(input),
+    ),
+    "tint.formulas.list": cmd<"tint.formulas.list">(tintFormulasListInput, (input) =>
+      tints.listFormulas(input),
     ),
     "tint.charges.list": cmd<"tint.charges.list">(none(), () => tints.listCharges()),
     "tint.charges.save": cmd<"tint.charges.save">(tintChargesSaveInput, (input) =>
