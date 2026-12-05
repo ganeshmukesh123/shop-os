@@ -34,8 +34,16 @@ describe("buildAxisSignature (task T004, research D2)", () => {
 
   it("accepts base_type and pack_size as keys", () => {
     expect(buildAxisSignature({ base_type: "Pastel", pack_size: "3.6 L" })).toBe(
-      "base_type=Pastel|pack_size=3.6 L",
+      "base_type=pastel|pack_size=3.6 l",
     );
+  });
+
+  it("gives one signature for values that differ only in case or spacing, so the duplicate is caught", () => {
+    const typedOneWay = buildAxisSignature({ size: "0.5 In", shade: "Ivory" });
+    const typedAnotherWay = buildAxisSignature({ size: " 0.5  in", shade: "IVORY " });
+
+    expect(typedOneWay).toBe("shade=ivory|size=0.5 in");
+    expect(typedAnotherWay).toBe(typedOneWay);
   });
 
   it("lists the eight Generic attributes plus class and base_type", () => {
