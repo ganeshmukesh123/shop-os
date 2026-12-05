@@ -64,13 +64,14 @@ Sources read: the spec, PRD section 5 (FR-ITM-001 to 017, FR-TNT-001 to 009), PR
 ### D6. Merge is a pointer plus stock movements, never an edit of history
 
 - **Decision**: Merging variant B into survivor A:
-  1. sets `item_variant.merged_into_id = A` and `is_active = 0` on B (master data, may change);
+  1. sets `item_variant.merged_into_id = A` and `is_active = 0` on B (master data, may change), logging whether B was active before (`merged_was_active`);
   2. moves B's noncolliding barcode and search-name rows to A; a duplicate code or case-insensitive name keeps both original rows and their metadata on their original variants. Search and barcode lookup show A via its own row for each collision, and B's retained rows cannot be edited while merged; if A's colliding row is later removed, the retained row resolves to A's final survivor by following `merged_into_id` through each merge (the survivor rule in data-model.md);
   3. inserts, **for each location and batch where B has a non-zero balance**, one `merge_out` from B and one `merge_in` to A for the same quantity, location and batch (negative stock is moved the other way round), so stock per location (007) and MRP per batch are kept;
   4. reassigns B's `item_batch.variant_id` rows to A without changing their IDs, receipt times or MRP. A's oldest-batch lookup includes the reassigned batches, so feature 003 can apply their MRP caps;
   5. inserts an `item_merge_log` row with `action = 'merge'`, who, when, reason, the reassigned batch IDs, the moved barcode and name IDs and original row contents, the moved quantity and `reversible_until` = merged time + 30 days.
      Bill lines and old movements still point at B; reports and the item history follow `merged_into_id`, so "all history moves to the survivor" (FR-ITM-009) without changing a saved bill line (constitution I and II).
-- **Reversal** (within 30 days): opposite movements for the quantity moved, ownership of the logged batches restored to B, only the logged moved barcodes and names restored from their original contents to B, pointer cleared, B re-activated, and a second `item_merge_log` row with `action = 'reverse'`. Rows retained on B and unrelated rows on A are untouched; if A was merged again, reverse that later merge first (otherwise reject with `SURVIVOR_MERGED`). Sales of A after the merge stay on A; the reversal screen says so.
+- **Quantity and search**: The survivor keeps its decimal setting. Before any write, validate its current stock plus the signed movement balance being transferred. For example, a whole-piece survivor with 10 pieces can take 2 pieces from a decimal-enabled duplicate, but 1.5 pieces is rejected with `INVALID_QUANTITY`. Refresh search after commit; if refresh fails, the merge still succeeds and the next search rebuilds the index from the committed catalogue.
+- **Reversal** (within 30 days): opposite movements for the quantity moved, ownership of the logged batches restored to B, only the logged moved barcodes and names restored from their original contents to B, pointer cleared, B's active state restored to what it was before the merge (a B switched off before the merge stays off: PRD FR-ITM-009 "reversible" means undone, amended 2026-12-04), and a second `item_merge_log` row with `action = 'reverse'`. Rows retained on B and unrelated rows on A are untouched; if A was merged again, reverse that later merge first (otherwise reject with `SURVIVOR_MERGED`). Sales of A after the merge stay on A; the reversal screen says so.
 - **Alternative rejected**: rewriting `bill_line.variant_id` to the survivor. It breaks the append-only triggers and the 72-month record rule.
 
 ### D7. Barcodes in their own table, duplicates allowed and reported
@@ -198,6 +199,13 @@ The owner's answers to the questions raised while building US2 to US4. Tasks T08
 | OD-10 | Add variants to an existing family                      | **Build an "Add variants" screen** on an existing family that calls `families.addVariants`: pick new values, show only the new combinations, reuse the family form's grid. Not yet confirmed by the owner, so it is built as its own PR that can be closed if unwanted.                                            |
 
 Example (OD-6): the same shade card imported a month later, with Sky Blue's Pastel 4 L mix changed from Blue 12.5 ml to 13 ml and nothing else changed: the preview says "48 unchanged, 1 new formula version, 0 new shades", and the commit saves version 2 of that one formula only.
+
+**Owner answers (2026-11-27)**: the owner accepted every recommendation above.
+
+- OD-1: yes, item and shade import is built in 002 and reused by 012 (D12).
+- OD-2: SheetJS Community Edition, pinned from its own distribution, for read-only XLSX parsing; CSV is read as well. The package is added in its own PR when M5 starts, not before.
+- OD-3: in-house Code 128 encoder in `@shopos/core` (D13); no barcode package.
+- OD-4: option (b) in D16: a limited go-live on 1 June 2027 with 002, 005, 004 and the 001 no-tax billing scope; 003, 008, 007, 006 and 012 roll out after it as the calendar allows.
 
 ## References
 

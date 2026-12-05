@@ -39,11 +39,11 @@ export class VariantCodesService {
     barcodes: IBarcode[];
     sharedWith: IBarcodeShare[];
   } {
-    const badCode = input.barcodes.find(({ code }) => !isValidBarcode(code));
-    if (badCode) {
+    const hasInvalidBarcode = input.barcodes.some(({ code }) => !isValidBarcode(code));
+    if (hasInvalidBarcode) {
       throw new CoreError(
         "INVALID_BARCODE",
-        `"${badCode.code}" is not a barcode: use 1 to 48 digits, letters or hyphens`,
+        "A barcode must use 1 to 48 digits, letters or hyphens",
       );
     }
     const result = this.db.transaction((transaction) => {
