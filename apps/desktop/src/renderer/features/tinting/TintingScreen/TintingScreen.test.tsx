@@ -94,6 +94,32 @@ describe("TintingScreen: tint charges (spec 002 T066)", () => {
 const saveCalls = (fake: ReturnType<typeof installFakeShopos>) =>
   fake.calls.filter((fakeCall) => fakeCall.commandName === "tint.charges.save");
 
+describe("TintingScreen: each charge has its own unit (spec 002 FR-015, decision 1a)", () => {
+  it("saves a 500 ml charge as ml and a new 20 kg row as kg", async () => {
+    const fake = renderScreen({
+      "tint.charges.list": () => ({
+        rules: [{ declaredQtyMilli: 500_000, declaredUom: "ml", chargePaise: 2_000 }],
+      }),
+    });
+    const text = uiText.tinting.charges;
+    expect(await screen.findByDisplayValue("20.00")).toBeTruthy();
+
+    await userEvent.click(screen.getByRole("button", { name: text.addRow }));
+    const units = screen.getAllByRole("combobox", { name: text.unit });
+    expect(units[0]!.textContent).toContain(text.unitLabels.ml);
+    await userEvent.click(units[1]!);
+    await userEvent.click(await screen.findByRole("option", { name: text.unitLabels.kg }));
+    await userEvent.type(screen.getAllByRole("textbox", { name: text.packSize })[1]!, "20");
+    await userEvent.type(screen.getAllByRole("textbox", { name: text.charge })[1]!, "100");
+    await userEvent.click(screen.getByRole("button", { name: text.save }));
+
+    expect((saveCalls(fake)[0]!.input as TintChargesSaveInput).rules).toEqual([
+      { declaredQtyMilli: 500_000, declaredUom: "ml", chargePaise: 2_000 },
+      { declaredQtyMilli: 20_000, declaredUom: "kg", chargePaise: 10_000 },
+    ]);
+  });
+});
+
 describe("TintingScreen: charges that did not load (spec 002 FR-015, T066)", () => {
   it("blocks Save when the charges could not be read, so the 4 L charge is not wiped", async () => {
     const fake = renderScreen({

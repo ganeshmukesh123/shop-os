@@ -1,5 +1,6 @@
 import { Button, Flex, TextField } from "@radix-ui/themes";
 import { uiText } from "../../../../../shared/text/strings";
+import { ChargeUnitSelect } from "../ChargeUnitSelect";
 import type { IChargeRowProps } from "./types";
 
 /** One pack size and its charge, as typed (spec 002 T066). */
@@ -13,6 +14,7 @@ export function ChargeRow({ row, onChange, onRemove }: IChargeRowProps) {
         value={row.sizeText}
         onChange={(event) => onChange({ sizeText: event.target.value })}
       />
+      <ChargeUnitSelect unit={row.unit} onChange={(unit) => onChange({ unit })} />
       <TextField.Root
         aria-label={text.charge}
         inputMode="decimal"
