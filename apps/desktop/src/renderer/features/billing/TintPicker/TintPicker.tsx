@@ -1,4 +1,5 @@
 import { Dialog, Flex } from "@radix-ui/themes";
+import { StatusMessage } from "../../../shared/components/StatusMessage";
 import { uiText } from "../../../shared/text/strings";
 import { ChoiceList } from "./components/ChoiceList";
 import { FormulaArea } from "./components/FormulaArea";
@@ -25,11 +26,14 @@ export function TintPicker(props: ITintPickerProps) {
           {text.description}
         </Dialog.Description>
         <Flex direction="column" gap="4">
+          {desk.loadError && (
+            <StatusMessage role="danger" label={text.errorLabel}>
+              {desk.loadError}
+            </StatusMessage>
+          )}
           <ShadeFinder
-            query={desk.query}
-            shades={desk.shades}
+            search={desk.search}
             shadeId={desk.choice.shade?.id ?? ""}
-            onQuery={(query) => void desk.setQuery(query)}
             onChoose={(shadeId) => void desk.chooseShade(shadeId)}
           />
           <ChoiceList

@@ -17,7 +17,7 @@ export function FormulaArea({ desk, customerName, onAdd }: IFormulaAreaProps) {
         onCancel={() => setIsCustom(false)}
         onSaved={(shade) => {
           setIsCustom(false);
-          desk.remember(shade);
+          desk.search.remember(shade);
           void desk.choose({ shade });
         }}
       />

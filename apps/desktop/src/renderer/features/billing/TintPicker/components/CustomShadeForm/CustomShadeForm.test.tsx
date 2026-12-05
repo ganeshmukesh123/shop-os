@@ -80,4 +80,24 @@ describe("CustomShadeForm (spec 002 T064)", () => {
 
     expect(screen.queryByRole("textbox", { name: "ml of Blue" })).toBeNull();
   });
+
+  it("says when the colorant search fails", async () => {
+    installFakeShopos({
+      "items.search": () => {
+        throw Object.assign(new Error("The items could not be read."), { code: "INTERNAL" });
+      },
+    });
+    renderWithTheme(
+      <CustomShadeForm
+        baseVariantId="white-1l"
+        customerName=""
+        onSaved={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+
+    await userEvent.type(screen.getByRole("textbox", { name: text.custom.findColorant }), "blue");
+
+    expect(await screen.findByText("The items could not be read.")).toBeTruthy();
+  });
 });
