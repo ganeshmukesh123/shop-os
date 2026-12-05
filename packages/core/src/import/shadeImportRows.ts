@@ -76,17 +76,22 @@ function readShadeRow(
   return { row, errors };
 }
 
+/** A shade is its brand (ignoring case) and code: codes are unique per brand (data-model). */
+const shadeKeyOf = (row: IShadeRow) =>
+  JSON.stringify([(row.brandName ?? "").toLowerCase(), row.shadeCode]);
+const formulaKeyOf = (row: IShadeRow) => JSON.stringify([row.baseType, row.packSize]);
+
 /** One shade from its rows: a formula for each base type and pack, colorants in file order. */
 function toShade(rows: readonly IShadeRow[]): IImportShade {
   const [first] = rows as [IShadeRow];
-  const formulaKeys = [...new Set(rows.map((row) => `${row.baseType}|${row.packSize}`))];
+  const formulaKeys = [...new Set(rows.map(formulaKeyOf))];
   return {
     shadeCode: first.shadeCode,
     shadeName: first.shadeName,
     brandName: first.brandName,
     rowNumbers: rows.map((row) => row.rowNumber),
     formulas: formulaKeys.map((formulaKey) => {
-      const formulaRows = rows.filter((row) => `${row.baseType}|${row.packSize}` === formulaKey);
+      const formulaRows = rows.filter((row) => formulaKeyOf(row) === formulaKey);
       return {
         rowNumber: formulaRows[0]!.rowNumber,
         baseType: formulaRows[0]!.baseType,
@@ -99,8 +104,8 @@ function toShade(rows: readonly IShadeRow[]): IImportShade {
 
 /**
  * A shade card file's rows (header first) as shades and formulas (spec 002 T071, FR-013). Every
- * problem is reported with its row and column; a shade with any bad row is left out whole, so no
- * formula is saved with a colorant missing.
+ * problem is reported with its row and column; a shade (brand and code) with any bad row is left
+ * out whole, so no formula is saved with a colorant missing.
  */
 export function readShadeImportRows(
   rows: readonly (readonly string[])[],
@@ -128,14 +133,14 @@ export function readShadeImportRows(
       options.knownColorants,
     ),
   );
-  const badCodes = new Set(
-    read.filter(({ errors }) => errors.length > 0).map(({ row }) => row.shadeCode),
+  const badShades = new Set(
+    read.filter(({ errors }) => errors.length > 0).map(({ row }) => shadeKeyOf(row)),
   );
   const byShade = new Map<string, IShadeRow[]>();
   read
     .map(({ row }) => row)
-    .filter((row) => row.shadeCode && !badCodes.has(row.shadeCode))
-    .forEach((row) => byShade.set(row.shadeCode, [...(byShade.get(row.shadeCode) ?? []), row]));
+    .filter((row) => row.shadeCode && !badShades.has(shadeKeyOf(row)))
+    .forEach((row) => byShade.set(shadeKeyOf(row), [...(byShade.get(shadeKeyOf(row)) ?? []), row]));
   return {
     shades: [...byShade.values()].map(toShade),
     errors: read.flatMap(({ errors }) => errors),
