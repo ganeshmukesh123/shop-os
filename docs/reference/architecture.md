@@ -639,6 +639,18 @@ attributes:
 - **Maintenance.** One validator, one title renderer and one condition evaluator in shopos\_core, with pack files reviewed in git, instead of per-category code.
 - **Open items from the research.** Hardware, tools and every alias list need 10 to 15 shop and distributor interviews before being locked; the QCO status of pipes, plugs, sockets and halogen-free wire is unverified; the resale duty for measuring tapes needs legal confirmation; BEE band values for fans should be re-checked before being hard-coded; HSN for plates and boxes is not in the research.
 
+### 6.12 Where feature 002 differs from this design (note, 2026-11-29)
+
+Feature 002 (`specs/002-items-variants-tinting`) built the catalogue in three places differently from sections 6.1 to 6.11. Its `research.md` gives the reasons; this note only says where.
+
+| This design | What 002 built | Why (002 research) |
+|---|---|---|
+| Per-category templates shipped as versioned packs (6.2, 6.10) | One **Generic template** (size, gauge, shade, pack size, colour, length, rating, brand, plus class and base type) and the category tree; packs come later | D1: the shop's own items fit the Generic attributes; packs need verified research first |
+| Duplicates merged into one record | **Merge by pointer**: the merged variant keeps its rows and points at the survivor (`merged_into_id`); stock moves by `merge_out` and `merge_in` movements; saved bill lines never change; a merge can be reversed for 30 days | D6: constitution I and II forbid editing a saved bill line or movement |
+| A bill is cancelled line by line | **Cancel by movement**: `bills.cancel` writes one `sale_cancel` for every `sale` movement of the bill, so a tinted can's colorants go back too | D11: a tinted line is one line but several sales |
+
+Example: "Pipe B" merged into "Pipe A" still has its own bill lines, which now count under Pipe A in reports; cancelling a bill for 2 cans of Sky Blue writes three `sale_cancel` rows (the cans, Blue 25 ml, Black 1.5 ml).
+
 ## 7. ER diagrams by domain
 
 Eight diagrams, one per domain, showing keys and the columns that explain each relationship. The full column list is in the schema in section 8. Every table also carries business\_id (and shop\_id where relevant), which is left out of the pictures to keep them readable. Rows marked PK or FK follow the DDL exactly.
