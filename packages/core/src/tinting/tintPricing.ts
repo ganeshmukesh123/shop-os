@@ -1,4 +1,4 @@
-import { addPaise, assertPaise, type Paise } from "../money";
+import { addPaise, type Paise } from "../money";
 
 /** A tint charge for one declared pack size (1 L, 4 L, 10 L, 20 L), from tint_charge_rule. */
 export interface ITintChargeRule {
@@ -11,8 +11,7 @@ export function tintChargeFor(
   declaredQtyMilli: number,
   rules: readonly ITintChargeRule[],
 ): Paise | null {
-  const matchingRule = rules.find((rule) => rule.packQtyMilli === declaredQtyMilli);
-  return matchingRule === undefined ? null : assertPaise(matchingRule.chargePaise, "tint charge");
+  return rules.find((rule) => rule.packQtyMilli === declaredQtyMilli)?.chargePaise ?? null;
 }
 
 /**
@@ -24,10 +23,8 @@ export function tintLinePrice(prices: {
   shadePricePaise: Paise | null;
   tintChargePaise: Paise | null;
 }): { unitPricePaise: Paise; tintChargePaise: Paise } {
-  const { shadePricePaise } = prices;
-  const hasShadePrice = shadePricePaise !== null;
-  if (hasShadePrice) {
-    return { unitPricePaise: assertPaise(shadePricePaise, "shade price"), tintChargePaise: 0 };
+  if (prices.shadePricePaise !== null) {
+    return { unitPricePaise: prices.shadePricePaise, tintChargePaise: 0 };
   }
   const tintChargePaise = prices.tintChargePaise ?? 0;
   return { unitPricePaise: addPaise(prices.basePricePaise, tintChargePaise), tintChargePaise };
