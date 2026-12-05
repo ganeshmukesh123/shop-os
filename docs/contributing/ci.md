@@ -84,7 +84,7 @@ Artifacts on the run: `coverage-reports` and `playwright-report` (14 days), `app
 ## 7. Safety rules for the workflow files
 
 - Third-party actions are pinned to a full commit SHA, with the release named in a comment.
-- Workflows have read-only `contents` permission; `pull_request_target` is never used. The one secret, `SONAR_TOKEN`, is given only to the SonarQube Cloud scan step.
+- Workflows have read-only `contents` permission; `pull_request_target` is never used. The one secret, `SONAR_TOKEN`, is given only to the two SonarQube Cloud steps (the scan and the new-code coverage check).
 - Add an exception or exclusion only with a written reason in the PR.
 
 ## 8. SonarQube Cloud (issues, hotspots and coverage of new code)
@@ -104,6 +104,18 @@ The scan runs only when both reports were written and rewritten; a run whose tes
 Sonar's "Coverage" is not Vitest's lines figure: it combines lines and branch conditions, so it reads lower (for example 95.7% in Sonar against 97.75% lines and 91.42% branches in Vitest).
 
 Example: a PR adds `calculateLineAmount` with tests for 2 pcs x ₹120 = ₹240; the comment shows the share of its new lines that the tests ran.
+
+### New code must reach 90% too
+
+SonarQube Cloud's free gate ("Sonar way") passes new code at 80% and cannot be edited. So, on pull requests, a last step (`scripts/ci/check-new-code-coverage.mjs`) waits for the analysis, reads the PR's `new_coverage` and `new_lines_to_cover`, and fails below `COVERAGE_THRESHOLD_PERCENT` in `config/coverage.ts`. The Sonar comment still says "required ≥ 80%"; this step is the one that holds 90%.
+
+| Pull request | New lines | Tested | Result |
+|---|---|---|---|
+| Docs or YAML only | 0 | 0 | Pass: nothing to cover |
+| `calculateLineAmount`, good tests | 20 | 19 (95%) | Pass |
+| Same, weaker tests | 20 | 17 (85%) | Fail: Sonar alone would pass it |
+
+Fix a failure by testing the new lines; the job summary names the percentage and the line count. Run the rules' tests with `pnpm test:scripts`.
 
 | Problem                                                           | Fix                                                                                     |
 | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
