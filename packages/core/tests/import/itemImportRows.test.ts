@@ -141,6 +141,11 @@ describe("readItemImportRows (spec 002 T070)", () => {
         column: "Declared quantity",
         message: "Declared quantity is required for paint, thinner and solvent items",
       },
+      {
+        row: 2,
+        column: "Declared unit",
+        message: "Declared unit is required for paint, thinner and solvent items",
+      },
     ]);
     expect(read.families[0]!.variants[0]).toMatchObject({
       petroleumClass: "B",
@@ -148,6 +153,22 @@ describe("readItemImportRows (spec 002 T070)", () => {
       declaredUom: "litre",
       sealedPackOnly: false,
     });
+  });
+
+  it("needs the declared unit of a thinner even when its class and quantity are given (D10)", () => {
+    const read = readItemImportRows([
+      ["Family", "Kind", "Unit", "Price", "Petroleum class", "Declared quantity", "Declared unit"],
+      ["Thinner", "thinner_solvent", "pcs", "180", "B", "1", ""],
+    ]);
+
+    expect(read.errors).toEqual([
+      {
+        row: 2,
+        column: "Declared unit",
+        message: "Declared unit is required for paint, thinner and solvent items",
+      },
+    ]);
+    expect(read.families).toEqual([]);
   });
 
   it("refuses a file without the Family, Unit or Price column", () => {

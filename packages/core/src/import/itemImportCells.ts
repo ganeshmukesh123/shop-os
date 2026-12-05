@@ -83,6 +83,11 @@ function readDeclared(text: string, isPaint: boolean): Reading<number | null> {
   return isPaint ? wrong(`Declared quantity ${PAINT_RULE}`) : ok(null);
 }
 
+function readDeclaredUnit(text: string, isPaint: boolean): Reading<string | null> {
+  if (!isPaint) return ok(null);
+  return text === "" ? wrong(`Declared unit ${PAINT_RULE}`) : ok(text);
+}
+
 type ICell = (column: ItemColumn) => string;
 
 /** Every checked cell of the row, in column order. */
@@ -99,6 +104,7 @@ function readingsOf(cell: ICell, knownUnits?: readonly string[]) {
     hsn: readHsn(cell("hsn")),
     petroleumClass: readClass(cell("petroleumClass"), isPaint),
     declaredQuantity: readDeclared(cell("declaredQuantity"), isPaint),
+    declaredUnit: readDeclaredUnit(cell("declaredUnit"), isPaint),
   };
 }
 type IReadings = ReturnType<typeof readingsOf>;
@@ -120,7 +126,6 @@ const attributeValuesOf = (cells: readonly string[], columns: IColumnMap) =>
   );
 
 function variantOf(cell: ICell, readings: IReadings): IImportedRow["variant"] {
-  const isPaint = valueOf(readings.kind) !== "general";
   return {
     baseUom: valueOf(readings.unit),
     allowDecimal: defaultAllowsDecimal(valueOf(readings.unit)),
@@ -130,7 +135,7 @@ function variantOf(cell: ICell, readings: IReadings): IImportedRow["variant"] {
     hsnCode: valueOf(readings.hsn),
     petroleumClass: valueOf(readings.petroleumClass),
     declaredQtyMilli: valueOf(readings.declaredQuantity),
-    declaredUom: isPaint ? cell("declaredUnit") || null : null,
+    declaredUom: valueOf(readings.declaredUnit),
     sealedPackOnly: YES.includes(cell("sealedPack").toLowerCase()),
   };
 }
@@ -138,7 +143,7 @@ function variantOf(cell: ICell, readings: IReadings): IImportedRow["variant"] {
 /**
  * Read and check one row (spec 002 T070): every problem is listed with its column, and a row
  * with a problem gives no row. A unit the shop does not have is a problem when `knownUnits` is
- * given. Paint, thinner and solvent rows need a petroleum class and a declared quantity (D10).
+ * given. Paint, thinner and solvent rows need a petroleum class, a declared quantity and its unit (D10).
  */
 export function readItemRow(
   cells: readonly string[],
