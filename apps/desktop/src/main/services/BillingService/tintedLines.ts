@@ -17,8 +17,7 @@ import { finalSurvivorOf } from "../barcode";
 /** What a tinted line saves besides the line itself (contracts "Bills (changed)"). */
 export interface ITintedLine {
   formulaId: string;
-  unitPricePaise: number;
-  tintChargePaise: number;
+  chargePaise: number;
   /** Null when the base's purchase price is not known */
   costPaise: number | null;
   colorants: ISavedColorant[];
@@ -55,7 +54,7 @@ const baseMismatch = () =>
   new CoreError("FORMULA_BASE_MISMATCH", "This formula is for a different base can");
 
 /** The shade price wins; otherwise the tint charge for the can's declared size (FR-015). */
-function priceFor(handle: Handle, ctx: Ctx, base: IVariant, shadeId: string) {
+function chargeFor(handle: Handle, ctx: Ctx, base: IVariant, shadeId: string): number {
   const tints = new TintRepository(handle, ctx);
   const rules = tints
     .listCharges()
@@ -65,7 +64,7 @@ function priceFor(handle: Handle, ctx: Ctx, base: IVariant, shadeId: string) {
     basePricePaise: base.sellingPricePaise,
     shadePricePaise: tints.shadePrice(shadeId, base.id),
     tintChargePaise: tintChargeFor(base.declaredQtyMilli ?? 0, rules),
-  });
+  }).tintChargePaise;
 }
 
 /** Check and price one tinted line before anything is written; null for an ordinary line. */
@@ -78,27 +77,25 @@ export function prepareTintedLine(
   const families = new FamilyRepository(handle, ctx);
   const base = families.getVariant(line.itemId)!;
   const { formula, amounts } = formulaAndAmounts(handle, ctx, line.itemId, line.tint);
-  const colorantCosts = amounts.map(({ colorantVariantId, qtyMilli }) => ({
+  const pricePerMl = (colorantVariantId: string) =>
+    families.getVariant(colorantVariantId)?.purchasePricePaise ?? 0;
+  const colorants: ISavedColorant[] = amounts.map(({ colorantVariantId, qtyMilli }) => ({
     colorantVariantId,
+    colorantNameSnapshot: families.getVariant(colorantVariantId)?.displayName ?? "",
     qtyMilli,
-    pricePerMlPaise:
-      families.getVariant(finalSurvivorOf(families, colorantVariantId))?.purchasePricePaise ?? 0,
+    costPaise: mulQtyRate(qtyMilli, pricePerMl(colorantVariantId)),
   }));
-  const colorants: ISavedColorant[] = colorantCosts.map(
-    ({ colorantVariantId, qtyMilli, pricePerMlPaise }) => ({
-      colorantVariantId,
-      colorantNameSnapshot: families.getVariant(colorantVariantId)?.displayName ?? "",
-      qtyMilli,
-      costPaise: mulQtyRate(qtyMilli, pricePerMlPaise),
-    }),
-  );
+  const colorantCosts = amounts.map(({ colorantVariantId, qtyMilli }) => ({
+    pricePerMlPaise: pricePerMl(colorantVariantId),
+    qtyMilli,
+  }));
   const costPaise =
     base.purchasePricePaise === null
       ? null
       : tintCostPaise({ basePurchasePaise: base.purchasePricePaise, colorants: colorantCosts });
   return {
     formulaId: formula.id,
-    ...priceFor(handle, ctx, base, formula.shadeId),
+    chargePaise: chargeFor(handle, ctx, base, formula.shadeId),
     costPaise,
     colorants,
   };
@@ -109,7 +106,7 @@ export const tintColumns = (tintedLine: ITintedLine | null | undefined) =>
   tintedLine
     ? {
         tintFormulaId: tintedLine.formulaId,
-        tintChargePaise: tintedLine.tintChargePaise,
+        tintChargePaise: tintedLine.chargePaise,
         costPaise: tintedLine.costPaise,
         isReturnable: false,
       }
