@@ -1,6 +1,8 @@
 import { CoreError, type BillsSaveInput } from "@shopos/core";
 import { BillingService } from "../../src/main/services/BillingService";
+import { MergeService } from "../../src/main/services/merge";
 import { TintService } from "../../src/main/services/tinting";
+import { insertCatalogueRow } from "../helpers/catalogueRows";
 import { tintShop } from "../helpers/tintShop";
 import type { TestDb } from "../helpers/testDb";
 
@@ -42,7 +44,7 @@ function skyBlueShop() {
       billDiscountPaise: 0,
       customerName: "Sharma",
       lines: [
-        { itemId, quantityMilli: cans * 1_000, ratePaise: 151_000, lineDiscountPaise: 0, tint },
+        { itemId, quantityMilli: cans * 1_000, ratePaise: 145_000, lineDiscountPaise: 0, tint },
       ],
     });
   return { ...shop, tints, shade, formula, billing, sellTinted };
@@ -71,7 +73,10 @@ describe("a tinted bill line (spec 002 T056)", () => {
   it("saves the base line with its formula, charge, cost and no return, plus one row per colorant", () => {
     const { testDb, sellTinted, formula, blue, black } = skyBlueShop();
 
-    const { lines } = sellTinted({ formulaId: formula.id });
+    const { bill, lines } = sellTinted({ formulaId: formula.id });
+
+    expect(lines[0]).toMatchObject({ ratePaise: 151_000, amountPaise: 302_000 });
+    expect(bill).toMatchObject({ linesTotalPaise: 302_000, grandTotalPaise: 302_000 });
 
     expect(
       rows(
@@ -106,6 +111,54 @@ describe("a tinted bill line (spec 002 T056)", () => {
         cost_paise: 225,
       },
     ]);
+  });
+
+  it("uses a loaded shade price with no extra charge when repeating a sale", () => {
+    const { testDb, sellTinted, shade, formula, pastel4l } = skyBlueShop();
+    const first = sellTinted({ formulaId: formula.id }, 1);
+    insertCatalogueRow(testDb.sqlite, "tint_shade_price", {
+      shade_id: shade.id,
+      base_variant_id: pastel4l.id,
+      price_paise: 155_000,
+    });
+
+    const { bill, lines } = sellTinted({ sourceBillLineId: first.lines[0]!.id });
+
+    expect(lines[0]).toMatchObject({ ratePaise: 155_000, amountPaise: 310_000 });
+    expect(bill.grandTotalPaise).toBe(310_000);
+    expect(
+      rows(testDb, "select tint_charge_paise from bill_line where id = ?", lines[0]!.id),
+    ).toEqual([{ tint_charge_paise: 0 }]);
+  });
+
+  it("uses the merged colorant's survivor cost and keeps the original snapshot identity", () => {
+    const { testDb, sellTinted, formula, blue, black } = skyBlueShop();
+    new MergeService(testDb.db, testDb.ctx).merge({
+      survivorId: black.id,
+      mergedId: blue.id,
+      reason: "Duplicate colorant",
+    });
+
+    const { lines } = sellTinted({ formulaId: formula.id });
+
+    expect(rows(testDb, "select cost_paise from bill_line where id = ?", lines[0]!.id)).toEqual([
+      { cost_paise: 113_975 },
+    ]);
+    expect(
+      rows(
+        testDb,
+        "select colorant_variant_id, colorant_name_snapshot, cost_paise from bill_line_tint where colorant_variant_id = ?",
+        blue.id,
+      ),
+    ).toEqual([
+      { colorant_variant_id: blue.id, colorant_name_snapshot: "Blue", cost_paise: 3_750 },
+    ]);
+    expect(
+      rows(
+        testDb,
+        "select variant_id from stock_movement where movement_type = 'sale' and qty_base_milli = 25000",
+      ),
+    ).toEqual([{ variant_id: black.id }]);
   });
 
   it("writes one sale for the 2 cans and one per colorant, for both cans", () => {
@@ -162,6 +215,17 @@ describe("a tinted bill line (spec 002 T056)", () => {
 });
 
 describe("a tinted bill line: refusals with no writes (spec 002 T056)", () => {
+  it("refuses half a can even when the base allows decimals and colorant usage is exact", () => {
+    const { testDb, sellTinted, formula, pastel4l } = skyBlueShop();
+    testDb.sqlite
+      .prepare("update item_variant set sealed_pack_only = 0, allow_decimal = 1 where id = ?")
+      .run(pastel4l.id);
+
+    expect(codeOf(() => sellTinted({ formulaId: formula.id }, 0.5))).toBe("INVALID_QUANTITY");
+    expect(writesCount(testDb)).toBe(0);
+    expect(rows(testDb, "select count(*) as tints from bill_line_tint")).toEqual([{ tints: 0 }]);
+  });
+
   it("refuses a superseded formula with FORMULA_NOT_CURRENT", () => {
     const { testDb, sellTinted, tints, shade, formula, pastel4l, blue } = skyBlueShop();
     tints.saveVersion({

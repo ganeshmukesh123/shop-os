@@ -68,7 +68,6 @@ export class BillingService {
 
       // A line typed in rolls is billed and stocked in metres (spec 002 T034)
       const baseLines = toBaseLines(tx, this.ctx, input.lines, (itemId) => items.get(itemId)?.unit);
-      const totals = computeBill({ lines: baseLines, billDiscountPaise: input.billDiscountPaise });
       const resolved = baseLines.map((lineInput) => {
         const catalogItem = items.get(lineInput.itemId);
         if (!catalogItem) throw new CoreError("NOT_FOUND", "Item not found on the bill");
@@ -79,6 +78,14 @@ export class BillingService {
       });
       // Spec 002 T061: every tinted line is checked and priced before anything is written
       const tinted = baseLines.map((lineInput) => prepareTintedLine(tx, this.ctx, lineInput));
+      const pricedLines = baseLines.map((lineInput, lineIndex) => ({
+        ...lineInput,
+        ratePaise: tinted[lineIndex]?.unitPricePaise ?? lineInput.ratePaise,
+      }));
+      const totals = computeBill({
+        lines: pricedLines,
+        billDiscountPaise: input.billDiscountPaise,
+      });
 
       // The bill's date and financial year come from the shop's zone, never the device's (FR-019a).
       const billedAt = now.getTime();
@@ -119,7 +126,7 @@ export class BillingService {
       });
       const lines = bills.insertLines(
         saved.id,
-        baseLines.map((lineInput, lineIndex) => ({
+        pricedLines.map((lineInput, lineIndex) => ({
           lineNo: lineIndex + 1,
           itemId: lineInput.itemId,
           itemNameSnapshot: resolved[lineIndex]!.name,
