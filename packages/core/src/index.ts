@@ -20,6 +20,7 @@ export * from "./import/itemImportCells";
 export * from "./import/itemImportRows";
 export * from "./import/importDuplicates";
 export * from "./import/shadeImportRows";
+export * from "./import/shadeBrandMerge";
 export * from "./barcode/code128";
 export * from "./labels/shelfTag";
 export * from "./import/importCommands";
