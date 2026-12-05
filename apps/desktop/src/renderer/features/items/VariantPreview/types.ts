@@ -7,4 +7,5 @@ export interface IVariantPreviewProps {
   onToggle: (axisSignature: string) => void;
   onPrice: (axisSignature: string, priceText: string) => void;
   onOpening: (axisSignature: string, openingText: string) => void;
+  onHsn: (axisSignature: string, hsnText: string) => void;
 }

@@ -41,6 +41,11 @@ const variantFields = {
   allowDecimal: z.boolean(),
   sellingPricePaise: paise,
   purchasePricePaise: paise.nullish(),
+  /** Spec 002 T089 (OD-5): the variant's HSN, kept in item_variant.hsn_code */
+  hsnCode: z
+    .string()
+    .regex(/^(\d{4}|\d{6}|\d{8})$/, "HSN must be 4, 6 or 8 digits")
+    .nullish(),
   reorderLevelMilli: quantityMilli.min(0).nullish(),
   locationTag: optionalText(30),
   petroleumClass: z.enum(PETROLEUM_CLASSES).nullish(),
@@ -95,6 +100,7 @@ export const variantsUpdateInput = z.object({
   allowDecimal: variantFields.allowDecimal.optional(),
   sellingPricePaise: paise.optional(),
   purchasePricePaise: variantFields.purchasePricePaise,
+  hsnCode: variantFields.hsnCode,
   reorderLevelMilli: variantFields.reorderLevelMilli,
   locationTag: variantFields.locationTag,
   petroleumClass: variantFields.petroleumClass,

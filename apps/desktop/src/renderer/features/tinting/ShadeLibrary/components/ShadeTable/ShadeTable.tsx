@@ -1,4 +1,4 @@
-import { Table } from "@radix-ui/themes";
+import { Button, Table } from "@radix-ui/themes";
 import type { ITintShade } from "@shopos/core";
 import { uiText } from "../../../../../shared/text/strings";
 import type { IShadeTableProps } from "./types";
@@ -12,7 +12,7 @@ const kindOf = (shade: ITintShade) =>
       );
 
 /** One row per shade: name, code, and library or whose custom shade (spec 002 T066). */
-export function ShadeTable({ shades }: IShadeTableProps) {
+export function ShadeTable({ shades, onVersions }: IShadeTableProps) {
   const text = uiText.tinting.shades;
   return (
     <Table.Root>
@@ -21,6 +21,7 @@ export function ShadeTable({ shades }: IShadeTableProps) {
           <Table.ColumnHeaderCell>{text.name}</Table.ColumnHeaderCell>
           <Table.ColumnHeaderCell>{text.code}</Table.ColumnHeaderCell>
           <Table.ColumnHeaderCell>{text.kind}</Table.ColumnHeaderCell>
+          <Table.ColumnHeaderCell>{text.versions}</Table.ColumnHeaderCell>
         </Table.Row>
       </Table.Header>
       <Table.Body>
@@ -29,6 +30,16 @@ export function ShadeTable({ shades }: IShadeTableProps) {
             <Table.RowHeaderCell>{shade.shadeName}</Table.RowHeaderCell>
             <Table.Cell>{shade.shadeCode}</Table.Cell>
             <Table.Cell>{kindOf(shade)}</Table.Cell>
+            <Table.Cell>
+              <Button
+                size="1"
+                variant="soft"
+                aria-label={`${text.versions}: ${shade.shadeName}`}
+                onClick={() => onVersions(shade)}
+              >
+                {text.versions}
+              </Button>
+            </Table.Cell>
           </Table.Row>
         ))}
       </Table.Body>

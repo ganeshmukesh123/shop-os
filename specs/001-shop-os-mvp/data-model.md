@@ -4,6 +4,8 @@
 
 ## Target shape (research D18, architecture section 8)
 
+> **Feature 002 added columns (2026-11-29).** The item, stock and bill-line columns that feature 002 added (families and variants with their axes, paint fields, `merged_into_id`, `stock_movement.batch_id` and the merge movement types, and `bill_line` entered units, tint and `is_returnable`) are described in `specs/002-items-variants-tinting/data-model.md`, not repeated here.
+
 Conventions: `id` UUID v7 text primary key; `business_id` and `shop_id` not null on every table; `created_at` and `updated_at` INTEGER epoch milliseconds (UTC); money `*_paise` integer; quantity `*_milli` integer thousandths of the base unit. Enums are text with a CHECK.
 
 ```

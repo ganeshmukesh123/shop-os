@@ -144,8 +144,8 @@ export const stockAdjustInput = z.object({
 });
 export type StockAdjustInput = z.infer<typeof stockAdjustInput>;
 
-export const importPreviewInput = z.object({ filePath: z.string().min(1) });
-export const importCommitInput = z.object({ previewId: z.string().min(1) });
+// Widened by spec 002 T076 (mapping, excludeErrorRows); kept here for 001's callers
+export { importCommitInput, importPreviewInput } from "./import/importCommands";
 
 export const draftSaveInput = z.object({ payload: z.unknown() });
 

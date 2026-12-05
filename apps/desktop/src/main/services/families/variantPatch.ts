@@ -43,6 +43,7 @@ export function toVariantPatch(
     isSerialTracked: asFlag(pick(input.isSerialTracked, current.isSerialTracked)),
     sellingPricePaise: pick(input.sellingPricePaise, current.sellingPricePaise),
     purchasePricePaise: orNull(pick(input.purchasePricePaise, current.purchasePricePaise)),
+    hsnCode: orNull(pick(input.hsnCode, current.hsnCode)),
     reorderLevelMilli: orNull(pick(input.reorderLevelMilli, current.reorderLevelMilli)),
     petroleumClass: orNull(draft.petroleumClass),
     declaredQtyMilli: orNull(draft.declaredQtyMilli),
