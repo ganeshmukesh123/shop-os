@@ -44,16 +44,16 @@ Sources read: the spec, PRD section 5 (FR-ITM-001 to 017, FR-TNT-001 to 009), PR
   - **Machine**: the development Mac (Apple M5, 16 GB), in a test run inside Electron's Node. This is not the packaged app, and not the 016 benchmark harness, which does not exist yet.
 
   | Run | Index build at start | Median per query | 95th percentile | Slowest |
-  | --- | --- | --- | --- | --- |
-  | 1 | 516 ms | 16.2 ms | 20.0 ms | 77.5 ms |
-  | 2 | 502 ms | 15.9 ms | 20.7 ms | 68.8 ms |
-  | 3 | 522 ms | 16.5 ms | 20.0 ms | 75.3 ms |
-
+  | --- | -------------------- | ---------------- | --------------- | ------- |
+  | 1   | 516 ms               | 16.2 ms          | 20.0 ms         | 77.5 ms |
+  | 2   | 502 ms               | 15.9 ms          | 20.7 ms         | 68.8 ms |
+  | 3   | 522 ms               | 16.5 ms          | 20.0 ms         | 75.3 ms |
   - **First measurement**: the first measurement missed: median 178 ms, 95th percentile 348 ms. Ranking ran an edit distance for every word of every name on each query. Caching each query word's verdict per distinct name word fixed it (PR #173). The test asserts the 95th percentile under 200 ms.
   - **Still open**:
     - The 0.5 s index build at start is not in any budget.
     - The packaged app on an older or slower counter PC is not measured, and needs the 016 harness.
     - The slowest query, a two-letter prefix that matches thousands of families, is about 75 ms.
+
 - **Hinglish**: no automatic transliteration. Staff add trade and Hindi names as search names (FR-006); "paipa" works because someone entered it. Transliteration is noted for feature 014.
 
 ### D5. Duplicate warning is a pure scoring function
@@ -64,13 +64,14 @@ Sources read: the spec, PRD section 5 (FR-ITM-001 to 017, FR-TNT-001 to 009), PR
 ### D6. Merge is a pointer plus stock movements, never an edit of history
 
 - **Decision**: Merging variant B into survivor A:
-  1. sets `item_variant.merged_into_id = A` and `is_active = 0` on B (master data, may change);
+  1. sets `item_variant.merged_into_id = A` and `is_active = 0` on B (master data, may change), logging whether B was active before (`merged_was_active`);
   2. moves B's noncolliding barcode and search-name rows to A; a duplicate code or case-insensitive name keeps both original rows and their metadata on their original variants. Search and barcode lookup show A via its own row for each collision, and B's retained rows cannot be edited while merged; if A's colliding row is later removed, the retained row resolves to A's final survivor by following `merged_into_id` through each merge (the survivor rule in data-model.md);
   3. inserts, **for each location and batch where B has a non-zero balance**, one `merge_out` from B and one `merge_in` to A for the same quantity, location and batch (negative stock is moved the other way round), so stock per location (007) and MRP per batch are kept;
   4. reassigns B's `item_batch.variant_id` rows to A without changing their IDs, receipt times or MRP. A's oldest-batch lookup includes the reassigned batches, so feature 003 can apply their MRP caps;
   5. inserts an `item_merge_log` row with `action = 'merge'`, who, when, reason, the reassigned batch IDs, the moved barcode and name IDs and original row contents, the moved quantity and `reversible_until` = merged time + 30 days.
      Bill lines and old movements still point at B; reports and the item history follow `merged_into_id`, so "all history moves to the survivor" (FR-ITM-009) without changing a saved bill line (constitution I and II).
-- **Reversal** (within 30 days): opposite movements for the quantity moved, ownership of the logged batches restored to B, only the logged moved barcodes and names restored from their original contents to B, pointer cleared, B re-activated, and a second `item_merge_log` row with `action = 'reverse'`. Rows retained on B and unrelated rows on A are untouched; if A was merged again, reverse that later merge first (otherwise reject with `SURVIVOR_MERGED`). Sales of A after the merge stay on A; the reversal screen says so.
+- **Quantity and search**: The survivor keeps its decimal setting. Before any write, validate its current stock plus the signed movement balance being transferred. For example, a whole-piece survivor with 10 pieces can take 2 pieces from a decimal-enabled duplicate, but 1.5 pieces is rejected with `INVALID_QUANTITY`. Refresh search after commit; if refresh fails, the merge still succeeds and the next search rebuilds the index from the committed catalogue.
+- **Reversal** (within 30 days): opposite movements for the quantity moved, ownership of the logged batches restored to B, only the logged moved barcodes and names restored from their original contents to B, pointer cleared, B's active state restored to what it was before the merge (a B switched off before the merge stays off: PRD FR-ITM-009 "reversible" means undone, amended 2026-12-04), and a second `item_merge_log` row with `action = 'reverse'`. Rows retained on B and unrelated rows on A are untouched; if A was merged again, reverse that later merge first (otherwise reject with `SURVIVOR_MERGED`). Sales of A after the merge stay on A; the reversal screen says so.
 - **Alternative rejected**: rewriting `bill_line.variant_id` to the survivor. It breaks the append-only triggers and the 72-month record rule.
 
 ### D7. Barcodes in their own table, duplicates allowed and reported
@@ -182,6 +183,13 @@ This table is the **single source** for dates: when a window moves, update it he
 | OD-2 | XLSX parser package: SheetJS Community Edition, exceljs, or CSV only | SheetJS CE pinned from its own distribution (read-only parsing, no runtime dependencies); CSV only if no package is wanted | 002 M5            |
 | OD-3 | Code 128: in-house encoder or a package                              | In-house, D13                                                                                                              | 002 M5            |
 | OD-4 | Go-live scope and date                                               | Option (b) in D16                                                                                                          | Before 005 starts |
+
+**Owner answers (2026-11-27)**: the owner accepted every recommendation above.
+
+- OD-1: yes, item and shade import is built in 002 and reused by 012 (D12).
+- OD-2: SheetJS Community Edition, pinned from its own distribution, for read-only XLSX parsing; CSV is read as well. The package is added in its own PR when M5 starts, not before.
+- OD-3: in-house Code 128 encoder in `@shopos/core` (D13); no barcode package.
+- OD-4: option (b) in D16: a limited go-live on 1 June 2027 with 002, 005, 004 and the 001 no-tax billing scope; 003, 008, 007, 006 and 012 roll out after it as the calendar allows.
 
 ## References
 

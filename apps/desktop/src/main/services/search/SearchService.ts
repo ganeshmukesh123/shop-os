@@ -13,6 +13,7 @@ import { toSearchRows } from "./searchRows";
  */
 export class SearchService {
   private readonly index = new SearchIndex();
+  private needsRebuild = false;
   private readonly source: SearchSourceRepository;
 
   constructor(
@@ -20,16 +21,19 @@ export class SearchService {
     private readonly ctx: Ctx,
   ) {
     this.source = new SearchSourceRepository(databaseHandle, ctx);
-    this.index.replaceAll(this.source.entries(), this.source.billCounts());
+    this.rebuild();
   }
 
   search(query: string): ISearchResult[] {
+    if (this.needsRebuild) {
+      this.rebuild();
+    }
     return this.index.query(query);
   }
 
   /** items.search: the best `limit` results as rows the bill screen can show (T038). */
   searchRows(query: string, limit: number): { results: IItemSearchRow[] } {
-    const ranked = this.index.query(query).slice(0, limit);
+    const ranked = this.search(query).slice(0, limit);
     return { results: toSearchRows(this.databaseHandle, this.ctx, ranked) };
   }
 
@@ -43,6 +47,10 @@ export class SearchService {
     this.refreshFamiliesOf([survivorId, mergedId]);
   }
 
+  markForRebuild(): void {
+    this.needsRebuild = true;
+  }
+
   refreshSalesCounts(): void {
     this.index.setBillCounts(this.source.billCounts());
   }
@@ -54,6 +62,11 @@ export class SearchService {
 
   get size(): number {
     return this.index.size;
+  }
+
+  private rebuild(): void {
+    this.index.replaceAll(this.source.entries(), this.source.billCounts());
+    this.needsRebuild = false;
   }
 
   private refreshFamiliesOf(variantIds: readonly string[]): void {
