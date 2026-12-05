@@ -37,10 +37,7 @@ export interface IColumnMap {
   errors: IImportError[];
 }
 
-/**
- * Where each known column is, by its header, ignoring case and spaces at the ends. Attributes
- * keep the file's column order.
- */
+/** Where each known column is, by its header, ignoring case and spaces at the ends. */
 export function mapItemColumns(header: readonly string[]): IColumnMap {
   const position = (label: string) =>
     header.findIndex((cell) => cell.trim().toLowerCase() === label.toLowerCase());
@@ -53,9 +50,7 @@ export function mapItemColumns(header: readonly string[]): IColumnMap {
     key,
     label: axisLabel(key),
     index: position(axisLabel(key)),
-  }))
-    .filter((attribute) => attribute.index >= 0)
-    .sort((left, right) => left.index - right.index);
+  })).filter((attribute) => attribute.index >= 0);
   const errors = REQUIRED.filter((column) => indexOf[column] === undefined).map((column) => ({
     row: 1,
     column: ITEM_COLUMNS[column],

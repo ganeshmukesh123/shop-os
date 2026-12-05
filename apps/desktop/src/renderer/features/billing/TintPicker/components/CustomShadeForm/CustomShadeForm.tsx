@@ -34,7 +34,12 @@ export function CustomShadeForm({
         onChange={(siteLabel) => form.change({ siteLabel })}
       />
       <ColorantLines form={form} />
-      <ShadeFormActions error={form.error} onCancel={onCancel} onSave={() => void form.save()} />
+      <ShadeFormActions
+        error={form.error}
+        isSaving={form.isSaving}
+        onCancel={onCancel}
+        onSave={() => void form.save()}
+      />
     </Flex>
   );
 }

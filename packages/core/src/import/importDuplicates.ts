@@ -16,18 +16,10 @@ export interface IDuplicateGroup {
 const fullNameOf = (familyName: string, axes: Record<string, string>) =>
   [familyName, ...Object.values(axes)].join(" ").trim();
 
-/** Twins share family name and brand, ignoring case, and attribute values (D5: same brand). */
-const twinKeyOf = (family: IImportFamily, axes: Record<string, string>) =>
-  JSON.stringify([
-    family.name.toLowerCase(),
-    (family.brandName ?? "").toLowerCase(),
-    buildAxisSignature(axes),
-  ]);
-
 /**
- * Duplicate groups of an import (spec 002 T070, FR-008): rows with the same family name and
- * brand (ignoring case) and attribute values, then each other row that findLikelyDuplicates
- * matches to items the shop already has. The preview lists them; the owner decides.
+ * Duplicate groups of an import (spec 002 T070, FR-008): rows with the same family name (ignoring
+ * case) and attribute values, then each other row that findLikelyDuplicates matches to items the
+ * shop already has. The preview lists them; the owner decides.
  */
 export function findImportDuplicates(
   families: readonly IImportFamily[],
@@ -37,7 +29,7 @@ export function findImportDuplicates(
     family.variants.map((variant) => ({
       rowNumber: variant.rowNumber,
       name: fullNameOf(family.name, variant.axes),
-      key: twinKeyOf(family, variant.axes),
+      key: `${family.name.toLowerCase()}|${buildAxisSignature(variant.axes)}`,
       axisSignature: buildAxisSignature(variant.axes),
     })),
   );

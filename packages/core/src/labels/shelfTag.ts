@@ -27,7 +27,7 @@ export function shelfTagOf(item: {
   const per = item.declaredUom ? PER_UNIT[item.declaredUom] : undefined;
   const unitPrice =
     per && item.declaredQtyMilli && item.declaredQtyMilli > 0
-      ? `${formatRupees(perUnitPricePaise(item.pricePaise, item.declaredQtyMilli, per.milliPerUnit))} per ${per.unit}`
+      ? `${formatRupees(perUnitPricePaise(item.pricePaise, (item.declaredQtyMilli * 1_000) / per.milliPerUnit))} per ${per.unit}`
       : null;
   return {
     name: item.name,

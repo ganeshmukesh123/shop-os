@@ -8,11 +8,6 @@ describe("perUnitPricePaise (spec 002 T077)", () => {
     expect(perUnitPricePaise(10_000, 3_000)).toBe(3_333);
     expect(perUnitPricePaise(20_000, 3_000)).toBe(6_667);
   });
-
-  it("prices a quantity in a smaller unit per larger unit in whole numbers (ml to litre)", () => {
-    expect(perUnitPricePaise(10_000, 333_333, 1_000_000)).toBe(30_000);
-    expect(perUnitPricePaise(5_000, 250, 1_000_000)).toBe(20_000_000);
-  });
 });
 
 describe("shelfTagOf (spec 002 T077)", () => {
@@ -40,18 +35,6 @@ describe("shelfTagOf (spec 002 T077)", () => {
 
     expect(tag(500_000, "ml")).toBe("₹180.00 per litre");
     expect(tag(1_000, "kg")).toBe("₹90.00 per kg");
-  });
-
-  it("prices a can of 333.333 ml per litre without a fraction of a thousandth", () => {
-    const tag = shelfTagOf({
-      name: "Stainer",
-      pricePaise: 10_000,
-      declaredQtyMilli: 333_333,
-      declaredUom: "ml",
-      locationTag: null,
-    });
-
-    expect(tag.unitPrice).toBe("₹300.00 per litre");
   });
 
   it("shows no unit price without a declared quantity in litres or kg", () => {

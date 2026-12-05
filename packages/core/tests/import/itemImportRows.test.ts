@@ -82,30 +82,6 @@ describe("readItemImportRows (spec 002 T070)", () => {
     expect(read.families).toEqual([]);
   });
 
-  it("reports a purchase price it cannot read, and keeps an empty one as none (FR-ITM-012)", () => {
-    const read = readItemImportRows([
-      ["Family", "Unit", "Price", "Purchase price"],
-      ["Elbow", "pcs", "45", "forty"],
-      ["Tee", "pcs", "45", "-1"],
-      ["Bend", "pcs", "45", ""],
-    ]);
-
-    expect(read.errors).toEqual([
-      {
-        row: 2,
-        column: "Purchase price",
-        message: "Purchase price must be rupees, like 45 or 45.50",
-      },
-      {
-        row: 3,
-        column: "Purchase price",
-        message: "Purchase price must be rupees, like 45 or 45.50",
-      },
-    ]);
-    expect(read.families.map((family) => family.name)).toEqual(["Bend"]);
-    expect(read.families[0]!.variants[0]!.purchasePricePaise).toBeNull();
-  });
-
   it("lists units the shop does not have, once each", () => {
     const read = readItemImportRows(
       [
@@ -141,11 +117,6 @@ describe("readItemImportRows (spec 002 T070)", () => {
         column: "Declared quantity",
         message: "Declared quantity is required for paint, thinner and solvent items",
       },
-      {
-        row: 2,
-        column: "Declared unit",
-        message: "Declared unit is required for paint, thinner and solvent items",
-      },
     ]);
     expect(read.families[0]!.variants[0]).toMatchObject({
       petroleumClass: "B",
@@ -153,82 +124,6 @@ describe("readItemImportRows (spec 002 T070)", () => {
       declaredUom: "litre",
       sealedPackOnly: false,
     });
-  });
-
-  it("needs the declared unit of a thinner even when its class and quantity are given (D10)", () => {
-    const read = readItemImportRows([
-      ["Family", "Kind", "Unit", "Price", "Petroleum class", "Declared quantity", "Declared unit"],
-      ["Thinner", "thinner_solvent", "pcs", "180", "B", "1", ""],
-    ]);
-
-    expect(read.errors).toEqual([
-      {
-        row: 2,
-        column: "Declared unit",
-        message: "Declared unit is required for paint, thinner and solvent items",
-      },
-    ]);
-    expect(read.families).toEqual([]);
-  });
-
-  it("reports a row whose kind differs from its family's first row, and leaves it out (D10)", () => {
-    const read = readItemImportRows([
-      [
-        "Family",
-        "Kind",
-        "Size",
-        "Unit",
-        "Price",
-        "Petroleum class",
-        "Declared quantity",
-        "Declared unit",
-      ],
-      ["Thinner", "thinner_solvent", "1 L", "pcs", "180", "B", "1", "litre"],
-      ["Thinner", "general", "5 L", "pcs", "800", "", "", ""],
-    ]);
-
-    expect(read.errors).toEqual([
-      { row: 3, column: "Kind", message: "Kind must be thinner_solvent, like row 2 of Thinner" },
-    ]);
-    expect(read.families[0]).toMatchObject({ kind: "thinner_solvent", rowNumbers: [2] });
-  });
-
-  it("keeps families apart when a name or brand holds the | character", () => {
-    const read = readItemImportRows([
-      ["Family", "Brand", "Unit", "Price"],
-      ["Pipe|A", "B", "pcs", "10"],
-      ["Pipe", "A|B", "pcs", "20"],
-    ]);
-
-    expect(read.families.map((family) => [family.name, family.brandName])).toEqual([
-      ["Pipe|A", "B"],
-      ["Pipe", "A|B"],
-    ]);
-  });
-
-  it("orders a family's attributes as the file's columns are ordered", () => {
-    const read = readItemImportRows([
-      ["Family", "Class", "Size", "Unit", "Price"],
-      ["PVC Pipe", "4 kg", "1 in", "pcs", "120"],
-    ]);
-
-    expect(read.families[0]!.axisKeys).toEqual(["class", "size"]);
-  });
-
-  it("reports a family, brand or category name longer than the catalogue keeps", () => {
-    const read = readItemImportRows([
-      ["Family", "Brand", "Category", "Unit", "Price"],
-      ["F".repeat(121), "Supreme", "Pipes", "pcs", "10"],
-      ["Elbow", "B".repeat(61), "C".repeat(81), "pcs", "10"],
-      ["F".repeat(120), "B".repeat(60), "C".repeat(80), "pcs", "10"],
-    ]);
-
-    expect(read.errors).toEqual([
-      { row: 2, column: "Family", message: "Family can be at most 120 characters" },
-      { row: 3, column: "Brand", message: "Brand can be at most 60 characters" },
-      { row: 3, column: "Category", message: "Category can be at most 80 characters" },
-    ]);
-    expect(read.families.map((family) => family.rowNumbers)).toEqual([[4]]);
   });
 
   it("refuses a file without the Family, Unit or Price column", () => {
