@@ -10,6 +10,7 @@ import type { IAddEntryProps } from "./types";
  */
 export function AddEntry(props: IAddEntryProps) {
   const [draft, setDraft] = useState("");
+  // Said only while the value is still listed: removing the listed row clears it
   const [duplicate, setDuplicate] = useState<string | null>(null);
   const add = () => {
     const value = draft.trim();
@@ -33,7 +34,7 @@ export function AddEntry(props: IAddEntryProps) {
           {props.buttonLabel}
         </Button>
       </Flex>
-      {duplicate !== null && (
+      {duplicate !== null && props.isListed(duplicate) && (
         <StatusMessage role="warning" label={uiText.names.duplicateLabel}>
           {props.duplicateText(duplicate)}
         </StatusMessage>

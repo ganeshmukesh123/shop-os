@@ -104,4 +104,42 @@ describe("ItemNamesPanel guards (spec 002 T049, PRD FR-ITM-006)", () => {
       { code: "OLD-1", source: "shop_label" },
     ]);
   });
+
+  it("keeps an item without a family read-only: nothing to load, nothing to save", () => {
+    installFakeShopos({});
+    renderWithTheme(
+      <ItemNamesPanel item={buildItem({ id: "loose", name: "Loose wire" })} onClose={vi.fn()} />,
+    );
+
+    expect(saveButton()).toHaveProperty("disabled", true);
+    expect(nameBox()).toHaveProperty("disabled", true);
+  });
+
+  it("adds nothing for an empty box", async () => {
+    const fake = renderPanel({});
+    await screen.findByText("bend");
+
+    await userEvent.type(nameBox(), "   ");
+    await userEvent.click(screen.getByRole("button", { name: uiText.names.addName }));
+    await userEvent.click(saveButton());
+
+    expect(sentInput<VariantsSetSearchNamesInput>(fake, "variants.setSearchNames").names).toEqual([
+      { name: "bend", language: "en", kind: "trade" },
+    ]);
+  });
+
+  it("drops the already-listed warning once the listed row is removed", async () => {
+    renderPanel({});
+    await screen.findByText("bend");
+    const warning = uiText.names.duplicateCode.replace("{value}", "OLD-1");
+
+    await userEvent.type(screen.getByRole("textbox", { name: uiText.names.newCode }), "OLD-1");
+    await userEvent.click(screen.getByRole("button", { name: uiText.names.addCode }));
+    expect(screen.getByText(warning)).toBeTruthy();
+    await userEvent.click(
+      screen.getByRole("button", { name: uiText.names.remove.replace("{value}", "OLD-1") }),
+    );
+
+    expect(screen.queryByText(warning)).toBeNull();
+  });
 });
