@@ -67,6 +67,36 @@ describe("readAppConfig", () => {
     expect(config.isDev).toBe(false);
   });
 
+  it("seeds demo data into its own database when dev runs with SHOPOS_DEMO_DATA=1", () => {
+    const config = readAppConfig(
+      buildApp(false),
+      { ELECTRON_RENDERER_URL: DEV_SERVER_URL, SHOPOS_DEMO_DATA: "1" },
+      LOCATIONS,
+    );
+    expect(config.seedsDemoData).toBe(true);
+    expect(path.basename(config.databasePath)).toBe("shopos-demo.sqlite");
+  });
+
+  it("never seeds demo data outside dev, so a real shop database is never touched", () => {
+    const packaged = readAppConfig(
+      buildApp(true),
+      { ELECTRON_RENDERER_URL: DEV_SERVER_URL, SHOPOS_DEMO_DATA: "1" },
+      LOCATIONS,
+    );
+    const noDevServer = readAppConfig(buildApp(false), { SHOPOS_DEMO_DATA: "1" }, LOCATIONS);
+    expect([packaged.seedsDemoData, noDevServer.seedsDemoData]).toEqual([false, false]);
+    expect(path.basename(packaged.databasePath)).toBe("shopos.sqlite");
+  });
+
+  it("does not seed in plain dev", () => {
+    const config = readAppConfig(
+      buildApp(false),
+      { ELECTRON_RENDERER_URL: DEV_SERVER_URL },
+      LOCATIONS,
+    );
+    expect(config.seedsDemoData).toBe(false);
+  });
+
   it("finds migrations, preload and the page relative to the main bundle when not packaged", () => {
     const config = readAppConfig(buildApp(false), {}, LOCATIONS);
     expect(config.migrationsFolder).toBe(path.resolve(LOCATIONS.baseDirectory, "../../drizzle"));

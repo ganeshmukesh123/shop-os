@@ -17,6 +17,7 @@ const RENDERER_FILE_URL = IS_WINDOWS
 
 const buildConfig = (overrides: Partial<IAppConfig> = {}): IAppConfig => ({
   isDev: false,
+  seedsDemoData: false,
   rendererUrl: undefined,
   databasePath: "/tmp/shopos.sqlite",
   migrationsFolder: "/tmp/drizzle",

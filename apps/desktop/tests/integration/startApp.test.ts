@@ -44,6 +44,7 @@ afterEach(() => {
 function buildConfig(overrides: Partial<IAppConfig> = {}): IAppConfig {
   return {
     isDev: false,
+    seedsDemoData: false,
     rendererUrl: undefined,
     databasePath: path.join(makeTempFolder("shopos-start-"), "data", "shopos.sqlite"),
     migrationsFolder: MIGRATIONS,
@@ -102,6 +103,17 @@ describe("startApp", () => {
     const config = buildConfig();
     await startApp(buildDependencies().dependencies, config);
     expect(fs.existsSync(config.databasePath)).toBe(true);
+  });
+
+  it("fills the database with the demo shop when demo data is on, before the window opens", async () => {
+    const config = buildConfig({ seedsDemoData: true });
+    await startApp(buildDependencies().dependencies, config, () => START_TIME);
+    const started = new Database(config.databasePath, { readonly: true });
+    const { billCount } = started.prepare("select count(*) as billCount from bill").get() as {
+      billCount: number;
+    };
+    started.close();
+    expect(billCount).toBe(8);
   });
 
   it("registers the commands, installs the security headers and opens the window", async () => {

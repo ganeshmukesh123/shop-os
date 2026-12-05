@@ -34,6 +34,7 @@ import { PrintService } from "../services/PrintService";
 import { SettingsService } from "../services/SettingsService";
 import { BACKUP_EVERY_MILLISECONDS, listTrustedPageUrls, type IAppConfig } from "./appConfig";
 import { createAppState, type IAppState } from "./appState";
+import { seedDemoShop } from "./demoData";
 import { registerQuitHooks, startBackupTimer } from "./backupLifecycle";
 import { createMainWindow, type CreateBrowserWindow } from "./mainWindow";
 import {
@@ -101,6 +102,10 @@ async function openShopDatabase(state: IAppState, config: IAppConfig, now: Date)
   }
   state.connection = migrateConnection(sqlite, config.migrationsFolder);
   state.context = ensureSeed(state.connection.db);
+  // Before the services are built, so the search index and sales ranking include the demo data
+  if (config.seedsDemoData) {
+    seedDemoShop(state.connection.db, state.context, now);
+  }
 }
 
 async function handleStartFailure(

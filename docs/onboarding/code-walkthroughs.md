@@ -179,6 +179,7 @@ window loads
 |---|---|---|
 | Normal start | as above | New bill screen, cursor in search |
 | First ever start | step 9 seeds "My Shop", series C1 | empty New bill screen |
+| `pnpm dev:demo` (dev server only) | after step 9, `app/demoData` `seedDemoShop` fills an empty `shopos-demo.sqlite` through the services ([`demo-walkthrough.md`](demo-walkthrough.md)) | a demo shop with items and bills |
 | New version with a pending migration | step 7 copies the DB, then migrates | nothing extra |
 | A migration fails | Drizzle rolls back; `handleStartFailure` (`startApp.ts:77`) | error box "Shop OS could not start", app exits (code 1); DB unchanged, copy exists |
 | DB damaged | step 5 throws `DATABASE_CORRUPT` | W21 |

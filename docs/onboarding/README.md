@@ -1,11 +1,12 @@
 # Onboarding guides
 
-Two documents for a new joiner, describing the code on `main`.
+Guides for a new joiner, describing the code on `main`.
 
 | Read | Document | Answers |
 |---|---|---|
 | First | `architecture-walkthrough.md` | What are the modules and layers? |
 | Second | `code-walkthroughs.md` | What happens, function by function, when I click? |
+| To try | `demo-walkthrough.md` | How do I see every flow with data (`pnpm dev:demo`)? |
 
 ## Keep them current
 
