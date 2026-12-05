@@ -1,3 +1,4 @@
+import { MergeRepository } from "../../src/main/repositories/MergeRepository";
 import { BarcodeService } from "../../src/main/services/barcode";
 import { InventoryService } from "../../src/main/services/InventoryService";
 import { MergeService } from "../../src/main/services/merge";
@@ -17,6 +18,20 @@ function shop() {
   const addCode = (variantId: string, code: string, source = "manufacturer") =>
     insertCatalogueRow(testDb.sqlite, "item_barcode", { variant_id: variantId, code, source });
   return { testDb, create, addCode, barcodes: new BarcodeService(testDb.db, testDb.ctx) };
+}
+
+function shopWithMergeChain(linkCount: number, code: string) {
+  const { testDb, create, addCode, barcodes } = shop();
+  const merges = new MergeRepository(testDb.db, testDb.ctx);
+  const first = create("Pipe 0");
+  addCode(first.id, code);
+  let terminalId = first.id;
+  for (let link = 1; link <= linkCount; link += 1) {
+    const next = create(`Pipe ${link}`);
+    merges.setMergedInto(terminalId, next.id, false);
+    terminalId = next.id;
+  }
+  return { barcodes, terminalId };
 }
 
 const openIssues = (testDb: TestDb) =>
@@ -70,5 +85,19 @@ describe("items.lookupBarcode (spec 002 T043)", () => {
 
     expect(barcodes.lookup("0000").variants).toEqual([]);
     expect(barcodes.lookup("   ").variants).toEqual([]);
+  });
+
+  it("returns the terminal variant after exactly 50 merge links", () => {
+    const { barcodes, terminalId } = shopWithMergeChain(50, "PIPE-CHAIN");
+
+    expect(barcodes.lookup("PIPE-CHAIN").variants.map((item) => item.id)).toEqual([terminalId]);
+  });
+
+  it("fails when another merge link remains after 50 links", () => {
+    const { barcodes } = shopWithMergeChain(51, "PIPE-CHAIN");
+
+    expect(() => barcodes.lookup("PIPE-CHAIN")).toThrow(
+      expect.objectContaining({ code: "TOO_DEEP" }),
+    );
   });
 });
