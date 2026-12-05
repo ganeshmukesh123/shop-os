@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { FamiliesAddVariantsInput, IFamilyDetail, IVariant } from "@shopos/core";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
@@ -99,5 +99,42 @@ describe("AddVariantsForm (spec 002 T099)", () => {
     renderForm(detailOf([], [buildVariant({ axes: {}, axisSignature: "" })]));
 
     expect(await screen.findByText(uiText.family.addVariants.noAttributes)).toBeTruthy();
+  });
+  it("shows each attribute's name above its field, even when the field is filled", async () => {
+    renderForm(detailOf(["size"], PIPES));
+
+    const label = await screen.findByText("Values for Size, separated by commas");
+
+    expect(label.tagName).toBe("LABEL");
+    expect(within(label).getByRole("textbox")).toHaveProperty("value", "0.5 in, 1 in");
+  });
+
+  it("drops 'already an item' when the next Preview fails", async () => {
+    let isFailing = false;
+    installFakeShopos({
+      "families.get": () => detailOf(["size"], PIPES),
+      "families.previewVariants": (input) => {
+        if (isFailing) {
+          throw Object.assign(new Error("Size values cannot be empty"), { code: "VALIDATION" });
+        }
+        return {
+          combinations: (input.axisValues.size ?? []).map((size) => ({
+            axes: { size },
+            axisSignature: `size=${size}`,
+            displayName: size,
+          })),
+        };
+      },
+    });
+    renderWithTheme(<AddVariantsForm familyId="family-pipe" onClose={vi.fn()} onSaved={vi.fn()} />);
+    await valuesBox();
+    await userEvent.click(screen.getByRole("button", { name: uiText.family.preview }));
+    await screen.findByText(uiText.family.addVariants.noneNew);
+    isFailing = true;
+
+    await userEvent.click(screen.getByRole("button", { name: uiText.family.preview }));
+
+    expect(await screen.findByText("Size values cannot be empty")).toBeTruthy();
+    expect(screen.queryByText(uiText.family.addVariants.noneNew)).toBeNull();
   });
 });

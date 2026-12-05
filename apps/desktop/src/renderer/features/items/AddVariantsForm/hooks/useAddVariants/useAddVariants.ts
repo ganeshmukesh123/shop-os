@@ -26,6 +26,7 @@ export function useAddVariants(familyId: string, onSaved: (variants: IVariant[])
   }, [detail]);
 
   const preview = async () => {
+    setIsNoneNew(false);
     try {
       const axisValues = axisValuesOf(axisKeys, valuesText);
       const found = await call("families.previewVariants", { axisKeys, axisValues });

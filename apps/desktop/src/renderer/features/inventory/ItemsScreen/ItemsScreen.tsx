@@ -150,8 +150,9 @@ export function ItemsScreen() {
             toast("success", uiText.merge.merged.replace("{survivor}", survivor.name));
             reload();
           }}
-          onVariantsAdded={(variants) => {
-            setRowDialog(null);
+          onVariantsAdded={(variants, savedFrom) => {
+            // A save that returns late closes only its own dialog, never one opened since
+            setRowDialog((current) => (current === savedFrom ? null : current));
             toast("success", fillText(uiText.family.addVariants.saved, { count: variants.length }));
             reload();
           }}

@@ -1,3 +1,4 @@
+import type { IVariant } from "@shopos/core";
 import { AddVariantsForm } from "../../../../items/AddVariantsForm";
 import { ItemHistory } from "../../../../items/ItemHistory";
 import { ItemNamesPanel } from "../../../../items/ItemNamesPanel";
@@ -9,7 +10,8 @@ import type { IItemRowDialogProps } from "./types";
 export function ItemRowDialog({ dialog, onClose, onMerged, onVariantsAdded }: IItemRowDialogProps) {
   if (dialog.kind === "addVariants") {
     const familyId = dialog.item.familyId ?? "";
-    return <AddVariantsForm familyId={familyId} onClose={onClose} onSaved={onVariantsAdded} />;
+    const onSaved = (variants: IVariant[]) => onVariantsAdded(variants, dialog);
+    return <AddVariantsForm familyId={familyId} onClose={onClose} onSaved={onSaved} />;
   }
   if (dialog.kind === "names") return <ItemNamesPanel item={dialog.item} onClose={onClose} />;
   if (dialog.kind === "history") return <ItemHistory item={dialog.item} onClose={onClose} />;
