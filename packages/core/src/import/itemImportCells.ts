@@ -52,10 +52,14 @@ function readUnit(text: string, knownUnits?: readonly string[]): Reading<string>
     : ok(text);
 }
 
-const readPrice = (text: string): Reading<number> => {
+const readPrice = (text: string, label: string = ITEM_COLUMNS.price): Reading<number> => {
   const paise = parseRupees(text);
-  return paise === null ? wrong("Price must be rupees, like 45 or 45.50") : ok(paise);
+  return paise === null ? wrong(`${label} must be rupees, like 45 or 45.50`) : ok(paise);
 };
+
+/** An optional price: an empty cell is no price, anything else must read as rupees (FR-ITM-012). */
+const readOptionalPrice = (text: string, label: string): Reading<number | null> =>
+  text === "" ? ok(null) : readPrice(text, label);
 
 function readOpening(text: string, allowDecimal: boolean): Reading<number> {
   if (text === "") return ok(0);
@@ -90,6 +94,7 @@ function readingsOf(cell: ICell, knownUnits?: readonly string[]) {
     kind,
     unit: readUnit(cell("unit"), knownUnits),
     price: readPrice(cell("price")),
+    purchasePrice: readOptionalPrice(cell("purchasePrice"), ITEM_COLUMNS.purchasePrice),
     opening: readOpening(cell("opening"), defaultAllowsDecimal(cell("unit"))),
     hsn: readHsn(cell("hsn")),
     petroleumClass: readClass(cell("petroleumClass"), isPaint),
@@ -120,7 +125,7 @@ function variantOf(cell: ICell, readings: IReadings): IImportedRow["variant"] {
     baseUom: valueOf(readings.unit),
     allowDecimal: defaultAllowsDecimal(valueOf(readings.unit)),
     sellingPricePaise: valueOf(readings.price),
-    purchasePricePaise: parseRupees(cell("purchasePrice")),
+    purchasePricePaise: valueOf(readings.purchasePrice),
     openingQtyMilli: valueOf(readings.opening),
     hsnCode: valueOf(readings.hsn),
     petroleumClass: valueOf(readings.petroleumClass),

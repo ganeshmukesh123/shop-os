@@ -82,6 +82,30 @@ describe("readItemImportRows (spec 002 T070)", () => {
     expect(read.families).toEqual([]);
   });
 
+  it("reports a purchase price it cannot read, and keeps an empty one as none (FR-ITM-012)", () => {
+    const read = readItemImportRows([
+      ["Family", "Unit", "Price", "Purchase price"],
+      ["Elbow", "pcs", "45", "forty"],
+      ["Tee", "pcs", "45", "-1"],
+      ["Bend", "pcs", "45", ""],
+    ]);
+
+    expect(read.errors).toEqual([
+      {
+        row: 2,
+        column: "Purchase price",
+        message: "Purchase price must be rupees, like 45 or 45.50",
+      },
+      {
+        row: 3,
+        column: "Purchase price",
+        message: "Purchase price must be rupees, like 45 or 45.50",
+      },
+    ]);
+    expect(read.families.map((family) => family.name)).toEqual(["Bend"]);
+    expect(read.families[0]!.variants[0]!.purchasePricePaise).toBeNull();
+  });
+
   it("lists units the shop does not have, once each", () => {
     const read = readItemImportRows(
       [
