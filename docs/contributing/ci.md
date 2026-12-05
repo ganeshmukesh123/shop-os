@@ -99,6 +99,10 @@ pnpm test:coverage --> packages/core/coverage/lcov.info  (SF:src/money.ts)
 SonarQube Cloud scan (SONAR_TOKEN) --> PR comment: "Coverage on New Code"
 ```
 
+The scan runs only when both reports were written and rewritten; a run whose tests crashed sends nothing, so `main` never gets a near-0% baseline. If you add a path to `COVERAGE_EXCLUDED_PATHS`, add it to `sonar.exclusions` too.
+
+Sonar's "Coverage" is not Vitest's lines figure: it combines lines and branch conditions, so it reads lower (for example 95.7% in Sonar against 97.75% lines and 91.42% branches in Vitest).
+
 Example: a PR adds `calculateLineAmount` with tests for 2 pcs x ₹120 = ₹240; the comment shows the share of its new lines that the tests ran.
 
 | Problem                                                           | Fix                                                                                     |
