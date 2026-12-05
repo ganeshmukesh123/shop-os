@@ -4,6 +4,7 @@ import { newId, nowMs } from "../../db/ids";
 import { bill, billLine } from "../../db/schema";
 import type { Ctx } from "../../db/seed";
 import { itemSalesStat } from "../../db/variantDetailSchema";
+import { INSERT_BATCH_ROWS } from "./constants";
 
 /** The ranking window (research D4): sales in the last 90 days. */
 export const SALES_WINDOW_MS = 90 * 24 * 60 * 60 * 1000;
@@ -80,10 +81,12 @@ export class SalesStatRepository {
       .delete(itemSalesStat)
       .where(variantIds ? and(ofShop, inArray(itemSalesStat.variantId, [...variantIds])) : ofShop)
       .run();
-    if (totals.length > 0) {
+    // In batches: one INSERT for a large shop would pass SQLite's limit on values (NFR-014)
+    for (let batchStart = 0; batchStart < totals.length; batchStart += INSERT_BATCH_ROWS) {
+      const batch = totals.slice(batchStart, batchStart + INSERT_BATCH_ROWS);
       this.databaseHandle
         .insert(itemSalesStat)
-        .values(totals.map((total) => ({ ...this.newRowBase(), ...total })))
+        .values(batch.map((total) => ({ ...this.newRowBase(), ...total })))
         .run();
     }
   }
