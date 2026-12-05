@@ -1,8 +1,8 @@
 {
-  "id": "81e12020-8bf8-44c2-b27e-2521dd684514",
-  "prevId": "4fd3cdbc-d6d0-4e14-8a7f-06571ab86184",
   "version": "6",
   "dialect": "sqlite",
+  "id": "4fd3cdbc-d6d0-4e14-8a7f-06571ab86184",
+  "prevId": "013701bd-66be-4c4e-85dc-f60d9efb94fe",
   "tables": {
     "backup_log": {
       "name": "backup_log",
@@ -309,15 +309,15 @@
         "bill_number_series_id_number_series_id_fk": {
           "name": "bill_number_series_id_number_series_id_fk",
           "tableFrom": "bill",
+          "tableTo": "number_series",
           "columnsFrom": [
             "number_series_id"
           ],
-          "tableTo": "number_series",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -526,41 +526,41 @@
         "bill_line_bill_id_bill_id_fk": {
           "name": "bill_line_bill_id_bill_id_fk",
           "tableFrom": "bill_line",
+          "tableTo": "bill",
           "columnsFrom": [
             "bill_id"
           ],
-          "tableTo": "bill",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "bill_line_variant_id_item_variant_id_fk": {
           "name": "bill_line_variant_id_item_variant_id_fk",
           "tableFrom": "bill_line",
+          "tableTo": "item_variant",
           "columnsFrom": [
             "variant_id"
           ],
-          "tableTo": "item_variant",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "bill_line_tint_formula_id_tint_formula_id_fk": {
           "name": "bill_line_tint_formula_id_tint_formula_id_fk",
           "tableFrom": "bill_line",
+          "tableTo": "tint_formula",
           "columnsFrom": [
             "tint_formula_id"
           ],
-          "tableTo": "tint_formula",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -675,15 +675,15 @@
         "bill_number_gap_number_series_id_number_series_id_fk": {
           "name": "bill_number_gap_number_series_id_number_series_id_fk",
           "tableFrom": "bill_number_gap",
+          "tableTo": "number_series",
           "columnsFrom": [
             "number_series_id"
           ],
-          "tableTo": "number_series",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -783,45 +783,45 @@
         "bill_tender_bill_id_bill_id_fk": {
           "name": "bill_tender_bill_id_bill_id_fk",
           "tableFrom": "bill_tender",
+          "tableTo": "bill",
           "columnsFrom": [
             "bill_id"
           ],
-          "tableTo": "bill",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "bill_tender_business_id_mode_tender_mode_business_id_code_fk": {
           "name": "bill_tender_business_id_mode_tender_mode_business_id_code_fk",
           "tableFrom": "bill_tender",
+          "tableTo": "tender_mode",
           "columnsFrom": [
             "business_id",
             "mode"
           ],
-          "tableTo": "tender_mode",
           "columnsTo": [
             "business_id",
             "code"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "bill_tender_business_id_status_tender_status_business_id_code_fk": {
           "name": "bill_tender_business_id_status_tender_status_business_id_code_fk",
           "tableFrom": "bill_tender",
+          "tableTo": "tender_status",
           "columnsFrom": [
             "business_id",
             "status"
           ],
-          "tableTo": "tender_status",
           "columnsTo": [
             "business_id",
             "code"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1393,30 +1393,30 @@
         "category_parent_id_category_id_fk": {
           "name": "category_parent_id_category_id_fk",
           "tableFrom": "category",
+          "tableTo": "category",
           "columnsFrom": [
             "parent_id"
           ],
-          "tableTo": "category",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "category_business_id_default_base_uom_uom_business_id_code_fk": {
           "name": "category_business_id_default_base_uom_uom_business_id_code_fk",
           "tableFrom": "category",
+          "tableTo": "uom",
           "columnsFrom": [
             "business_id",
             "default_base_uom"
           ],
-          "tableTo": "uom",
           "columnsTo": [
             "business_id",
             "code"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1624,28 +1624,28 @@
         "item_family_category_id_category_id_fk": {
           "name": "item_family_category_id_category_id_fk",
           "tableFrom": "item_family",
+          "tableTo": "category",
           "columnsFrom": [
             "category_id"
           ],
-          "tableTo": "category",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "item_family_brand_id_brand_id_fk": {
           "name": "item_family_brand_id_brand_id_fk",
           "tableFrom": "item_family",
+          "tableTo": "brand",
           "columnsFrom": [
             "brand_id"
           ],
-          "tableTo": "brand",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1912,28 +1912,28 @@
         "item_variant_family_id_item_family_id_fk": {
           "name": "item_variant_family_id_item_family_id_fk",
           "tableFrom": "item_variant",
+          "tableTo": "item_family",
           "columnsFrom": [
             "family_id"
           ],
-          "tableTo": "item_family",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "item_variant_merged_into_id_item_variant_id_fk": {
           "name": "item_variant_merged_into_id_item_variant_id_fk",
           "tableFrom": "item_variant",
+          "tableTo": "item_variant",
           "columnsFrom": [
             "merged_into_id"
           ],
-          "tableTo": "item_variant",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -2227,17 +2227,17 @@
         "movement_type_business_id_required_doc_type_movement_doc_type_business_id_code_fk": {
           "name": "movement_type_business_id_required_doc_type_movement_doc_type_business_id_code_fk",
           "tableFrom": "movement_type",
+          "tableTo": "movement_doc_type",
           "columnsFrom": [
             "business_id",
             "required_doc_type"
           ],
-          "tableTo": "movement_doc_type",
           "columnsTo": [
             "business_id",
             "code"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -2495,17 +2495,17 @@
         "exception_event_business_id_kind_exception_kind_business_id_code_fk": {
           "name": "exception_event_business_id_kind_exception_kind_business_id_code_fk",
           "tableFrom": "exception_event",
+          "tableTo": "exception_kind",
           "columnsFrom": [
             "business_id",
             "kind"
           ],
-          "tableTo": "exception_kind",
           "columnsTo": [
             "business_id",
             "code"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -2681,41 +2681,41 @@
         "item_merge_log_survivor_id_item_variant_id_fk": {
           "name": "item_merge_log_survivor_id_item_variant_id_fk",
           "tableFrom": "item_merge_log",
+          "tableTo": "item_variant",
           "columnsFrom": [
             "survivor_id"
           ],
-          "tableTo": "item_variant",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "item_merge_log_merged_id_item_variant_id_fk": {
           "name": "item_merge_log_merged_id_item_variant_id_fk",
           "tableFrom": "item_merge_log",
+          "tableTo": "item_variant",
           "columnsFrom": [
             "merged_id"
           ],
-          "tableTo": "item_variant",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "item_merge_log_merge_log_id_item_merge_log_id_fk": {
           "name": "item_merge_log_merge_log_id_item_merge_log_id_fk",
           "tableFrom": "item_merge_log",
+          "tableTo": "item_merge_log",
           "columnsFrom": [
             "merge_log_id"
           ],
-          "tableTo": "item_merge_log",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -2972,84 +2972,84 @@
         "stock_movement_variant_id_item_variant_id_fk": {
           "name": "stock_movement_variant_id_item_variant_id_fk",
           "tableFrom": "stock_movement",
+          "tableTo": "item_variant",
           "columnsFrom": [
             "variant_id"
           ],
-          "tableTo": "item_variant",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "stock_movement_from_location_id_location_id_fk": {
           "name": "stock_movement_from_location_id_location_id_fk",
           "tableFrom": "stock_movement",
+          "tableTo": "location",
           "columnsFrom": [
             "from_location_id"
           ],
-          "tableTo": "location",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "stock_movement_to_location_id_location_id_fk": {
           "name": "stock_movement_to_location_id_location_id_fk",
           "tableFrom": "stock_movement",
+          "tableTo": "location",
           "columnsFrom": [
             "to_location_id"
           ],
-          "tableTo": "location",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "stock_movement_batch_id_item_batch_id_fk": {
           "name": "stock_movement_batch_id_item_batch_id_fk",
           "tableFrom": "stock_movement",
+          "tableTo": "item_batch",
           "columnsFrom": [
             "batch_id"
           ],
-          "tableTo": "item_batch",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "stock_movement_business_id_movement_type_movement_type_business_id_code_fk": {
           "name": "stock_movement_business_id_movement_type_movement_type_business_id_code_fk",
           "tableFrom": "stock_movement",
+          "tableTo": "movement_type",
           "columnsFrom": [
             "business_id",
             "movement_type"
           ],
-          "tableTo": "movement_type",
           "columnsTo": [
             "business_id",
             "code"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "stock_movement_business_id_doc_type_movement_doc_type_business_id_code_fk": {
           "name": "stock_movement_business_id_doc_type_movement_doc_type_business_id_code_fk",
           "tableFrom": "stock_movement",
+          "tableTo": "movement_doc_type",
           "columnsFrom": [
             "business_id",
             "doc_type"
           ],
-          "tableTo": "movement_doc_type",
           "columnsTo": [
             "business_id",
             "code"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -3144,40 +3144,41 @@
         }
       },
       "indexes": {
-        "bill_line_tint_line_idx": {
-          "name": "bill_line_tint_line_idx",
+        "bill_line_tint_colorant_uq": {
+          "name": "bill_line_tint_colorant_uq",
           "columns": [
-            "bill_line_id"
+            "bill_line_id",
+            "colorant_variant_id"
           ],
-          "isUnique": false
+          "isUnique": true
         }
       },
       "foreignKeys": {
         "bill_line_tint_bill_line_id_bill_line_id_fk": {
           "name": "bill_line_tint_bill_line_id_bill_line_id_fk",
           "tableFrom": "bill_line_tint",
+          "tableTo": "bill_line",
           "columnsFrom": [
             "bill_line_id"
           ],
-          "tableTo": "bill_line",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "bill_line_tint_colorant_variant_id_item_variant_id_fk": {
           "name": "bill_line_tint_colorant_variant_id_item_variant_id_fk",
           "tableFrom": "bill_line_tint",
+          "tableTo": "item_variant",
           "columnsFrom": [
             "colorant_variant_id"
           ],
-          "tableTo": "item_variant",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -3353,28 +3354,28 @@
         "tint_formula_shade_id_tint_shade_id_fk": {
           "name": "tint_formula_shade_id_tint_shade_id_fk",
           "tableFrom": "tint_formula",
+          "tableTo": "tint_shade",
           "columnsFrom": [
             "shade_id"
           ],
-          "tableTo": "tint_shade",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "tint_formula_base_variant_id_item_variant_id_fk": {
           "name": "tint_formula_base_variant_id_item_variant_id_fk",
           "tableFrom": "tint_formula",
+          "tableTo": "item_variant",
           "columnsFrom": [
             "base_variant_id"
           ],
-          "tableTo": "item_variant",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -3460,28 +3461,28 @@
         "tint_formula_line_formula_id_tint_formula_id_fk": {
           "name": "tint_formula_line_formula_id_tint_formula_id_fk",
           "tableFrom": "tint_formula_line",
+          "tableTo": "tint_formula",
           "columnsFrom": [
             "formula_id"
           ],
-          "tableTo": "tint_formula",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "tint_formula_line_colorant_variant_id_item_variant_id_fk": {
           "name": "tint_formula_line_colorant_variant_id_item_variant_id_fk",
           "tableFrom": "tint_formula_line",
+          "tableTo": "item_variant",
           "columnsFrom": [
             "colorant_variant_id"
           ],
-          "tableTo": "item_variant",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -3595,23 +3596,23 @@
             "brand_id",
             "shade_code"
           ],
-          "where": "\"tint_shade\".\"source\" = 'library'",
-          "isUnique": true
+          "isUnique": true,
+          "where": "\"tint_shade\".\"source\" = 'library'"
         }
       },
       "foreignKeys": {
         "tint_shade_brand_id_brand_id_fk": {
           "name": "tint_shade_brand_id_brand_id_fk",
           "tableFrom": "tint_shade",
+          "tableTo": "brand",
           "columnsFrom": [
             "brand_id"
           ],
-          "tableTo": "brand",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -3639,7 +3640,7 @@
         },
         "tint_shade_custom_labelled": {
           "name": "tint_shade_custom_labelled",
-          "value": "\"tint_shade\".\"source\" = 'library' or \"tint_shade\".\"customer_label\" is not null or \"tint_shade\".\"site_label\" is not null"
+          "value": "\"tint_shade\".\"source\" = 'library' or coalesce(trim(\"tint_shade\".\"customer_label\", char(9, 10, 11, 12, 13, 32)), '') <> '' or coalesce(trim(\"tint_shade\".\"site_label\", char(9, 10, 11, 12, 13, 32)), '') <> ''"
         }
       }
     },
@@ -3717,28 +3718,28 @@
         "tint_shade_price_shade_id_tint_shade_id_fk": {
           "name": "tint_shade_price_shade_id_tint_shade_id_fk",
           "tableFrom": "tint_shade_price",
+          "tableTo": "tint_shade",
           "columnsFrom": [
             "shade_id"
           ],
-          "tableTo": "tint_shade",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "tint_shade_price_base_variant_id_item_variant_id_fk": {
           "name": "tint_shade_price_base_variant_id_item_variant_id_fk",
           "tableFrom": "tint_shade_price",
+          "tableTo": "item_variant",
           "columnsFrom": [
             "base_variant_id"
           ],
-          "tableTo": "item_variant",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -3831,15 +3832,15 @@
         "item_barcode_variant_id_item_variant_id_fk": {
           "name": "item_barcode_variant_id_item_variant_id_fk",
           "tableFrom": "item_barcode",
+          "tableTo": "item_variant",
           "columnsFrom": [
             "variant_id"
           ],
-          "tableTo": "item_variant",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -3943,15 +3944,15 @@
         "item_batch_variant_id_item_variant_id_fk": {
           "name": "item_batch_variant_id_item_variant_id_fk",
           "tableFrom": "item_batch",
+          "tableTo": "item_variant",
           "columnsFrom": [
             "variant_id"
           ],
-          "tableTo": "item_variant",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -4045,28 +4046,28 @@
         "item_price_variant_id_item_variant_id_fk": {
           "name": "item_price_variant_id_item_variant_id_fk",
           "tableFrom": "item_price",
+          "tableTo": "item_variant",
           "columnsFrom": [
             "variant_id"
           ],
-          "tableTo": "item_variant",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "item_price_tier_id_price_tier_id_fk": {
           "name": "item_price_tier_id_price_tier_id_fk",
           "tableFrom": "item_price",
+          "tableTo": "price_tier",
           "columnsFrom": [
             "tier_id"
           ],
-          "tableTo": "price_tier",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -4160,15 +4161,15 @@
         "item_sales_stat_variant_id_item_variant_id_fk": {
           "name": "item_sales_stat_variant_id_item_variant_id_fk",
           "tableFrom": "item_sales_stat",
+          "tableTo": "item_variant",
           "columnsFrom": [
             "variant_id"
           ],
-          "tableTo": "item_variant",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -4261,15 +4262,15 @@
         "item_search_name_variant_id_item_variant_id_fk": {
           "name": "item_search_name_variant_id_item_variant_id_fk",
           "tableFrom": "item_search_name",
+          "tableTo": "item_variant",
           "columnsFrom": [
             "variant_id"
           ],
-          "tableTo": "item_variant",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -4444,30 +4445,30 @@
         "unit_conversion_variant_id_item_variant_id_fk": {
           "name": "unit_conversion_variant_id_item_variant_id_fk",
           "tableFrom": "unit_conversion",
+          "tableTo": "item_variant",
           "columnsFrom": [
             "variant_id"
           ],
-          "tableTo": "item_variant",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "unit_conversion_business_id_uom_code_uom_business_id_code_fk": {
           "name": "unit_conversion_business_id_uom_code_uom_business_id_code_fk",
           "tableFrom": "unit_conversion",
+          "tableTo": "uom",
           "columnsFrom": [
             "business_id",
             "uom_code"
           ],
-          "tableTo": "uom",
           "columnsTo": [
             "business_id",
             "code"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -4483,9 +4484,9 @@
   "views": {},
   "enums": {},
   "_meta": {
-    "columns": {},
     "schemas": {},
-    "tables": {}
+    "tables": {},
+    "columns": {}
   },
   "internal": {
     "indexes": {
