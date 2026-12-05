@@ -22,6 +22,7 @@ import { commitFamilies } from "./commitFamilies";
 import { PreviewStore } from "./PreviewStore";
 import { readImportFile } from "./readImportFile";
 import { checkShadeFile, saveShades, type IReadyShade } from "./shadeImport";
+import { countPlans, planShades } from "./shadePlan";
 
 interface IKeptItemPreview {
   families: IImportFamily[];
@@ -113,6 +114,7 @@ export class ImportService {
     return {
       previewId: this.shadePreviews.put(checked),
       shadesOk: checked.ready.length,
+      ...countPlans(planShades(this.db, this.ctx, checked.ready)),
       formulasOk: checked.ready.reduce((total, ready) => total + ready.formulas.length, 0),
       errors: checked.errors,
     };

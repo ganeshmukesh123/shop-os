@@ -215,8 +215,8 @@ description: "Task list for feature 002: item families, variants, search, merge,
 
 **Shade import matches brand + shade code (OD-6)**
 
-- [ ] T091 [P] Write tests in `ImportService.shades.test.ts`: a shade whose brand and code exist with the same mix is unchanged and skipped; a changed mix saves a new formula version; a new code saves a new shade; the preview counts each ("48 unchanged, 2 new formula versions, 0 new shades")
-- [ ] T092 Implement T091 in `services/import/shadeImport.ts` and the import preview screen
+- [x] T091 [P] Write tests in `ImportService.shades.test.ts`: a shade whose brand and code exist with the same mix is unchanged and skipped; a changed mix saves a new formula version; a new code saves a new shade; the preview counts each ("48 unchanged, 2 new formula versions, 0 new shades") _(2026-11-29: 4 tests in ImportService.shades.test.ts)_
+- [ ] T092 Implement T091 in `services/import/shadeImport.ts` and the import preview screen _(2026-11-29: built (shadePlan.ts; the preview line tested in ImportPreview.test.tsx). Not ticked: light and dark not checked by eye)_
 
 **Formula versions and item history (OD-7)**
 
