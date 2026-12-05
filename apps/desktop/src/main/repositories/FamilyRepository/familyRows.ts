@@ -34,6 +34,7 @@ export function toVariant(variantRow: VariantRow): IVariant {
     allowDecimal: variantRow.allowDecimal === 1,
     sellingPricePaise: variantRow.sellingPricePaise,
     purchasePricePaise: variantRow.purchasePricePaise,
+    hsnCode: variantRow.hsnCode,
     reorderLevelMilli: variantRow.reorderLevelMilli,
     stockMilli: variantRow.stockMilli,
     isActive: variantRow.isActive === 1,

@@ -22,6 +22,7 @@ export function usePreviewRows() {
           isChosen: true,
           priceText: "",
           openingText: "",
+          hsnText: "",
         })),
       ),
     clearRows: () => setRows([]),
@@ -29,6 +30,8 @@ export function usePreviewRows() {
       updateRow(axisSignature, (row) => ({ isChosen: !row.isChosen })),
     setRowPrice: (axisSignature: string, priceText: string) =>
       updateRow(axisSignature, () => ({ priceText })),
+    setRowHsn: (axisSignature: string, hsnText: string) =>
+      updateRow(axisSignature, () => ({ hsnText })),
     setRowOpening: (axisSignature: string, openingText: string) =>
       updateRow(axisSignature, () => ({ openingText })),
   };

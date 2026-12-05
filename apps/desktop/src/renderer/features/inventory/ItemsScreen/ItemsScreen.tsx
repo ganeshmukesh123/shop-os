@@ -9,6 +9,8 @@ import { uiText } from "../../../shared/text/strings";
 import { call, messageOf } from "../../../shared/api/api";
 import { useItems } from "../hooks/useItems";
 import { ItemForm } from "../ItemForm";
+import { ImportButton } from "../../import/ImportButton";
+import { LabelButton } from "../../labels/LabelButton";
 import { DataIssuesButton } from "../../items/DataIssues";
 import { MergeLogButton } from "../../items/MergeLog";
 import { NewFamilyButton } from "../../items/NewFamilyButton";
@@ -39,6 +41,8 @@ export function ItemsScreen() {
       <Flex justify="between" align="center">
         <Heading size="6">{uiText.items.title}</Heading>
         <Flex gap="3">
+          <ImportButton onImported={() => reload()} />
+          <LabelButton />
           <DataIssuesButton />
           <MergeLogButton onReversed={() => reload()} />
           <NewFamilyButton
@@ -112,6 +116,7 @@ export function ItemsScreen() {
                   onUnits={() => setRowDialog({ kind: "units", item: it })}
                   onMerge={() => setRowDialog({ kind: "merge", item: it })}
                   onNames={() => setRowDialog({ kind: "names", item: it })}
+                  onHistory={() => setRowDialog({ kind: "history", item: it })}
                   onToggleActive={() => void toggleActive(it)}
                 />
               </Table.Cell>

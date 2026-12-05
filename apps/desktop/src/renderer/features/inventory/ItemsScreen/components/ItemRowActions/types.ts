@@ -7,5 +7,6 @@ export interface IItemRowActionsProps {
   onUnits: () => void;
   onMerge: () => void;
   onNames: () => void;
+  onHistory: () => void;
   onToggleActive: () => void;
 }

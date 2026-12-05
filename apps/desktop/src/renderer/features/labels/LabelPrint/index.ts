@@ -1,0 +1,1 @@
+export { LabelPrint } from "./LabelPrint";

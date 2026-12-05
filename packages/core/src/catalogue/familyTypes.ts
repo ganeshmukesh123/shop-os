@@ -48,6 +48,8 @@ export interface IVariant {
   allowDecimal: boolean;
   sellingPricePaise: number;
   purchasePricePaise: number | null;
+  /** 4, 6 or 8 digits, or null when not given (spec 002 T089) */
+  hsnCode: string | null;
   reorderLevelMilli: number | null;
   stockMilli: number;
   isActive: boolean;
