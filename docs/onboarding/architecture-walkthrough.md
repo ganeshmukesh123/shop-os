@@ -1,7 +1,8 @@
 # Shop OS: Codebase Architecture Walkthrough (for new joiners)
 
-This is a guide to **the code on `main`** (feature `001-shop-os-mvp`, checked
-against commit `fe12491`, 29 November 2026). Work in open pull requests is not
+This is a guide to **the code on `main`** (features `001-shop-os-mvp` and
+`002-items-variants-tinting`, checked against commit `0d22b1a`, 5 December
+2026). Work in open pull requests is not
 described until it merges; `README.md` in this folder says when to update this
 guide. It goes module by module, then follows every main code flow
 from the key press to the SQLite row.
@@ -127,16 +128,18 @@ shop-os-v2/
 |       |   |   |-- index.ts      entry: hands real Electron to startApp
 |       |   |   |-- app/          startup, window, shell, backups
 |       |   |   |-- db/           schema, connection, seed, safety
-|       |   |   |-- ipc/          channel + handlers
-|       |   |   |-- repositories/ one class per table group
-|       |   |   `-- services/     one class per use-case group
+|       |   |   |-- ipc/          channel + handlers (7 groups)
+|       |   |   |-- repositories/ one folder per class (table group)
+|       |   |   `-- services/     one folder per use-case group
 |       |   |-- preload/      the window.shopos bridge
 |       |   `-- renderer/     React app
 |       |       |-- app/          App shell (nav), clock warnings
-|       |       |-- features/     billing, inventory, settings
+|       |       |-- features/     billing, bills, inventory, items,
+|       |       |                 tinting, import, labels, settings
 |       |       `-- shared/       api, toast, status, theme, text
-|       |-- drizzle/          generated SQL migrations 0000..0014
-|       |-- tests/            unit, integration, renderer, e2e
+|       |-- drizzle/          generated SQL migrations 0000..0025
+|       |-- tests/            e2e, helpers, setup (most tests sit
+|       |                     beside the code they test)
 |       `-- scripts/          Electron-ABI SQLite helpers
 |-- specs/                    one folder per feature (Spec Kit)
 |-- docs/                     PRD, architecture, design, guides
@@ -159,7 +162,7 @@ one of these.
 | Rule | Where it is enforced in code |
 |---|---|
 | Money is integer **paise**, quantity integer **thousandths** | `core/money.ts`, `core/quantity.ts`, Zod `int()` |
-| Saved bills, lines, stock movements are never edited or deleted | SQL triggers (`drizzle/0001`, `0013`, `0014`), insert-only repositories |
+| Saved bills, lines, stock movements are never edited or deleted | SQL triggers (`drizzle/0001`, `0013`, `0014`; for 002 rows `0020`, `0022`), insert-only repositories |
 | Bill + lines + stock movements save in ONE transaction | `BillingService.saveBill` |
 | Print only after the commit | `PrintService` reads, never writes; screen prints from `BillView` |
 | Stock = sum of movements | `StockRepository.append` + `ItemRepository.addStockDelta` together |
@@ -196,10 +199,23 @@ packages/core/src/
 |-- numberGap.ts     read a bill number back; plan a restore gap
 |-- businessDate.ts  shop time zone -> date and financial year
 |-- clockCheck.ts    "your clock looks wrong" warnings
+|-- theme.ts         System / Light / Dark preference
 |-- types.ts         entities + Zod input schemas + Result
 |-- commands.ts      the IPC contract: name -> [input, output]
-`-- errors.ts        ErrorCode list + CoreError
+|-- errors.ts        ErrorCode list + CoreError
+|-- catalogue/       families, variants, attributes, grid,     (002)
+|                    duplicates, merge, history, issue commands
+|-- search/          normalise, edit distance, ranking,        (002)
+|                    likely duplicates
+|-- tinting/         formula choice, tint price and cost,      (002)
+|                    mix text, tint commands
+|-- units/           other units of an item (roll = 90 m)      (002)
+|-- import/          item and shade file rows and columns      (002)
+|-- labels/          shelf tag text, label commands            (002)
+`-- barcode/         Code 128 for printed labels               (002)
 ```
+
+Section 4.10 describes the feature 002 folders.
 
 ### 4.1 `money.ts`
 
@@ -364,6 +380,34 @@ assertNotBeforeBackupYear("25-26", "26-27")  -> INVALID_FIELD
   `window.shopos` object. Add a command here first (see section 15).
 - **`ErrorCode`** is the closed list of failure codes; `CoreError(code, msg)`
   is what rules throw.
+- Feature 002 keeps its commands in their own maps (`catalogue/familyCommandMap.ts`,
+  `catalogue/mergeCommandMap.ts`, `tinting/tintCommandMap.ts`,
+  `import/importLabelCommandMap.ts`), joined into `CommandMap`.
+
+### 4.10 Feature 002 folders: families, search, tinting, import
+
+A **family** is what the shopkeeper thinks of as one product ("Supreme PVC
+Pipe"); a **variant** is one thing on the shelf with its own code, price and
+stock ("Supreme PVC Pipe 1 inch 4 kg"). A 001 item is a family of one
+variant with no attributes. Bills, stock and search all work on variants.
+
+```
+family "Supreme PVC Pipe"   attributes: size, pressure
+  |-- variant 1 inch 4 kg   ITM-0002  ₹120.00  stock 30
+  |-- variant 1 inch 6 kg   ITM-0003  ₹150.00  stock 12
+  `-- variant 2 inch 6 kg   ITM-0004  ₹260.00  stock 4
+```
+
+| Folder | Main functions | What they decide |
+|---|---|---|
+| `catalogue/` | `generateVariantCombinations`, `buildAxisSignature`, `buildVariantGrid`, `renderTitle` | At most 4 attributes and 500 combinations; one signature per combination; the grid's rows, columns and tabs; a variant's name from the category's title template |
+| `search/` | `normaliseSearchText`, `editDistanceWithin`, `rankSearchMatches`, `findLikelyDuplicates` | Search tiers (code, whole word, prefix, typo); one row per family; 90-day sales order; "same attributes" or "similar name" duplicates |
+| `tinting/` | `resolveTintFormula`, `tintLinePrice`, `tintChargeFor`, `tintCostPaise`, `tintMixText` | Which base can and formula version; shade price, or base + tint charge; cost of a tinted can (unknown if a price is missing) |
+| `units/` | `convertToBaseMilli` | 2 roll × 90 m = 180 m, in integer thousandths |
+| `import/` | `readItemImportRows`, `readShadeImportRows`, `findImportDuplicates` | The file's columns, one error per bad cell with its row |
+| `labels/`, `barcode/` | `shelfTagOf`, `encodeCode128B` | Label text; the bars of a Code 128 barcode |
+
+`code-walkthroughs.md` W26 to W42 follow each of these flows through the code.
 
 ---
 
@@ -376,9 +420,16 @@ main/db/
 |-- migrateValidated.ts Drizzle migrator + foreign_key_check before COMMIT
 |-- startupSafety.ts    integrity check, pre-migration backup
 |-- seed.ts             first run: profile + "Shop floor"; Ctx
+|-- catalogueSeed.ts    first run: attributes, units, price tiers  (002)
+|-- lookupSeed.ts       first run: movement types, locations       (002)
+|-- catalogueSchema.ts, itemSchema.ts, lookupSchema.ts,            (002)
+|   variantDetailSchema.ts, mergeLogSchema.ts, stockSchema.ts,
+|   tintSchema.ts       the 002 tables, re-exported by schema.ts
 `-- ids.ts              UUID v7, epoch-ms clock helpers
 drizzle/
-|-- 0000_...sql .. 0014_bill_number_gap.sql
+|-- 0000_...sql .. 0014_bill_number_gap.sql        feature 001
+|-- 0015_shop_profile_theme.sql                    theme (spec 018)
+|-- 0016_catalogue_tables.sql .. 0025_...sql       feature 002
 `-- meta/_journal.json  migration order + timestamps
 ```
 
@@ -408,8 +459,8 @@ Every table has `id` (UUID v7, time-ordered), `business_id`, `shop_id`,
 
 | Table | Holds | Example row (short) |
 |---|---|---|
-| `item_family` | the product's family (1 per item today) | `name "MCB 16A"` |
-| `item_variant` | sellable item: code, unit, price, cached stock | `ITM-0002, pcs, 18320, stock 7000` |
+| `item_family` | the product's family: kind, brand, category, attribute keys | `name "MCB 16A"`, or `"Supreme PVC Pipe", axes [size, pressure]` |
+| `item_variant` | sellable item: code, attributes and signature, unit, prices, declared size, cached stock, `merged_into_id` | `ITM-0002, pcs, 18320, stock 7000` |
 | `location` | where stock sits; one seeded "Shop floor" | `kind shop_floor` |
 | `stock_movement` | every stock change, append-only | `sale, qty 3000, from shop floor, doc bill/…` |
 | `bill` | bill header, plus the doc title and time zone used when saved | `C1/26-27/000123, subtotal 84960, round +40, total 85000, Asia/Kolkata` |
@@ -420,6 +471,31 @@ Every table has `id` (UUID v7, time-ordered), `business_id`, `shop_id`,
 | `shop_profile` | settings, device id | `C1, "{series}/{fy}/{seq}", Asia/Kolkata` |
 | `draft_bill` | crash-recovery JSON | `{clientBillId, draft, ...}` |
 | `backup_log` | backup history | `ok, path …/shopos-20261122-143000.sqlite` |
+
+Tables added by feature 002:
+
+| Table | Holds | Example row (short) |
+|---|---|---|
+| `uom` | the shop's units | `roll`, `metre`, `ml` |
+| `attribute_def` | the variant attributes a family may use | `size`, `pack_size`, `base_type` |
+| `brand`, `category` | catalogue; a category has a title template, default unit and HSN, up to 4 deep | `Asian Paints`; `Pipes > PVC` |
+| `price_tier`, `item_price` | price lists (Retail = the variant's own price) | seeded tiers |
+| `movement_type` | the movement reasons and their rules | `sale out, needs a bill` |
+| `unit_conversion` | another unit of a variant | `roll = 90000 milli metre` |
+| `item_barcode` | barcodes of a variant (may be shared) | `8901234567890, manufacturer` |
+| `item_search_name` | other names a variant is searched by | `"pipe 1 inch", hinglish` |
+| `item_batch` | batches of a variant | - |
+| `item_sales_stat` | bills per variant in the last 90 days (search order) | `MCB 16A, 41` |
+| `item_merge_log` | each merge and reversal, with what moved | `merge, pvc → Supreme, 30 days` |
+| `exception_event` | data issues for the owner | `duplicate_barcode, open` |
+| `tint_shade` | shade-card or custom shades | `Sky Blue (library)`, `C-0001 (custom)` |
+| `tint_formula`, `tint_formula_line` | a shade's mix per base can, versioned | `v2, Base 1 4 L: Blue 4 ml` |
+| `tint_shade_price` | a shade's own price on a can | `₹1,600` |
+| `tint_charge_rule` | tint charge per declared pack size | `4 L → ₹60.00` |
+| `bill_line_tint` | the colorants of a tinted bill line, with cost | `Blue 4000 milli ml` |
+
+`bill_line` gained the typed unit and quantity (`2 roll`), and for a tinted
+can the formula, tint charge and cost. `shop_profile` gained `theme`.
 
 Why snapshots on `bill_line`? If the item is renamed from "MCB 16A" to
 "MCB 16A Havells" next month, the old bill must still print what the customer
@@ -451,6 +527,10 @@ Immutability triggers (`RAISE(ABORT, ...)`):
 | `bill_tender` | never | never |
 | `stock_movement` | never | never |
 | `bill_number_gap` | never | never |
+| `bill_line_tint` | never | never |
+| `item_merge_log` | never (a reversal is a new row, at most one per merge) | never |
+| `tint_formula`, `tint_formula_line` | never once a bill uses the formula ("save a new version") | same |
+| `exception_event` | only `open -> resolved` | - |
 
 ```
 UPDATE bill SET total_paise = 80000 WHERE ...
@@ -490,7 +570,10 @@ moves) goes into a migration file too. CI's `check:migrations` fails if
 
 On first run `ensureSeed` creates, in one transaction, the `shop_profile` row
 (new `businessId`, `shopId`, `deviceId`; name "My Shop", series C1, 80 mm
-paper) and the "Shop floor" `location`. Every later start reads those ids back.
+paper), the "Shop floor" `location`, the catalogue rows (attributes, units,
+price tiers: `catalogueSeed.ts`) and the lookup rows (movement types, the
+"Tinted returns" location: `lookupSeed.ts`). A shop that existed before
+feature 002 got the same rows from migrations 0016 and 0019. Every later start reads those ids back.
 
 ```ts
 interface Ctx { businessId: string; shopId: string; deviceId: string }
@@ -524,6 +607,26 @@ type Handle = DB | <the transaction object Drizzle passes in>
 | `NumberGapRepository` | `number_series`, `bill_number_gap` | `ensureSeries`, `recordGap`, `setLastSeq` |
 | `BackupLogRepository` | `backup_log` | `append`, `lastSucceeded`, `lastAttempt` |
 | `BackupInspectionRepository` | a backup FILE (raw better-sqlite3) | `readNumberingSettings`, `latestFinancialYear`, `lastSeq` (works on old schemas too) |
+
+Feature 002 added these (each in its own folder):
+
+| Repository | Tables | Main methods |
+|---|---|---|
+| `CatalogueRepository` | `uom`, `brand`, `category` | `listUnits`, `hasUnit`, `listBrands`, `insertBrand`, `listCategoryRows`, `insertCategory`, `updateCategory` |
+| `FamilyRepository` | `item_family`, `item_variant` | `getFamily`, `listVariants`, `getVariant`, `insertFamily`, `insertVariant`, `updateVariant`, `setVariantActive`, `hasFamilyNamed` |
+| `ConversionRepository` (same folder) | `unit_conversion` | `listFor`, `replace` |
+| `BarcodeRepository`, `SearchNameRepository` | `item_barcode`, `item_search_name` | `listFor`, `replaceFor`; `ownersOf(code)` |
+| `VariantCodesRepository` | barcodes + search names | `moveNoncolliding` (merge), `restore` (reversal) |
+| `SearchSourceRepository` | variants, names, codes, sales | `entries`, `familyOf`, `billCounts`: what the search index is built from |
+| `SalesStatRepository` | `item_sales_stat` | `recordSale`, `recompute` |
+| `DuplicateCandidateRepository` | `item_variant` | `candidatesFor(name, brand)` |
+| `MergeRepository` | `item_merge_log`, `stock_movement`, `item_batch` | `balancesOf`, `insertLog`, `moveStock`, `setMergedInto`, `getLog`, `isReversed` |
+| `HistoryRepository` | `stock_movement` + `bill` + `item_merge_log` | `eventsOf`, `mergedVariants` |
+| `ExceptionRepository` | `exception_event` | `openOnce`, `list`, `get`, `resolve` |
+| `TintRepository` | `tint_shade`, `tint_formula`, `tint_formula_line`, `tint_shade_price` | `searchShades`, `insertShade`, `formulasFor`, `highestVersion`, `insertFormula`, `shadePrice`, `customShadesFor`, `findLibraryShade` |
+| `TintChargeRepository` (same folder) | `tint_charge_rule` | `listCharges`, `replaceCharges` |
+| `BillTintRepository` | `bill_line_tint` | `insertColorants`, `tintedLinesFor` |
+| `ImportRepository` | families, variants, shades | `existing`, `liveVariantIds`, `tintCatalogue` |
 
 ### 6.1 Name translation (example: `BillRepository.toBill`)
 
@@ -563,7 +666,10 @@ bill 123              row 122 -> update to 123        -> 000123
 It runs inside the bill-save transaction. If the save rolls back, the counter
 rolls back too, so no number is skipped.
 
-### 6.3 Item search (`ItemRepository.list`)
+### 6.3 Item search on the Items screen (`ItemRepository.list`)
+
+This is the Items screen's list (and the merge and label pickers). The **bill**
+search does not use it: it uses the in-memory index of section 7.1.
 
 `LIKE '%term%'` with `COLLATE NOCASE`, `%` and `_` escaped, names that **start**
 with the term ranked first, then alphabetical. Item codes are
@@ -583,34 +689,79 @@ applies core rules, and owns the **transaction**. Services are plain classes
 built once at start-up with `(db, ctx)`.
 
 ```
-main/services/
-|-- InventoryService.ts      create/update item, adjust stock, list
-|-- BillingService.ts        save, list, get, cancel bill; draft
-|-- SettingsService.ts       get/update settings, clock check
-|-- PrintService.ts          print, export PDF (reads only)
-|-- billHtml.ts              bill -> escaped HTML, page sizes
-|-- electronRenderer.ts      offscreen window: print / printToPDF
-|-- BackupService.ts         backup, prune, status, validate, restore
-`-- RestoreNumbering/        plan + apply the number gap on restore
-    |-- RestoreNumbering.ts
-    |-- backupCopy.ts        read a temp copy, never the backup
-    |-- RestoreNumbering.types.ts
-    |-- RestoreNumbering.constants.ts
-    `-- index.ts
+main/services/                (one folder per service, tests beside it)
+|-- InventoryService/        create/update item, adjust stock, list
+|-- BillingService/          save, list, get, cancel bill; draft; gaps
+|   |-- enteredUnits.ts      a line in rolls -> metres
+|   |-- tintedLines.ts       check and price a tinted can
+|   `-- tintedMovements.ts   colorant rows and their movements
+|-- SettingsService/         settings, theme, clock check
+|-- PrintService/            print, export PDF (reads only)
+|-- billHtml/                bill -> escaped HTML, page sizes
+|-- electronRenderer/        offscreen window: print / printToPDF
+|-- BackupService/           backup, prune, status, validate, restore
+|-- RestoreNumbering/        plan + apply the number gap on restore
+|-- catalogue/               units, brands, categories          (002)
+|-- families/                families and variants              (002)
+|-- search/                  the in-memory bill search index    (002)
+|-- barcode/                 look up a code; finalSurvivorOf    (002)
+|-- variantCodes/            barcodes and search names          (002)
+|-- duplicates/              likely duplicates                  (002)
+|-- merge/                   merge and reverse                  (002)
+|-- history/                 an item's history                  (002)
+|-- dataIssues/              data issues                        (002)
+|-- tinting/                 shades, formulas, charges, resolve (002)
+|-- import/                  item and shade files               (002)
+`-- labels/                  label HTML, PDF and print          (002)
 ```
 
 | Service | Writes in one transaction | Core rules used |
 |---|---|---|
 | `InventoryService.createItem` | family + variant + `opening` movement + cached stock | `assertQuantity`, `defaultAllowsDecimal` |
 | `InventoryService.adjustStock` | `adjustment` movement + cached stock | `assertQuantity` |
-| `BillingService.saveBill` | number, bill, tender, lines, `sale` movements, cached stock, clear draft | `computeBill`, `roundBillTotal`, `businessDateOf`, `formatBillNumber` |
-| `BillingService.cancelBill` | bill posted → cancelled, `sale_cancel` movements, stock given back | none (reason required) |
+| `BillingService.saveBill` | number, bill, tender, lines, `sale` movements (colorants of tinted cans too), cached stock, 90-day sales, clear draft | `computeBill`, `roundBillTotal`, `businessDateOf`, `formatBillNumber`, `convertToBaseMilli`, `tintLinePrice` |
+| `BillingService.cancelBill` | bill posted → cancelled, `sale_cancel` movements (to the survivor of a merged item), stock given back, 90-day sales | none (reason required) |
+| `FamilyService.create` / `addVariants` | family + variants + `opening` movements | `generateVariantCombinations`, `buildAxisSignature`, `renderTitle` |
+| `MergeService.merge` / `reverse` | merge log, `merge_out`/`merge_in` movements, codes moved, item marked merged | none (reason required; 30-day window) |
+| `VariantCodesService.setBarcodes` | barcodes, `duplicate_barcode` issue | `isValidBarcode` |
+| `TintService.saveCustomShade` / `saveVersion` / `saveCharges` | shade + formula v1 / next version / every charge rule | `resolveTintFormula` (on resolve) |
+| `ImportService.commitItems` / `commitShades` | the whole file | `readItemImportRows`, `readShadeImportRows` |
 | `SettingsService.update` | profile row | `validateNumberTemplate` |
 | `BackupService.run` | `backup_log` row (backup itself is a file) | none |
 | `restoreWithNumbering` | on a prepared copy: series + gap + counter | `planNumberGap`, `parseBillNumber`, `assertNotBeforeBackupYear`, `assertNotAfterCurrentYear` |
 
 `PrintService` takes its dependencies as small interfaces (`Pick<BillRepository,
 "get">`, `HtmlRenderer`), so tests pass fakes and never open a real window.
+
+### 7.1 The bill search index (`SearchService`)
+
+The bill search answers on every key press, so it never queries SQLite per
+key. `SearchService` is built once at start from `SearchSourceRepository`
+and kept in memory. Each writer that changes what search sees calls a
+refresh **after its commit**:
+
+```
+start --> rebuild(): every live variant's names + codes + 90-day bills
+            |
+items.search "cooper wire" --> rankPreparedMatches (core) --> 8 rows
+            ^
+writers --> refreshVariant / refreshAfterMerge / refreshAll /
+            refreshSalesCounts; if a refresh throws -> markForRebuild
+first search of a new shop day --> re-rank by the new 90 days
+```
+
+`FamilyService`, `MergeService`, `VariantCodesService` and `ImportService`
+take the `SearchService` in their constructors; the 001 commands refresh it
+from the handler (`searchRefreshedAfter`, `salesCountsRefreshedAfter`).
+
+### 7.2 Merged items: `finalSurvivorOf`
+
+A merged variant is never deleted; it points at the one it was merged into
+(`merged_into_id`). `barcode/BarcodeService.ts` `finalSurvivorOf` follows
+that chain. Every place that meets an old id uses it: a bill cancel puts
+stock back on the survivor, a scan finds the survivor, a formula on a
+merged can still works, and the history of the survivor includes the
+merged item's movements.
 
 Detailed flows for each are in section 11, and function by function in
 `code-walkthroughs.md`.
@@ -673,7 +824,8 @@ Handlers **never throw** across IPC. `toFailure` maps:
 
 Some commands need things only Electron can do: native dialogs and restart.
 Handlers receive these as an injected `Shell` (`pickFolder`, `pickBackupFile`,
-`pickPdfPath`, `scheduleRestore`) built by `app/shell.ts`. Tests pass a fake.
+`pickPdfPath`, `pickImportFile`, `scheduleRestore`) built by `app/shell.ts`.
+Tests pass a fake.
 
 ### 8.4 The command list today
 
@@ -685,9 +837,9 @@ Handlers receive these as an injected `Shell` (`pickFolder`, `pickBackupFile`,
 | `stock.adjust` | `inventory.adjustStock` | yes |
 | `bills.draft.save` / `.load` | `billing.saveDraft` / `loadDraft` | draft only |
 | `bills.save` | `billing.saveBill` | yes |
-| `bills.list` | `billing.listBills` | no (no screen yet) |
+| `bills.list` | `billing.listBills` | no |
 | `bills.get` | `billing.getBill` | no |
-| `bills.cancel` | `billing.cancelBill` | yes (no screen yet) |
+| `bills.cancel` | `billing.cancelBill` | yes |
 | `bills.print` / `bills.exportPdf` | `print.print` / `exportPdf` | PDF file only |
 | `settings.get` / `.update` | `settings.get` / `update` | update yes |
 | `settings.clockCheck` | `settings.clockCheck` | no |
@@ -695,9 +847,45 @@ Handlers receive these as an injected `Shell` (`pickFolder`, `pickBackupFile`,
 | `backup.planRestore` | validate, plan the number gap from a temp copy | no |
 | `backup.restore` | plan again, must equal the confirmed plan, `shell.scheduleRestore` | replaces DB, restarts |
 | `system.pickFolder` / `pickBackupFile` / `pickPdfPath` | `shell.*` | no |
+| `bills.gaps` | `billing.listNumberGaps` | no |
+| `settings.getTheme` / `.setTheme` | `settings.getTheme` / `setTheme` | setTheme yes |
 
-The written contract is `specs/001-shop-os-mvp/contracts/ipc-commands.md`;
-`CommandMap` in core is its typed form.
+Feature 002 added these (`code-walkthroughs.md` W0 lists which handler file
+holds each group):
+
+| Command | Service call | Writes? | Screen |
+|---|---|---|---|
+| `catalogue.units.list`, `.categories.list`, `.brands.list` | `catalogue.*` | no | New family |
+| `catalogue.categories.save`, `.brands.save` | `catalogue.saveCategory` / `saveBrand` | yes | none yet |
+| `families.previewVariants` | `families.previewVariants` | no | New family, Add variants |
+| `families.create` | `families.create` | yes | New family |
+| `families.addVariants` | `families.addVariants` | yes | Add variants |
+| `families.get` | `families.get` | no | Add variants, Names, Units, bill lines, tint desk |
+| `families.grid` | `families.grid` | no | bill: variant grid |
+| `families.update`, `variants.update`, `variants.setActive` | `families.*` | yes | none yet |
+| `variants.setConversions` | `families.setConversions` | yes | Units |
+| `items.search` | `search.searchRows` | no | bill search, colorant search |
+| `items.lookupBarcode` | `barcodes.lookup` | issue only | bill: scan |
+| `items.checkDuplicates` | `duplicates.check` | no | New family |
+| `items.merge`, `items.merge.reverse`, `items.merge.list` | `merges.*` | yes / yes / no | Merge, Merge log |
+| `items.history` | `history.history` | no | History |
+| `variants.setBarcodes`, `variants.setSearchNames` | `variantCodes.*` | yes | Names and codes |
+| `exceptions.list`, `exceptions.resolve` | `dataIssues.*` | no / yes | Data issues |
+| `tint.shades.search` | `tints.searchShades` | no | tint desk, Shade library |
+| `tint.resolve` | `tints.resolve` | no | tint desk, repeat shades |
+| `tint.customShade.save` | `tints.saveCustomShade` | yes | tint desk |
+| `tint.formula.saveVersion` | `tints.saveVersion` | yes | none yet |
+| `tint.repeat.list` | `tints.repeatList` | no | repeat shades |
+| `tint.formulas.list` | `tints.listFormulas` | no | Shade library |
+| `tint.charges.list`, `tint.charges.save` | `tints.listCharges` / `saveCharges` | no / yes | Tint charges |
+| `import.pickFile` | `shell.pickImportFile` | no | Import |
+| `import.items.preview`, `.commit` | `imports.previewItems` / `commitItems` | no / yes | Import |
+| `import.shades.preview`, `.commit` | `imports.previewShades` / `commitShades` | no / yes | Import |
+| `labels.exportPdf`, `labels.print` | `labels.*` | PDF file only | Labels |
+
+The written contracts are `specs/001-shop-os-mvp/contracts/ipc-commands.md`
+and `specs/002-items-variants-tinting/contracts/ipc-commands.md`;
+`CommandMap` in core is their typed form.
 
 ---
 
@@ -764,7 +952,7 @@ only things used across features go in `shared/`.
 renderer/
 |-- app/
 |   |-- main.tsx          <ThemeProvider><ToastProvider><App/>
-|   |-- App/              left nav + route state, Ctrl/Cmd+1..3
+|   |-- App/              left nav + route state, Ctrl/Cmd+1..5
 |   `-- ClockWarnings/    banner + useClockWarnings
 |-- features/
 |   |-- billing/
@@ -777,9 +965,28 @@ renderer/
 |   |   |-- BillLineRow/          one editable line
 |   |   |-- RoundOffLine/         round-off line + useRoundedTotal
 |   |   |-- billForm/             IBillForm, emptyForm, loadDraftForm
-|   |   `-- hooks/useDraftAutosave/
+|   |   |-- hooks/useDraftAutosave/
+|   |   |-- VariantGrid/          choose a variant of a family   (002)
+|   |   |-- BarcodeChooser/       a code on several items        (002)
+|   |   |-- TintPicker/           the tinting desk               (002)
+|   |   `-- RepeatShades/         a customer's shades            (002)
+|   |-- bills/
+|   |   `-- BillsScreen/          list, search, open, cancel; lost
+|   |                             numbers (useBills, useBillGaps)
+|   |-- items/                    family and item tools          (002)
+|   |   |-- NewFamilyButton/, FamilyForm/, VariantPreview/
+|   |   |-- AddVariantsForm/, UnitsDialog/, UnitConversions/
+|   |   |-- ItemNamesPanel/, MergeDialog/, MergeLog/
+|   |   `-- ItemHistory/, DataIssues/
+|   |-- tinting/                  Tinting screen                 (002)
+|   |   |-- TintingScreen/        two tabs:
+|   |   |-- TintCharges/          charge per pack size
+|   |   `-- ShadeLibrary/         shades and formula versions
+|   |-- import/                   ImportButton, ImportPreview    (002)
+|   |-- labels/                   LabelButton, LabelPrint        (002)
 |   |-- inventory/
-|   |   |-- ItemsScreen/          list, search, filters
+|   |   |-- ItemsScreen/          list, search, filters, row buttons,
+|   |   |                         the 002 tool buttons
 |   |   |-- ItemForm/             add/edit dialog: useItemFormFields,
 |   |   |                         useItemFormSave, validateItemForm
 |   |   |-- AdjustStockDialog/
@@ -793,8 +1000,11 @@ renderer/
     |-- api/api.ts        call(name, input) -> data | throw ApiError
     |-- components/       Toast, StatusMessage, StatusBadge
     |-- constants/layout.ts  sizes Radix tokens cannot express
-    |-- text/strings.ts   uiText: every visible string (+ fillText)
-    `-- theme/            ThemeProvider, ThemePicker, preference
+    |-- hooks/useShadeSearch/  shade search for desk and library
+    |-- text/strings.ts   uiText: every visible string (+ fillText);
+    |                     002 texts in their own files (familyText.ts...)
+    `-- theme/            ThemeProvider, ThemePicker, preference,
+                          themeStore (database), useSavedThemeSync
 ```
 
 Screens are thin: state and calls live in hooks (`useBillForm`,
@@ -817,7 +1027,8 @@ adds a hint unless the code is `PRINT_FAILED`).
 ### 10.2 Navigation
 
 There is no router library. `App.tsx` keeps `route: "items" | "bill" |
-"settings"` in state. On every route change it also:
+"bills" | "tinting" | "settings"` in state; Ctrl/Cmd+1 Items, 2 New bill,
+3 Settings, 4 Bills, 5 Tinting. On every route change it also:
 
 - counts items with negative stock (`items.list` with `needsCorrection`) and
   shows a "Needs correction" badge on Items;
@@ -825,16 +1036,20 @@ There is no router library. `App.tsx` keeps `route: "items" | "bill" |
 
 ### 10.3 Theme
 
-`useThemeController` reads the saved choice (System / Light / Dark) from
-browser storage on the first render, follows the OS through
+The choice (System / Light / Dark) is saved in the shop database
+(`settings.getTheme` / `setTheme`, column `shop_profile.theme`).
+`useThemeController` reads a cached copy from browser storage on the first
+render, so the first paint is right, then `useSavedThemeSync` asks the
+database once and shows its answer. It follows the OS through
 `useSystemDarkMode`, and passes the resolved `appearance` to Radix `<Theme>`.
 Colours come only from Radix tokens; no hex colours and no inline `style`
 (ESLint warns). Printed bills are always light (they are separate HTML).
 
 ### 10.4 Screen text
 
-All words come from `uiText` in `shared/text/strings.ts`, so Hindi can be
-added in one place later. `fillText("{name} saved", {name})` fills the
+All words come from `uiText` in `shared/text/strings.ts` (feature 002's
+texts sit in files beside it, such as `familyText.ts` and `tintingText.ts`,
+joined into `uiText`), so Hindi can be added in one place later. `fillText("{name} saved", {name})` fills the
 placeholders:
 
 ```tsx
@@ -863,6 +1078,7 @@ see `code-walkthroughs.md`:
 | 9 damaged DB | W21 |
 | 10 clock check | W22 |
 | 11 settings | W16, W17 |
+| 12 feature 002 | W24, W26 to W42 |
 
 ### Flow 1: the app starts
 
@@ -884,8 +1100,10 @@ index.ts
    |    |       shopos-pre-migrate-20261122-093000.sqlite (keep 5)
    |    migrateConnection         (section 5.3)
    |    ensureSeed -> Ctx
-   +- buildServices(state)        Inventory, Billing, Settings,
-   |                              Print, Backup
+   +- buildServices(state)        rebuildItemSalesStats (90 days),
+   |                              SearchService (in-memory index),
+   |                              Inventory, Billing, Settings, Print,
+   |                              Backup + the eleven 002 services
    +- installSecurityHeaders      CSP
    +- installPermissionPolicy     refuse every permission
    +- registerIpc(services, createShell(...))
@@ -925,6 +1143,7 @@ InventoryService.createItem
        UPDATE item_variant SET stock_milli = stock_milli + 100000
   COMMIT
   <- { item: { id, name, stockMilli: 100000, ... } }
+handler: searchRefreshedAfter -> the bill search knows the new item
 ```
 
 If any step throws, the whole transaction rolls back: there is never an item
@@ -965,9 +1184,12 @@ The old row is never changed. History stays readable.
 NewBillScreen
   mount: loadDraftForm() -- a draft exists? --> offer "recover bill"
   type "mc" in search (2+ chars)
-     -> call("items.list", {query:"mc", limit:8})  -> dropdown
+     -> call("items.search", {query:"mc", limit:8})  -> dropdown
+        (the in-memory index of section 7.1; a family is one row)
      -> Enter adds MCB 16A as a DraftLine { qty "1", rate "183.20" }
         (adding the same item again adds 1 to its quantity)
+     -> a family row opens its variant grid; a base paint opens the
+        tinting desk; a scanned code goes to items.lookupBarcode
   every change:
      ev = evaluateDraft(form.draft)   (useMemo, pure, in the page)
         -> amounts, totals, line errors shown live
@@ -994,12 +1216,14 @@ NewBillScreen.save
 handlers "bills.save" -> billsSaveInput.parse
      |
 BillingService.saveBill(input, now)
-  computeBill  -> lineAmounts [30000, 54960], total 84960
   BEGIN TRANSACTION
   | findByClientBillId("7c1e...")
   |   found --> return THAT bill (no new number, no new movement)
+  | toBaseLines: a line typed in rolls -> metres (section 4.10)
   | for each line: item exists? active? quantity fits the unit?
   |   no --> NOT_FOUND / ITEM_INACTIVE / INVALID_QUANTITY (rollback)
+  | prepareTintedLine: a tinted can is checked and priced first
+  | computeBill  -> lineAmounts [30000, 54960], total 84960
   | profile = SettingsRepository.get()
   | billedAt     = now (epoch ms)
   | businessDate = businessDateOf(billedAt, "Asia/Kolkata") "2026-11-22"
@@ -1012,10 +1236,13 @@ BillingService.saveBill(input, now)
   | for each line:
   |    append sale movement (-2500 wire, -3000 mcb), doc = bill
   |    addStockDelta(-2500), addStockDelta(-3000)
+  | tinted lines: bill_line_tint rows + a sale movement per colorant
+  | recordSale -> item_sales_stat (search order)
   | clearDraft()
   | negativeStockItems = lines' items with stock < 0
   COMMIT
   <- { bill, lines, negativeStockItems }
+handler: salesCountsRefreshedAfter -> search takes the new counts
      |
 NewBillScreen: setSaved(result); setForm(emptyForm())  (new clientBillId)
   -> shows BillView (print / PDF happen only now, after the commit)
@@ -1219,6 +1446,38 @@ SettingsService.update
 Settings apply to **future** bills only. A saved bill keeps its own number,
 `doc_title` and round-off, so a reprint is identical.
 
+### Flow 12: the feature 002 flows at a glance
+
+Sell a tinted can of Apex Ultima 4 L Base 1 in Sky Blue (W35, W12):
+
+```
+TintPicker  tint.shades.search "sky" -> Sky Blue
+            tint.resolve {product, shade, can}
+              resolveTintFormula: Base 1 4 L, formula v2
+              tintLinePrice: base ₹1,450 + charge ₹60 = ₹1,510
+            Add -> bill line with tint {formulaId}
+bills.save  BEGIN ... prepareTintedLine (again, never trusts the page)
+            bill_line (formula, charge, cost) + bill_line_tint rows
+            sale: can -1, Blue -4 ml, Black -1.5 ml   COMMIT
+print       "Blue 4 ml, Black 1.5 ml per can. Non-returnable (tinted)"
+```
+
+Merge a duplicate item (W33, W34):
+
+```
+items.merge {keep: Supreme 1 inch, merge: pvc pipe 1in, reason}
+  BEGIN  same unit? not merged already?
+         merge log (what moved; reversible 30 days)
+         merge_out -4 pvc, merge_in +4 Supreme; codes move
+         pvc: merged_into = Supreme, inactive (never deleted)
+  COMMIT --> search refresh
+items.merge.reverse  --> opposite movements, codes back, log row
+```
+
+Import a file (W38, W39): `preview` reads and checks the whole file and keeps
+the result in main for 30 minutes (nothing saved); `commit` saves every good
+row in **one** transaction, or nothing.
+
 ---
 
 ## 12. Errors: how a failure travels
@@ -1249,9 +1508,11 @@ Rules of thumb:
 packages/core/tests/         unit, plain Node, fast       pnpm test
 apps/desktop/tests/
 |-- unit/                    pure main/preload helpers
-|-- integration/             services + repositories +
-|                            handlers on in-memory SQLite
-|                            + upgrade tests per migration
+|-- integration/             handlers, start-up, and upgrade
+|                            tests per migration, on
+|                            in-memory SQLite
+|-- (beside the code)        most service and repository
+|                            tests: main/services/X/X.test.ts
 |-- renderer/ + component    React with jsdom and a fake
 |   folders (*.test.tsx)     window.shopos (fakeShopos)
 |-- renderer/integration/    screen + real handlers + SQLite
@@ -1262,7 +1523,7 @@ apps/desktop/tests/
 | Kind | Runs in | Key helper | Example |
 |---|---|---|---|
 | Core unit | plain Node | none | `money.test.ts`: `2500 x 12050 = 30125` |
-| Integration | Electron's Node (`ELECTRON_RUN_AS_NODE=1`) | `createTestDb()`: `:memory:` + all migrations + seed | `billing.test.ts`: save twice with one `clientBillId`, one bill |
+| Integration | Electron's Node (`ELECTRON_RUN_AS_NODE=1`) | `createTestDb()`: `:memory:` + all migrations + seed | `BillingService/BillingService.test.ts`: save twice with one `clientBillId`, one bill |
 | Upgrade | Electron's Node | `upgradeFixture`, `schemaSteps` | `billNumberGapUpgrade.test.ts`: old DB migrates, rows kept |
 | Renderer | jsdom | `fakeShopos`, `renderWithTheme` | `StatusMessage.test.tsx` |
 | Screen to database | jsdom in Electron's Node | `installRealShopos` | `billSave.test.tsx`: type a bill, then read the rows |
@@ -1291,6 +1552,11 @@ The native-module trap: better-sqlite3 has **one** binary, built for
 | `pnpm --filter @shopos/desktop db:generate` | SQL migration from `schema.ts` |
 | `pnpm --filter @shopos/desktop package` | installer (electron-builder) |
 | `pnpm pr:size` | changed lines of your PR |
+
+`pnpm install` also turns on the pre-commit hook (`.githooks/pre-commit`):
+Prettier and ESLint on the **staged** code files only. A formatting or lint
+error blocks the commit, warnings only print. Example: staging a file with
+`const x = 1` is blocked (`id-length`). CI still runs every check.
 
 CI (`.github/workflows/ci.yml`); `docs/contributing/ci.md` says how to fix
 each check:
@@ -1329,9 +1595,12 @@ first.
 4 service            BillingService.cancelBill: ONE transaction:
                      status + sale_cancel movements + stock
 5 handlers.ts        "bills.cancel": cmd(billsCancelInput, ...)
+                     (a 002 command goes in its group's file,
+                     e.g. tintHandlers.ts, with its own command
+                     map in core, e.g. tinting/tintCommandMap.ts)
 6 preload            nothing: it reads COMMAND_NAMES
-7 renderer           call("bills.cancel", ...) from a screen;
-                     text in shared/text/strings.ts  (not done yet)
+7 renderer           call("bills.cancel", ...) from a hook
+                     (useCancelBill); text in shared/text/strings.ts
 8 contract doc       specs/<feature>/contracts/ipc-commands.md
 9 tests              core unit, integration, e2e where it writes data
 ```
@@ -1349,13 +1618,15 @@ Before building anything, check it is in the current feature's spec
 
 | Thing | State today |
 |---|---|
-| Cancel a bill (`bills.cancel`) | command, service and repository done and tested; **no screen** calls it |
-| Bill list / search (`bills.list`) | command done; **no screen**, so a saved bill cannot be reopened or reprinted after leaving its view |
 | Restore on a damaged DB at start-up | swaps the file only; no number-gap step |
-| Import (`importPreviewInput`, `importCommitInput`) | schemas only |
-| Tax (GST), HSN, barcode | columns reserved on `item_variant`, unused |
+| Save a brand or category (`catalogue.brands.save`, `.categories.save`) | commands done and tested; **no screen** (the New family form only lists them) |
+| Edit a family or variant (`families.update`, `variants.update`), deactivate a variant (`variants.setActive`) | commands done and tested; **no screen**: the Items screen edits through `items.update` (W5, W6) |
+| New formula version (`tint.formula.saveVersion`) | command done and tested; **no screen**; the Shade library only shows versions |
+| Price tiers (`price_tier`, `item_price`) | tables and seeded tiers; nothing reads them, bills use the variant's own price |
+| Batches (`item_batch`) | table; only a merge moves batches |
+| Tax (GST) | HSN is stored on families and variants; no tax is worked out or printed |
 | Encryption (SQLCipher) | hook comment in `connection.ts`, deferred |
-| Godowns, transfers | `location.kind` allows `godown`; only "Shop floor" exists |
+| Godowns, transfers | `location.kind` allows `godown`; only "Shop floor" and the seeded "Tinted returns" exist, and no screen moves stock between them |
 | `bill_tender.status` | always `label`: the app records the mode, it does not take money |
 
 Traps:
@@ -1375,6 +1646,17 @@ Traps:
   outside the transaction.
 - Entity names differ from column names (`number` vs `bill_no`,
   `itemId` vs `variant_id`). Translate only in repositories.
+- **Never** delete a merged item or edit its id. Anything that holds an old
+  variant id (a bill line, a formula, a barcode owner) must go through
+  `finalSurvivorOf` before it posts stock (section 7.2).
+- A write that changes what the bill search sees must refresh `SearchService`
+  **after** its commit, or the bill search shows stale names until restart
+  (section 7.1).
+- A formula used on a bill is frozen by triggers. Change a mix by saving a new
+  version; old bills keep theirs.
+- `tint.charges.save` and `variants.setSearchNames` / `setBarcodes`
+  **replace** the whole list. A screen must load the current list before it
+  allows a save (the Tint charges tab locks until it has loaded).
 
 ---
 
@@ -1414,6 +1696,16 @@ Traps:
 | Handle | a Drizzle database or transaction a repository writes through |
 | Result | `{ok:true,data}` or `{ok:false,code,message}`: every IPC reply |
 | Shell | dialogs and restart, injected into handlers |
+| family / variant | a product ("Supreme PVC Pipe") / one thing on the shelf with its own code, price and stock ("1 inch 4 kg") |
+| attribute (axis) | what variants of a family differ by: size, colour, pack size, base type; at most 4 |
+| signature | a variant's attributes as one text, unique in its family |
+| survivor | the item kept by a merge; the merged item points at it and is never deleted |
+| search name | another name a variant is found by ("pipe 1 inch", Hindi, Hinglish) |
+| base paint / colorant | the can that is tinted / a tint stocked in ml |
+| shade / formula | a colour (from a shade card, or custom `C-0001`) / its mix in ml for one base can, versioned |
+| tint charge | the extra charged for tinting a pack of a given size, unless the shade has its own price |
+| data issue | something for the owner to look at, such as a barcode on two items |
+| preview id | the key to an import checked in main and kept 30 minutes |
 
 ---
 
@@ -1456,6 +1748,7 @@ layer.
 | IPC contract | `specs/001-shop-os-mvp/contracts/ipc-commands.md` | every command's input, output, errors |
 | Data model | `specs/001-shop-os-mvp/data-model.md` | tables and their rules, in prose |
 | Research log | `specs/001-shop-os-mvp/research.md` | why each decision (D1, D2, ...) was made |
+| Feature 002 | `specs/002-items-variants-tinting/` (`spec.md`, `contracts/ipc-commands.md`, `data-model.md`, `research.md`) | families, search, merge, tinting, import, labels |
 | Scenarios | `specs/001-shop-os-mvp/quickstart.md` | hands-on walkthroughs to run |
 | Coding skills | `.claude/skills/shopos-*/` | the coding standards for each layer |
 | Design guidelines | `docs/design/design-guidelines.md` | colours, light/dark mode, counter UX |
