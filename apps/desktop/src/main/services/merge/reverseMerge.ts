@@ -10,7 +10,7 @@ import { FamilyRepository } from "../../repositories/FamilyRepository";
 import { MergeRepository } from "../../repositories/MergeRepository";
 import {
   VariantCodesRepository,
-  type IMovedCodeRow,
+  type MovedCodeRow,
 } from "../../repositories/VariantCodesRepository";
 import { MERGE_USER_LABEL } from "./constants";
 import { moveLoggedStock } from "./moveLoggedStock";
@@ -40,7 +40,8 @@ function readReversible(handle: Handle, ctx: Ctx, mergeLogId: string, now: Date)
 
 /**
  * Undo a merge in the caller's transaction: opposite movements for what was moved, the logged
- * batches and code rows back to B, B pointed at nothing and active again, and a reverse log row.
+ * batches and code rows back to B as they were, B pointed at nothing and active again only if it
+ * was active before the merge (PRD FR-ITM-009), and a reverse log row.
  * Sales of A after the merge stay on A.
  */
 export function reverseMerge(
@@ -67,7 +68,7 @@ export function reverseMerge(
     mergeLog.mergedId,
   ]);
   merges.reassignBatches(mergeLog.movedBatchIds, mergeLog.mergedId);
-  new VariantCodesRepository(handle, ctx).restore(movedRows as IMovedCodeRow[]);
-  merges.setMergedInto(mergeLog.mergedId, null);
+  new VariantCodesRepository(handle, ctx).restore(movedRows as MovedCodeRow[], mergeLog.survivorId);
+  merges.setMergedInto(mergeLog.mergedId, null, mergeLog.mergedWasActive);
   return reverseLog;
 }

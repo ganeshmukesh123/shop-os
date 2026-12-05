@@ -1,7 +1,7 @@
 import { Button, Dialog, Flex } from "@radix-ui/themes";
-import { StatusMessage } from "../../../shared/components/StatusMessage";
 import { uiText } from "../../../shared/text/strings";
 import { BarcodeList } from "./components/BarcodeList";
+import { CodeMessages } from "./components/CodeMessages";
 import { SearchNameList } from "./components/SearchNameList";
 import { useItemCodes } from "./hooks/useItemCodes";
 import type { IItemNamesPanelProps } from "./types";
@@ -21,23 +21,22 @@ export function ItemNamesPanel({ item, onClose }: IItemNamesPanelProps) {
           {text.description}
         </Dialog.Description>
         <Flex direction="column" gap="4">
-          <SearchNameList names={codes.names} onChange={codes.setNames} />
-          <BarcodeList codes={codes.codes} onChange={codes.setCodes} />
-          {shared.map((message) => (
-            <StatusMessage key={message} role="warning" label={text.sharedLabel}>
-              {message}
-            </StatusMessage>
-          ))}
-          {codes.error && (
-            <StatusMessage role="danger" label={text.errorLabel}>
-              {codes.error}
-            </StatusMessage>
-          )}
+          <SearchNameList
+            names={codes.names}
+            isDisabled={!codes.isEditable}
+            onChange={codes.setNames}
+          />
+          <BarcodeList
+            codes={codes.codes}
+            isDisabled={!codes.isEditable}
+            onChange={codes.setCodes}
+          />
+          <CodeMessages shared={shared} error={codes.error} />
           <Flex gap="3" justify="end">
             <Button size="3" variant="soft" color="gray" onClick={onClose}>
               {uiText.common.close}
             </Button>
-            <Button size="3" onClick={() => void codes.save()}>
+            <Button size="3" disabled={!codes.isEditable} onClick={() => void codes.save()}>
               {text.save}
             </Button>
           </Flex>
