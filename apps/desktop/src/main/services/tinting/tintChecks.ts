@@ -22,6 +22,21 @@ export function requireTintable(
   if (notColorant) {
     throw new CoreError("NOT_A_COLORANT", "Only colorants can go into a formula");
   }
+  lines.forEach((line) => requireMillilitres(families, line.colorantVariantId));
+}
+
+/**
+ * A formula's amounts are millilitres, so its colorants must be stocked in ml (PRD FR-TNT-001):
+ * Blue entered as a 1 L tin would lose 12.5 L for a 12.5 ml formula.
+ */
+export function requireMillilitres(families: FamilyRepository, colorantVariantId: string): void {
+  const colorant = families.getVariant(colorantVariantId);
+  if (colorant && colorant.baseUom !== "ml") {
+    throw new CoreError(
+      "COLORANT_NOT_ML",
+      `${colorant.displayName} is stocked in ${colorant.baseUom}. A colorant must be stocked in ml`,
+    );
+  }
 }
 
 /** FR-016: a custom shade says whose it is or which site it is for. */

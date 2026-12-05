@@ -176,6 +176,13 @@
       "when": 1796403991786,
       "tag": "0024_merge_log_was_active",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "6",
+      "when": 1796440976144,
+      "tag": "0025_bill_line_variant_index",
+      "breakpoints": true
     }
   ]
 }

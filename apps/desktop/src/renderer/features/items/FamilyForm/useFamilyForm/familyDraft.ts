@@ -7,6 +7,9 @@ import {
   type ItemsCheckDuplicatesInput,
 } from "@shopos/core";
 import { uiText } from "../../../../shared/text/strings";
+
+/** 4, 6 or 8 digits, as core checks (spec 002 T089). */
+const HSN_PATTERN = /^(\d{4}|\d{6}|\d{8})$/;
 import { paintErrors, paintVariantFields } from "./paintDraft";
 import type { IFamilyFormState, IPreviewRow } from "./types";
 
@@ -24,6 +27,7 @@ interface IReadRow {
   row: IPreviewRow;
   pricePaise: number | null;
   openingQtyMilli: number | null;
+  hsnCode: string | null;
 }
 
 function readRow(row: IPreviewRow, allowDecimal: boolean): IReadRow {
@@ -32,6 +36,7 @@ function readRow(row: IPreviewRow, allowDecimal: boolean): IReadRow {
   return {
     row,
     pricePaise: parseRupees(row.priceText),
+    hsnCode: row.hsnText.trim() || null,
     openingQtyMilli: allowDecimal || isWhole ? openingQtyMilli : null,
   };
 }
@@ -45,6 +50,9 @@ function draftErrors(state: IFamilyFormState, readRows: readonly IReadRow[]): st
     readRows.length === 0 ? text.noneChosen : null,
     readRows.some(({ pricePaise }) => pricePaise === null) ? text.priceInvalid : null,
     readRows.some(({ openingQtyMilli }) => openingQtyMilli === null) ? text.openingInvalid : null,
+    readRows.some(({ hsnCode }) => hsnCode !== null && !HSN_PATTERN.test(hsnCode))
+      ? text.hsnInvalid
+      : null,
   ].filter((message): message is NonNullable<typeof message> => message !== null);
 }
 
@@ -87,12 +95,13 @@ export function buildCreateInput(state: IFamilyFormState): {
     axisKeys: state.axisKeys,
   };
   const extraFields = paintVariantFields(kind, state.paint);
-  const variants = readRows.map(({ row, pricePaise, openingQtyMilli }) => ({
+  const variants = readRows.map(({ row, pricePaise, openingQtyMilli, hsnCode }) => ({
     axes: row.axes,
     baseUom: state.unit,
     allowDecimal,
     sellingPricePaise: pricePaise!,
     openingQtyMilli: openingQtyMilli!,
+    hsnCode,
     ...extraFields,
   }));
   return { errors: [], input: { family, variants } as FamiliesCreateInput };
