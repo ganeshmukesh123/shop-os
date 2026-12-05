@@ -19,7 +19,7 @@ function importShop() {
   const testDb = createTestDb();
   const files: Record<string, string> = { "first.csv": FIRST_CSV, "more.csv": MORE_CSV };
   const readFile = (filePath: string) => new TextEncoder().encode(files[filePath] ?? "");
-  return { testDb, imports: new ImportService(testDb.db, testDb.ctx, readFile) };
+  return { testDb, imports: new ImportService(testDb.db, testDb.ctx, { readFile }) };
 }
 
 const countOf = (testDb: TestDb, table: string) =>

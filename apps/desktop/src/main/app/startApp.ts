@@ -75,7 +75,7 @@ function buildServices(state: IAppState): Services {
     merges: new MergeService(db, context, search),
     variantCodes: new VariantCodesService(db, context, search),
     tints: new TintService(db, context),
-    imports: new ImportService(db, context),
+    imports: new ImportService(db, context, { search }),
     labels: new LabelService(db, context, electronRenderer),
     billing: new BillingService(db, context),
     settings: new SettingsService(db, context),
