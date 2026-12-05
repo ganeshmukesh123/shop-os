@@ -27,6 +27,8 @@ export interface IImportShade {
   brandName: string | null;
   rowNumbers: number[];
   formulas: {
+    /** The formula's first row, for problems found later (a can the shop lacks) */
+    rowNumber: number;
     baseType: string;
     packSize: string;
     lines: { colorantName: string; qtyMilli: number }[];
@@ -86,6 +88,7 @@ function toShade(rows: readonly IShadeRow[]): IImportShade {
     formulas: formulaKeys.map((formulaKey) => {
       const formulaRows = rows.filter((row) => `${row.baseType}|${row.packSize}` === formulaKey);
       return {
+        rowNumber: formulaRows[0]!.rowNumber,
         baseType: formulaRows[0]!.baseType,
         packSize: formulaRows[0]!.packSize,
         lines: formulaRows.map(({ colorantName, qtyMilli }) => ({ colorantName, qtyMilli })),

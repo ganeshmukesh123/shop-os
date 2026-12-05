@@ -29,6 +29,7 @@ describe("readShadeImportRows (spec 002 T071)", () => {
         rowNumbers: [2, 3, 4],
         formulas: [
           {
+            rowNumber: 2,
             baseType: "Pastel",
             packSize: "4 L",
             lines: [
@@ -37,6 +38,7 @@ describe("readShadeImportRows (spec 002 T071)", () => {
             ],
           },
           {
+            rowNumber: 4,
             baseType: "Pastel",
             packSize: "1 L",
             lines: [{ colorantName: "Blue", qtyMilli: 3_250 }],

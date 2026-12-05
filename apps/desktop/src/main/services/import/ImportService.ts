@@ -9,6 +9,7 @@ import {
   type IImportError,
   type IImportFamily,
   type IItemImportPreview,
+  type IShadeImportPreview,
   type ImportCommitInput,
   type ImportPreviewInput,
 } from "@shopos/core";
@@ -19,6 +20,7 @@ import { CatalogueService } from "../catalogue";
 import { commitFamilies } from "./commitFamilies";
 import { PreviewStore } from "./PreviewStore";
 import { readImportFile } from "./readImportFile";
+import { checkShadeFile, saveShades, type IReadyShade } from "./shadeImport";
 
 interface IKeptItemPreview {
   families: IImportFamily[];
@@ -31,6 +33,7 @@ interface IKeptItemPreview {
  */
 export class ImportService {
   private readonly itemPreviews: PreviewStore<IKeptItemPreview>;
+  private readonly shadePreviews: PreviewStore<{ ready: IReadyShade[]; errors: IImportError[] }>;
 
   constructor(
     private readonly db: DB,
@@ -40,6 +43,7 @@ export class ImportService {
     nowMs: () => number = Date.now,
   ) {
     this.itemPreviews = new PreviewStore(nowMs);
+    this.shadePreviews = new PreviewStore(nowMs);
   }
 
   previewItems(raw: ImportPreviewInput): IItemImportPreview {
@@ -82,6 +86,36 @@ export class ImportService {
       commitFamilies(transaction, this.ctx, preview.families),
     );
     this.itemPreviews.forget(input.previewId);
+    return totals;
+  }
+
+  /** import.shades.preview: what a shade file would add, with nothing saved (FR-013). */
+  previewShades(raw: ImportPreviewInput): IShadeImportPreview {
+    const input = importPreviewInput.parse(raw);
+    const checked = checkShadeFile(
+      this.db,
+      this.ctx,
+      readImportFile(input.filePath, this.readFile),
+    );
+    return {
+      previewId: this.shadePreviews.put(checked),
+      shadesOk: checked.ready.length,
+      formulasOk: checked.ready.reduce((total, ready) => total + ready.formulas.length, 0),
+      errors: checked.errors,
+    };
+  }
+
+  /** import.shades.commit: the good shades in ONE transaction, as for items. */
+  commitShades(raw: ImportCommitInput): { shadesCreated: number; formulasCreated: number } {
+    const input = importCommitInput.parse(raw);
+    const preview = this.shadePreviews.get(input.previewId);
+    if (preview.errors.length > 0 && !input.excludeErrorRows) {
+      throw new CoreError("PREVIEW_HAS_ERRORS", "Fix the rows with errors, or leave them out");
+    }
+    const totals = this.db.transaction((transaction) =>
+      saveShades(transaction, this.ctx, preview.ready),
+    );
+    this.shadePreviews.forget(input.previewId);
     return totals;
   }
 }
