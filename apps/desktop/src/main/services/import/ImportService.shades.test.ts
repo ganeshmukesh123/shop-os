@@ -1,7 +1,5 @@
 import { CoreError } from "@shopos/core";
-import { tintShop } from "../../../../tests/helpers/tintShop";
-import { TintService } from "../tinting";
-import { ImportService } from "./ImportService";
+import { shadeImportShop } from "../../../../tests/helpers/shadeImportShop";
 
 /**
  * Spec 002 T073, shades (FR-013, quickstart 4 step 5): a shade file with 2 bad rows; the preview
@@ -20,13 +18,8 @@ const CLEAN_CSV = [
   "SB-01,Sky Blue,Royale,Pastel,4 L,Blue,12.5",
 ].join("\n");
 
-function shadeImport(csv = SHADES_CSV) {
-  const shop = tintShop();
-  const imports = new ImportService(shop.testDb.db, shop.testDb.ctx, {
-    readFile: () => new TextEncoder().encode(csv),
-  });
-  return { ...shop, imports, tints: new TintService(shop.testDb.db, shop.testDb.ctx) };
-}
+/** Royale belongs to Asian Paints: a shade takes its base paint's brand (owner decision C). */
+const shadeImport = (csv = SHADES_CSV) => shadeImportShop(csv);
 
 const codeOf = (action: () => unknown) => {
   try {

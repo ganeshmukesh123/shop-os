@@ -199,6 +199,8 @@ Accepted 2026-11-28 (PR #163):
 
 The code rule is a partial unique index on `(brand_id, shade_code)` where `source = 'library'`. SQLite treats NULLs as distinct, so a library shade **with no brand** is not covered: two brandless library shades may share a code. Library shades are expected to carry a brand; the tint service should refuse one without (noted 2026-11-28, PR #165).
 
+A shade file never makes a brand (owner decision C, 2026-12-05): its Brand cell names the base paint product ("Royale"), and the shade takes that family's brand (Asian Paints). A product with no brand, or a name two base paint families share, is a preview error. One brand's code across products (Royale and Apcolite 7974) is one shade with a formula per base can (owner decision 3A); different names for it are a preview error. The preview checks the library by `(brand_id, shade_code)`, and the commit refuses with `PREVIEW_EXPIRED` when a can or colorant it found was merged or made inactive since.
+
 ### `tint_formula`
 
 `shade_id` FK, `base_variant_id` FK to a `base_paint` variant, `version` integer from 1, `UNIQUE(shade_id, base_variant_id, version)`. The **current** formula is the highest version for its shade and base variant (derived, never a stored flag, so saving version 2 changes no row of version 1). A formula row and its lines are immutable once a bill uses it (trigger checks `bill_line.tint_formula_id`); changes save a new version. The trigger blocks UPDATE/DELETE on used formulas and INSERT/UPDATE/DELETE on lines of used formulas. An UPDATE also cannot move a line into a used formula. Lines can be inserted while creating an unused version.
