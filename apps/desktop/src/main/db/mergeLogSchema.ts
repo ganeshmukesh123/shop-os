@@ -45,6 +45,8 @@ export const itemMergeLog = sqliteTable(
     userLabel: text("user_label").notNull(),
     // Merge rows: merged time + 30 days, epoch ms
     reversibleUntil: integer("reversible_until"),
+    // Whether B was active before the merge, so a reversal restores it as it was (PRD FR-ITM-009)
+    mergedWasActive: integer("merged_was_active").notNull().default(1),
   },
   (tableColumns) => [
     foreignKey({ columns: [tableColumns.mergeLogId], foreignColumns: [tableColumns.id] }),
