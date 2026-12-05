@@ -12,6 +12,7 @@ export const tintingText = {
     remove: "Remove",
     save: "Save charges",
     saved: "Tint charges saved",
+    retry: "Try again",
     incomplete: "Give every row a pack size in litres and a charge in rupees.",
   },
   shades: {

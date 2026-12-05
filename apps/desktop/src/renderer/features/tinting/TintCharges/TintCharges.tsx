@@ -19,16 +19,25 @@ export function TintCharges() {
           onRemove={() => charges.removeRow(row.key)}
         />
       ))}
+      {charges.loadError && (
+        <StatusMessage
+          role="danger"
+          label={uiText.tinting.errorLabel}
+          action={{ label: text.retry, onClick: charges.retry }}
+        >
+          {charges.loadError}
+        </StatusMessage>
+      )}
       {charges.error && (
         <StatusMessage role="danger" label={uiText.tinting.errorLabel}>
           {charges.error}
         </StatusMessage>
       )}
       <Flex gap="3">
-        <Button size="3" variant="soft" onClick={charges.addRow}>
+        <Button size="3" variant="soft" disabled={charges.isLocked} onClick={charges.addRow}>
           {text.addRow}
         </Button>
-        <Button size="3" onClick={() => void charges.save()}>
+        <Button size="3" disabled={charges.isLocked} onClick={() => void charges.save()}>
           {text.save}
         </Button>
       </Flex>
