@@ -10,5 +10,8 @@ const labelRequest = {
 export const labelsPrintInput = z.object(labelRequest);
 export type LabelsPrintInput = z.infer<typeof labelsPrintInput>;
 
-export const labelsExportPdfInput = z.object({ ...labelRequest, filePath: z.string().min(1).max(1000) });
+export const labelsExportPdfInput = z.object({
+  ...labelRequest,
+  filePath: z.string().min(1).max(1000),
+});
 export type LabelsExportPdfInput = z.infer<typeof labelsExportPdfInput>;
