@@ -20,9 +20,12 @@ export interface IItemImportRead {
   missingUnits: string[];
 }
 
-/** Rows of the same family name and brand, ignoring case, make one family. */
-const familyKeyOf = (row: IImportedRow) =>
-  JSON.stringify([row.familyName.toLowerCase(), (row.brandName ?? "").toLowerCase()]);
+/** A family's identity: its name and brand, ignoring case (FR-ITM-008, research D5). */
+export const importFamilyKey = (familyName: string, brandName: string | null) =>
+  JSON.stringify([familyName.toLowerCase(), (brandName ?? "").toLowerCase()]);
+
+/** Rows of the same family name and brand make one family. */
+const familyKeyOf = (row: IImportedRow) => importFamilyKey(row.familyName, row.brandName);
 
 /** Good rows grouped by family, in the order each family first appears. */
 function groupByFamily(rows: readonly IImportedRow[]): IImportedRow[][] {

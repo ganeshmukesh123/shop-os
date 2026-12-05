@@ -1,7 +1,6 @@
 import fs from "node:fs";
 import {
   CoreError,
-  buildAxisSignature,
   findImportDuplicates,
   importCommitInput,
   importPreviewInput,
@@ -19,6 +18,7 @@ import { ImportRepository } from "../../repositories/ImportRepository";
 import { CatalogueService } from "../catalogue";
 import type { SearchService } from "../search";
 import { commitFamilies } from "./commitFamilies";
+import { compareWithShop } from "./itemPreview";
 import { PreviewStore } from "./PreviewStore";
 import { readImportFile } from "./readImportFile";
 import { checkShadeFile, saveShades, type IReadyShade } from "./shadeImport";
@@ -65,24 +65,17 @@ export class ImportService {
       .units.map((unit) => unit.code);
     const read = readItemImportRows(rows, { knownUnits });
     const existing = new ImportRepository(this.db, this.ctx).existing();
-    const isInShop = (familyName: string, axes: Record<string, string>) =>
-      existing.keys.has(`${familyName.toLowerCase()}|${buildAxisSignature(axes)}`);
-    const alreadyInShop = read.families.flatMap((family) =>
-      family.variants
-        .filter((variant) => isInShop(family.name, variant.axes))
-        .map((variant) => variant.rowNumber),
+    const shop = compareWithShop(read.families, existing);
+    const errors = [...read.errors, ...shop.clashErrors].sort(
+      (first, second) => first.row - second.row,
     );
-    const newFamilies = read.families.map((family) => ({
-      ...family,
-      variants: family.variants.filter((variant) => !isInShop(family.name, variant.axes)),
-    }));
     return {
-      previewId: this.itemPreviews.put({ families: read.families, errors: read.errors }),
-      rowsOk: read.families.reduce((total, family) => total + family.variants.length, 0),
-      errors: read.errors,
-      duplicateGroups: findImportDuplicates(newFamilies, existing.candidates),
+      previewId: this.itemPreviews.put({ families: shop.families, errors }),
+      rowsOk: shop.families.reduce((total, family) => total + family.variants.length, 0),
+      errors,
+      duplicateGroups: findImportDuplicates(shop.newFamilies, existing.candidates),
       missingUnits: read.missingUnits,
-      alreadyInShop,
+      alreadyInShop: shop.alreadyInShop,
     };
   }
 

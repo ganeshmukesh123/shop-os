@@ -1,1 +1,1 @@
-export { ImportRepository } from "./ImportRepository";
+export { ImportRepository, type IShopFamily } from "./ImportRepository";

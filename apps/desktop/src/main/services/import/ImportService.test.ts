@@ -155,3 +155,85 @@ describe("ImportService items (spec 002 T073)", () => {
     ).toBe("UNREADABLE_FILE");
   });
 });
+
+const SUPREME_CSV = "Family,Brand,Size,Unit,Price\nPVC Pipe,Supreme,1 in,pcs,120";
+const ASHIRVAD_CSV = [
+  "Family,Brand,Size,Unit,Price",
+  "PVC Pipe,Ashirvad,1 in,pcs,110",
+  "PVC Pipe,Ashirvad,2 in,pcs,170",
+].join("\n");
+const TURPENTINE_CSV = "Family,Size,Unit,Price\nTurpentine,500 ml,pcs,90";
+const THINNER_CSV = [
+  "Family,Kind,Size,Unit,Price,Petroleum class,Declared quantity,Declared unit",
+  "Turpentine,thinner_solvent,1 L,pcs,180,B,1,litre",
+].join("\n");
+
+const commitFile = (imports: ImportService, filePath: string) =>
+  imports.commitItems({ previewId: imports.previewItems({ filePath }).previewId });
+
+const variantsOfFamilies = (testDb: TestDb, familyName: string) =>
+  testDb.sqlite
+    .prepare(
+      `select brand.name as brandName, count(item_variant.id) as variantCount
+       from item_family left join brand on brand.id = item_family.brand_id
+       join item_variant on item_variant.family_id = item_family.id
+       where item_family.name = ? group by item_family.id order by brand.name`,
+    )
+    .all(familyName);
+
+describe("ImportService items against the shop's families (FR-ITM-008, research D5)", () => {
+  it("reports Ashirvad's PVC Pipe rows when the shop's PVC Pipe is Supreme's, adding none", () => {
+    const { testDb, imports } = importShop({
+      "supreme.csv": SUPREME_CSV,
+      "ashirvad.csv": ASHIRVAD_CSV,
+    });
+    commitFile(imports, "supreme.csv");
+
+    const preview = imports.previewItems({ filePath: "ashirvad.csv" });
+
+    const message = "The shop's PVC Pipe has brand Supreme. Give this family another name";
+    expect(preview.alreadyInShop).toEqual([]);
+    expect(preview.errors).toEqual([
+      { row: 2, column: "Brand", message },
+      { row: 3, column: "Brand", message },
+    ]);
+    imports.commitItems({ previewId: preview.previewId, excludeErrorRows: true });
+    expect(variantsOfFamilies(testDb, "PVC Pipe")).toEqual([
+      { brandName: "Supreme", variantCount: 1 },
+    ]);
+  });
+
+  it("reports a row whose kind differs from the shop's family of that name and leaves it out", () => {
+    const { testDb, imports } = importShop({
+      "turpentine.csv": TURPENTINE_CSV,
+      "thinner.csv": THINNER_CSV,
+    });
+    commitFile(imports, "turpentine.csv");
+
+    const preview = imports.previewItems({ filePath: "thinner.csv" });
+
+    expect(preview.errors).toEqual([
+      { row: 2, column: "Kind", message: "Kind must be general, like Turpentine in the shop" },
+    ]);
+    imports.commitItems({ previewId: preview.previewId, excludeErrorRows: true });
+    expect(variantsOfFamilies(testDb, "Turpentine")).toEqual([
+      { brandName: null, variantCount: 1 },
+    ]);
+  });
+
+  it("refuses the commit when a family of another kind was added after the preview", () => {
+    const { testDb, imports } = importShop({
+      "turpentine.csv": TURPENTINE_CSV,
+      "thinner.csv": THINNER_CSV,
+    });
+    const preview = imports.previewItems({ filePath: "thinner.csv" });
+    commitFile(imports, "turpentine.csv");
+
+    expect(codeOf(() => imports.commitItems({ previewId: preview.previewId }))).toBe(
+      "PREVIEW_EXPIRED",
+    );
+    expect(variantsOfFamilies(testDb, "Turpentine")).toEqual([
+      { brandName: null, variantCount: 1 },
+    ]);
+  });
+});
