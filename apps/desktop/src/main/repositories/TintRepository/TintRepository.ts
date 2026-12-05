@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, like, max, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, max, or, sql } from "drizzle-orm";
 import type { ITintFormula, ITintFormulaLine, ITintShade } from "@shopos/core";
 import type { Handle } from "../../db/connection";
 import { newId, nowMs } from "../../db/ids";
@@ -62,8 +62,8 @@ export class TintRepository {
         and(
           eq(tintShade.shopId, this.ctx.shopId),
           or(
-            like(sql`lower(${tintShade.shadeName})`, pattern),
-            like(sql`lower(${tintShade.shadeCode})`, pattern),
+            sql`lower(${tintShade.shadeName}) LIKE ${pattern} ESCAPE '\\'`,
+            sql`lower(${tintShade.shadeCode}) LIKE ${pattern} ESCAPE '\\'`,
           ),
           ...(brandId ? [eq(tintShade.brandId, brandId)] : []),
         ),
@@ -79,9 +79,11 @@ export class TintRepository {
       `%${text.toLowerCase().replace(/[\\%_]/g, (special) => `\\${special}`)}%`;
     const labels = [
       ...(customerName
-        ? [like(sql`lower(${tintShade.customerLabel})`, containing(customerName))]
+        ? [sql`lower(${tintShade.customerLabel}) LIKE ${containing(customerName)} ESCAPE '\\'`]
         : []),
-      ...(siteLabel ? [like(sql`lower(${tintShade.siteLabel})`, containing(siteLabel))] : []),
+      ...(siteLabel
+        ? [sql`lower(${tintShade.siteLabel}) LIKE ${containing(siteLabel)} ESCAPE '\\'`]
+        : []),
     ];
     if (labels.length === 0) return [];
     return this.databaseHandle
@@ -104,6 +106,7 @@ export class TintRepository {
         and(
           eq(tintFormula.shadeId, shadeId),
           inArray(tintFormula.baseVariantId, [...baseVariantIds]),
+          eq(tintFormula.shopId, this.ctx.shopId),
         ),
       )
       .all();
