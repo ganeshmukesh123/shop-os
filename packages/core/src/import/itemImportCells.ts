@@ -40,6 +40,19 @@ const PAINT_RULE = "is required for paint, thinner and solvent items";
 const YES = ["yes", "y", "true", "1"];
 const HSN_PATTERN = /^(\d{4}|\d{6}|\d{8})$/;
 
+/** The longest names the catalogue keeps (familiesCreateInput, brandSaveInput, categorySaveInput). */
+const MAX_NAME_LENGTH = { family: 120, brand: 60, category: 80 } as const;
+
+/** A name cell: empty is none (or a problem when required), and never longer than it can be saved. */
+function readName(text: string, column: keyof typeof MAX_NAME_LENGTH, isRequired = false) {
+  const label = ITEM_COLUMNS[column];
+  if (text === "") return isRequired ? wrong<string | null>(`${label} is required`) : ok(null);
+  const maximum = MAX_NAME_LENGTH[column];
+  return text.length > maximum
+    ? wrong<string | null>(`${label} can be at most ${maximum} characters`)
+    : ok(text);
+}
+
 const readKind = (text: string): Reading<FamilyKind> =>
   (FAMILY_KINDS as readonly string[]).includes(text || "general")
     ? ok((text || "general") as FamilyKind)
@@ -52,10 +65,14 @@ function readUnit(text: string, knownUnits?: readonly string[]): Reading<string>
     : ok(text);
 }
 
-const readPrice = (text: string): Reading<number> => {
+const readPrice = (text: string, label: string = ITEM_COLUMNS.price): Reading<number> => {
   const paise = parseRupees(text);
-  return paise === null ? wrong("Price must be rupees, like 45 or 45.50") : ok(paise);
+  return paise === null ? wrong(`${label} must be rupees, like 45 or 45.50`) : ok(paise);
 };
+
+/** An optional price: an empty cell is no price, anything else must read as rupees (FR-ITM-012). */
+const readOptionalPrice = (text: string, label: string): Reading<number | null> =>
+  text === "" ? ok(null) : readPrice(text, label);
 
 function readOpening(text: string, allowDecimal: boolean): Reading<number> {
   if (text === "") return ok(0);
@@ -79,6 +96,11 @@ function readDeclared(text: string, isPaint: boolean): Reading<number | null> {
   return isPaint ? wrong(`Declared quantity ${PAINT_RULE}`) : ok(null);
 }
 
+function readDeclaredUnit(text: string, isPaint: boolean): Reading<string | null> {
+  if (!isPaint) return ok(null);
+  return text === "" ? wrong(`Declared unit ${PAINT_RULE}`) : ok(text);
+}
+
 type ICell = (column: ItemColumn) => string;
 
 /** Every checked cell of the row, in column order. */
@@ -86,14 +108,18 @@ function readingsOf(cell: ICell, knownUnits?: readonly string[]) {
   const kind = readKind(cell("kind"));
   const isPaint = "value" in kind && kind.value !== "general";
   return {
-    family: cell("family") ? ok(cell("family")) : wrong<string>("Family is required"),
+    family: readName(cell("family"), "family", true),
     kind,
+    brand: readName(cell("brand"), "brand"),
+    category: readName(cell("category"), "category"),
     unit: readUnit(cell("unit"), knownUnits),
     price: readPrice(cell("price")),
+    purchasePrice: readOptionalPrice(cell("purchasePrice"), ITEM_COLUMNS.purchasePrice),
     opening: readOpening(cell("opening"), defaultAllowsDecimal(cell("unit"))),
     hsn: readHsn(cell("hsn")),
     petroleumClass: readClass(cell("petroleumClass"), isPaint),
     declaredQuantity: readDeclared(cell("declaredQuantity"), isPaint),
+    declaredUnit: readDeclaredUnit(cell("declaredUnit"), isPaint),
   };
 }
 type IReadings = ReturnType<typeof readingsOf>;
@@ -115,17 +141,16 @@ const attributeValuesOf = (cells: readonly string[], columns: IColumnMap) =>
   );
 
 function variantOf(cell: ICell, readings: IReadings): IImportedRow["variant"] {
-  const isPaint = valueOf(readings.kind) !== "general";
   return {
     baseUom: valueOf(readings.unit),
     allowDecimal: defaultAllowsDecimal(valueOf(readings.unit)),
     sellingPricePaise: valueOf(readings.price),
-    purchasePricePaise: parseRupees(cell("purchasePrice")),
+    purchasePricePaise: valueOf(readings.purchasePrice),
     openingQtyMilli: valueOf(readings.opening),
     hsnCode: valueOf(readings.hsn),
     petroleumClass: valueOf(readings.petroleumClass),
     declaredQtyMilli: valueOf(readings.declaredQuantity),
-    declaredUom: isPaint ? cell("declaredUnit") || null : null,
+    declaredUom: valueOf(readings.declaredUnit),
     sealedPackOnly: YES.includes(cell("sealedPack").toLowerCase()),
   };
 }
@@ -133,7 +158,7 @@ function variantOf(cell: ICell, readings: IReadings): IImportedRow["variant"] {
 /**
  * Read and check one row (spec 002 T070): every problem is listed with its column, and a row
  * with a problem gives no row. A unit the shop does not have is a problem when `knownUnits` is
- * given. Paint, thinner and solvent rows need a petroleum class and a declared quantity (D10).
+ * given. Paint, thinner and solvent rows need a petroleum class, a declared quantity and its unit (D10).
  */
 export function readItemRow(
   cells: readonly string[],
@@ -147,10 +172,10 @@ export function readItemRow(
   if (errors.length > 0) return { row: null, errors };
   const row: IImportedRow = {
     rowNumber,
-    familyName: valueOf(readings.family),
+    familyName: valueOf(readings.family)!,
     kind: valueOf(readings.kind),
-    brandName: cell("brand") || null,
-    categoryName: cell("category") || null,
+    brandName: valueOf(readings.brand),
+    categoryName: valueOf(readings.category),
     attributeValues: attributeValuesOf(cells, columns),
     variant: variantOf(cell, readings),
   };
