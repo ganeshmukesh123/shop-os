@@ -709,6 +709,7 @@ main/services/                (one folder per service, tests beside it)
 |-- variantCodes/            barcodes and search names          (002)
 |-- duplicates/              likely duplicates                  (002)
 |-- merge/                   merge and reverse                  (002)
+|-- mergedItem/              refuse reactivating a merged item  (002)
 |-- history/                 an item's history                  (002)
 |-- dataIssues/              data issues                        (002)
 |-- tinting/                 shades, formulas, charges, resolve (002)
@@ -1658,9 +1659,10 @@ Traps:
   outside the transaction.
 - Entity names differ from column names (`number` vs `bill_no`,
   `itemId` vs `variant_id`). Translate only in repositories.
-- A merged-away item is **not** guaranteed to stay inactive: `variants.setActive`
-  refuses to reactivate it, but `items.update` (the Items screen's Reactivate)
-  does not check (W6). Test `mergedIntoId`, not `active`, to know it was merged.
+- A command that makes an item active must refuse a merged-away one with
+  `refuseMergedReactivation` (`services/mergedItem/`), as `variants.setActive`
+  and `items.update` do (W6). To know an item was merged, test `mergedIntoId`,
+  not `active`.
 - **Never** delete a merged item or edit its id. Anything that holds an old
   variant id (a bill line, a formula, a barcode owner) must go through
   `finalSurvivorOf` before it posts stock (section 7.2).

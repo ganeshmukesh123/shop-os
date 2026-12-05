@@ -201,4 +201,27 @@ describe("screen to database: correcting stock (FR-006: every change is a moveme
     expect(within(await itemRow("PVC pipe")).getByText("Inactive")).toBeTruthy();
     expect(readSignedMovements(realShopos)).toEqual([OPENING_10]);
   });
+
+  it("IT-INV-12 refuses to reactivate a merged-away item and says why", async () => {
+    const realShopos = installRealShopos();
+    const keptId = await createItemDirectly(realShopos, PIPE);
+    const mergedId = await createItemDirectly(realShopos, { ...PIPE, name: "Pipe PVC 1in" });
+    const merged = await realShopos.fixture.handlers["items.merge"]({
+      survivorId: keptId,
+      mergedId,
+      reason: "Entered twice",
+    });
+    expect(merged.ok).toBe(true);
+    renderShopApp();
+    await openScreen("Items");
+    await userEvent.click(screen.getByRole("checkbox", { name: "Show inactive" }));
+
+    await userEvent.click(
+      within(await itemRow("Pipe PVC 1in")).getByRole("button", { name: "Reactivate" }),
+    );
+
+    expect(await screen.findByText(/merged into another; reverse the merge/)).toBeTruthy();
+    expect(within(await itemRow("Pipe PVC 1in")).getByText("Inactive")).toBeTruthy();
+    expect(realShopos.countRows("item_variant", "id = ? and is_active = 0", mergedId)).toBe(1);
+  });
 });

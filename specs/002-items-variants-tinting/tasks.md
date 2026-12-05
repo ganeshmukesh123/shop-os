@@ -236,6 +236,7 @@ description: "Task list for feature 002: item families, variants, search, merge,
 - [ ] T100 Build it, reusing the family form's attribute values and preview grid (light and dark by eye stays open) _(2026-11-29: built; opened from an item row's Add variants button, shown only on an item with a family. Not ticked: light and dark not checked by eye)_
 
 The 500-combination cap stays (OD-9).
+- [x] T101 Refuse reactivating a merged-away item through `items.update` (the Items screen's Reactivate) with `MERGED`, the rule `variants.setActive` already has, shared in `desktop/src/main/services/mergedItem/` (FR-008, research D6; found by the review of the onboarding guides, 2026-12-05) _(test first: service tests and IT-INV-12)_
 
 ## Dependencies and execution order
 

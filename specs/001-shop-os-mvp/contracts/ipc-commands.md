@@ -6,7 +6,7 @@ The UI (renderer) never touches the database. It calls these typed commands thro
 |---|---|---|---|
 | `items.list` | `{ query?, includeInactive?, needsCorrection?, limit, offset }` | `{ items[], total }` | |
 | `items.create` | `{ name, unit, allowsDecimal?, pricePaise, openingQtyMilli }` | `{ item }` | `DUPLICATE_NAME` (returns the matching items), `INVALID_QUANTITY` |
-| `items.update` | `{ id, name?, unit?, pricePaise?, active? }` | `{ item }` | `DUPLICATE_NAME`, `NOT_FOUND` |
+| `items.update` | `{ id, name?, unit?, pricePaise?, active? }` | `{ item }` | `DUPLICATE_NAME`, `NOT_FOUND`, `MERGED` (spec 002: `active: true` on a merged-away item) |
 | `stock.adjust` | `{ itemId, mode: "add" or "set", quantityMilli, note }` | `{ item, movement }` | `INVALID_QUANTITY`, `NOTE_REQUIRED` |
 | `bills.draft.save` | `{ payload }` | `{}` | |
 | `bills.draft.load` | `{}` | `{ payload or null }` | |

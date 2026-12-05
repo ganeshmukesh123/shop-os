@@ -23,7 +23,7 @@ Same rules as `specs/001-shop-os-mvp/contracts/ipc-commands.md`: every command r
 | `variants.setPrices`                              | `{ variantId, prices[{ tierCode, pricePaise }] }`                                                                                                                                   | `{ prices[] }`                                                                              | `UNKNOWN_TIER`                                                                      |
 | `variants.addBatch`                               | `{ variantId, batchCode?, mrpPaise, landedCostPaise? }`                                                                                                                             | `{ batch }`                                                                                 | `INVALID_FIELD`                                                                     |
 
-`items.create` and `items.update` from 001 stay and act on a one-variant family.
+`items.create` and `items.update` from 001 stay and act on a one-variant family. `items.update` with `active: true` on a merged-away item is refused with `MERGED`, as `variants.setActive` is, and nothing in the request is saved (T101, research D6).
 
 Status (2026-11-28, tasks T031 to T035): the US1 commands of this table are built and registered:
 

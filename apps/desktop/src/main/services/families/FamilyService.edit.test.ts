@@ -1,5 +1,6 @@
 import { CoreError, type NewVariantInput } from "@shopos/core";
 import { createTestDb } from "../../../../tests/helpers/testDb";
+import { MergeService } from "../merge/MergeService";
 import { FamilyService } from "./FamilyService";
 
 /** Spec 002 T033: reading and changing a family after it is created (contracts families.*). */
@@ -156,5 +157,21 @@ describe("FamilyService.setConversions (spec 002 T033, T037)", () => {
         }),
       ),
     ).toBe("UNKNOWN_UNIT");
+  });
+});
+
+describe("FamilyService.setActive on a merged variant (research D6)", () => {
+  it("refuses to reactivate it with MERGED", () => {
+    const { testDb, families, variants } = wireFamily();
+    const [survivor, merged] = variants;
+    new MergeService(testDb.db, testDb.ctx).merge({
+      survivorId: survivor!.id,
+      mergedId: merged!.id,
+      reason: "Entered twice",
+    });
+
+    const refusal = codeOf(() => families.setActive({ id: merged!.id, isActive: true }));
+
+    expect(refusal).toBe("MERGED");
   });
 });
