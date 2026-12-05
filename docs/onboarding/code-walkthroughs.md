@@ -257,7 +257,7 @@ or "Needs correction".
 | 6 | REPO | same | `count(*)` for `total`, then rows ordered: names **starting** with the term first, then A to Z; `limit 200` |
 | 7 | REPO | `ItemRepository.ts:15` `toItem` | Row → `Item`, `needsCorrection = stockMilli < 0` |
 | 8 | UI | `useItems.ts:22` | Only if this is still the latest request (`live`): set `items`, `total` |
-| 9 | UI | `ItemsScreen.tsx:102-126` | Table: name, unit, ₹ price, stock, "Negative stock: needs correction" / "Inactive" badges, and the row buttons (`ItemsScreen/components/ItemRowActions/ItemRowActions.tsx:9-27`): Edit, Adjust stock, Units (W32), Names and codes (W31), History (W41), Add variants (W27, families with attributes only), Merge (W33), Deactivate |
+| 9 | UI | `ItemsScreen.tsx:102-126` | Table: name, unit, ₹ price, stock, "Negative stock: needs correction" / "Inactive" badges, and the row buttons (`ItemsScreen/components/ItemRowActions/ItemRowActions.tsx:9-27`): Edit, Adjust stock, Units (W32), Names and codes (W31), History (W41), Add variants (W27; on every row that has a family, but its dialog can save only for a family with attributes), Merge (W33), Deactivate |
 
 Example: typing `mcb` returns "MCB 16A", "MCB 32A" (start with "mcb") before
 "Havells MCB box" (contains it).
@@ -368,7 +368,7 @@ for them in the contract, but **no screen calls them yet**.
 | Case | What happens |
 |---|---|
 | Deactivate | Hidden from bill search (W8), stock and history kept. Never deleted |
-| Reactivate an item that was merged away | Not offered here; `variants.setActive` refuses it with `MERGED` "reverse the merge instead" (`FamilyService.ts:159`). No screen calls `variants.setActive` yet |
+| Reactivate an item that was merged away | **Offered and accepted**: with **Show inactive** ticked the row has **Reactivate**, and `items.update` (`InventoryService.ts:56`) does not check for a merge. The item becomes active but still points at its survivor: it is back in the Items list and its stock can be adjusted, while the bill search still leaves it out. This looks like a gap: `variants.setActive` refuses the same thing with `MERGED` "reverse the merge instead" (`FamilyService.ts:159`), but no screen calls it |
 | Reactivate while another active item has the name | `DUPLICATE_NAME` → error toast |
 | A recovered draft still holds a now-inactive item | Save refuses with `ITEM_INACTIVE` (W12) |
 | Any failure | `toast("error", message)` (`:36`) |
@@ -1220,12 +1220,12 @@ families.create  BEGIN  family -> 3 variants -> opening movements  COMMIT
 
 ## W27. Add variants to a family
 
-**Trigger:** Items → **Add variants** on a row of a family with attributes →
+**Trigger:** Items → **Add variants** on an item's row →
 add values → **Preview** → tick the new ones → **Save**.
 
 | # | Tag | Code | What happens |
 |---|---|---|---|
-| 1 | UI | `ItemRowActions.tsx:15` → `ItemRowDialog` | Shown only for a family with attributes |
+| 1 | UI | `ItemRowActions.tsx:15` → `ItemRowDialog` | The button is on every row that has a family, including an item added in W4 (a family with no attributes). For such a family the dialog has no Save button (`AddVariantsForm.tsx:17`) |
 | 2 | UI | `items/AddVariantsForm/hooks/useFamilyDetail/useFamilyDetail.ts:12` | IPC `families.get {id}` (`FamilyService.ts:83`): family, variants, conversions, barcodes, search names |
 | 3 | UI | `AddVariantsForm/hooks/useAddVariants/useAddVariants.ts:24-26` | The values the family already has are filled in |
 | 4 | UI | `:28-35` | IPC `families.previewVariants`; `newCombinations` keeps only combinations the family **does not** have; none → "nothing new" |
@@ -1261,6 +1261,14 @@ What keeps it current (each called by the writer, after its commit):
 | `items.merge`, `items.merge.reverse` | `MergeService` → `refreshAfterMerge` (both families) |
 | `import.items.commit` | `ImportService.ts:95` → `refreshAll` |
 | `bills.save`, `bills.cancel` | `handlers.ts:138,147` → `refreshSalesCounts` |
+
+If a refresh throws, the write is already committed. What happens next differs:
+
+| Writer | Reply to the screen | Search index |
+|---|---|---|
+| `bills.save`, `bills.cancel` (`salesCountsRefreshedAfter.ts:8`), `items.merge` | success | marked; rebuilt on the next search |
+| `items.create`, `items.update` (`searchRefreshedAfter.ts:9`) | success, with a console warning | stale until the next start |
+| families, variants, names and barcodes, merge reverse, item import | **failure**, although the data is saved | stale until the next start |
 
 ```
 query "cooper wire"   words [cooper, wire]
@@ -1516,6 +1524,7 @@ preview → (tick "Leave out rows with errors") → **Import**.
 | Import the same file twice | second time: every row "already in the shop", nothing added |
 | Another family with that name appeared after the preview | `commitFamilies.ts:57` refuses: `PREVIEW_EXPIRED` "The shop's items changed since this preview. Open the file again" |
 | A row fails in the commit | the whole file rolls back |
+| The commit succeeds but `search.refreshAll` throws | the rows **stay saved** and the screen shows an error; the preview is already forgotten, so retrying it gives `PREVIEW_EXPIRED` (opening the file again shows the rows as already in the shop) |
 
 ---
 
@@ -1529,7 +1538,7 @@ row per colorant of one formula (`core/import/shadeImportRows.ts`).
 | # | Tag | Code | What happens |
 |---|---|---|---|
 | 1 | UI | `useImportFile.ts:26` | IPC `import.shades.preview` |
-| 2 | SVC | `ImportService.ts:100` → `shadeImport.ts:22` `checkShadeFile` | Rows read and grouped (`core/import/shadeBrandMerge.ts`: by brand and code, one shade per code); `shadeMatch.ts:72` `matchShade` finds each base can and colorant among the shop's items **of that brand** |
+| 2 | SVC | `ImportService.ts:100` → `shadeImport.ts:22` `checkShadeFile` | Rows read and grouped (`core/import/shadeBrandMerge.ts`: by brand and code, one shade per code); `shadeMatch.ts:72` `matchShade` finds the cans: the file's **Brand** cell must be the **base paint family's name** ("Royale", not "Asian Paints"), then base type and pack. Colorants are found by name across the shop, whatever their brand. The shade takes that family's brand |
 | 3 | SVC | `shadePlan.ts:30` `planShades` | For each shade: new, or a new formula version of a library shade the shop has (`TintRepository.ts:48` `findLibraryShade`) |
 | 4 | UI | | Counts of shades, formulas and errors |
 | 5 | SVC | `ImportService.ts:117` → `shadeImport.ts:61` `saveShades` | Same preview rules as W38; `assertStillLive` (every can and colorant still there and not merged, else `PREVIEW_EXPIRED`); **one transaction** |
