@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
-import type { ITintResolved, IVariant } from "@shopos/core";
-import { ApiError, call, messageOf } from "../../../../../shared/api/api";
+import { useEffect, useRef, useState } from "react";
+import type { IVariant } from "@shopos/core";
+import { call } from "../../../../../shared/api/api";
 import { useShadeSearch } from "../useShadeSearch";
+import { NO_OUTCOME, resolveOutcome } from "./resolveOutcome";
+import type { IResolveOutcome } from "./types";
 
 /**
  * The tinting desk's state (spec 002 T064): the product's cans, the shades matching what is
@@ -11,8 +13,9 @@ export function useTintPicker(familyId: string) {
   const search = useShadeSearch();
   const [packs, setPacks] = useState<IVariant[]>([]);
   const [choice, setChoice] = useState({ shadeId: "", packId: "" });
-  const [resolved, setResolved] = useState<ITintResolved | null>(null);
-  const [problem, setProblem] = useState<{ isNoFormula: boolean; message: string } | null>(null);
+  const [outcome, setOutcome] = useState<IResolveOutcome>(NO_OUTCOME);
+  // Numbers each choice, so a slow reply for Sky Blue never lands under Rose chosen after it
+  const latestRequest = useRef(0);
 
   // Read the product's cans from main once, when the desk opens
   useEffect(() => {
@@ -23,19 +26,22 @@ export function useTintPicker(familyId: string) {
 
   const choose = async (change: Partial<typeof choice>) => {
     const next = { ...choice, ...change };
+    latestRequest.current += 1;
+    const requestNumber = latestRequest.current;
     setChoice(next);
-    setResolved(null);
-    setProblem(null);
-    if (!next.shadeId || !next.packId) return;
+    setOutcome(NO_OUTCOME);
+    const isIncomplete = next.shadeId === "" || next.packId === "";
+    if (isIncomplete) {
+      return;
+    }
     const input = { productFamilyId: familyId, shadeId: next.shadeId, packVariantId: next.packId };
-    try {
-      setResolved(await call("tint.resolve", input));
-    } catch (caughtError) {
-      const isNoFormula = caughtError instanceof ApiError && caughtError.code === "NO_FORMULA";
-      setProblem({ isNoFormula, message: messageOf(caughtError) });
+    const answer = await resolveOutcome(input);
+    const isLatest = requestNumber === latestRequest.current;
+    if (isLatest) {
+      setOutcome(answer);
     }
   };
 
   const shade = search.shades.find((candidate) => candidate.id === choice.shadeId) ?? null;
-  return { ...search, packs, choice, choose, shade, resolved, problem };
+  return { ...search, packs, choice, choose, shade, ...outcome };
 }
