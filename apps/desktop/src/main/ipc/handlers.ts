@@ -22,7 +22,11 @@ import type { BillingService } from "../services/BillingService";
 import type { CatalogueService } from "../services/catalogue";
 import type { FamilyService } from "../services/families";
 import type { InventoryService } from "../services/InventoryService";
-import { searchRefreshedAfter, type SearchService } from "../services/search";
+import {
+  salesCountsRefreshedAfter,
+  searchRefreshedAfter,
+  type SearchService,
+} from "../services/search";
 import type { PrintService } from "../services/PrintService";
 import type { IRestoreNumberingPlan } from "../services/RestoreNumbering";
 import type { SettingsService } from "../services/SettingsService";
@@ -82,22 +86,16 @@ type BillCommandName = Exclude<
   | keyof IMergeCommandMap
 >;
 
-/** After a bill is saved or cancelled, the bill search re-reads the 90-day sales (spec 002 T048). */
-function salesCountsRefreshedAfter<TResult>(search: SearchService, result: TResult): TResult {
-  search.refreshSalesCounts();
-  return result;
-}
-
 function createItemHandlers(services: Services): Pick<Handlers, ItemCommandName> {
   return {
     "items.list": cmd<"items.list">(itemsListInput, (commandInput) =>
       services.inventory.listItems(commandInput),
     ),
     "items.create": cmd<"items.create">(itemsCreateInput, (commandInput) =>
-      searchRefreshedAfter(services.search, services.inventory.createItem(commandInput)),
+      searchRefreshedAfter(services.inventory.createItem(commandInput), services.search),
     ),
     "items.update": cmd<"items.update">(itemsUpdateInput, (commandInput) =>
-      searchRefreshedAfter(services.search, services.inventory.updateItem(commandInput)),
+      searchRefreshedAfter(services.inventory.updateItem(commandInput), services.search),
     ),
     "stock.adjust": cmd<"stock.adjust">(stockAdjustInput, (commandInput) =>
       services.inventory.adjustStock(commandInput),
