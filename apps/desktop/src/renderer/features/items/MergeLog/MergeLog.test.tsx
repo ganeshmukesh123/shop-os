@@ -23,6 +23,7 @@ function mergeRow(
     mergedId: `${id}-merged`,
     mergeLogId: null,
     moved: [],
+    mergedWasActive: true,
     movedBatchIds: [],
     movedBarcodeIds: [],
     movedSearchNameIds: [],
