@@ -1,0 +1,87 @@
+import fs from "node:fs";
+import {
+  CoreError,
+  buildAxisSignature,
+  findImportDuplicates,
+  importCommitInput,
+  importPreviewInput,
+  readItemImportRows,
+  type IImportError,
+  type IImportFamily,
+  type IItemImportPreview,
+  type ImportCommitInput,
+  type ImportPreviewInput,
+} from "@shopos/core";
+import type { DB } from "../../db/connection";
+import type { Ctx } from "../../db/seed";
+import { ImportRepository } from "../../repositories/ImportRepository";
+import { CatalogueService } from "../catalogue";
+import { commitFamilies } from "./commitFamilies";
+import { PreviewStore } from "./PreviewStore";
+import { readImportFile } from "./readImportFile";
+
+interface IKeptItemPreview {
+  families: IImportFamily[];
+  errors: IImportError[];
+}
+
+/**
+ * import.items.preview and .commit (spec 002 T076, FR-011): read the file, check every row and
+ * show what would happen with nothing saved; then save the good rows in one transaction.
+ */
+export class ImportService {
+  private readonly itemPreviews: PreviewStore<IKeptItemPreview>;
+
+  constructor(
+    private readonly db: DB,
+    private readonly ctx: Ctx,
+    private readonly readFile: (filePath: string) => Uint8Array = (filePath) =>
+      fs.readFileSync(filePath),
+    nowMs: () => number = Date.now,
+  ) {
+    this.itemPreviews = new PreviewStore(nowMs);
+  }
+
+  previewItems(raw: ImportPreviewInput): IItemImportPreview {
+    const input = importPreviewInput.parse(raw);
+    const rows = readImportFile(input.filePath, this.readFile);
+    const knownUnits = new CatalogueService(this.db, this.ctx)
+      .listUnits()
+      .units.map((unit) => unit.code);
+    const read = readItemImportRows(rows, { knownUnits });
+    const existing = new ImportRepository(this.db, this.ctx).existing();
+    const isInShop = (familyName: string, axes: Record<string, string>) =>
+      existing.keys.has(`${familyName.toLowerCase()}|${buildAxisSignature(axes)}`);
+    const alreadyInShop = read.families.flatMap((family) =>
+      family.variants
+        .filter((variant) => isInShop(family.name, variant.axes))
+        .map((variant) => variant.rowNumber),
+    );
+    const newFamilies = read.families.map((family) => ({
+      ...family,
+      variants: family.variants.filter((variant) => !isInShop(family.name, variant.axes)),
+    }));
+    return {
+      previewId: this.itemPreviews.put({ families: read.families, errors: read.errors }),
+      rowsOk: read.families.reduce((total, family) => total + family.variants.length, 0),
+      errors: read.errors,
+      duplicateGroups: findImportDuplicates(newFamilies, existing.candidates),
+      missingUnits: read.missingUnits,
+      alreadyInShop,
+    };
+  }
+
+  /** Save the previewed rows in ONE transaction; error rows only when the owner leaves them out. */
+  commitItems(raw: ImportCommitInput): { familiesCreated: number; variantsCreated: number } {
+    const input = importCommitInput.parse(raw);
+    const preview = this.itemPreviews.get(input.previewId);
+    if (preview.errors.length > 0 && !input.excludeErrorRows) {
+      throw new CoreError("PREVIEW_HAS_ERRORS", "Fix the rows with errors, or leave them out");
+    }
+    const totals = this.db.transaction((transaction) =>
+      commitFamilies(transaction, this.ctx, preview.families),
+    );
+    this.itemPreviews.forget(input.previewId);
+    return totals;
+  }
+}
