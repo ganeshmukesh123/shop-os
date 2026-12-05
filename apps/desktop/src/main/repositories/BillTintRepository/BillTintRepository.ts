@@ -1,4 +1,4 @@
-import { and, desc, eq, isNotNull, like, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, or, sql } from "drizzle-orm";
 import type { Handle } from "../../db/connection";
 import { newId, nowMs } from "../../db/ids";
 import { bill, billLine } from "../../db/schema";
@@ -57,9 +57,19 @@ export class BillTintRepository {
       : { variantId: lineRow.variantId, formulaId: lineRow.formulaId, colorants };
   }
 
-  /** Tinted lines of posted bills whose customer name contains `customerName`, newest first. */
-  tintedLinesFor(customerName: string) {
+  /**
+   * Tinted lines of posted bills whose customer name contains `customerName`, or that used one of
+   * `formulaIds` (a site's shades: a bill keeps no site), newest first.
+   */
+  tintedLinesFor(customerName: string, formulaIds: readonly string[] = []) {
     const pattern = `%${customerName.toLowerCase().replace(/[\\%_]/g, (special) => `\\${special}`)}%`;
+    const matches = [
+      ...(customerName === ""
+        ? []
+        : [sql`lower(${bill.customerName}) LIKE ${pattern} ESCAPE '\\'`]),
+      ...(formulaIds.length === 0 ? [] : [inArray(billLine.tintFormulaId, [...formulaIds])]),
+    ];
+    if (matches.length === 0) return [];
     return this.databaseHandle
       .select({
         billLineId: billLine.id,
@@ -74,7 +84,7 @@ export class BillTintRepository {
           eq(bill.shopId, this.ctx.shopId),
           eq(bill.status, "posted"),
           isNotNull(billLine.tintFormulaId),
-          like(sql`lower(${bill.customerName})`, pattern),
+          or(...matches),
         ),
       )
       .orderBy(desc(bill.billedAt))
