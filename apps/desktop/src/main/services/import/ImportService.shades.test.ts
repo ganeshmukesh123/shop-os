@@ -1,5 +1,7 @@
 import { CoreError } from "@shopos/core";
 import { shadeImportShop } from "../../../../tests/helpers/shadeImportShop";
+import { TintService } from "../tinting";
+import { ImportService } from "./ImportService";
 
 /**
  * Spec 002 T073, shades (FR-013, quickstart 4 step 5): a shade file with 2 bad rows; the preview
@@ -101,5 +103,71 @@ describe("ImportService shades (spec 002 T073)", () => {
         message: 'Colorant "Blue" is the name of more than one item. Rename one of them',
       },
     ]);
+  });
+});
+
+/** Spec 002 T091 (OD-6): a shade file imported again is matched on brand + shade code. */
+const SKY_BLUE = (blueMl: string) =>
+  [
+    "Shade code,Shade name,Brand,Base type,Pack,Colorant,ml",
+    `SB-01,Sky Blue,Royale,Pastel,4 L,Blue,${blueMl}`,
+    "SB-01,Sky Blue,Royale,Pastel,4 L,Black,0.75",
+  ].join("\n");
+
+/** Royale is Asian Paints' base paint, so its shades go under that brand (owner decision C). */
+function importTwice(secondFile: string) {
+  const shop = shadeImportShop(SKY_BLUE("12.5"));
+  let file = SKY_BLUE("12.5");
+  const imports = new ImportService(shop.testDb.db, shop.testDb.ctx, {
+    readFile: () => new TextEncoder().encode(file),
+  });
+  const first = imports.previewShades({ filePath: "shades.csv" });
+  imports.commitShades({ previewId: first.previewId });
+  file = secondFile;
+  return { ...shop, imports, first, second: imports.previewShades({ filePath: "shades.csv" }) };
+}
+
+describe("ImportService shades, imported again (spec 002 T091)", () => {
+  it("counts a first import as new shades", () => {
+    const { first } = importTwice(SKY_BLUE("12.5"));
+
+    expect(first).toMatchObject({ newShades: 1, newVersions: 0, unchanged: 0 });
+  });
+
+  it("skips a shade whose mix is the same, and creates nothing", () => {
+    const { imports, second, testDb } = importTwice(SKY_BLUE("12.5"));
+
+    expect(second).toMatchObject({ newShades: 0, newVersions: 0, unchanged: 1 });
+    expect(imports.commitShades({ previewId: second.previewId })).toEqual({
+      shadesCreated: 0,
+      formulasCreated: 0,
+    });
+    expect(
+      new TintService(testDb.db, testDb.ctx).searchShades({ query: "sky" }).shades,
+    ).toHaveLength(1);
+  });
+
+  it("saves a changed mix as the next formula version of the same shade", () => {
+    const { imports, second, testDb, royale, pastel4l } = importTwice(SKY_BLUE("13"));
+
+    expect(second).toMatchObject({ newShades: 0, newVersions: 1, unchanged: 0 });
+    expect(imports.commitShades({ previewId: second.previewId })).toEqual({
+      shadesCreated: 0,
+      formulasCreated: 1,
+    });
+    const tints = new TintService(testDb.db, testDb.ctx);
+    const [sky] = tints.searchShades({ query: "sky" }).shades;
+    const resolved = tints.resolve({
+      productFamilyId: royale.id,
+      shadeId: sky!.id,
+      packVariantId: pastel4l.id,
+    });
+    expect([resolved.formula.version, resolved.lines[0]!.qtyMilli]).toEqual([2, 13_000]);
+  });
+
+  it("adds a new code as a new shade beside the old one", () => {
+    const { second } = importTwice(`${SKY_BLUE("12.5")}\nMG-02,Mint,Royale,Pastel,4 L,Blue,3`);
+
+    expect(second).toMatchObject({ newShades: 1, newVersions: 0, unchanged: 1 });
   });
 });

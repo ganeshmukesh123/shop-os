@@ -53,6 +53,35 @@ describe("readSheetRows (spec 002 T076)", () => {
     expect(readSheetRows(bytes)).toEqual([["Price"], ["10"], ["20"]]);
   });
 
+  it("reads an old Excel .xls workbook (it starts D0 CF), not as text", () => {
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([["Name"], ["Tape"]]), "Items");
+    const bytes = new Uint8Array(
+      XLSX.write(workbook, { type: "array", bookType: "biff8" }) as ArrayBuffer,
+    );
+
+    expect([bytes[0], bytes[1]]).toEqual([0xd0, 0xcf]);
+    expect(readSheetRows(bytes)).toEqual([["Name"], ["Tape"]]);
+  });
+
+  it("drops the byte-order mark Excel puts at the start of a saved CSV", () => {
+    const csv = "\uFEFFName,Price\nTape,20\n";
+
+    expect(readSheetRows(new TextEncoder().encode(csv))).toEqual([
+      ["Name", "Price"],
+      ["Tape", "20"],
+    ]);
+  });
+
+  it("reads a CSV that starts with P as text: only PK is a zip", () => {
+    const csv = "Pipe,Price\nPVC Pipe 1 in,120\n";
+
+    expect(readSheetRows(new TextEncoder().encode(csv))).toEqual([
+      ["Pipe", "Price"],
+      ["PVC Pipe 1 in", "120"],
+    ]);
+  });
+
   it("reads an old Excel 2 .xls file (BIFF) as a workbook, not as text", () => {
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(

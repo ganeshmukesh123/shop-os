@@ -105,6 +105,40 @@ describe("TintService custom shades (spec 002 T058)", () => {
     ).toBe("NOT_A_BASE");
   });
 
+  it("refuses a colorant stocked in litres: 12.5 ml must never take 12.5 L (FR-TNT-001)", () => {
+    const { tints, pastel4l, families } = shopWithSkyBlue();
+    const redTin = families.create({
+      family: { name: "Red 1 L tin", kind: "colorant", spec: {}, axisKeys: [] },
+      variants: [
+        {
+          axes: {},
+          baseUom: "litre",
+          allowDecimal: true,
+          sellingPricePaise: 90_000,
+          openingQtyMilli: 5_000,
+          petroleumClass: "B",
+          sealedPackOnly: false,
+          tradeLabel: null,
+          warrantyMonths: null,
+          isSerialTracked: false,
+          declaredQtyMilli: 1_000,
+          declaredUom: "litre",
+        },
+      ],
+    }).variants[0]!;
+
+    expect(
+      codeOf(() =>
+        tints.saveCustomShade({
+          shadeName: "Rose",
+          siteLabel: "Gupta house",
+          baseVariantId: pastel4l.id,
+          lines: [{ colorantVariantId: redTin.id, qtyMilli: 12_500 }],
+        }),
+      ),
+    ).toBe("COLORANT_NOT_ML");
+  });
+
   it("finds shades by name, ignoring case", () => {
     const { tints } = shopWithSkyBlue();
 

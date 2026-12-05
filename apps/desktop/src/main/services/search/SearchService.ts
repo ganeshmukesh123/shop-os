@@ -1,7 +1,14 @@
-import type { IItemSearchRow, ISearchEntry, ISearchResult } from "@shopos/core";
-import type { Handle } from "../../db/connection";
+import {
+  businessDateOf,
+  type IItemSearchRow,
+  type ISearchEntry,
+  type ISearchResult,
+} from "@shopos/core";
+import type { DB } from "../../db/connection";
 import type { Ctx } from "../../db/seed";
+import { rebuildItemSalesStats } from "../../repositories/SalesStatRepository";
 import { SearchSourceRepository } from "../../repositories/SearchSourceRepository";
+import { SettingsRepository } from "../../repositories/SettingsRepository";
 import { SearchIndex } from "./SearchIndex";
 import { toSearchRows } from "./searchRows";
 
@@ -9,25 +16,48 @@ import { toSearchRows } from "./searchRows";
  * Search over items (spec 002 research D4): an in-memory index built when the app starts and
  * kept up to date after each write that changes what search sees. The writer calls the refresh:
  * refreshVariant after a create, rename, deactivate or reactivate; refreshAfterMerge after a merge
- * or its reversal; refreshSalesCounts after bills change the 90-day counts.
+ * or its reversal; refreshSalesCounts after bills change the 90-day counts. The 90-day ranking
+ * itself is rebuilt at the first search of each new business date (OD-8).
  */
 export class SearchService {
   private readonly index = new SearchIndex();
   private needsRebuild = false;
   private readonly source: SearchSourceRepository;
+  private readonly now: () => Date;
+  private readonly timeZone: string;
+  /** The shop's business date the ranking was last rebuilt for */
+  private rankedOn: string;
 
   constructor(
-    private readonly databaseHandle: Handle,
+    private readonly databaseHandle: DB,
     private readonly ctx: Ctx,
+    options: { now?: () => Date } = {},
   ) {
+    this.now = options.now ?? (() => new Date());
+    this.timeZone = new SettingsRepository(databaseHandle, ctx).get().timeZone;
+    this.rankedOn = businessDateOf(this.now().getTime(), this.timeZone);
     this.source = new SearchSourceRepository(databaseHandle, ctx);
     this.rebuild();
+  }
+
+  /**
+   * At the first search after midnight shop time, rebuild item_sales_stat so sales older than
+   * 90 days leave the ranking (spec 002 T098, OD-8); the app also rebuilds it at each start.
+   */
+  private refreshRankingIfNewDay(): void {
+    const now = this.now();
+    const today = businessDateOf(now.getTime(), this.timeZone);
+    if (today === this.rankedOn) return;
+    rebuildItemSalesStats(this.databaseHandle, this.ctx, now);
+    this.index.setBillCounts(this.source.billCounts());
+    this.rankedOn = today;
   }
 
   search(query: string): ISearchResult[] {
     if (this.needsRebuild) {
       this.rebuild();
     }
+    this.refreshRankingIfNewDay();
     return this.index.query(query);
   }
 

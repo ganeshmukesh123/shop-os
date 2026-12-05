@@ -23,6 +23,8 @@ export const billTintPickerText = {
     findColorant: "Find a colorant",
     addColorant: "Add",
     amountFor: "ml of {colorant}",
+    remove: "Remove",
+    removeColorant: "Remove {colorant}",
     save: "Save shade",
     cancel: "Back",
     incomplete: "Give the shade a name and an amount in ml for each colorant.",

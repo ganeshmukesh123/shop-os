@@ -33,6 +33,11 @@ export interface IShadeImportPreview {
   shadesOk: number;
   formulasOk: number;
   errors: IImportError[];
+  /** OD-6, matched on brand + shade code: cans whose mix is the same, and skipped */
+  unchanged: number;
+  /** Cans of shades the shop has whose mix changed: saved as the next version */
+  newVersions: number;
+  newShades: number;
 }
 
 /** How long a preview waits for its commit (T076). */

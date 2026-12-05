@@ -3,12 +3,7 @@ import { importFamilyKey, type FamilyKind, type IDuplicateCandidate } from "@sho
 import type { Handle } from "../../db/connection";
 import { brand } from "../../db/catalogueSchema";
 import { itemFamily, itemVariant } from "../../db/itemSchema";
-import { tintShade } from "../../db/tintSchema";
 import type { Ctx } from "../../db/seed";
-
-/** A library shade's identity: its brand's id and its code (data-model tint_shade). */
-export const libraryShadeKey = (brandId: string, shadeCode: string) =>
-  JSON.stringify([brandId, shadeCode]);
 
 /** A base paint can the shop sells, with its family and the family's brand (if any). */
 export interface IBaseCan {
@@ -156,15 +151,5 @@ export class ImportRepository {
       .where(and(...this.liveVariantFilter(), inArray(itemVariant.id, [...variantIds])))
       .all();
     return new Set(rows.map((row) => row.variantId));
-  }
-
-  /** The library shades the shop has, as libraryShadeKey(brand id, code): unique per brand. */
-  libraryShadeKeys(): Set<string> {
-    const rows = this.databaseHandle
-      .select({ brandId: tintShade.brandId, shadeCode: tintShade.shadeCode })
-      .from(tintShade)
-      .where(and(eq(tintShade.shopId, this.ctx.shopId), eq(tintShade.source, "library")))
-      .all();
-    return new Set(rows.map((row) => libraryShadeKey(row.brandId ?? "", row.shadeCode)));
   }
 }

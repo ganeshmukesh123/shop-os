@@ -78,20 +78,17 @@ describe("ImportService shades and brands (owner decision C)", () => {
     ]);
   });
 
-  it("lists a shade the brand's library already has the second time, and saves it once", () => {
+  it("matches SB-01 again under Asian Paints the second time, and saves nothing new (OD-6)", () => {
     const shop = shadeImportShop(SKY_BLUE_CSV);
     commitFile(shop);
 
     const again = shop.imports.previewShades({ filePath: "shades.csv" });
 
-    expect(again.errors).toEqual([
-      {
-        row: 2,
-        column: "Shade code",
-        message: "Asian Paints SB-01 is already in the shade library",
-      },
-    ]);
-    shop.imports.commitShades({ previewId: again.previewId, excludeErrorRows: true });
+    expect(again).toMatchObject({ errors: [], newShades: 0, newVersions: 0, unchanged: 1 });
+    expect(shop.imports.commitShades({ previewId: again.previewId })).toEqual({
+      shadesCreated: 0,
+      formulasCreated: 0,
+    });
     expect(shop.tints.searchShades({ query: "sky" }).shades).toHaveLength(1);
   });
 

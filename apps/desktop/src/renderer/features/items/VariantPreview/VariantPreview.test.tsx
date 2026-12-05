@@ -12,10 +12,11 @@ const row = (displayName: string, axisSignature: string, isChosen = true): IPrev
   isChosen,
   priceText: "",
   openingText: "",
+  hsnText: "",
 });
 
 function renderPreview(rows: IPreviewRow[]) {
-  const handlers = { onToggle: vi.fn(), onPrice: vi.fn(), onOpening: vi.fn() };
+  const handlers = { onToggle: vi.fn(), onPrice: vi.fn(), onOpening: vi.fn(), onHsn: vi.fn() };
   renderWithTheme(<VariantPreview rows={rows} unit="pcs" {...handlers} />);
   return handlers;
 }

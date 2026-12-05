@@ -10,6 +10,7 @@ import type {
   TintShadesSearchInput,
 } from "./tintCommands";
 import type { ITintRepeat, ITintResolved } from "./tintResults";
+import type { ITintFormulaVersion, TintFormulasListInput } from "../catalogue/historyCommands";
 
 type NoInput = Record<string, never>;
 
@@ -22,6 +23,7 @@ export interface ITintCommandMap {
   "tint.repeat.list": [TintRepeatListInput, { shades: ITintRepeat[] }];
   "tint.charges.list": [NoInput, { rules: ITintChargeRow[] }];
   "tint.charges.save": [TintChargesSaveInput, { rules: ITintChargeRow[] }];
+  "tint.formulas.list": [TintFormulasListInput, { formulas: ITintFormulaVersion[] }];
 }
 
 export const TINT_COMMAND_NAMES = [
@@ -32,4 +34,5 @@ export const TINT_COMMAND_NAMES = [
   "tint.repeat.list",
   "tint.charges.list",
   "tint.charges.save",
+  "tint.formulas.list",
 ] as const satisfies readonly (keyof ITintCommandMap)[];

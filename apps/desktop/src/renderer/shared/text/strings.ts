@@ -6,6 +6,7 @@ import { familyText } from "./familyText";
 import { dataIssuesText } from "./dataIssuesText";
 import { mergeLogText } from "./mergeLogText";
 import { mergeText } from "./mergeText";
+import { historyText } from "./historyText";
 import { importText } from "./importText";
 import { labelsText } from "./labelsText";
 import { namesText } from "./namesText";
@@ -20,6 +21,7 @@ export const uiText = {
   dataIssues: dataIssuesText,
   names: namesText,
   importFile: importText,
+  history: historyText,
   labels: labelsText,
   tinting: tintingText,
   nav: {

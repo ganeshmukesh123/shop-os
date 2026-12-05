@@ -10,6 +10,7 @@ Billing, stock, credit and control for Indian hardware shops. Built solo, first 
 - Work list: `specs/<feature>/tasks.md`; run scenarios in `specs/<feature>/quickstart.md`
 - Architecture (long-term design, layers, patterns): `docs/reference/architecture.md`
 - Design guidelines (light and dark): `docs/design/design-guidelines.md`
+- Code as built, for new joiners: `docs/onboarding/`. A change that adds, changes or removes a flow updates these guides in the same PR (rules: `docs/onboarding/README.md`)
 
 ## Skills: load the matching one before you work
 

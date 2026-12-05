@@ -1,5 +1,6 @@
 import { CoreError } from "@shopos/core";
 import { tintShop } from "../../../../tests/helpers/tintShop";
+import { MergeService } from "../merge";
 import { TintService } from "./TintService";
 
 /** Spec 002 T060 (FR-014, FR-015, contracts tint.resolve): what the tinting desk shows. */
@@ -41,6 +42,54 @@ describe("TintService.resolve (spec 002 T060)", () => {
     expect([resolved.unitPricePaise, resolved.chargePaise, resolved.costPaise]).toEqual([
       151_000, 6_000, 113_225,
     ]);
+  });
+
+  it("tints a shade mixed on a can that was merged into this one (PRD FR-ITM-009)", () => {
+    const { testDb, tints, families, royale, pastel4l, blue } = skyBlueShop();
+    const oldEntry = families.create({
+      family: {
+        name: "Royale Pastel (entered twice)",
+        kind: "base_paint",
+        spec: {},
+        axisKeys: ["base_type", "pack_size"],
+      },
+      variants: [
+        {
+          axes: { base_type: "Pastel", pack_size: "4 L" },
+          baseUom: "pcs",
+          allowDecimal: false,
+          sellingPricePaise: 145_000,
+          openingQtyMilli: 0,
+          petroleumClass: "B",
+          sealedPackOnly: true,
+          tradeLabel: null,
+          warrantyMonths: null,
+          isSerialTracked: false,
+          declaredQtyMilli: 4_000,
+          declaredUom: "litre",
+        },
+      ],
+    }).variants[0]!;
+    const { shade: lilac } = tints.saveCustomShade({
+      shadeName: "Lilac",
+      siteLabel: "Gupta house",
+      baseVariantId: oldEntry.id,
+      lines: [{ colorantVariantId: blue.id, qtyMilli: 4_000 }],
+    });
+    new MergeService(testDb.db, testDb.ctx).merge({
+      survivorId: pastel4l.id,
+      mergedId: oldEntry.id,
+      reason: "Entered twice",
+    });
+
+    const resolved = tints.resolve({
+      productFamilyId: royale.id,
+      shadeId: lilac.id,
+      packVariantId: pastel4l.id,
+    });
+
+    expect(resolved.baseVariant.id).toBe(pastel4l.id);
+    expect(resolved.lines.map(({ name, qtyMilli }) => [name, qtyMilli])).toEqual([["Blue", 4_000]]);
   });
 
   it("says NO_FORMULA for a pack the shade has no formula for", () => {

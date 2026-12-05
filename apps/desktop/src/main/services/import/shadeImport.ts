@@ -6,57 +6,33 @@ import {
 } from "@shopos/core";
 import type { Handle } from "../../db/connection";
 import type { Ctx } from "../../db/seed";
-import { ImportRepository, libraryShadeKey } from "../../repositories/ImportRepository";
+import { ImportRepository } from "../../repositories/ImportRepository";
 import { TintRepository } from "../../repositories/TintRepository";
 import { PREVIEW_CHANGED_MESSAGE } from "./constants";
 import { matchShade, type IReadyShade } from "./shadeMatch";
+import { planShades } from "./shadePlan";
 
 export type { IReadyShade } from "./shadeMatch";
 
-/** The shades the library does not have yet, and a problem on the first row of each it has. */
-function splitByLibrary(
-  shades: readonly IReadyShade[],
-  imports: ImportRepository,
-  brandNameById: ReadonlyMap<string, string>,
-) {
-  const inLibrary = imports.libraryShadeKeys();
-  const isInLibrary = (ready: IReadyShade) =>
-    inLibrary.has(libraryShadeKey(ready.brandId, ready.shade.shadeCode));
-  return {
-    newShades: shades.filter((ready) => !isInLibrary(ready)),
-    errors: shades.filter(isInLibrary).map(({ brandId, shade }): IImportError => ({
-      row: shade.rowNumbers[0]!,
-      column: "Shade code",
-      message: `${brandNameById.get(brandId)} ${shade.shadeCode} is already in the shade library`,
-    })),
-  };
-}
-
 /**
  * Check a shade file against the shop (spec 002 T076, FR-013): each shade's product, cans and
- * colorants (shadeMatch); one brand's code across products as one shade (owner decision 3A); and
- * a shade the library already has for that brand and code (unique per brand, data-model).
+ * colorants (shadeMatch), and one brand's code across products as one shade (owner decision 3A).
+ * A shade the library already has is not an error: saving it adds only changed mixes (OD-6).
  */
 export function checkShadeFile(handle: Handle, ctx: Ctx, rows: readonly (readonly string[])[]) {
-  const imports = new ImportRepository(handle, ctx);
-  const catalogue = imports.tintCatalogue();
+  const catalogue = new ImportRepository(handle, ctx).tintCatalogue();
   const read = readShadeImportRows(rows, {
     knownColorants: [...catalogue.colorantIdByName.keys()],
   });
   const matched = read.shades.map((shade) => matchShade(shade, catalogue));
   const merged = mergeShadesByBrand(matched.flatMap((match) => (match.ready ? [match.ready] : [])));
-  const brandNameById = new Map(
-    catalogue.baseCans.map((can) => [can.brandId ?? "", can.brandName ?? ""]),
-  );
-  const library = splitByLibrary(merged.shades, imports, brandNameById);
-  const errors = [
+  const errors: IImportError[] = [
     ...read.errors,
     ...matched.flatMap((match) => match.errors),
     ...merged.errors,
-    ...library.errors,
   ];
   return {
-    ready: library.newShades,
+    ready: merged.shades,
     errors: errors.sort((first, second) => first.row - second.row),
   };
 }
@@ -78,33 +54,39 @@ function assertStillLive(imports: ImportRepository, ready: readonly IReadyShade[
 }
 
 /**
- * Inside the caller's transaction: each shade as a library shade of its base paint's brand, with
- * its first formulas, after checking the preview's cans and colorants are still sold. Rejected,
- * never moved to a merge's survivor.
+ * Inside the caller's transaction: check the preview's cans and colorants are still sold, plan
+ * again against the shop as it is now (OD-6), then save new shades under their base paint's brand
+ * (owner decision C: never a new brand) and the new formula versions only.
  */
 export function saveShades(handle: Handle, ctx: Ctx, ready: readonly IReadyShade[]) {
   assertStillLive(new ImportRepository(handle, ctx), ready);
   const tints = new TintRepository(handle, ctx);
-  let formulasCreated = 0;
-  ready.forEach(({ brandId, shade, formulas }) => {
-    const saved = tints.insertShade({
-      shadeCode: shade.shadeCode,
-      shadeName: shade.shadeName,
-      brandId,
-      shadeCard: null,
-      source: "library",
-      customerLabel: null,
-      siteLabel: null,
-    });
-    formulas.forEach((formula) => {
+  const totals = { shadesCreated: 0, formulasCreated: 0 };
+  planShades(handle, ctx, ready).forEach((plan) => {
+    const { brandId, shade, formulas } = plan.ready;
+    const shadeId =
+      plan.existingShadeId ??
+      tints.insertShade({
+        shadeCode: shade.shadeCode,
+        shadeName: shade.shadeName,
+        brandId,
+        shadeCard: null,
+        source: "library",
+        customerLabel: null,
+        siteLabel: null,
+      }).id;
+    totals.shadesCreated += plan.existingShadeId ? 0 : 1;
+    formulas.forEach((formula, formulaIndex) => {
+      const version = plan.versions[formulaIndex];
+      if (version === null || version === undefined) return;
       tints.insertFormula({
-        shadeId: saved.id,
+        shadeId,
         baseVariantId: formula.baseVariantId,
-        version: 1,
+        version,
         lines: formula.lines,
       });
-      formulasCreated += 1;
+      totals.formulasCreated += 1;
     });
   });
-  return { shadesCreated: ready.length, formulasCreated };
+  return totals;
 }
