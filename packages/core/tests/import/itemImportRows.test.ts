@@ -171,6 +171,50 @@ describe("readItemImportRows (spec 002 T070)", () => {
     expect(read.families).toEqual([]);
   });
 
+  it("reports a row whose kind differs from its family's first row, and leaves it out (D10)", () => {
+    const read = readItemImportRows([
+      [
+        "Family",
+        "Kind",
+        "Size",
+        "Unit",
+        "Price",
+        "Petroleum class",
+        "Declared quantity",
+        "Declared unit",
+      ],
+      ["Thinner", "thinner_solvent", "1 L", "pcs", "180", "B", "1", "litre"],
+      ["Thinner", "general", "5 L", "pcs", "800", "", "", ""],
+    ]);
+
+    expect(read.errors).toEqual([
+      { row: 3, column: "Kind", message: "Kind must be thinner_solvent, like row 2 of Thinner" },
+    ]);
+    expect(read.families[0]).toMatchObject({ kind: "thinner_solvent", rowNumbers: [2] });
+  });
+
+  it("keeps families apart when a name or brand holds the | character", () => {
+    const read = readItemImportRows([
+      ["Family", "Brand", "Unit", "Price"],
+      ["Pipe|A", "B", "pcs", "10"],
+      ["Pipe", "A|B", "pcs", "20"],
+    ]);
+
+    expect(read.families.map((family) => [family.name, family.brandName])).toEqual([
+      ["Pipe|A", "B"],
+      ["Pipe", "A|B"],
+    ]);
+  });
+
+  it("orders a family's attributes as the file's columns are ordered", () => {
+    const read = readItemImportRows([
+      ["Family", "Class", "Size", "Unit", "Price"],
+      ["PVC Pipe", "4 kg", "1 in", "pcs", "120"],
+    ]);
+
+    expect(read.families[0]!.axisKeys).toEqual(["class", "size"]);
+  });
+
   it("refuses a file without the Family, Unit or Price column", () => {
     const read = readItemImportRows([
       ["Name", "Price"],
