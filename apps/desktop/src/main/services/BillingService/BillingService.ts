@@ -21,13 +21,11 @@ import type { Ctx } from "../../db/seed";
 import { BillCancelRepository } from "../../repositories/BillCancelRepository";
 import { BillRepository } from "../../repositories/BillRepository";
 import { BillSearchRepository } from "../../repositories/BillSearchRepository";
-import { FamilyRepository } from "../../repositories/FamilyRepository";
 import { ItemRepository } from "../../repositories/ItemRepository";
 import { NumberGapRepository } from "../../repositories/NumberGapRepository";
 import { SalesStatRepository } from "../../repositories/SalesStatRepository";
 import { SettingsRepository } from "../../repositories/SettingsRepository";
 import { StockRepository } from "../../repositories/StockRepository";
-import { finalSurvivorOf } from "../barcode";
 import { toBaseLines } from "./enteredUnits";
 import { prepareTintedLine, tintColumns, tintedOf } from "./tintedLines";
 import { writeTintedLine } from "./tintedMovements";
@@ -195,18 +193,16 @@ export class BillingService {
 
       const stock = new StockRepository(tx, this.ctx);
       const items = new ItemRepository(tx, this.ctx);
-      const families = new FamilyRepository(tx, this.ctx);
       // Every sale movement of the bill, the colorants of a tinted can included (spec 002 T062)
       const sales = stock.forBill(input.id).filter((movement) => movement.reason === "sale");
       for (const sale of sales) {
-        const survivorId = finalSurvivorOf(families, sale.itemId);
         stock.append({
-          itemId: survivorId,
+          itemId: sale.itemId,
           quantityMilli: -sale.quantityMilli,
           reason: "sale_cancel",
           billId: input.id,
         });
-        items.addStockDelta(survivorId, -sale.quantityMilli);
+        items.addStockDelta(sale.itemId, -sale.quantityMilli);
       }
       new SalesStatRepository(tx, this.ctx).recompute(
         now,
