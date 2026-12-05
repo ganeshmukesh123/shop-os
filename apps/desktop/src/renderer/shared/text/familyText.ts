@@ -23,6 +23,9 @@ export const familyText = {
   axisLimit: "A family can have at most 4 attributes. Untick one to choose another.",
   limitLabel: "Limit",
   errorLabel: "Error",
+  hsn: "HSN",
+  hsnFor: "HSN for {variant}",
+  hsnInvalid: "HSN must be 4, 6 or 8 digits.",
   duplicates: {
     label: "Possible duplicate",
     intro: "These items look the same. Open one of them, or save this family anyway.",

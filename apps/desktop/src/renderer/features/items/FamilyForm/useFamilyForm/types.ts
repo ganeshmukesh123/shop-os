@@ -8,6 +8,8 @@ export interface IPreviewRow {
   isChosen: boolean;
   priceText: string;
   openingText: string;
+  /** Spec 002 T090: the HSN as typed, empty when none */
+  hsnText: string;
 }
 
 /** Paint, warranty and serial fields, as typed; every kept variant gets them (T079). */
@@ -52,6 +54,7 @@ export interface IFamilyForm extends IFamilyFormState {
   toggleRow: (axisSignature: string) => void;
   setRowPrice: (axisSignature: string, priceText: string) => void;
   setRowOpening: (axisSignature: string, openingText: string) => void;
+  setRowHsn: (axisSignature: string, hsnText: string) => void;
   /** Save, first showing likely duplicates unless the owner chose Save anyway */
   save: (isDuplicateAccepted?: boolean) => Promise<void>;
   duplicates: ILikelyDuplicate[];

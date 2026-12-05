@@ -13,6 +13,9 @@ import { DuplicateService } from "../../src/main/services/duplicates";
 import { MergeService } from "../../src/main/services/merge";
 import { VariantCodesService } from "../../src/main/services/variantCodes";
 import { TintService } from "../../src/main/services/tinting";
+import { ImportService } from "../../src/main/services/import";
+import { ItemHistoryService } from "../../src/main/services/history";
+import { LabelService } from "../../src/main/services/labels";
 import { SearchService } from "../../src/main/services/search";
 import { CatalogueService } from "../../src/main/services/catalogue";
 import { FamilyService } from "../../src/main/services/families";
@@ -42,6 +45,7 @@ export interface IFixtureOptions {
   pickedFolder?: string | null;
   pickedBackupFile?: string | null;
   pickedPdfPath?: string | null;
+  pickedImportFile?: string | null;
 }
 
 const FAKE_PDF_BYTES = Buffer.from("%PDF-fake");
@@ -66,6 +70,9 @@ export function buildHandlersFixture(options: IFixtureOptions = {}): IHandlersFi
     merges: new MergeService(testDb.db, testDb.ctx, search),
     variantCodes: new VariantCodesService(testDb.db, testDb.ctx, search),
     tints: new TintService(testDb.db, testDb.ctx),
+    imports: new ImportService(testDb.db, testDb.ctx, { search }),
+    history: new ItemHistoryService(testDb.db, testDb.ctx),
+    labels: new LabelService(testDb.db, testDb.ctx, htmlRenderer),
     billing: new BillingService(testDb.db, testDb.ctx),
     settings: new SettingsService(testDb.db, testDb.ctx),
     print: new PrintService(
@@ -78,6 +85,7 @@ export function buildHandlersFixture(options: IFixtureOptions = {}): IHandlersFi
   const shell: Shell = {
     pickFolder: async () => options.pickedFolder ?? null,
     pickBackupFile: async () => options.pickedBackupFile ?? null,
+    pickImportFile: async () => options.pickedImportFile ?? null,
     pickPdfPath: async (defaultName) => {
       shellCalls.pickedPdfNames.push(defaultName);
       return options.pickedPdfPath ?? null;

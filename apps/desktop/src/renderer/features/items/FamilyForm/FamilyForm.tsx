@@ -45,6 +45,7 @@ export function FamilyForm(props: IFamilyFormProps) {
             onToggle={form.toggleRow}
             onPrice={form.setRowPrice}
             onOpening={form.setRowOpening}
+            onHsn={form.setRowHsn}
           />
           {form.errors.length > 0 && (
             <StatusMessage role="danger" label={text.errorLabel}>

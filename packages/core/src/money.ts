@@ -68,6 +68,15 @@ export function sumQtyRatesRounded(
   return Number(roundedPaise);
 }
 
+/** The price of one whole unit when `quantityMilli` costs `pricePaise`, rounded half up once. */
+export function perUnitPricePaise(pricePaise: Paise, quantityMilli: number): Paise {
+  assertPaise(pricePaise);
+  if (!Number.isSafeInteger(quantityMilli) || quantityMilli <= 0) {
+    throw new CoreError("INVALID_QUANTITY", "quantity must be more than 0 (thousandths)");
+  }
+  return Number(divRoundHalfUp(BigInt(pricePaise) * 1000n, BigInt(quantityMilli)));
+}
+
 const PAISE_PER_RUPEE = 100;
 const HALF_RUPEE_PAISE = 50;
 

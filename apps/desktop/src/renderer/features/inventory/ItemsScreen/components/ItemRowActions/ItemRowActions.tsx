@@ -10,6 +10,7 @@ export function ItemRowActions({
   onUnits,
   onMerge,
   onNames,
+  onHistory,
   onToggleActive,
 }: IItemRowActionsProps) {
   return (
@@ -25,6 +26,9 @@ export function ItemRowActions({
       </Button>
       <Button size="2" variant="soft" onClick={onNames}>
         {uiText.names.open}
+      </Button>
+      <Button size="2" variant="soft" onClick={onHistory}>
+        {uiText.history.open}
       </Button>
       <Button size="2" variant="soft" onClick={onMerge}>
         {uiText.merge.open}

@@ -1,0 +1,26 @@
+import { Button, Flex } from "@radix-ui/themes";
+import { StatusMessage } from "../../../../../shared/components/StatusMessage";
+import { uiText } from "../../../../../shared/text/strings";
+import type { IImportActionsProps } from "./types";
+
+/** What went wrong, if anything, then Close and Confirm import (spec 002 T080). */
+export function ImportActions({ error, canConfirm, onClose, onConfirm }: IImportActionsProps) {
+  const text = uiText.importFile;
+  return (
+    <Flex direction="column" gap="3">
+      {error && (
+        <StatusMessage role="danger" label={text.errorLabel}>
+          {error}
+        </StatusMessage>
+      )}
+      <Flex gap="3" justify="end">
+        <Button size="3" variant="soft" color="gray" onClick={onClose}>
+          {uiText.common.close}
+        </Button>
+        <Button size="3" disabled={!canConfirm} onClick={onConfirm}>
+          {text.confirm}
+        </Button>
+      </Flex>
+    </Flex>
+  );
+}
