@@ -573,7 +573,8 @@ On first run `ensureSeed` creates, in one transaction, the `shop_profile` row
 paper), the "Shop floor" `location`, the catalogue rows (attributes, units,
 price tiers: `catalogueSeed.ts`) and the lookup rows (movement types, the
 "Tinted returns" location: `lookupSeed.ts`). A shop that existed before
-feature 002 got the same rows from migrations 0016 and 0019. Every later start reads those ids back.
+feature 002 got the same rows from migrations 0016 (attributes, units), 0018
+(price tiers) and 0019 (lookup rows). Every later start reads those ids back.
 
 ```ts
 interface Ctx { businessId: string; shopId: string; deviceId: string }
@@ -746,7 +747,12 @@ start --> rebuild(): every live variant's names + codes + 90-day bills
 items.search "cooper wire" --> rankPreparedMatches (core) --> 8 rows
             ^
 writers --> refreshVariant / refreshAfterMerge / refreshAll /
-            refreshSalesCounts; if a refresh throws -> markForRebuild
+            refreshSalesCounts
+a refresh throws after the commit:
+   bill save/cancel, merge --> markForRebuild (next query rebuilds)
+   items.create/update     --> warning only; stale until restart
+   other writers           --> not caught: the command reports a
+                               failure although the data is saved
 first search of a new shop day --> re-rank by the new 90 days
 ```
 
@@ -1476,7 +1482,10 @@ items.merge.reverse  --> opposite movements, codes back, log row
 
 Import a file (W38, W39): `preview` reads and checks the whole file and keeps
 the result in main for 30 minutes (nothing saved); `commit` saves every good
-row in **one** transaction, or nothing.
+row in **one** transaction, or nothing. One exception to "error means nothing
+saved": if the search refresh **after** an item import's commit throws, the
+rows stay saved, the screen shows an error, and committing the same preview
+again gives `PREVIEW_EXPIRED`.
 
 ---
 
@@ -1554,9 +1563,12 @@ The native-module trap: better-sqlite3 has **one** binary, built for
 | `pnpm pr:size` | changed lines of your PR |
 
 `pnpm install` also turns on the pre-commit hook (`.githooks/pre-commit`):
-Prettier and ESLint on the **staged** code files only. A formatting or lint
-error blocks the commit, warnings only print. Example: staging a file with
-`const x = 1` is blocked (`id-length`). CI still runs every check.
+Prettier and ESLint on the code files that have **staged** changes. A
+formatting or lint error blocks the commit, warnings only print. Example:
+staging a file with `const x = 1` is blocked (`id-length`). The hook reads the
+files as they are on disk, not the staged version: after `git add -p`, an
+unstaged mistake can block the commit, and an unstaged fix can let a bad staged
+version through. CI still runs every check.
 
 CI (`.github/workflows/ci.yml`); `docs/contributing/ci.md` says how to fix
 each check:
@@ -1646,6 +1658,9 @@ Traps:
   outside the transaction.
 - Entity names differ from column names (`number` vs `bill_no`,
   `itemId` vs `variant_id`). Translate only in repositories.
+- A merged-away item is **not** guaranteed to stay inactive: `variants.setActive`
+  refuses to reactivate it, but `items.update` (the Items screen's Reactivate)
+  does not check (W6). Test `mergedIntoId`, not `active`, to know it was merged.
 - **Never** delete a merged item or edit its id. Anything that holds an old
   variant id (a bill line, a formula, a barcode owner) must go through
   `finalSurvivorOf` before it posts stock (section 7.2).
