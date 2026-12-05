@@ -63,7 +63,7 @@ export function resolveTint(handle: Handle, ctx: Ctx, input: TintResolveInput): 
       stockMilli: stockOf(colorant.colorantVariantId),
     })),
     unitPricePaise: tinted.unitPricePaise,
-    chargePaise: tinted.chargePaise,
+    chargePaise: tinted.tintChargePaise,
     costPaise: tinted.costPaise,
   };
 }
