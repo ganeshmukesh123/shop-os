@@ -1,5 +1,5 @@
 import type { FamilyKind } from "../catalogue/variantDraft";
-import { mapItemColumns, type IImportError } from "./importColumns";
+import { ITEM_COLUMNS, mapItemColumns, type IImportError } from "./importColumns";
 import { readItemRow, type IImportedRow } from "./itemImportCells";
 
 /** A family read from the file, with its variants, ready for families.create. */
@@ -22,7 +22,31 @@ export interface IItemImportRead {
 
 /** Rows of the same family name and brand, ignoring case, make one family. */
 const familyKeyOf = (row: IImportedRow) =>
-  `${row.familyName.toLowerCase()}|${(row.brandName ?? "").toLowerCase()}`;
+  JSON.stringify([row.familyName.toLowerCase(), (row.brandName ?? "").toLowerCase()]);
+
+/** Good rows grouped by family, in the order each family first appears. */
+function groupByFamily(rows: readonly IImportedRow[]): IImportedRow[][] {
+  const byFamily = new Map<string, IImportedRow[]>();
+  rows.forEach((row) =>
+    byFamily.set(familyKeyOf(row), [...(byFamily.get(familyKeyOf(row)) ?? []), row]),
+  );
+  return [...byFamily.values()];
+}
+
+/** A family is one kind (D10): a row whose kind differs from the family's first row is a problem. */
+const kindErrorsOf = (familyRows: readonly IImportedRow[]): IImportError[] => {
+  const [first] = familyRows as [IImportedRow];
+  return familyRows
+    .filter((row) => row.kind !== first.kind)
+    .map((row) => ({
+      row: row.rowNumber,
+      column: ITEM_COLUMNS.kind,
+      message: `Kind must be ${first.kind}, like row ${first.rowNumber} of ${first.familyName}`,
+    }));
+};
+
+const sameKindRows = (familyRows: readonly IImportedRow[]) =>
+  familyRows.filter((row) => row.kind === familyRows[0]!.kind);
 
 /** One family from its rows: the attributes any of them uses, in file order (FR-001). */
 function toFamily(rows: readonly IImportedRow[], attributeOrder: readonly string[]): IImportFamily {
@@ -45,7 +69,8 @@ function toFamily(rows: readonly IImportedRow[], attributeOrder: readonly string
 
 /**
  * An item file's rows (header first) as families and variants (spec 002 T070, FR-011). Every
- * problem is reported with its row and column; a row with a problem is left out.
+ * problem is reported with its row and column; a row with a problem is left out, and so is a
+ * row whose kind differs from its family's first row.
  */
 export function readItemImportRows(
   rows: readonly (readonly string[])[],
@@ -57,19 +82,19 @@ export function readItemImportRows(
   const read = body.map((cells, bodyIndex) =>
     readItemRow(cells, bodyIndex + 2, columns, options.knownUnits),
   );
-  const good = read.flatMap(({ row }) => (row ? [row] : []));
-  const byFamily = new Map<string, IImportedRow[]>();
-  good.forEach((row) =>
-    byFamily.set(familyKeyOf(row), [...(byFamily.get(familyKeyOf(row)) ?? []), row]),
-  );
+  const familyGroups = groupByFamily(read.flatMap(({ row }) => (row ? [row] : [])));
+  const errors = [
+    ...read.flatMap((reading) => reading.errors),
+    ...familyGroups.flatMap(kindErrorsOf),
+  ];
   const attributeOrder = columns.attributes.map(({ key }) => key);
   const units = body.map((cells) => (cells[columns.indexOf.unit!] ?? "").trim());
   const missingUnits = options.knownUnits
     ? [...new Set(units.filter((unit) => unit && !options.knownUnits!.includes(unit)))]
     : [];
   return {
-    families: [...byFamily.values()].map((familyRows) => toFamily(familyRows, attributeOrder)),
-    errors: read.flatMap(({ errors }) => errors),
+    families: familyGroups.map((familyRows) => toFamily(sameKindRows(familyRows), attributeOrder)),
+    errors: errors.sort((left, right) => left.row - right.row),
     missingUnits,
   };
 }

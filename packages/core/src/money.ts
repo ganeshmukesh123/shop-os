@@ -68,13 +68,23 @@ export function sumQtyRatesRounded(
   return Number(roundedPaise);
 }
 
-/** The price of one whole unit when `quantityMilli` costs `pricePaise`, rounded half up once. */
-export function perUnitPricePaise(pricePaise: Paise, quantityMilli: number): Paise {
+/**
+ * The price of one whole unit when `quantityMilli` costs `pricePaise`, rounded half up once. The
+ * unit is `milliPerUnit` thousandths: 1,000 by default; 1,000,000 prices millilitres per litre.
+ */
+export function perUnitPricePaise(
+  pricePaise: Paise,
+  quantityMilli: number,
+  milliPerUnit = 1_000,
+): Paise {
   assertPaise(pricePaise);
   if (!Number.isSafeInteger(quantityMilli) || quantityMilli <= 0) {
     throw new CoreError("INVALID_QUANTITY", "quantity must be more than 0 (thousandths)");
   }
-  return Number(divRoundHalfUp(BigInt(pricePaise) * 1000n, BigInt(quantityMilli)));
+  if (!Number.isSafeInteger(milliPerUnit) || milliPerUnit <= 0) {
+    throw new CoreError("INVALID_QUANTITY", "a unit must be more than 0 thousandths");
+  }
+  return Number(divRoundHalfUp(BigInt(pricePaise) * BigInt(milliPerUnit), BigInt(quantityMilli)));
 }
 
 const PAISE_PER_RUPEE = 100;
