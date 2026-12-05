@@ -33,6 +33,37 @@ function renderPreview() {
   return { fake, onDone };
 }
 
+describe("ImportPreview shades imported again (spec 002 T092)", () => {
+  it("says how many are unchanged, new versions and new shades", async () => {
+    installFakeShopos({
+      "import.pickFile": () => ({ path: "/shop/shades.csv" }),
+      "import.shades.preview": () => ({
+        previewId: "preview-2",
+        shadesOk: 50,
+        formulasOk: 50,
+        errors: [],
+        unchanged: 48,
+        newVersions: 2,
+        newShades: 0,
+      }),
+    });
+    renderWithTheme(<ImportPreview onClose={vi.fn()} onDone={vi.fn()} />);
+    const text = uiText.importFile;
+
+    await userEvent.click(screen.getByRole("radio", { name: text.kinds.shades }));
+    await userEvent.click(screen.getByRole("button", { name: text.chooseFile }));
+
+    expect(
+      await screen.findByText(
+        text.shadePlan
+          .replace("{unchanged}", "48")
+          .replace("{versions}", "2")
+          .replace("{shades}", "0"),
+      ),
+    ).toBeTruthy();
+  });
+});
+
 describe("ImportPreview (spec 002 T080)", () => {
   it("shows the rows ready, every error with row and column, duplicates, missing units", async () => {
     renderPreview();

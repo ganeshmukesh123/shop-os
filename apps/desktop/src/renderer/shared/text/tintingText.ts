@@ -22,6 +22,12 @@ export const tintingText = {
     library: "Library",
     customFor: "Custom: {label}",
     none: "No shade matches.",
+    versions: "Versions",
+    versionsTitle: "Formula versions of {shade}",
+    versionLine: "{base}, version {version}",
+    current: "current",
+    savedOn: "saved {date}",
+    noVersions: "This shade has no formula yet.",
   },
   errorLabel: "Error",
 };

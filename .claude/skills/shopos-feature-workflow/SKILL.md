@@ -46,6 +46,7 @@ Follow `docs/contributing/pull-requests.md`. In short:
 - [ ] `pnpm lint` has no new warnings; `pnpm typecheck` clean
 - [ ] Size, naming and control-flow rules met (`shopos-engineering-standards`)
 - [ ] Docs updated in the same change: spec/contract/data-model/quickstart as needed
+- [ ] A flow added, changed or removed: `docs/onboarding/` updated in the same PR (see its `README.md`)
 - [ ] `tasks.md` box ticked, with any caveat written next to the task
 - [ ] UI: light and dark checked, keyboard works, new-screen checklist done
 - [ ] Anything unverified (library behaviour, legal rule, hardware) recorded as an open item in `research.md`, not stated as fact

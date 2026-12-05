@@ -116,6 +116,7 @@ export function ItemsScreen() {
                   onUnits={() => setRowDialog({ kind: "units", item: it })}
                   onMerge={() => setRowDialog({ kind: "merge", item: it })}
                   onNames={() => setRowDialog({ kind: "names", item: it })}
+                  onHistory={() => setRowDialog({ kind: "history", item: it })}
                   onToggleActive={() => void toggleActive(it)}
                 />
               </Table.Cell>

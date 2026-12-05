@@ -1,7 +1,7 @@
 import type { Item } from "@shopos/core";
 
 export interface IItemRowDialog {
-  kind: "units" | "merge" | "names";
+  kind: "units" | "merge" | "names" | "history";
   item: Item;
 }
 

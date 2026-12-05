@@ -5,6 +5,9 @@ import {
   tintSaveVersionInput,
   tintShadesSearchInput,
   tintRepeatListInput,
+  tintFormulasListInput,
+  type ITintFormulaVersion,
+  type TintFormulasListInput,
   tintResolveInput,
   type ITintRepeat,
   type ITintResolved,
@@ -25,6 +28,7 @@ import { TintChargeRepository, TintRepository } from "../../repositories/TintRep
 import { customShadeLabels, requireTintable } from "./tintChecks";
 import { repeatList } from "./tintRepeat";
 import { resolveTint } from "./tintResolve";
+import { listFormulaVersions } from "./formulaVersions";
 
 /** A custom shade's code: C-0001, C-0002 and so on (shade_code is 1 to 20 characters). */
 const customShadeCode = (count: number) => `C-${String(count + 1).padStart(4, "0")}`;
@@ -108,6 +112,12 @@ export class TintService {
   /** tint.repeat.list: a customer's or site's shades, newest first. */
   repeatList(raw: TintRepeatListInput): { shades: ITintRepeat[] } {
     return { shades: repeatList(this.db, this.ctx, tintRepeatListInput.parse(raw)) };
+  }
+
+  /** tint.formulas.list: every version of the shade's formula, newest first per can. */
+  listFormulas(raw: TintFormulasListInput): { formulas: ITintFormulaVersion[] } {
+    const { shadeId } = tintFormulasListInput.parse(raw);
+    return { formulas: listFormulaVersions(this.db, this.ctx, shadeId) };
   }
 
   listCharges(): { rules: ITintChargeRow[] } {

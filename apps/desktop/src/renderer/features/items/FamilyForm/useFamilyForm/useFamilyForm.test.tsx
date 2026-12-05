@@ -125,6 +125,7 @@ describe("useFamilyForm (spec 002 T036)", () => {
             sealedPackOnly: false,
             warrantyMonths: null,
             isSerialTracked: false,
+            hsnCode: null,
           },
         ],
       },

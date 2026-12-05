@@ -155,7 +155,7 @@ description: "Task list for feature 002: item families, variants, search, merge,
 - [x] T060 [US3] Implement `desktop/src/main/repositories/TintRepository.ts` and `desktop/src/main/services/tinting/TintService.ts` to pass T058 _(2026-11-28: TintService.test.ts, TintService.resolve.test.ts, tintedBill.test.ts (the used-formula trigger) and tintRepeat.test.ts)_
 - [x] T061 [US3] Extend `desktop/src/main/services/BillingService.ts` and `desktop/src/main/repositories/BillRepository.ts` for tinted lines to pass T056 _(2026-11-28: tests/integration/tintedBill.test.ts, 9 tests; the tint work lives in BillingService/tintedLines.ts and tintedMovements.ts, called inside the one bill transaction)_
 - [x] T062 [US3] Change cancel in `desktop/src/main/services/BillingService.ts` to reverse every `sale` movement of the bill, to pass T057 _(2026-11-28: cancelByMovement.test.ts, 2 tests; every 001 cancel test passes unchanged)_
-- [x] T063 [US3] Register `tint.*` commands in `desktop/src/main/ipc/handlers.ts` with schemas in `core/src/commands.ts` _(2026-11-28: seven tint.* commands in core ITintCommandMap and ipc/tintHandlers.ts; tintCommands.test.ts (2) and a dispatch case each in ipcRegistration.test.ts; bills.save takes tinted lines through its line input (#211))_
+- [x] T063 [US3] Register `tint.*` commands in `desktop/src/main/ipc/handlers.ts` with schemas in `core/src/commands.ts` _(2026-11-28: seven tint.\* commands in core ITintCommandMap and ipc/tintHandlers.ts; tintCommands.test.ts (2) and a dispatch case each in ipcRegistration.test.ts; bills.save takes tinted lines through its line input (#211))_
 - [ ] T064 [P] [US3] Build `desktop/src/renderer/features/billing/TintPicker/` (product, shade search, pack; colorant amounts in a large readable list for the tinter; price breakdown; "No formula for this pack" with "Custom shade") _(2026-11-28: TintPicker (#218) and its custom shade form built and tested; it opens for a base-paint family in the bill search. Not ticked: light and dark not checked by eye)_
 - [ ] T065 [P] [US3] Build `desktop/src/renderer/features/billing/RepeatShades/` (shown when a customer name is entered; one tap adds "same as last time") _(2026-11-28: built and tested (NewBillScreen.repeat.test.tsx); listed from 3 letters of the customer name, a tap adds the saved mix at today's price. tint.repeat.list lines now carry the colorant name too. Not ticked: light and dark not checked by eye)_
 - [ ] T066 [P] [US3] Build `desktop/src/renderer/features/tinting/ShadeLibrary/` (shades, formula versions, custom shades) and `TintCharges/` (charge per pack size) _(2026-11-28: a Tinting screen (nav, Ctrl+5) with Tint charges (edit and save the charge per pack size) and Shades (find library and custom shades, whose each is); TintingScreen.test.tsx, 3 tests. Not ticked: the formula versions view needs a read command the contract does not have (no command lists a shade's formulas), and light and dark not checked by eye)_
@@ -198,13 +198,44 @@ description: "Task list for feature 002: item families, variants, search, merge,
 ## Phase 7: Polish and cross-cutting
 
 - [ ] T083 [P] Check every new screen in System, Light and Dark against `docs/design/design-guidelines.md`'s new-screen checklist (quickstart scenario 5); labels and bills print black on white
-- [x] T084 [P] Move every new screen string into `desktop/src/renderer/strings.ts` (Hindi later, feature 014) _(2026-11-29: every 002 screen's text is in `uiText` (shared/text/*, joined in strings.ts); a search for literal JSX text and labels found none in 002's screens. Three 001 literals remain (the nav's "Main", Settings' "No folder chosen", BillLineRow's "Discount type") for a 001 clean-up)_
+- [x] T084 [P] Move every new screen string into `desktop/src/renderer/strings.ts` (Hindi later, feature 014) _(2026-11-29: every 002 screen's text is in `uiText` (shared/text/\*, joined in strings.ts); a search for literal JSX text and labels found none in 002's screens. Three 001 literals remain (the nav's "Main", Settings' "No folder chosen", BillLineRow's "Discount type") for a 001 clean-up)_
 - [x] T085 [P] Update `docs/reference/architecture.md` only where this feature deviates (Generic template only, merge by pointer, cancel by movement) with a dated note _(2026-11-29: architecture.md section 6.12, a dated note on the Generic template, merge by pointer and cancel by movement)_
 - [x] T086 Update `specs/001-shop-os-mvp/data-model.md` "Target shape" to point to this feature's data model for the item, stock and bill-line columns it added _(2026-11-29: a dated pointer under 001 data-model.md "Target shape" to this feature's data model)_
 - [x] T087 Run `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build && pnpm test:e2e`; fix size and naming warnings in new files _(2026-11-29 at #237: pnpm typecheck clean; ESLint clean on all 460 files this stack added (warnings left are in files over their limits before 002); desktop 171 files and 1259 tests, core 366, e2e 10 passed and 1 skipped by design)_
 - [ ] T088 Counter trial from 22 Feb 2027: owner enters the top families and the 30 most-sold shades; record SC-001 to SC-006 results and the top 3 complaints in `specs/002-items-variants-tinting/plan.md`
 
 ---
+
+## Phase 8: Owner answers of 2026-11-29 (research "Owner answers, 2026-11-29")
+
+**HSN on each variant (OD-5)**
+
+- [x] T089 [P] Write tests: `families.create`, `families.addVariants` and `variants.update` accept an optional HSN (4, 6 or 8 digits, refused otherwise) stored in `item_variant.hsn_code` and returned on the variant; the item import saves the HSN it reads _(2026-11-29: FamilyService.hsn.test.ts, 4 tests; the reserved 001 column fits, so no migration)_
+- [ ] T090 Implement T089 in core `familyCommands.ts`, the family repository and `commitFamilies`; show and edit HSN per variant in `FamilyForm` (light and dark by eye stays open) _(2026-11-29: built; FamilyForm.hsn.test.tsx, 2 tests (HSN sent, a bad one refused before sending). Not ticked: light and dark not checked by eye)_
+
+**Shade import matches brand + shade code (OD-6)**
+
+- [x] T091 [P] Write tests in `ImportService.shades.test.ts`: a shade whose brand and code exist with the same mix is unchanged and skipped; a changed mix saves a new formula version; a new code saves a new shade; the preview counts each ("48 unchanged, 2 new formula versions, 0 new shades") _(2026-11-29: 4 tests in ImportService.shades.test.ts)_
+- [ ] T092 Implement T091 in `services/import/shadeImport.ts` and the import preview screen _(2026-11-29: built (shadePlan.ts; the preview line tested in ImportPreview.test.tsx). Not ticked: light and dark not checked by eye)_
+
+**Formula versions and item history (OD-7)**
+
+- [x] T093 Migration: index on `bill_line(variant_id)` _(2026-11-29: migration 0025_bill_line_variant_index (0023 before it was put on main), generated by drizzle-kit; every test database applies it)_
+- [x] T094 [P] Write tests: `tint.formulas.list { shadeId }` lists every version per base can, newest first, with its colorants; `items.history { variantId }` lists the item's bill lines, stock adjustments and merges, newest first, including those of variants merged into it (following `merged_into_id`) _(2026-11-29: tests/integration/historyAndVersions.test.ts, 4 tests)_
+- [x] T095 Implement T094 (services, commands in core, contract rows) _(2026-11-29: ItemHistoryService (from stock movements, with bill numbers and merge actions; history kinds include opening) and TintService.listFormulas; commands in core's merge and tint command maps)_
+- [ ] T096 [P] Build the versions list on the Tinting screen's Shades tab and the history panel on the Items screen (light and dark by eye stays open) _(2026-11-29: built and tested (ShadeLibrary.versions.test.tsx, ItemHistory.test.tsx). Not ticked: light and dark not checked by eye)_
+
+**Daily sales-ranking refresh (OD-8)**
+
+- [x] T097 [P] Write a test: after the shop's business date changes, the first search rebuilds `item_sales_stat` so sales older than 90 days drop out of the ranking _(2026-11-29: SearchService.daily.test.ts, 2 tests; the business date is read in the shop's time zone, taken from the profile when search starts)_
+- [x] T098 Implement T097 in `SearchService` (business date in the shop's time zone) _(2026-11-29: SearchService.daily.test.ts, 2 tests; the business date is read in the shop's time zone, taken from the profile when search starts)_
+
+**Add variants to an existing family (OD-10, own PR; not yet confirmed by the owner)**
+
+- [ ] T099 [P] Write tests: an Add variants screen on an existing family shows only combinations the family does not have and saves the chosen ones with `families.addVariants`
+- [ ] T100 Build it, reusing the family form's attribute values and preview grid (light and dark by eye stays open)
+
+The 500-combination cap stays (OD-9).
 
 ## Dependencies and execution order
 

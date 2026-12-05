@@ -21,11 +21,13 @@ import type { Ctx } from "../../db/seed";
 import { BillCancelRepository } from "../../repositories/BillCancelRepository";
 import { BillRepository } from "../../repositories/BillRepository";
 import { BillSearchRepository } from "../../repositories/BillSearchRepository";
+import { FamilyRepository } from "../../repositories/FamilyRepository";
 import { ItemRepository } from "../../repositories/ItemRepository";
 import { NumberGapRepository } from "../../repositories/NumberGapRepository";
 import { SalesStatRepository } from "../../repositories/SalesStatRepository";
 import { SettingsRepository } from "../../repositories/SettingsRepository";
 import { StockRepository } from "../../repositories/StockRepository";
+import { finalSurvivorOf } from "../barcode";
 import { toBaseLines } from "./enteredUnits";
 import { prepareTintedLine, tintColumns, tintedOf } from "./tintedLines";
 import { writeTintedLine } from "./tintedMovements";
@@ -68,7 +70,6 @@ export class BillingService {
 
       // A line typed in rolls is billed and stocked in metres (spec 002 T034)
       const baseLines = toBaseLines(tx, this.ctx, input.lines, (itemId) => items.get(itemId)?.unit);
-      const totals = computeBill({ lines: baseLines, billDiscountPaise: input.billDiscountPaise });
       const resolved = baseLines.map((lineInput) => {
         const catalogItem = items.get(lineInput.itemId);
         if (!catalogItem) throw new CoreError("NOT_FOUND", "Item not found on the bill");
@@ -79,6 +80,14 @@ export class BillingService {
       });
       // Spec 002 T061: every tinted line is checked and priced before anything is written
       const tinted = baseLines.map((lineInput) => prepareTintedLine(tx, this.ctx, lineInput));
+      const pricedLines = baseLines.map((lineInput, lineIndex) => ({
+        ...lineInput,
+        ratePaise: tinted[lineIndex]?.unitPricePaise ?? lineInput.ratePaise,
+      }));
+      const totals = computeBill({
+        lines: pricedLines,
+        billDiscountPaise: input.billDiscountPaise,
+      });
 
       // The bill's date and financial year come from the shop's zone, never the device's (FR-019a).
       const billedAt = now.getTime();
@@ -119,7 +128,7 @@ export class BillingService {
       });
       const lines = bills.insertLines(
         saved.id,
-        baseLines.map((lineInput, lineIndex) => ({
+        pricedLines.map((lineInput, lineIndex) => ({
           lineNo: lineIndex + 1,
           itemId: lineInput.itemId,
           itemNameSnapshot: resolved[lineIndex]!.name,
@@ -194,16 +203,18 @@ export class BillingService {
 
       const stock = new StockRepository(tx, this.ctx);
       const items = new ItemRepository(tx, this.ctx);
+      const families = new FamilyRepository(tx, this.ctx);
       // Every sale movement of the bill, the colorants of a tinted can included (spec 002 T062)
       const sales = stock.forBill(input.id).filter((movement) => movement.reason === "sale");
       for (const sale of sales) {
+        const survivorId = finalSurvivorOf(families, sale.itemId);
         stock.append({
-          itemId: sale.itemId,
+          itemId: survivorId,
           quantityMilli: -sale.quantityMilli,
           reason: "sale_cancel",
           billId: input.id,
         });
-        items.addStockDelta(sale.itemId, -sale.quantityMilli);
+        items.addStockDelta(survivorId, -sale.quantityMilli);
       }
       new SalesStatRepository(tx, this.ctx).recompute(
         now,

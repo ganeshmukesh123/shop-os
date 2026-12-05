@@ -26,6 +26,7 @@ import { MergeService } from "../services/merge";
 import { VariantCodesService } from "../services/variantCodes";
 import { TintService } from "../services/tinting";
 import { ImportService } from "../services/import";
+import { ItemHistoryService } from "../services/history";
 import { LabelService } from "../services/labels";
 import { rebuildItemSalesStats } from "../repositories/SalesStatRepository";
 import { SearchService } from "../services/search";
@@ -76,6 +77,7 @@ function buildServices(state: IAppState): Services {
     variantCodes: new VariantCodesService(db, context, search),
     tints: new TintService(db, context),
     imports: new ImportService(db, context, { search }),
+    history: new ItemHistoryService(db, context),
     labels: new LabelService(db, context, electronRenderer),
     billing: new BillingService(db, context),
     settings: new SettingsService(db, context),
