@@ -5,6 +5,7 @@
   "version": "0.1.0",
   "packageManager": "pnpm@12.18.0",
   "scripts": {
+    "prepare": "git config core.hooksPath .githooks",
     "dev": "pnpm --filter @shopos/desktop dev",
     "build": "pnpm --filter @shopos/core build && pnpm --filter @shopos/desktop build",
     "test": "pnpm -r test",

@@ -51,6 +51,22 @@ pnpm audit --prod --audit-level high && pnpm audit --audit-level high
 
 Not run locally: the PR title check (it reads the PR, so run `node scripts/ci/check-pr-title.mjs "your title"` by hand), PR size (`pnpm pr:size` after pushing) and the Secret scan (TruffleHog, CI only).
 
+### Pre-commit hook
+
+`pnpm install` turns on `.githooks/pre-commit` (the `prepare` script sets `git config core.hooksPath .githooks`). It checks only the staged `.ts`, `.tsx`, `.mjs` and `.js` files, so a commit takes seconds, not the full Quick checks run.
+
+```
+git commit
+   |
+   v
+staged code files --> prettier --check --> eslint
+                          |                  |
+                     fail: blocked      error: blocked
+                     (pnpm format)      warning: shown, commit goes on
+```
+
+Example: you stage `schema.ts`. The hook prints `File has too many lines (303). Maximum allowed is 200` and the commit still goes through. You stage a file with `const x = 1` and the commit is blocked (`id-length` is an error). Skip the hook once with `git commit --no-verify`; CI still runs every check.
+
 <!-- coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated-section:v1:66cbc8d65e791ab5e6cfaace9d4dcf062789715bd429f36e43fbb28213dfa9dc -->

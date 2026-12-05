@@ -1,0 +1,19 @@
+#!/bin/sh
+# Pre-commit: format and lint only the staged code files.
+# Blocks on ESLint errors and formatting; prints warnings without blocking.
+# Skip once with: git commit --no-verify
+
+staged_files=$(git diff --cached --name-only --diff-filter=ACMR -- \
+  '*.ts' '*.tsx' '*.mjs' '*.js')
+
+[ -z "$staged_files" ] && exit 0
+
+echo "pre-commit: checking $(echo "$staged_files" | wc -l | tr -d ' ') staged file(s)"
+
+echo "$staged_files" | tr '\n' '\0' \
+  | xargs -0 pnpm exec prettier --check --ignore-unknown \
+  || { echo "pre-commit: formatting failed. Run: pnpm format"; exit 1; }
+
+echo "$staged_files" | tr '\n' '\0' \
+  | xargs -0 pnpm exec eslint --no-warn-ignored \
+  || { echo "pre-commit: lint errors above. Fix them, then commit again."; exit 1; }
