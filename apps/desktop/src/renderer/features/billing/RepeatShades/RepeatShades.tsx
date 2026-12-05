@@ -1,4 +1,5 @@
 import { Button, Flex, Text } from "@radix-ui/themes";
+import { StatusMessage } from "../../../shared/components/StatusMessage";
 import { uiText } from "../../../shared/text/strings";
 import { useRepeatShades } from "./hooks/useRepeatShades";
 import { entryText, whenText } from "./repeatPick";
@@ -6,11 +7,18 @@ import type { IRepeatShadesProps } from "./types";
 
 /** "Same as last time": the customer's shades, newest first; one tap adds the mix (T065). */
 export function RepeatShades({ customerName, onAdd }: IRepeatShadesProps) {
-  const { repeats, add } = useRepeatShades(customerName, onAdd);
-  if (repeats.length === 0) return null;
+  const text = uiText.bill.repeat;
+  const { repeats, error, add } = useRepeatShades(customerName, onAdd);
+  const isEmpty = repeats.length === 0 && error === null;
+  if (isEmpty) return null;
   return (
     <Flex direction="column" gap="2">
-      <Text weight="bold">{uiText.bill.repeat.title}</Text>
+      <Text weight="bold">{text.title}</Text>
+      {error && (
+        <StatusMessage role="danger" label={text.errorLabel}>
+          {error}
+        </StatusMessage>
+      )}
       <Flex gap="2" wrap="wrap">
         {repeats.map((repeat) => (
           <Button

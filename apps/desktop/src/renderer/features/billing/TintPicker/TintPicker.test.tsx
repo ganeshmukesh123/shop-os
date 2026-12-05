@@ -37,19 +37,22 @@ const RESOLVED = {
 function renderPicker() {
   installFakeShopos({
     "families.get": () => ({ variants: [PASTEL, WHITE] }) as unknown as IFamilyDetail,
-    "tint.shades.search": () => ({
-      shades: [
-        {
-          id: "sky",
-          shadeCode: "C-0001",
-          shadeName: "Sky Blue",
-          brandId: null,
-          shadeCard: null,
-          source: "custom",
-          customerLabel: "Sharma",
-          siteLabel: null,
-        },
-      ],
+    // Sky Blue matches every query but "rose"
+    "tint.shades.search": (input) => ({
+      shades: input.query.includes("rose")
+        ? []
+        : [
+            {
+              id: "sky",
+              shadeCode: "C-0001",
+              shadeName: "Sky Blue",
+              brandId: null,
+              shadeCard: null,
+              source: "custom",
+              customerLabel: "Sharma",
+              siteLabel: null,
+            },
+          ],
     }),
     "tint.resolve": (input: TintResolveInput) => {
       if (input.packVariantId === "white-1l") {
@@ -87,6 +90,23 @@ describe("TintPicker (spec 002 T064)", () => {
         ratePaise: 151_000,
         label: "Sky Blue: Blue 12.5 ml, Black 0.75 ml",
       },
+    );
+  });
+
+  it("still adds the chosen shade after a new search leaves it out of the list", async () => {
+    const onAdd = renderPicker();
+    await choose("Royale Pastel 4 L");
+    expect(await screen.findByText("Blue 12.5 ml")).toBeTruthy();
+
+    const finder = screen.getByRole("textbox", { name: uiText.bill.tintPicker.findShade });
+    await userEvent.clear(finder);
+    await userEvent.type(finder, "rose");
+    expect(await screen.findByText(uiText.bill.tintPicker.noShades)).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: uiText.bill.tintPicker.add }));
+
+    expect(onAdd).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "pastel-4l" }),
+      expect.objectContaining({ label: "Sky Blue: Blue 12.5 ml, Black 0.75 ml" }),
     );
   });
 

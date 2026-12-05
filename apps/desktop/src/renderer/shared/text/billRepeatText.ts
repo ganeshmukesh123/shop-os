@@ -4,4 +4,5 @@ export const billRepeatText = {
   entry: "{shade}, {can}: {mix}",
   lastBilled: "last billed {date}",
   neverBilled: "saved, not billed yet",
+  errorLabel: "Error",
 };
