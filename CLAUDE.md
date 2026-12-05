@@ -10,6 +10,7 @@ Billing, stock, credit and control for Indian hardware shops. Built solo, first 
 - Work list: `specs/<feature>/tasks.md`; run scenarios in `specs/<feature>/quickstart.md`
 - Architecture (long-term design, layers, patterns): `docs/reference/architecture.md`
 - Design guidelines (light and dark): `docs/design/design-guidelines.md`
+- Code as built, for new joiners: `docs/onboarding/`. A change that adds, changes or removes a flow updates these guides in the same PR (rules: `docs/onboarding/README.md`)
 
 ## Skills: load the matching one before you work
 
@@ -30,7 +31,7 @@ Project skills in `.claude/skills/` hold the coding standards. Use them.
 | Starting or finishing a feature or task | `shopos-feature-workflow` |
 | Reviewing a change | `shopos-code-review` |
 
-Pull requests: one concern each, titled `type(scope): summary`, described with `.github/pull_request_template.md`, within 200 (small) / 400 (target) / 800 (hard) changed lines; measure with `pnpm pr:size`. Details: `docs/contributing/pull-requests.md`.
+Pull requests: one concern each, titled `type(scope): summary`, described with `.github/pull_request_template.md`, within 200 (small) / 400 (target) / 800 (hard) changed lines; measure with `pnpm pr:size`. Details: `docs/contributing/pull-requests.md`; checks: `docs/contributing/ci.md`.
 
 Limits (lint warnings): file 200 lines (tests 300), function 40, component 120, complexity 10, parameters 4, nesting 2. Control flow: ternary and `&&`, never `continue`, no nested ternaries (lint errors). Layering is lint-enforced: core imports nothing outer; the renderer never imports main-process, Node or database code.
 
@@ -47,7 +48,7 @@ Limits (lint warnings): file 200 lines (tests 300), function 40, component 120, 
 
 ## Stack
 
-TypeScript (strict), pnpm workspace, Electron + React 18 + Radix UI (`@radix-ui/themes`, `radix-ui`), Vite, SQLite via better-sqlite3 + Drizzle, Zod for validation, Vitest (unit, integration), Playwright for Electron (end to end).
+TypeScript (strict), pnpm workspace, Electron + React 18 + Radix UI (`@radix-ui/themes`, `radix-ui`), Vite, SQLite via better-sqlite3 + Drizzle, Zod for validation, Luxon for dates and time zones (never hand-written date code; research D25), Vitest (unit, integration), Playwright for Electron (end to end).
 
 ## Layout
 
@@ -67,8 +68,10 @@ specs/                    one folder per feature
 - `pnpm test`: Vitest for `packages/core` and `apps/desktop` (unit and integration, in-memory SQLite)
 - `pnpm typecheck`, `pnpm lint`, `pnpm format`
 - `pnpm dev`: run the desktop app against a throwaway dev database
-- `pnpm build`: production bundle; `pnpm --filter @shopos/desktop package`: installer
+- `pnpm build`: production bundle; `pnpm --filter @shopos/desktop package`: installer (hardened with fuses; check with `check:fuses`); `package:e2e`: the packaged flavour Playwright drives (`test:e2e:packaged`), never shipped (spec 018)
 - `pnpm test:e2e`: Playwright for Electron (run `pnpm build` first)
+- `pnpm test:coverage`: tests with a coverage report; `pnpm test:scripts`: tests of the CI scripts; `pnpm check:migrations`: migrations match the schema; `pnpm format:check`: formatting without writing
+- CI (`.github/workflows/ci.yml`) runs these checks: Quick checks (format, lint, types, script tests, migrations, PR title), Tests and coverage, Build, End-to-end; PR size, Dependency audit and Secret scan are informational or alongside. The 90% coverage gate is written but not enforced until `COVERAGE_ENFORCE` is switched on (spec 017 T036). Details and how to fix each check: `docs/contributing/ci.md`
 - After changing `apps/desktop/src/main/db/schema.ts`: `pnpm --filter @shopos/desktop db:generate`
 
 Notes: the installed drizzle-orm is 0.45 (drizzle-kit 0.31), so table extras use the array form `(tableColumns) => [index(...), check(...)]`. better-sqlite3 has ONE native binary per install, and it must be the ELECTRON build (ABI 148 for Electron 43; see `specs/017-ci-github-workflow/research.md`). The app, the Vitest integration tests and the Playwright specs all use it: `pnpm test` in `apps/desktop` runs Vitest inside Electron's Node (`ELECTRON_RUN_AS_NODE=1`, see `apps/desktop/scripts/vitest-electron.mjs`). `apps/desktop/scripts/ensure-electron-sqlite.mjs` runs on `postinstall` and before `dev`, `test` and `test:e2e`, and downloads the matching prebuilt binary if the file is the wrong build. Do NOT run `pnpm rebuild better-sqlite3` (it builds for plain Node and breaks the app). Running `npx vitest` directly uses plain Node and fails with `NODE_MODULE_VERSION`; use `pnpm test` or `pnpm test:watch`. `packages/core` has no native code and still runs in plain Node. Playwright specs read the database with the `sqlite3` CLI. electron-builder rebuilds the module when packaging.

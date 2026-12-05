@@ -28,10 +28,11 @@ Guideline: docs/contributing/pull-requests.md
 
 ## How it was tested
 <!-- Exact commands and results. For UI: screenshots or a short recording in light AND dark. -->
-- [ ] `pnpm lint`: 
+- [ ] `pnpm lint` and `pnpm format:check`: 
 - [ ] `pnpm typecheck`: 
-- [ ] `pnpm test`: 
-- [ ] `pnpm test:e2e` (if UI or flow changed): 
+- [ ] `pnpm test:coverage` (or `pnpm test`): 
+- [ ] `pnpm build && pnpm test:e2e` (if UI or flow changed): 
+- [ ] CI checks green: Quick checks, Tests and coverage, Build, End-to-end (guide: `docs/contributing/ci.md`). The 90% coverage gate is off until T036 (`COVERAGE_ENFORCE` in `config/coverage.ts`), so a green Tests and coverage does not yet mean 90%: read the coverage table in the run summary
 - [ ] Manual check: 
 
 | Light | Dark |
@@ -57,4 +58,5 @@ Guideline: docs/contributing/pull-requests.md
 - [ ] Saved bills, lines and movements still immutable; money is integer paise; repeatable writes idempotent
 - [ ] Looks right in light and dark; every status has a word; keyboard works
 - [ ] Spec, contract, data model, quickstart and `tasks.md` updated
+- [ ] Flow added, changed or removed: `docs/onboarding/` updated (or no flow differs)
 - [ ] Unverified facts recorded as open items, not stated as fact

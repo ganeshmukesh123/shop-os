@@ -15,33 +15,43 @@ const currentByBase = (formulas: readonly ITintFormula[]) =>
       ),
   );
 
-/** Billed tinted lines of the customer, newest first, one per shade and base can. */
-function billedRepeats(handle: Handle, ctx: Ctx, customerName: string): ITintRepeat[] {
+/**
+ * Billed tinted lines of the customer, or of the given formulas (a site's shades), newest first,
+ * one per shade and base can.
+ */
+function billedRepeats(
+  handle: Handle,
+  ctx: Ctx,
+  customerName: string,
+  formulaIds: readonly string[],
+): ITintRepeat[] {
   const families = new FamilyRepository(handle, ctx);
   const tints = new TintRepository(handle, ctx);
   const billTints = new BillTintRepository(handle, ctx);
-  const repeats = billTints.tintedLinesFor(customerName).flatMap((line): ITintRepeat[] => {
-    const formula = tints.getFormula(line.formulaId!);
-    const shade = formula ? tints.getShade(formula.shadeId) : null;
-    const source = billTints.sourceLine(line.billLineId);
-    const baseVariant = families.getVariant(finalSurvivorOf(families, line.variantId));
-    if (!formula || !shade || !source || !baseVariant) return [];
-    const lines = source.colorants.map((colorant) => ({
-      colorantVariantId: colorant.colorantVariantId,
-      qtyMilli: colorant.qtyMilli,
-      name: colorant.colorantNameSnapshot,
-    }));
-    return [
-      {
-        shade,
-        formula,
-        lastBilledAt: line.billedAt,
-        baseVariant,
-        sourceBillLineId: line.billLineId,
-        lines,
-      },
-    ];
-  });
+  const repeats = billTints
+    .tintedLinesFor(customerName, formulaIds)
+    .flatMap((line): ITintRepeat[] => {
+      const formula = tints.getFormula(line.formulaId!);
+      const shade = formula ? tints.getShade(formula.shadeId) : null;
+      const source = billTints.sourceLine(line.billLineId);
+      const baseVariant = families.getVariant(finalSurvivorOf(families, line.variantId));
+      if (!formula || !shade || !source || !baseVariant) return [];
+      const lines = source.colorants.map((colorant) => ({
+        colorantVariantId: colorant.colorantVariantId,
+        qtyMilli: colorant.qtyMilli,
+        name: colorant.colorantNameSnapshot,
+      }));
+      return [
+        {
+          shade,
+          formula,
+          lastBilledAt: line.billedAt,
+          baseVariant,
+          sourceBillLineId: line.billLineId,
+          lines,
+        },
+      ];
+    });
   return repeats.filter(
     (repeat, repeatIndex) =>
       repeats.findIndex(
@@ -59,11 +69,15 @@ export function repeatList(handle: Handle, ctx: Ctx, input: TintRepeatListInput)
   const customerName = input.customerName?.trim() ?? "";
   const siteLabel = input.siteLabel?.trim() ?? "";
   if (customerName === "" && siteLabel === "") return [];
-  const billed = customerName === "" ? [] : billedRepeats(handle, ctx, customerName);
   const families = new FamilyRepository(handle, ctx);
   const tints = new TintRepository(handle, ctx);
-  const unbilled = tints
-    .customShadesFor(customerName || undefined, siteLabel || undefined)
+  const labelled = tints.customShadesFor(customerName || undefined, siteLabel || undefined);
+  // FR-016: a bill keeps no site, so a site's billed shades are found through their formulas
+  const siteFormulaIds = labelled.flatMap((shade) =>
+    tints.formulasForShade(shade.id).map((formula) => formula.id),
+  );
+  const billed = billedRepeats(handle, ctx, customerName, siteFormulaIds);
+  const unbilled = labelled
     .filter((shade) => !billed.some((repeat) => repeat.shade.id === shade.id))
     .flatMap((shade) =>
       currentByBase(tints.formulasForShade(shade.id)).flatMap((formula): ITintRepeat[] => {

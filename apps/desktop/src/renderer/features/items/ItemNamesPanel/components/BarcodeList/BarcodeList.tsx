@@ -1,19 +1,13 @@
-import { useState } from "react";
-import { Button, Flex, Text, TextField } from "@radix-ui/themes";
+import { Flex, Text } from "@radix-ui/themes";
 import { uiText } from "../../../../../shared/text/strings";
 import { NEW_CODE_SOURCE } from "../../constants";
+import { AddEntry } from "../AddEntry";
 import { CodeRow } from "../CodeRow";
 import type { IBarcodeListProps } from "./types";
 
 /** The item's barcodes, each with where it came from, plus a box to add one (T049). */
-export function BarcodeList({ codes, onChange }: IBarcodeListProps) {
+export function BarcodeList({ codes, isDisabled, onChange }: IBarcodeListProps) {
   const text = uiText.names;
-  const [draft, setDraft] = useState("");
-  const add = () => {
-    if (draft.trim() === "") return;
-    onChange([...codes, { code: draft.trim(), source: NEW_CODE_SOURCE }]);
-    setDraft("");
-  };
   return (
     <Flex direction="column" gap="2">
       <Text weight="bold">{text.barcodes}</Text>
@@ -23,19 +17,18 @@ export function BarcodeList({ codes, onChange }: IBarcodeListProps) {
           key={barcode.code}
           value={barcode.code}
           detail={text.sources[barcode.source]}
+          isDisabled={isDisabled}
           onRemove={() => onChange(codes.filter((other) => other !== barcode))}
         />
       ))}
-      <Flex gap="2">
-        <TextField.Root
-          aria-label={text.newCode}
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-        />
-        <Button variant="soft" onClick={add}>
-          {text.addCode}
-        </Button>
-      </Flex>
+      <AddEntry
+        boxLabel={text.newCode}
+        buttonLabel={text.addCode}
+        isDisabled={isDisabled}
+        isListed={(code) => codes.some((barcode) => barcode.code === code)}
+        duplicateText={(code) => text.duplicateCode.replace("{value}", code)}
+        onAdd={(code) => onChange([...codes, { code, source: NEW_CODE_SOURCE }])}
+      />
     </Flex>
   );
 }

@@ -21,6 +21,7 @@ import { toSearchRows } from "./searchRows";
  */
 export class SearchService {
   private readonly index = new SearchIndex();
+  private needsRebuild = false;
   private readonly source: SearchSourceRepository;
   private readonly now: () => Date;
   private readonly timeZone: string;
@@ -36,7 +37,7 @@ export class SearchService {
     this.timeZone = new SettingsRepository(databaseHandle, ctx).get().timeZone;
     this.rankedOn = businessDateOf(this.now().getTime(), this.timeZone);
     this.source = new SearchSourceRepository(databaseHandle, ctx);
-    this.index.replaceAll(this.source.entries(), this.source.billCounts());
+    this.rebuild();
   }
 
   /**
@@ -53,14 +54,16 @@ export class SearchService {
   }
 
   search(query: string): ISearchResult[] {
+    if (this.needsRebuild) {
+      this.rebuild();
+    }
     this.refreshRankingIfNewDay();
     return this.index.query(query);
   }
 
   /** items.search: the best `limit` results as rows the bill screen can show (T038). */
   searchRows(query: string, limit: number): { results: IItemSearchRow[] } {
-    this.refreshRankingIfNewDay();
-    const ranked = this.index.query(query).slice(0, limit);
+    const ranked = this.search(query).slice(0, limit);
     return { results: toSearchRows(this.databaseHandle, this.ctx, ranked) };
   }
 
@@ -72,6 +75,10 @@ export class SearchService {
   /** Both families change: the merged variant leaves the index and its codes go to the survivor. */
   refreshAfterMerge(survivorId: string, mergedId: string): void {
     this.refreshFamiliesOf([survivorId, mergedId]);
+  }
+
+  markForRebuild(): void {
+    this.needsRebuild = true;
   }
 
   /** Read every entry again, as at start: after an import adds many families at once (T076). */
@@ -90,6 +97,11 @@ export class SearchService {
 
   get size(): number {
     return this.index.size;
+  }
+
+  private rebuild(): void {
+    this.index.replaceAll(this.source.entries(), this.source.billCounts());
+    this.needsRebuild = false;
   }
 
   private refreshFamiliesOf(variantIds: readonly string[]): void {
