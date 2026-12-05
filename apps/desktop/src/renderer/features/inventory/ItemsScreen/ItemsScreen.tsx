@@ -5,10 +5,13 @@ import { StatusBadge } from "../../../shared/components/StatusBadge/StatusBadge"
 import { formatQuantity, formatRupees, type Item } from "@shopos/core";
 import { AdjustStockDialog } from "../AdjustStockDialog";
 import { useToast } from "../../../shared/components/Toast";
+import { fillText } from "../../../shared/text/fillText";
 import { uiText } from "../../../shared/text/strings";
 import { call, messageOf } from "../../../shared/api/api";
 import { useItems } from "../hooks/useItems";
 import { ItemForm } from "../ItemForm";
+import { ImportButton } from "../../import/ImportButton";
+import { LabelButton } from "../../labels/LabelButton";
 import { DataIssuesButton } from "../../items/DataIssues";
 import { MergeLogButton } from "../../items/MergeLog";
 import { NewFamilyButton } from "../../items/NewFamilyButton";
@@ -39,6 +42,8 @@ export function ItemsScreen() {
       <Flex justify="between" align="center">
         <Heading size="6">{uiText.items.title}</Heading>
         <Flex gap="3">
+          <ImportButton onImported={() => reload()} />
+          <LabelButton />
           <DataIssuesButton />
           <MergeLogButton onReversed={() => reload()} />
           <NewFamilyButton
@@ -112,6 +117,8 @@ export function ItemsScreen() {
                   onUnits={() => setRowDialog({ kind: "units", item: it })}
                   onMerge={() => setRowDialog({ kind: "merge", item: it })}
                   onNames={() => setRowDialog({ kind: "names", item: it })}
+                  onHistory={() => setRowDialog({ kind: "history", item: it })}
+                  onAddVariants={() => setRowDialog({ kind: "addVariants", item: it })}
                   onToggleActive={() => void toggleActive(it)}
                 />
               </Table.Cell>
@@ -141,6 +148,12 @@ export function ItemsScreen() {
           onMerged={(survivor) => {
             setRowDialog(null);
             toast("success", uiText.merge.merged.replace("{survivor}", survivor.name));
+            reload();
+          }}
+          onVariantsAdded={(variants, savedFrom) => {
+            // A save that returns late closes only its own dialog, never one opened since
+            setRowDialog((current) => (current === savedFrom ? null : current));
+            toast("success", fillText(uiText.family.addVariants.saved, { count: variants.length }));
             reload();
           }}
         />

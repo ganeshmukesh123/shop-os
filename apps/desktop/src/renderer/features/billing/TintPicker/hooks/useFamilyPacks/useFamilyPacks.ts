@@ -9,7 +9,10 @@ export function useFamilyPacks(familyId: string) {
   const [packs, setPacks] = useState<IVariant[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
 
+  // Another product's cans or error never show while this product's cans load
   useEffect(() => {
+    setPacks([]);
+    setLoadError(null);
     let isCurrent = true;
     call("families.get", { id: familyId })
       .then((detail) => isCurrent && setPacks(detail.variants.filter(isSellableCan)))

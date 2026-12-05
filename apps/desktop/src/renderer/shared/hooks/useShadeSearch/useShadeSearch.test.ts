@@ -9,18 +9,24 @@ const shadeNamed = (shadeName: string) => ({ id: shadeName, shadeName }) as unkn
 /** tint.shades.search answers only when the test says so, so replies can come back out of order. */
 function installSlowSearch() {
   const replyByQuery = new Map<string, () => void>();
+  const failByQuery = new Map<string, () => void>();
   installFakeShopos({
     "tint.shades.search": (input: TintShadesSearchInput) =>
-      new Promise<{ shades: ITintShade[] }>((resolve) => {
+      new Promise<{ shades: ITintShade[] }>((resolve, reject) => {
         replyByQuery.set(input.query, () => resolve({ shades: [shadeNamed(input.query)] }));
+        failByQuery.set(input.query, () =>
+          reject(
+            Object.assign(new Error(`Search for ${input.query} failed`), { code: "INTERNAL" }),
+          ),
+        );
       }),
   });
-  return replyByQuery;
+  return { replyByQuery, failByQuery };
 }
 
 describe("useShadeSearch (spec 002 T064, T066)", () => {
   it("keeps the answer for 'sky' when the answer for 's' lands after it", async () => {
-    const replyByQuery = installSlowSearch();
+    const { replyByQuery } = installSlowSearch();
     const { result } = renderHook(() => useShadeSearch());
 
     act(() => result.current.setQuery("s"));
@@ -32,6 +38,36 @@ describe("useShadeSearch (spec 002 T064, T066)", () => {
     await act(async () => replyByQuery.get("s")!());
 
     expect(result.current.shades.map((shade) => shade.shadeName)).toEqual(["sky"]);
+  });
+
+  it("keeps the answer for 'sky' when the search for 's' fails after it", async () => {
+    const { replyByQuery, failByQuery } = installSlowSearch();
+    const { result } = renderHook(() => useShadeSearch());
+
+    act(() => result.current.setQuery("s"));
+    await waitFor(() => expect(failByQuery.has("s")).toBe(true));
+    act(() => result.current.setQuery("sky"));
+    await waitFor(() => expect(replyByQuery.has("sky")).toBe(true));
+    await act(async () => replyByQuery.get("sky")!());
+    await act(async () => failByQuery.get("s")!());
+
+    expect(result.current.shades.map((shade) => shade.shadeName)).toEqual(["sky"]);
+    expect(result.current.error).toBeNull();
+  });
+
+  it("hides the failure for 's' once 'sky' is typed, while 'sky' is still on its way", async () => {
+    const { replyByQuery, failByQuery } = installSlowSearch();
+    const { result } = renderHook(() => useShadeSearch());
+    act(() => result.current.setQuery("s"));
+    await waitFor(() => expect(failByQuery.has("s")).toBe(true));
+    await act(async () => failByQuery.get("s")!());
+    expect(result.current.error).toBe("Search for s failed");
+
+    act(() => result.current.setQuery("sky"));
+    await waitFor(() => expect(replyByQuery.has("sky")).toBe(true));
+
+    expect(result.current.error).toBeNull();
+    expect(result.current.shades).toEqual([]);
   });
 
   it("looks nothing up for an empty box", () => {

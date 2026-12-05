@@ -32,7 +32,10 @@ export function useShadeSearch(): IShadeSearch {
 
   const remember = (shade: ITintShade) =>
     setAnswer((current) => ({ ...current, shades: [shade, ...current.shades] }));
-  const hasAnswer = query !== "" && query === answer.query && answer.error === null;
-  const isNoMatch = hasAnswer && answer.shades.length === 0;
-  return { query, shades: answer.shades, error: answer.error, isNoMatch, setQuery, remember };
+  // An answer or failure for an older query never shows under what is typed now
+  const isForQuery = query === answer.query;
+  const shades = isForQuery ? answer.shades : [];
+  const error = isForQuery ? answer.error : null;
+  const isNoMatch = query !== "" && isForQuery && error === null && shades.length === 0;
+  return { query, shades, error, isNoMatch, setQuery, remember };
 }

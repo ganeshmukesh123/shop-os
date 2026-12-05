@@ -1,4 +1,9 @@
-import type { IFamilyCommandMap, IMergeCommandMap, ITintCommandMap } from "@shopos/core";
+import type {
+  IFamilyCommandMap,
+  IImportLabelCommandMap,
+  IMergeCommandMap,
+  ITintCommandMap,
+} from "@shopos/core";
 
 /**
  * One dispatch case per spec 002 US1 command for ipcRegistration.test.ts: an input and the part of
@@ -60,6 +65,7 @@ export const MERGE_DISPATCH_CASES = {
     input: { variantId: "no-such-item", barcodes: [] },
     expected: notFound,
   },
+  "items.history": { input: { variantId: "no-such-item" }, expected: notFound },
   "variants.setSearchNames": {
     input: { variantIds: ["no-such-item"], names: [] },
     expected: notFound,
@@ -94,6 +100,36 @@ export const TINT_DISPATCH_CASES = {
     expected: notFound,
   },
   "tint.repeat.list": { input: {}, expected: { ok: true, data: { shades: [] } } },
+  "tint.formulas.list": { input: { shadeId: "no-such-shade" }, expected: notFound },
   "tint.charges.list": { input: {}, expected: { ok: true, data: { rules: [] } } },
   "tint.charges.save": { input: { rules: [] }, expected: { ok: true, data: { rules: [] } } },
 } satisfies Record<keyof ITintCommandMap, { input: unknown; expected: object }>;
+
+/** The same for the US4 import and label commands. */
+export const IMPORT_LABEL_DISPATCH_CASES = {
+  "import.pickFile": { input: {}, expected: { ok: true, data: { path: null } } },
+  "import.items.preview": {
+    input: { filePath: "items.pdf" },
+    expected: { ok: false, code: "UNSUPPORTED_FORMAT" },
+  },
+  "import.items.commit": {
+    input: { previewId: "gone" },
+    expected: { ok: false, code: "PREVIEW_EXPIRED" },
+  },
+  "import.shades.preview": {
+    input: { filePath: "shades.pdf" },
+    expected: { ok: false, code: "UNSUPPORTED_FORMAT" },
+  },
+  "import.shades.commit": {
+    input: { previewId: "gone" },
+    expected: { ok: false, code: "PREVIEW_EXPIRED" },
+  },
+  "labels.exportPdf": {
+    input: { variantIds: [], layout: "sheet65", kind: "barcode", filePath: "x.pdf" },
+    expected: { ok: false, code: "NO_ITEMS" },
+  },
+  "labels.print": {
+    input: { variantIds: [], layout: "single", kind: "shelf" },
+    expected: { ok: false, code: "NO_ITEMS" },
+  },
+} satisfies Record<keyof IImportLabelCommandMap, { input: unknown; expected: object }>;

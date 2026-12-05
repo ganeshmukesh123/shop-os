@@ -65,6 +65,13 @@ export function createShell(dependencies: IShellDependencies): Shell {
       });
       return openDialogResult.canceled ? null : (openDialogResult.filePaths[0] ?? null);
     },
+    async pickImportFile() {
+      const openDialogResult = await dialog.showOpenDialog(getFocusedWindow()!, {
+        properties: ["openFile"],
+        filters: [{ name: "Item or shade list", extensions: ["csv", "xlsx", "xls"] }],
+      });
+      return openDialogResult.canceled ? null : (openDialogResult.filePaths[0] ?? null);
+    },
     async pickPdfPath(defaultName) {
       const saveDialogResult = await dialog.showSaveDialog(getFocusedWindow()!, {
         defaultPath: defaultName,
