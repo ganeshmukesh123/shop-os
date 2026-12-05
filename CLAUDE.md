@@ -31,7 +31,7 @@ Project skills in `.claude/skills/` hold the coding standards. Use them.
 | Starting or finishing a feature or task | `shopos-feature-workflow` |
 | Reviewing a change | `shopos-code-review` |
 
-Pull requests: one concern each, titled `type(scope): summary`, described with `.github/pull_request_template.md`, within 200 (small) / 400 (target) / 800 (hard) changed lines; measure with `pnpm pr:size`. Details: `docs/contributing/pull-requests.md`; checks: `docs/contributing/ci.md`.
+Pull requests: one concern each, titled `type(scope): summary`, described with `.github/pull_request_template.md`, within 200 (small) / 400 (target) / 800 (hard) changed lines; measure with `pnpm pr:size`. Every PR says what changed in the flow (before/after diagram) and lists dev test scenarios (normal, edge or error, nearby flow); mark a result only for a scenario actually run. Details: `docs/contributing/pull-requests.md`; checks: `docs/contributing/ci.md`.
 
 Limits (lint warnings): file 200 lines (tests 300), function 40, component 120, complexity 10, parameters 4, nesting 2. Control flow: ternary and `&&`, never `continue`, no nested ternaries (lint errors). Layering is lint-enforced: core imports nothing outer; the renderer never imports main-process, Node or database code.
 

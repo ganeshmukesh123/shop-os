@@ -22,6 +22,27 @@ Guideline: docs/contributing/pull-requests.md
 - **UI**:
 - **Docs / tasks**:
 
+## What changed in the flow
+<!--
+One sentence on what now behaves differently, then a before/after diagram with real shop data.
+No behaviour changed: write "None" and why.
+-->
+```
+before:
+after:
+```
+
+## Dev test scenarios
+<!--
+Steps to check this change by hand (`pnpm dev`): the normal flow, an edge or error case, and a nearby flow that could break.
+No behaviour changed: write "None" and why.
+-->
+| # | Scenario | Steps | Expected | Result |
+|---|---|---|---|---|
+| 1 | Normal |  |  |  |
+| 2 | Edge/error |  |  |  |
+| 3 | Nearby flow |  |  |  |
+
 ## Not in this PR
 <!-- What was left out on purpose. -->
 -
