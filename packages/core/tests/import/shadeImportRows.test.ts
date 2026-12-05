@@ -58,6 +58,7 @@ describe("readShadeImportRows (spec 002 T071)", () => {
         HEADER,
         ["SB-01", "Sky Blue", "Royale", "Pastel", "4 L", "Bleu", "12.5"],
         ["SB-01", "Sky Blue", "Royale", "Pastel", "4 L", "Black", "0"],
+        ["SB-01", "Sky Blue", "Royale", "Pastel", "1 L", "Blue", "3.25"],
         ["RR-02", "Rose", "Royale", "Pastel", "4 L", "Red", "8"],
       ],
       KNOWN,
@@ -72,6 +73,39 @@ describe("readShadeImportRows (spec 002 T071)", () => {
       { row: 3, column: "ml", message: "ml must be more than 0, like 12.5" },
     ]);
     expect(read.shades.map((shade) => shade.shadeCode)).toEqual(["RR-02"]);
+  });
+
+  it("keeps the same shade code of two brands as two shades (unique per brand)", () => {
+    const read = readShadeImportRows(
+      [
+        HEADER,
+        ["SB-01", "Sky Blue", "Royale", "Pastel", "4 L", "Blue", "12.5"],
+        ["SB-01", "Sea Breeze", "Apex", "Pastel", "4 L", "Blue", "9"],
+        ["SB-01", "Sea Breeze", "Apex", "Pastel", "4 L", "Red", "0"],
+      ],
+      KNOWN,
+    );
+
+    expect(read.errors.map((error) => error.row)).toEqual([4]);
+    expect(read.shades).toEqual([
+      expect.objectContaining({ shadeCode: "SB-01", brandName: "Royale", rowNumbers: [2] }),
+    ]);
+  });
+
+  it("keeps two formulas apart when a base type or pack holds the | character", () => {
+    const read = readShadeImportRows(
+      [
+        HEADER,
+        ["SB-01", "Sky Blue", "Royale", "A|B", "C", "Blue", "1"],
+        ["SB-01", "Sky Blue", "Royale", "A", "B|C", "Blue", "2"],
+      ],
+      KNOWN,
+    );
+
+    expect(read.shades[0]!.formulas.map(({ baseType, packSize }) => [baseType, packSize])).toEqual([
+      ["A|B", "C"],
+      ["A", "B|C"],
+    ]);
   });
 
   it("needs a code, a name, a base type and a pack on every row", () => {
