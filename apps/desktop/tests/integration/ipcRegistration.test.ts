@@ -2,6 +2,7 @@ import { COMMAND_NAMES, type CommandName } from "@shopos/core";
 import { buildHandlersFixture } from "../helpers/handlersFixture";
 import {
   FAMILY_DISPATCH_CASES,
+  IMPORT_LABEL_DISPATCH_CASES,
   MERGE_DISPATCH_CASES,
   TINT_DISPATCH_CASES,
 } from "../helpers/familyDispatchCases";
@@ -34,6 +35,7 @@ function registerAndGetListener(logRefusal: (message: string) => void = () => {}
     pickFolder: async () => PICKED_FOLDER,
     pickBackupFile: async () => PICKED_BACKUP_FILE,
     pickPdfPath: async () => PICKED_PDF_PATH,
+    pickImportFile: async () => null,
     scheduleRestore: () => {},
   };
   registerIpc(services, shell, [APP_PAGE_URL], logRefusal);
@@ -150,6 +152,7 @@ const DISPATCH_CASES = {
   ...FAMILY_DISPATCH_CASES,
   ...MERGE_DISPATCH_CASES,
   ...TINT_DISPATCH_CASES,
+  ...IMPORT_LABEL_DISPATCH_CASES,
 } satisfies Record<CommandName, { input: unknown; expected: object }>;
 
 beforeEach(() => {

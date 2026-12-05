@@ -9,6 +9,8 @@ import { DuplicateService } from "../../src/main/services/duplicates";
 import { MergeService } from "../../src/main/services/merge";
 import { VariantCodesService } from "../../src/main/services/variantCodes";
 import { TintService } from "../../src/main/services/tinting";
+import { ImportService } from "../../src/main/services/import";
+import { LabelService } from "../../src/main/services/labels";
 import { SearchService } from "../../src/main/services/search";
 import { CatalogueService } from "../../src/main/services/catalogue";
 import { FamilyService } from "../../src/main/services/families";
@@ -33,6 +35,11 @@ beforeEach(() => {
       merges: new MergeService(testDb.db, testDb.ctx),
       variantCodes: new VariantCodesService(testDb.db, testDb.ctx),
       tints: new TintService(testDb.db, testDb.ctx),
+      imports: new ImportService(testDb.db, testDb.ctx),
+      labels: new LabelService(testDb.db, testDb.ctx, {
+        print: async () => ({ success: true }),
+        toPdf: async () => Buffer.from("x"),
+      }),
       billing: new BillingService(testDb.db, testDb.ctx),
       settings: new SettingsService(testDb.db, testDb.ctx),
       print: new PrintService(
@@ -46,6 +53,7 @@ beforeEach(() => {
       pickFolder: async () => null,
       pickBackupFile: async () => null,
       pickPdfPath: async () => null,
+      pickImportFile: async () => null,
       scheduleRestore: () => {},
     },
   );
