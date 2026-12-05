@@ -1,7 +1,8 @@
 import { BillingService } from "../../src/main/services/BillingService";
 import { InventoryService } from "../../src/main/services/InventoryService";
+import { MergeService } from "../../src/main/services/merge";
 import { TintService } from "../../src/main/services/tinting";
-import type { TestDb } from "../helpers/testDb";
+import { createTestDb, type TestDb } from "../helpers/testDb";
 import { tintShop } from "../helpers/tintShop";
 
 /**
@@ -87,5 +88,39 @@ describe("bills.cancel by movement (spec 002 T057)", () => {
       { movement_type: "sale_cancel", variant_id: tape.id, qty_base_milli: 3_000 },
     ]);
     expect(stockOf(testDb, tape.id)).toBe(10_000);
+  });
+
+  it("restores a pre-merge sale to the final survivor of a merge chain", () => {
+    const testDb = createTestDb();
+    const inventory = new InventoryService(testDb.db, testDb.ctx);
+    const createTape = (name: string) =>
+      inventory.createItem({ name, unit: "pcs", pricePaise: 2_000, openingQtyMilli: 10_000 }).item;
+    const sold = createTape("Teflon tape");
+    const firstSurvivor = createTape("Thread seal tape");
+    const finalSurvivor = createTape("PTFE tape");
+    const billing = new BillingService(testDb.db, testDb.ctx);
+    const { bill } = billing.saveBill({
+      clientBillId: "0193b5a2-7c1e-7d3a-8f00-000000000503",
+      paymentMode: "cash",
+      billDiscountPaise: 0,
+      lines: [{ itemId: sold.id, quantityMilli: 3_000, ratePaise: 2_000, lineDiscountPaise: 0 }],
+    });
+    const merges = new MergeService(testDb.db, testDb.ctx);
+    merges.merge({ mergedId: sold.id, survivorId: firstSurvivor.id, reason: "Duplicate tape" });
+    merges.merge({
+      mergedId: firstSurvivor.id,
+      survivorId: finalSurvivor.id,
+      reason: "Duplicate tape",
+    });
+
+    billing.cancelBill({ id: bill.id, reason: "Customer left" });
+
+    expect(movementsOf(testDb, bill.id)).toEqual([
+      { movement_type: "sale", variant_id: sold.id, qty_base_milli: 3_000 },
+      { movement_type: "sale_cancel", variant_id: finalSurvivor.id, qty_base_milli: 3_000 },
+    ]);
+    expect([sold, firstSurvivor, finalSurvivor].map(({ id }) => stockOf(testDb, id))).toEqual([
+      0, 0, 30_000,
+    ]);
   });
 });
