@@ -215,6 +215,22 @@ describe("readItemImportRows (spec 002 T070)", () => {
     expect(read.families[0]!.axisKeys).toEqual(["class", "size"]);
   });
 
+  it("reports a family, brand or category name longer than the catalogue keeps", () => {
+    const read = readItemImportRows([
+      ["Family", "Brand", "Category", "Unit", "Price"],
+      ["F".repeat(121), "Supreme", "Pipes", "pcs", "10"],
+      ["Elbow", "B".repeat(61), "C".repeat(81), "pcs", "10"],
+      ["F".repeat(120), "B".repeat(60), "C".repeat(80), "pcs", "10"],
+    ]);
+
+    expect(read.errors).toEqual([
+      { row: 2, column: "Family", message: "Family can be at most 120 characters" },
+      { row: 3, column: "Brand", message: "Brand can be at most 60 characters" },
+      { row: 3, column: "Category", message: "Category can be at most 80 characters" },
+    ]);
+    expect(read.families.map((family) => family.rowNumbers)).toEqual([[4]]);
+  });
+
   it("refuses a file without the Family, Unit or Price column", () => {
     const read = readItemImportRows([
       ["Name", "Price"],

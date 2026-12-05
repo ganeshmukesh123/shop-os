@@ -40,6 +40,19 @@ const PAINT_RULE = "is required for paint, thinner and solvent items";
 const YES = ["yes", "y", "true", "1"];
 const HSN_PATTERN = /^(\d{4}|\d{6}|\d{8})$/;
 
+/** The longest names the catalogue keeps (familiesCreateInput, brandSaveInput, categorySaveInput). */
+const MAX_NAME_LENGTH = { family: 120, brand: 60, category: 80 } as const;
+
+/** A name cell: empty is none (or a problem when required), and never longer than it can be saved. */
+function readName(text: string, column: keyof typeof MAX_NAME_LENGTH, isRequired = false) {
+  const label = ITEM_COLUMNS[column];
+  if (text === "") return isRequired ? wrong<string | null>(`${label} is required`) : ok(null);
+  const maximum = MAX_NAME_LENGTH[column];
+  return text.length > maximum
+    ? wrong<string | null>(`${label} can be at most ${maximum} characters`)
+    : ok(text);
+}
+
 const readKind = (text: string): Reading<FamilyKind> =>
   (FAMILY_KINDS as readonly string[]).includes(text || "general")
     ? ok((text || "general") as FamilyKind)
@@ -95,8 +108,10 @@ function readingsOf(cell: ICell, knownUnits?: readonly string[]) {
   const kind = readKind(cell("kind"));
   const isPaint = "value" in kind && kind.value !== "general";
   return {
-    family: cell("family") ? ok(cell("family")) : wrong<string>("Family is required"),
+    family: readName(cell("family"), "family", true),
     kind,
+    brand: readName(cell("brand"), "brand"),
+    category: readName(cell("category"), "category"),
     unit: readUnit(cell("unit"), knownUnits),
     price: readPrice(cell("price")),
     purchasePrice: readOptionalPrice(cell("purchasePrice"), ITEM_COLUMNS.purchasePrice),
@@ -157,10 +172,10 @@ export function readItemRow(
   if (errors.length > 0) return { row: null, errors };
   const row: IImportedRow = {
     rowNumber,
-    familyName: valueOf(readings.family),
+    familyName: valueOf(readings.family)!,
     kind: valueOf(readings.kind),
-    brandName: cell("brand") || null,
-    categoryName: cell("category") || null,
+    brandName: valueOf(readings.brand),
+    categoryName: valueOf(readings.category),
     attributeValues: attributeValuesOf(cells, columns),
     variant: variantOf(cell, readings),
   };
