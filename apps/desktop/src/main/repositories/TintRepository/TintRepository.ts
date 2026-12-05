@@ -1,9 +1,15 @@
-import { and, asc, eq, inArray, max, or, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, like, max, or, sql } from "drizzle-orm";
 import type { ITintChargeRow, ITintFormula, ITintFormulaLine, ITintShade } from "@shopos/core";
 import type { Handle } from "../../db/connection";
 import { newId, nowMs } from "../../db/ids";
 import type { Ctx } from "../../db/seed";
-import { tintChargeRule, tintFormula, tintFormulaLine, tintShade } from "../../db/tintSchema";
+import {
+  tintChargeRule,
+  tintFormula,
+  tintFormulaLine,
+  tintShade,
+  tintShadePrice,
+} from "../../db/tintSchema";
 
 const SHADE_SEARCH_LIMIT = 50;
 
@@ -62,8 +68,8 @@ export class TintRepository {
         and(
           eq(tintShade.shopId, this.ctx.shopId),
           or(
-            sql`lower(${tintShade.shadeName}) LIKE ${pattern} ESCAPE '\\'`,
-            sql`lower(${tintShade.shadeCode}) LIKE ${pattern} ESCAPE '\\'`,
+            like(sql`lower(${tintShade.shadeName})`, pattern),
+            like(sql`lower(${tintShade.shadeCode})`, pattern),
           ),
           ...(brandId ? [eq(tintShade.brandId, brandId)] : []),
         ),
@@ -83,7 +89,6 @@ export class TintRepository {
         and(
           eq(tintFormula.shadeId, shadeId),
           inArray(tintFormula.baseVariantId, [...baseVariantIds]),
-          eq(tintFormula.shopId, this.ctx.shopId),
         ),
       )
       .all();
@@ -110,6 +115,33 @@ export class TintRepository {
         .filter((lineRow) => lineRow.formulaId === formulaRow.id)
         .map(({ colorantVariantId, qtyMilli }) => ({ colorantVariantId, qtyMilli })),
     }));
+  }
+
+  /** One formula version with its lines, or null. */
+  getFormula(formulaId: string): ITintFormula | null {
+    const formulaRow = this.databaseHandle
+      .select({ shadeId: tintFormula.shadeId, baseVariantId: tintFormula.baseVariantId })
+      .from(tintFormula)
+      .where(and(eq(tintFormula.id, formulaId), eq(tintFormula.shopId, this.ctx.shopId)))
+      .get();
+    if (!formulaRow) return null;
+    return (
+      this.formulasFor(formulaRow.shadeId, [formulaRow.baseVariantId]).find(
+        (formula) => formula.id === formulaId,
+      ) ?? null
+    );
+  }
+
+  /** The shade's own price on this base can, when the shade price list has one (FR-015). */
+  shadePrice(shadeId: string, baseVariantId: string): number | null {
+    const priceRow = this.databaseHandle
+      .select({ pricePaise: tintShadePrice.pricePaise })
+      .from(tintShadePrice)
+      .where(
+        and(eq(tintShadePrice.shadeId, shadeId), eq(tintShadePrice.baseVariantId, baseVariantId)),
+      )
+      .get();
+    return priceRow?.pricePaise ?? null;
   }
 
   highestVersion(shadeId: string, baseVariantId: string): number {

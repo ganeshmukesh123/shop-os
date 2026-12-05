@@ -27,6 +27,8 @@ import { SalesStatRepository } from "../../repositories/SalesStatRepository";
 import { SettingsRepository } from "../../repositories/SettingsRepository";
 import { StockRepository } from "../../repositories/StockRepository";
 import { toBaseLines } from "./enteredUnits";
+import { prepareTintedLine, tintColumns, tintedOf } from "./tintedLines";
+import { writeTintedLine } from "./tintedMovements";
 
 export class BillingService {
   constructor(
@@ -66,7 +68,6 @@ export class BillingService {
 
       // A line typed in rolls is billed and stocked in metres (spec 002 T034)
       const baseLines = toBaseLines(tx, this.ctx, input.lines, (itemId) => items.get(itemId)?.unit);
-      const totals = computeBill({ lines: baseLines, billDiscountPaise: input.billDiscountPaise });
       const resolved = baseLines.map((lineInput) => {
         const catalogItem = items.get(lineInput.itemId);
         if (!catalogItem) throw new CoreError("NOT_FOUND", "Item not found on the bill");
@@ -74,6 +75,16 @@ export class BillingService {
           throw new CoreError("ITEM_INACTIVE", `${catalogItem.name} is inactive`);
         assertQuantity(lineInput.quantityMilli, catalogItem.allowsDecimal);
         return catalogItem;
+      });
+      // Spec 002 T061: every tinted line is checked and priced before anything is written
+      const tinted = baseLines.map((lineInput) => prepareTintedLine(tx, this.ctx, lineInput));
+      const pricedLines = baseLines.map((lineInput, lineIndex) => ({
+        ...lineInput,
+        ratePaise: tinted[lineIndex]?.unitPricePaise ?? lineInput.ratePaise,
+      }));
+      const totals = computeBill({
+        lines: pricedLines,
+        billDiscountPaise: input.billDiscountPaise,
       });
 
       // The bill's date and financial year come from the shop's zone, never the device's (FR-019a).
@@ -115,7 +126,7 @@ export class BillingService {
       });
       const lines = bills.insertLines(
         saved.id,
-        baseLines.map((lineInput, lineIndex) => ({
+        pricedLines.map((lineInput, lineIndex) => ({
           lineNo: lineIndex + 1,
           itemId: lineInput.itemId,
           itemNameSnapshot: resolved[lineIndex]!.name,
@@ -126,6 +137,7 @@ export class BillingService {
           amountPaise: totals.lineAmounts[lineIndex]!,
           enteredUom: lineInput.enteredUom,
           qtyEnteredMilli: lineInput.qtyEnteredMilli,
+          ...tintColumns(tinted[lineIndex]),
         })),
       );
       for (const lineInput of baseLines) {
@@ -137,14 +149,24 @@ export class BillingService {
         });
         items.addStockDelta(lineInput.itemId, -lineInput.quantityMilli);
       }
+      const colorantIds = lines.flatMap((savedLine, lineIndex) =>
+        tintedOf(tinted[lineIndex], (tintedLine) =>
+          writeTintedLine(
+            tx,
+            this.ctx,
+            { billId: saved.id, billLineId: savedLine.id, cansMilli: savedLine.quantityMilli },
+            tintedLine,
+          ),
+        ),
+      );
       // The 90-day sales that rank the bill search (spec 002 T048)
       new SalesStatRepository(tx, this.ctx).recordSale(billedAt, baseLines);
       bills.clearDraft();
 
-      const negativeStockItems = this.itemsWithNegativeStock(
-        items,
-        baseLines.map((lineInput) => lineInput.itemId),
-      );
+      const negativeStockItems = this.itemsWithNegativeStock(items, [
+        ...baseLines.map((lineInput) => lineInput.itemId),
+        ...colorantIds,
+      ]);
       return { bill: saved, lines, negativeStockItems };
     });
   }
