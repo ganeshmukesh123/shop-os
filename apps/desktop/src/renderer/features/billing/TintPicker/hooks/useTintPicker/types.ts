@@ -1,4 +1,10 @@
-import type { ITintResolved } from "@shopos/core";
+import type { ITintResolved, ITintShade } from "@shopos/core";
+
+/** The shade and the can chosen on the desk; the shade object itself, not only its id. */
+export interface ITintChoice {
+  shade: ITintShade | null;
+  packId: string;
+}
 
 /** Why the desk shows no mix: no formula for this can, or another error. */
 export interface ITintProblem {
