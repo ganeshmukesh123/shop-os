@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, like, max, or, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, max, or, sql } from "drizzle-orm";
 import type { ITintChargeRow, ITintFormula, ITintFormulaLine, ITintShade } from "@shopos/core";
 import type { Handle } from "../../db/connection";
 import { newId, nowMs } from "../../db/ids";
@@ -62,8 +62,8 @@ export class TintRepository {
         and(
           eq(tintShade.shopId, this.ctx.shopId),
           or(
-            like(sql`lower(${tintShade.shadeName})`, pattern),
-            like(sql`lower(${tintShade.shadeCode})`, pattern),
+            sql`lower(${tintShade.shadeName}) LIKE ${pattern} ESCAPE '\\'`,
+            sql`lower(${tintShade.shadeCode}) LIKE ${pattern} ESCAPE '\\'`,
           ),
           ...(brandId ? [eq(tintShade.brandId, brandId)] : []),
         ),
@@ -83,6 +83,7 @@ export class TintRepository {
         and(
           eq(tintFormula.shadeId, shadeId),
           inArray(tintFormula.baseVariantId, [...baseVariantIds]),
+          eq(tintFormula.shopId, this.ctx.shopId),
         ),
       )
       .all();
