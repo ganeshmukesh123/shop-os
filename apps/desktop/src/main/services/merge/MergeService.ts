@@ -1,4 +1,5 @@
 import {
+  assertQuantity,
   CoreError,
   itemsMergeInput,
   itemsMergeListInput,
@@ -25,7 +26,7 @@ import { MERGE_USER_LABEL, REVERSAL_WINDOW_MS } from "./constants";
 
 export { MERGE_USER_LABEL, REVERSAL_WINDOW_MS };
 
-export type IMergeSearchRefresher = Pick<SearchService, "refreshAfterMerge">;
+export type IMergeSearchRefresher = Pick<SearchService, "refreshAfterMerge" | "markForRebuild">;
 
 /**
  * items.merge (spec 002 T046, research D6): in ONE transaction, move B's stock to survivor A with a
@@ -51,7 +52,12 @@ export class MergeService {
       const mergeLog = this.moveEverything(transaction, survivor, merged, reason);
       return { mergeLog, survivor: new ItemRepository(transaction, this.ctx).get(survivor.id)! };
     });
-    this.search?.refreshAfterMerge(input.survivorId, input.mergedId);
+    try {
+      this.search?.refreshAfterMerge(input.survivorId, input.mergedId);
+    } catch {
+      // The merge is already committed; search can rebuild from that state on demand.
+      this.search?.markForRebuild();
+    }
     return result;
   }
 
@@ -95,6 +101,8 @@ export class MergeService {
   ): IMergeLog {
     const merges = new MergeRepository(handle, this.ctx);
     const balances = merges.balancesOf(merged.id);
+    const movedMilli = balances.reduce((total, balance) => total + balance.qtyMilli, 0);
+    assertQuantity(survivor.stockMilli + movedMilli, survivor.allowDecimal);
     const batchIds = merges.batchIdsOf(merged.id);
     const movedRows = new VariantCodesRepository(handle, this.ctx).moveNoncolliding(
       merged.id,
@@ -115,6 +123,7 @@ export class MergeService {
         reason,
         userLabel: MERGE_USER_LABEL,
         reversibleUntil: nowMs() + REVERSAL_WINDOW_MS,
+        mergedWasActive: merged.isActive,
       },
       movedRows,
     );
@@ -123,7 +132,7 @@ export class MergeService {
       survivor.id,
     ]);
     merges.reassignBatches(batchIds, survivor.id);
-    merges.setMergedInto(merged.id, survivor.id);
+    merges.setMergedInto(merged.id, survivor.id, false);
     return mergeLog;
   }
 }
