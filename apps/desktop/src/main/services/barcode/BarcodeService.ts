@@ -1,4 +1,4 @@
-import type { Item } from "@shopos/core";
+import { CoreError, type Item } from "@shopos/core";
 import type { DB, Handle } from "../../db/connection";
 import type { Ctx } from "../../db/seed";
 import { BarcodeRepository } from "../../repositories/BarcodeRepository";
@@ -12,9 +12,14 @@ const MAX_MERGE_CHAIN = 50;
 /** The variant a merged one now lives on, following merged_into_id through every merge. */
 export function finalSurvivorOf(families: FamilyRepository, variantId: string, depth = 0): string {
   const mergedIntoId = families.getVariant(variantId)?.mergedIntoId ?? null;
-  return mergedIntoId === null || depth >= MAX_MERGE_CHAIN
-    ? variantId
-    : finalSurvivorOf(families, mergedIntoId, depth + 1);
+  const hasLinkBeyondLimit = depth >= MAX_MERGE_CHAIN && mergedIntoId !== null;
+  if (hasLinkBeyondLimit) {
+    throw new CoreError(
+      "TOO_DEEP",
+      `The barcode's item merge chain exceeds ${MAX_MERGE_CHAIN} links`,
+    );
+  }
+  return mergedIntoId === null ? variantId : finalSurvivorOf(families, mergedIntoId, depth + 1);
 }
 
 /**
