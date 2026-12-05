@@ -61,11 +61,29 @@ Every PR uses `.github/pull_request_template.md`. Required sections:
 1. **Summary**: what changed and why, in two or three sentences. Why before what.
 2. **Links**: spec folder, task IDs (`T068`), PRD requirement IDs (`FR-BIL-018`), review finding if any.
 3. **Changes**: bullets grouped by layer (core, database, service, IPC, UI, docs).
-4. **Not in this PR**: what was deliberately left out, so nobody asks.
-5. **How it was tested**: the exact commands run and their results; for UI, screenshots or a short recording in **light and dark**.
-6. **Risk and rollback**: data or migration impact, what could go wrong, how to undo it (and whether a backup is needed first).
-7. **Size**: output of `pnpm pr:size`, and the reason if over 400.
-8. **Checklist**: limits, lint, typecheck, tests, docs, themes, constitution.
+4. **What changed in the flow**: one sentence on what now behaves differently, then a before/after diagram.
+5. **Dev test scenarios**: steps to check the change by hand with `pnpm dev`: the normal flow, an edge or error case, and a nearby flow that could break. Fill **Result** only for scenarios you actually ran.
+6. **Not in this PR**: what was deliberately left out, so nobody asks.
+7. **How it was tested**: the exact commands run and their results; for UI, screenshots or a short recording in **light and dark**.
+8. **Risk and rollback**: data or migration impact, what could go wrong, how to undo it (and whether a backup is needed first).
+9. **Size**: output of `pnpm pr:size`, and the reason if over 400.
+10. **Checklist**: limits, lint, typecheck, tests, docs, themes, constitution.
+
+A PR that changes no behaviour writes "None" and a one-line reason under 4 and 5.
+
+Example (a shade takes its brand from its base paint):
+
+```
+before: shade file --> base "Royale" (no brand)      --> accepted
+after:  shade file --> base "Royale" (no brand)      --> row error
+        shade file --> base "Royale" (Asian Paints)  --> ready
+```
+
+| # | Scenario | Steps | Expected |
+|---|---|---|---|
+| 1 | Normal | Royale has a brand; import | SB-01 shows as ready |
+| 2 | Edge/error | Royale has no brand; import | "Royale has no brand" |
+| 3 | Nearby flow | Search SB-01 on the tint desk | Listed under that brand |
 
 ## 5. Commits
 
