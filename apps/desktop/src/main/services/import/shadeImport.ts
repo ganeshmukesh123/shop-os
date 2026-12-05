@@ -3,6 +3,9 @@ import type { Handle } from "../../db/connection";
 import type { Ctx } from "../../db/seed";
 import { ImportRepository } from "../../repositories/ImportRepository";
 import { TintRepository } from "../../repositories/TintRepository";
+import type { DB } from "../../db/connection";
+import { CatalogueService } from "../catalogue";
+import { brandIdByName, planShades } from "./shadePlan";
 
 /** A shade from the file with its cans and colorants found in the shop, ready to save. */
 export interface IReadyShade {
@@ -51,29 +54,42 @@ export function checkShadeFile(handle: Handle, ctx: Ctx, rows: readonly (readonl
   return { ready, errors: errors.sort((first, second) => first.row - second.row) };
 }
 
-/** Inside the caller's transaction: each shade as a library shade with its first formulas. */
+/**
+ * Inside the caller's transaction (OD-6): plan again against the shop as it is now, then save
+ * new shades (under their brand, made by name if needed) and the new formula versions only.
+ */
 export function saveShades(handle: Handle, ctx: Ctx, ready: readonly IReadyShade[]) {
   const tints = new TintRepository(handle, ctx);
-  let formulasCreated = 0;
-  ready.forEach(({ shade, formulas }) => {
-    const saved = tints.insertShade({
-      shadeCode: shade.shadeCode,
-      shadeName: shade.shadeName,
-      brandId: null,
-      shadeCard: null,
-      source: "library",
-      customerLabel: null,
-      siteLabel: null,
-    });
-    formulas.forEach((formula) => {
+  const catalogue = new CatalogueService(handle as unknown as DB, ctx);
+  const totals = { shadesCreated: 0, formulasCreated: 0 };
+  planShades(handle, ctx, ready).forEach((plan) => {
+    const { shade, formulas } = plan.ready;
+    const brandId =
+      brandIdByName(handle, ctx, shade.brandName) ??
+      (shade.brandName ? catalogue.saveBrand({ name: shade.brandName }).brand.id : null);
+    const shadeId =
+      plan.existingShadeId ??
+      tints.insertShade({
+        shadeCode: shade.shadeCode,
+        shadeName: shade.shadeName,
+        brandId,
+        shadeCard: null,
+        source: "library",
+        customerLabel: null,
+        siteLabel: null,
+      }).id;
+    totals.shadesCreated += plan.existingShadeId ? 0 : 1;
+    formulas.forEach((formula, formulaIndex) => {
+      const version = plan.versions[formulaIndex];
+      if (version === null || version === undefined) return;
       tints.insertFormula({
-        shadeId: saved.id,
+        shadeId,
         baseVariantId: formula.baseVariantId,
-        version: 1,
+        version,
         lines: formula.lines,
       });
-      formulasCreated += 1;
+      totals.formulasCreated += 1;
     });
   });
-  return { shadesCreated: ready.length, formulasCreated };
+  return totals;
 }

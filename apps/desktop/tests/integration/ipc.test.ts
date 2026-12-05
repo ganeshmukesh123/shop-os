@@ -10,6 +10,7 @@ import { MergeService } from "../../src/main/services/merge";
 import { VariantCodesService } from "../../src/main/services/variantCodes";
 import { TintService } from "../../src/main/services/tinting";
 import { ImportService } from "../../src/main/services/import";
+import { ItemHistoryService } from "../../src/main/services/history";
 import { LabelService } from "../../src/main/services/labels";
 import { SearchService } from "../../src/main/services/search";
 import { CatalogueService } from "../../src/main/services/catalogue";
@@ -36,6 +37,7 @@ beforeEach(() => {
       variantCodes: new VariantCodesService(testDb.db, testDb.ctx),
       tints: new TintService(testDb.db, testDb.ctx),
       imports: new ImportService(testDb.db, testDb.ctx),
+      history: new ItemHistoryService(testDb.db, testDb.ctx),
       labels: new LabelService(testDb.db, testDb.ctx, {
         print: async () => ({ success: true }),
         toPdf: async () => Buffer.from("x"),

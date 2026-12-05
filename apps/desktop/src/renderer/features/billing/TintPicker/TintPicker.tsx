@@ -14,7 +14,7 @@ export function TintPicker(props: ITintPickerProps) {
   const desk = useTintPicker(familyId);
   const add = () => {
     const can = desk.packs.find((pack) => pack.id === desk.choice.packId);
-    const chosen = pickOf(can, desk.shade, desk.resolved);
+    const chosen = pickOf(can, desk.choice.shade, desk.resolved);
     if (chosen) onAdd(chosen.item, chosen.pick);
   };
   return (
@@ -28,9 +28,9 @@ export function TintPicker(props: ITintPickerProps) {
           <ShadeFinder
             query={desk.query}
             shades={desk.shades}
-            shadeId={desk.choice.shadeId}
+            shadeId={desk.choice.shade?.id ?? ""}
             onQuery={(query) => void desk.setQuery(query)}
-            onChoose={(shadeId) => void desk.choose({ shadeId })}
+            onChoose={(shadeId) => void desk.chooseShade(shadeId)}
           />
           <ChoiceList
             label={text.packs}

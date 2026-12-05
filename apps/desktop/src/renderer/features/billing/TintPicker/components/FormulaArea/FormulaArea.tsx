@@ -18,7 +18,7 @@ export function FormulaArea({ desk, customerName, onAdd }: IFormulaAreaProps) {
         onSaved={(shade) => {
           setIsCustom(false);
           desk.remember(shade);
-          void desk.choose({ shadeId: shade.id });
+          void desk.choose({ shade });
         }}
       />
     );
@@ -28,7 +28,7 @@ export function FormulaArea({ desk, customerName, onAdd }: IFormulaAreaProps) {
     return <FormulaProblem {...desk.problem} onCustomShade={() => setIsCustom(true)} />;
   }
   // A can chosen but no shade yet: the shop's first custom shade is made from here too
-  return desk.choice.packId && !desk.choice.shadeId ? (
+  return desk.choice.packId && desk.choice.shade === null ? (
     <Flex>
       <Button size="3" variant="soft" onClick={() => setIsCustom(true)}>
         {uiText.bill.tintPicker.customShade}

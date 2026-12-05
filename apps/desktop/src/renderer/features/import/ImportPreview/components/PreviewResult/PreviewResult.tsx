@@ -18,6 +18,14 @@ export function PreviewResult({ result, isExcluded, onExclude }: IPreviewResultP
       </Text>
       <ImportErrors errors={result.preview.errors} />
       {result.kind === "items" && <ItemChecks preview={result.preview} />}
+      {result.kind === "shades" && (
+        <Text>
+          {text.shadePlan
+            .replace("{unchanged}", String(result.preview.unchanged))
+            .replace("{versions}", String(result.preview.newVersions))
+            .replace("{shades}", String(result.preview.newShades))}
+        </Text>
+      )}
       {result.preview.errors.length > 0 && (
         <Text as="label" size="2">
           <Flex gap="2" align="center">
