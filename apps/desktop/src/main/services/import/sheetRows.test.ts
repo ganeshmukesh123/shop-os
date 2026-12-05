@@ -82,6 +82,26 @@ describe("readSheetRows (spec 002 T076)", () => {
     ]);
   });
 
+  it("reads an old Excel 2 .xls file (BIFF) as a workbook, not as text", () => {
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(
+      workbook,
+      XLSX.utils.aoa_to_sheet([
+        ["Family", "Price"],
+        ["Elbow", 45.5],
+      ]),
+      "Items",
+    );
+    const bytes = new Uint8Array(
+      XLSX.write(workbook, { type: "array", bookType: "biff2" }) as ArrayBuffer,
+    );
+
+    expect(readSheetRows(bytes)).toEqual([
+      ["Family", "Price"],
+      ["Elbow", "45.5"],
+    ]);
+  });
+
   it("gives no rows for an empty file", () => {
     expect(readSheetRows(new Uint8Array())).toEqual([]);
   });

@@ -1,8 +1,16 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
-import type { IDuplicateCandidate } from "@shopos/core";
+import { importFamilyKey, type FamilyKind, type IDuplicateCandidate } from "@shopos/core";
 import type { Handle } from "../../db/connection";
+import { brand } from "../../db/catalogueSchema";
 import { itemFamily, itemVariant } from "../../db/itemSchema";
 import type { Ctx } from "../../db/seed";
+
+/** A family the shop has, as an import compares a file's family with it. */
+export interface IShopFamily {
+  familyId: string;
+  kind: FamilyKind;
+  brandName: string | null;
+}
 
 /** What an import needs to know about the items the shop already has (spec 002 T076). */
 export class ImportRepository {
@@ -20,28 +28,44 @@ export class ImportRepository {
         axisSignature: itemVariant.axisSignature,
         familyId: itemFamily.id,
         familyName: itemFamily.name,
+        familyKind: itemFamily.kind,
         brandId: itemFamily.brandId,
+        brandName: brand.name,
         categoryId: itemFamily.categoryId,
       })
       .from(itemVariant)
       .innerJoin(itemFamily, eq(itemFamily.id, itemVariant.familyId))
+      .leftJoin(brand, eq(brand.id, itemFamily.brandId))
       .where(and(eq(itemVariant.shopId, this.ctx.shopId), isNull(itemVariant.mergedIntoId)))
       .all();
   }
 
-  /** "family name in lower case|signature" of each variant the shop has, and its families by name. */
+  /**
+   * "family key|signature" of each variant the shop has (a family key is its name and brand), and
+   * its families by name in lower case: a family name is the shop's only one (DUPLICATE_NAME).
+   */
   existing(): {
     keys: Set<string>;
-    familyIdByName: Map<string, string>;
+    familyByName: Map<string, IShopFamily>;
     candidates: IDuplicateCandidate[];
   } {
     const variants = this.liveVariants();
     return {
       keys: new Set(
-        variants.map((variant) => `${variant.familyName.toLowerCase()}|${variant.axisSignature}`),
+        variants.map(
+          (variant) =>
+            `${importFamilyKey(variant.familyName, variant.brandName)}|${variant.axisSignature}`,
+        ),
       ),
-      familyIdByName: new Map(
-        variants.map((variant) => [variant.familyName.toLowerCase(), variant.familyId]),
+      familyByName: new Map(
+        variants.map((variant) => [
+          variant.familyName.toLowerCase(),
+          {
+            familyId: variant.familyId,
+            kind: variant.familyKind as FamilyKind,
+            brandName: variant.brandName,
+          },
+        ]),
       ),
       candidates: variants.map(
         ({ variantId, displayName, brandId, categoryId, axisSignature }) => ({

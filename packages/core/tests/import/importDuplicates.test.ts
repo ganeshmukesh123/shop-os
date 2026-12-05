@@ -33,6 +33,17 @@ describe("findImportDuplicates (spec 002 T070)", () => {
     ]);
   });
 
+  it("does not call the same family and size from two brands twins (D5: same brand)", () => {
+    const { families } = readItemImportRows([
+      ["Family", "Brand", "Size", "Unit", "Price"],
+      ["PVC Pipe", "Supreme", "1 in", "pcs", "120"],
+      ["PVC Pipe", "Ashirvad", "1 in", "pcs", "118"],
+      ["pvc pipe", "supreme", "1 in", "pcs", "121"],
+    ]);
+
+    expect(findImportDuplicates(families, [])).toEqual([{ rows: [2, 4], existing: [] }]);
+  });
+
   it("finds nothing in a clean file of new items", () => {
     const { families } = readItemImportRows([HEADER, ["Gate valve", "1 in", "pcs", "300"]]);
 
