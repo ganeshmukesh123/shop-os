@@ -31,7 +31,7 @@ code change --> does a flow differ? --no--> nothing to do here
 
 Rules:
 
-- Number a new walkthrough next in sequence (after `W25` comes `W26`). Do not
+- Number a new walkthrough next in sequence (after `W42` comes `W43`). Do not
   renumber old ones: other text links to them.
 - Describe only what the pull request leaves on `main`, never planned work.
 - In a stacked series, the pull request that makes the flow reachable carries
