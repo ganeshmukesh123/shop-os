@@ -6,13 +6,16 @@ export const tintingText = {
   charges: {
     description:
       "The charge added to a tinted can, by its size. A shade with its own price adds none.",
-    packSize: "Pack size (litres)",
+    packSize: "Pack size",
+    unit: "Unit",
+    unitLabels: { litre: "Litre", ml: "ml", kg: "kg" } as Record<string, string>,
     charge: "Charge (₹)",
     addRow: "Add a pack size",
     remove: "Remove",
     save: "Save charges",
     saved: "Tint charges saved",
-    incomplete: "Give every row a pack size in litres and a charge in rupees.",
+    retry: "Try again",
+    incomplete: "Give every row a pack size and a charge in rupees.",
   },
   shades: {
     find: "Find a shade",

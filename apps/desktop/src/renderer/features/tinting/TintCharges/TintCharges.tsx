@@ -2,12 +2,11 @@ import { Button, Flex, Text } from "@radix-ui/themes";
 import { StatusMessage } from "../../../shared/components/StatusMessage";
 import { uiText } from "../../../shared/text/strings";
 import { ChargeRow } from "./components/ChargeRow";
-import { useTintCharges } from "./hooks/useTintCharges";
+import type { ITintChargesProps } from "./types";
 
-/** The tint charge per pack size, e.g. 4 L ₹60.00 (spec 002 T066, FR-015). */
-export function TintCharges() {
+/** The tint charge per pack size, e.g. 4 L ₹60.00 (spec 002 T066, FR-015); state from the screen. */
+export function TintCharges({ charges }: ITintChargesProps) {
   const text = uiText.tinting.charges;
-  const charges = useTintCharges();
   return (
     <Flex direction="column" gap="3" pt="3">
       <Text color="gray">{text.description}</Text>
@@ -19,16 +18,25 @@ export function TintCharges() {
           onRemove={() => charges.removeRow(row.key)}
         />
       ))}
+      {charges.loadError && (
+        <StatusMessage
+          role="danger"
+          label={uiText.tinting.errorLabel}
+          action={{ label: text.retry, onClick: charges.retry }}
+        >
+          {charges.loadError}
+        </StatusMessage>
+      )}
       {charges.error && (
         <StatusMessage role="danger" label={uiText.tinting.errorLabel}>
           {charges.error}
         </StatusMessage>
       )}
       <Flex gap="3">
-        <Button size="3" variant="soft" onClick={charges.addRow}>
+        <Button size="3" variant="soft" disabled={charges.isLocked} onClick={charges.addRow}>
           {text.addRow}
         </Button>
-        <Button size="3" onClick={() => void charges.save()}>
+        <Button size="3" disabled={charges.isLocked} onClick={() => void charges.save()}>
           {text.save}
         </Button>
       </Flex>
