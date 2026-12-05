@@ -20,7 +20,8 @@ on:
     branches: [main]
   workflow_dispatch:
 
-# Least privilege: read-only. No job uses secrets. Never use pull_request_target here.
+# Least privilege: read-only. One step uses a secret: the SonarQube Cloud scan (SONAR_TOKEN), given to that
+# step alone. Never use pull_request_target here.
 permissions:
   contents: read
 
@@ -87,9 +88,13 @@ jobs:
     needs: quick-checks
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      # Forks and Dependabot get no SONAR_TOKEN, so the SonarQube Cloud steps skip there instead of failing.
+      IS_SONAR_SCAN_ALLOWED: ${{ github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0 # SonarQube Cloud uses the history (blame) to tell new code from old
           persist-credentials: false
       - uses: ./.github/actions/setup-workspace
       - name: Unit and integration tests with coverage
@@ -110,6 +115,19 @@ jobs:
             apps/desktop/coverage
           retention-days: 14
           if-no-files-found: ignore
+      # SonarQube Cloud: issues, hotspots and coverage of new code (settings in sonar-project.properties).
+      # Vitest writes paths relative to each package (SF:src/money.ts); Sonar reads them from the repository
+      # root (SF:packages/core/src/money.ts). Rewritten after the upload, so the artifact keeps the original.
+      - name: Point coverage paths at the repository root
+        if: ${{ !cancelled() && env.IS_SONAR_SCAN_ALLOWED == 'true' && hashFiles('packages/core/coverage/lcov.info') != '' && hashFiles('apps/desktop/coverage/lcov.info') != '' }}
+        run: |
+          sed -i 's#^SF:#SF:packages/core/#' packages/core/coverage/lcov.info
+          sed -i 's#^SF:#SF:apps/desktop/#' apps/desktop/coverage/lcov.info
+      - name: SonarQube Cloud scan
+        if: ${{ !cancelled() && env.IS_SONAR_SCAN_ALLOWED == 'true' }}
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1 (looked up 2026-12-05)
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
   build:
     name: Build
