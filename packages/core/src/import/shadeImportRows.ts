@@ -35,6 +35,9 @@ export interface IImportShade {
   }[];
 }
 
+/** The longest code and name a library shade keeps (tint_shade CHECK constraints). */
+const MAX_LENGTH = { shadeCode: 20, shadeName: 60 } as const;
+
 interface IShadeRow {
   rowNumber: number;
   shadeCode: string;
@@ -57,6 +60,11 @@ function readShadeRow(
   (["shadeCode", "shadeName", "baseType", "pack", "colorant"] as const)
     .filter((column) => cell(column) === "")
     .forEach((column) => fail(column, `${SHADE_COLUMNS[column]} is required`));
+  (["shadeCode", "shadeName"] as const)
+    .filter((column) => cell(column).length > MAX_LENGTH[column])
+    .forEach((column) =>
+      fail(column, `${SHADE_COLUMNS[column]} can be at most ${MAX_LENGTH[column]} characters`),
+    );
   const colorantName = cell("colorant");
   if (colorantName && knownColorants && !knownColorants.includes(colorantName)) {
     fail("colorant", `Colorant "${colorantName}" is not one of the shop's colorants`);
@@ -81,6 +89,20 @@ const shadeKeyOf = (row: IShadeRow) =>
   JSON.stringify([(row.brandName ?? "").toLowerCase(), row.shadeCode]);
 const formulaKeyOf = (row: IShadeRow) => JSON.stringify([row.baseType, row.packSize]);
 
+/** A colorant listed again in the same formula (tint_formula_line_colorant_uq), on the later row. */
+function repeatedColorantErrors(rows: readonly IShadeRow[]): IImportError[] {
+  const lineKeys = rows.map((row) =>
+    JSON.stringify([shadeKeyOf(row), formulaKeyOf(row), row.colorantName]),
+  );
+  return rows.flatMap((row, rowIndex) => {
+    const firstRow = rows[lineKeys.indexOf(lineKeys[rowIndex]!)]!;
+    const message = `Colorant "${row.colorantName}" is already in this formula, on row ${firstRow.rowNumber}. List it once`;
+    return firstRow === row
+      ? []
+      : [{ row: row.rowNumber, column: SHADE_COLUMNS.colorant, message }];
+  });
+}
+
 /** One shade from its rows: a formula for each base type and pack, colorants in file order. */
 function toShade(rows: readonly IShadeRow[]): IImportShade {
   const [first] = rows as [IShadeRow];
@@ -102,10 +124,24 @@ function toShade(rows: readonly IShadeRow[]): IImportShade {
   };
 }
 
+/** The shades with no bad row, each from its rows in file order. */
+function goodShadesOf(shadeRows: readonly IShadeRow[], errors: readonly IImportError[]) {
+  const badRowNumbers = new Set(errors.map((error) => error.row));
+  const badShades = new Set(
+    shadeRows.filter((row) => badRowNumbers.has(row.rowNumber)).map(shadeKeyOf),
+  );
+  const byShade = new Map<string, IShadeRow[]>();
+  shadeRows
+    .filter((row) => row.shadeCode && !badShades.has(shadeKeyOf(row)))
+    .forEach((row) => byShade.set(shadeKeyOf(row), [...(byShade.get(shadeKeyOf(row)) ?? []), row]));
+  return [...byShade.values()].map(toShade);
+}
+
 /**
  * A shade card file's rows (header first) as shades and formulas (spec 002 T071, FR-013). Every
- * problem is reported with its row and column; a shade (brand and code) with any bad row is left
- * out whole, so no formula is saved with a colorant missing.
+ * problem is reported with its row and column, including a code or name too long to keep and a
+ * colorant listed twice in one formula; a shade (brand and code) with any bad row is left out
+ * whole, so no formula is saved with a colorant missing.
  */
 export function readShadeImportRows(
   rows: readonly (readonly string[])[],
@@ -133,16 +169,13 @@ export function readShadeImportRows(
       options.knownColorants,
     ),
   );
-  const badShades = new Set(
-    read.filter(({ errors }) => errors.length > 0).map(({ row }) => shadeKeyOf(row)),
-  );
-  const byShade = new Map<string, IShadeRow[]>();
-  read
-    .map(({ row }) => row)
-    .filter((row) => row.shadeCode && !badShades.has(shadeKeyOf(row)))
-    .forEach((row) => byShade.set(shadeKeyOf(row), [...(byShade.get(shadeKeyOf(row)) ?? []), row]));
+  const shadeRows = read.map(({ row }) => row);
+  const errors = [
+    ...read.flatMap((reading) => reading.errors),
+    ...repeatedColorantErrors(shadeRows),
+  ];
   return {
-    shades: [...byShade.values()].map(toShade),
-    errors: read.flatMap(({ errors }) => errors),
+    shades: goodShadesOf(shadeRows, errors),
+    errors: errors.sort((first, second) => first.row - second.row),
   };
 }
