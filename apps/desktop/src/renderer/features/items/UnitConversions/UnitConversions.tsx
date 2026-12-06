@@ -2,8 +2,9 @@ import { Button, Flex, Heading } from "@radix-ui/themes";
 import { StatusMessage } from "../../../shared/components/StatusMessage";
 import { uiText } from "../../../shared/text/strings";
 import { ConversionRowFields } from "./components/ConversionRowFields";
+import { CONVERSION_ERRORS_ID } from "./constants";
 import type { IUnitConversionsProps } from "./types";
-import { useUnitConversions } from "./useUnitConversions";
+import { conversionRowIssues, useUnitConversions } from "./useUnitConversions";
 
 /** A variant's other units, such as a roll of 90 m of wire (spec 002 T037, FR-004). */
 export function UnitConversions({
@@ -14,6 +15,8 @@ export function UnitConversions({
 }: IUnitConversionsProps) {
   const panel = useUnitConversions({ variantId, conversions });
   const text = uiText.family.units;
+  // Marks follow what is typed now: a box is unmarked as soon as it is fixed.
+  const issues = panel.errors.length > 0 ? conversionRowIssues(panel.rows) : {};
   const unitOptions = units.filter((unit) => unit.code !== baseUnit);
   return (
     <Flex direction="column" gap="3">
@@ -22,6 +25,7 @@ export function UnitConversions({
         <ConversionRowFields
           key={row.key}
           row={row}
+          issues={issues[row.key] ?? {}}
           baseUnit={baseUnit}
           unitOptions={unitOptions}
           onUnit={(uomCode) => panel.setUnit(row.key, uomCode)}
@@ -30,7 +34,7 @@ export function UnitConversions({
         />
       ))}
       {panel.errors.length > 0 && (
-        <StatusMessage role="danger" label={uiText.family.errorLabel}>
+        <StatusMessage id={CONVERSION_ERRORS_ID} role="danger" label={uiText.family.errorLabel}>
           {panel.errors.join(" ")}
         </StatusMessage>
       )}

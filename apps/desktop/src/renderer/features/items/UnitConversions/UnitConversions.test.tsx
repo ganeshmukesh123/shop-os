@@ -1,6 +1,7 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { IUnit, VariantsSetConversionsInput } from "@shopos/core";
+import { errorSaidFor } from "../../../../../tests/helpers/errorSaidFor";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { uiText } from "../../../shared/text/strings";
@@ -84,5 +85,32 @@ describe("UnitConversions (spec 002 T037)", () => {
     await userEvent.click(screen.getByRole("button", { name: uiText.family.units.save }));
 
     expect(sentInputs()).toEqual([{ variantId: "wire", conversions: [] }]);
+  });
+});
+
+describe("UnitConversions marks the box that is wrong (issue 269)", () => {
+  it("marks a quantity that is 0, points at the message, and clears when it is fixed", async () => {
+    renderConversions();
+    const holds = screen.getByRole("textbox", { name: "Holds (metre) for roll" });
+    expect(holds.getAttribute("aria-invalid")).toBeNull();
+
+    await userEvent.clear(holds);
+    await userEvent.type(holds, "0");
+    await userEvent.click(screen.getByRole("button", { name: uiText.family.units.save }));
+
+    expect(errorSaidFor(holds)).toContain("roll");
+    await userEvent.clear(holds);
+    await userEvent.type(holds, "90");
+    expect(holds.getAttribute("aria-invalid")).toBeNull();
+  });
+
+  it("marks the unit of a new row that has none", async () => {
+    renderConversions();
+    await userEvent.click(screen.getByRole("button", { name: uiText.family.units.add }));
+
+    await userEvent.click(screen.getByRole("button", { name: uiText.family.units.save }));
+
+    const newUnit = screen.getByRole("combobox", { name: /new unit/i });
+    expect(errorSaidFor(newUnit)).toContain(uiText.family.units.unitRequired);
   });
 });
