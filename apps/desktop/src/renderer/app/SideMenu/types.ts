@@ -15,5 +15,5 @@ export interface ISideMenuProps {
 export interface ISideMenuEntry {
   route: Route;
   label: string;
-  Symbol: typeof CubeIcon;
+  SymbolIcon: typeof CubeIcon;
 }
