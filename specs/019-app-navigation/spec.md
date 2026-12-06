@@ -131,7 +131,7 @@ The cashier who prefers the collapsed menu does not have to collapse it again ea
 - **FR-003**: In the collapsed state every entry MUST still open its screen with one click, and MUST show its screen name in a tooltip on pointer rest and on keyboard focus (US1).
 - **FR-004**: Every entry MUST keep its screen name as its accessible name in both states (NFR-011).
 - **FR-005**: The current screen MUST be marked by shape as well as colour in both states, and announced as the current page to screen readers (US2, NFR-011).
-- **FR-006**: The Items "needs correction" count MUST be shown in both states; collapsed, as a number (capped as "99+") on the symbol, with the full text in the name and tooltip (US2).
+- **FR-006**: The Items "needs correction" count MUST be shown in both states; collapsed, as a number (capped as "99+") on the symbol, with the full text in the name and tooltip (US2). The number without its words is a recorded exception to design guideline rule 3 (plan, Complexity Tracking).
 - **FR-007**: `Ctrl or Cmd + B` MUST toggle the menu from any screen; `Ctrl or Cmd + 1` to `5` MUST keep working in both states (US3).
 - **FR-008**: The choice MUST be remembered on this computer across restarts, MUST default to expanded, and MUST fall back to expanded when the saved value is missing or unreadable (US4).
 - **FR-009**: All new screen text (button names, tooltips) MUST come from the app's one text store, so Hindi can be added later (NFR-012).

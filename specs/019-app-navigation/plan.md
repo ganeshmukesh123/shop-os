@@ -107,4 +107,6 @@ PR 2 stays one concern: it adds the package, extracts the menu and adds the coll
 
 ## Complexity Tracking
 
-None.
+| Departure | Why needed | Simpler alternative rejected because |
+|---|---|---|
+| Design guideline rule 3 ("every status has a word"): the collapsed rail shows the Items warning as a number ("3", "99+") without the words "needs correction" | The rail is 64 px; the words do not fit beside a symbol | Words in the rail make it as wide as the full menu, which defeats the feature. The words stay one step away: in the tooltip on hover and focus, in the accessible name ("Items, 3 needs correction"), and in the expanded menu. Constitution X's own rule, never colour alone, still holds: the number is the signal, not the colour. Recorded in guidelines 4.1 (T019). |

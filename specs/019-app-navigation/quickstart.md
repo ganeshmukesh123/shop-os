@@ -26,6 +26,8 @@ Automated: `App.test.tsx`.
 1. In the demo shop (items need correction), collapse the menu, open Items.
 2. Expected: the Items symbol is the only filled one and shows the count; its tooltip says "Items, N needs correction".
 3. Switch Settings, Theme to Dark, then Light; take a screenshot of each and view it in greyscale: the current entry and the count are still clear (O3).
+4. Make the window about 1,024 px wide (tablet width) and repeat steps 2 and 3 (FR-010).
+5. With the menu collapsed, print a bill: the print has no menu.
 
 ## Scenario 4: the bill keeps its lines (FR-011, SC-003)
 
