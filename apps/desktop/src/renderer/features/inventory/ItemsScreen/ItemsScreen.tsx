@@ -1,18 +1,17 @@
 import { useState } from "react";
-import { Box, Flex, Table, Text, TextField } from "@radix-ui/themes";
-import { formatQuantity, formatRupees, type ItemTile } from "@shopos/core";
-import { LAYOUT } from "../../../shared/constants/layout";
-import { StatusBadge } from "../../../shared/components/StatusBadge/StatusBadge";
-import { uiText } from "../../../shared/text/strings";
-import { ItemsScreenDialogs } from "./components/ItemsScreenDialogs";
+import { Flex, Text } from "@radix-ui/themes";
+import type { ItemTile } from "@shopos/core";
+import { ItemList } from "./components/ItemList";
+import { ItemListToolbar } from "./components/ItemListToolbar";
 import { ItemsScreenHeader } from "./components/ItemsScreenHeader";
-import { ItemTiles } from "./components/ItemTiles";
+import { ItemsScreenDialogs } from "./components/ItemsScreenDialogs";
 import { ListedItemActions } from "./components/ListedItemActions";
+import { ItemTiles } from "./components/ItemTiles";
 import { useItemsList } from "./hooks/useItemsList";
 import { useItemsScreenDialogs } from "./hooks/useItemsScreenDialogs";
 import { ITEMS_SCREEN_TEST_IDS as TEST_IDS } from "./constants";
 
-/** The Items screen (spec 021): tiles, the search, the list and its dialogs. */
+/** The Items screen (spec 021): tiles, the search, two-line rows and their dialogs. */
 export function ItemsScreen() {
   const [query, setQuery] = useState("");
   const [chosenTile, setChosenTile] = useState<ItemTile>("allActive");
@@ -30,72 +29,13 @@ export function ItemsScreen() {
         onOpenExisting={(duplicate) => setQuery(duplicate.displayName)}
       />
       <ItemTiles counts={counts} chosenTile={chosenTile} onChoose={setChosenTile} />
-      <Flex gap="4" align="center" wrap="wrap">
-        <Box width={LAYOUT.searchFieldWidth}>
-          <TextField.Root
-            data-testid={TEST_IDS.searchInput}
-            size="3"
-            placeholder={uiText.items.search}
-            aria-label={uiText.items.search}
-            value={query}
-            onChange={(changeEvent) => setQuery(changeEvent.target.value)}
-          />
-        </Box>
-        <Text data-testid={TEST_IDS.countText} size="2" color="gray">
-          {total} item{total === 1 ? "" : "s"}
-        </Text>
-      </Flex>
-      <Table.Root variant="surface">
-        <Table.Header>
-          <Table.Row>
-            <Table.ColumnHeaderCell>{uiText.items.name}</Table.ColumnHeaderCell>
-            <Table.ColumnHeaderCell>{uiText.items.unit}</Table.ColumnHeaderCell>
-            <Table.ColumnHeaderCell justify="end">{uiText.items.price}</Table.ColumnHeaderCell>
-            <Table.ColumnHeaderCell justify="end">{uiText.items.stock}</Table.ColumnHeaderCell>
-            <Table.ColumnHeaderCell>{uiText.items.status}</Table.ColumnHeaderCell>
-            <Table.ColumnHeaderCell />
-          </Table.Row>
-        </Table.Header>
-        <Table.Body>
-          {rows.map((row) => (
-            <Table.Row
-              data-testid={TEST_IDS.itemRow}
-              key={row.id}
-              className={row.isActive ? undefined : "shopos-row-inactive"}
-            >
-              <Table.RowHeaderCell data-testid={TEST_IDS.nameRowHeader}>
-                {row.name}
-              </Table.RowHeaderCell>
-              <Table.Cell>{row.unit}</Table.Cell>
-              <Table.Cell data-testid={TEST_IDS.priceCell} justify="end">
-                {formatRupees(row.pricePaise)}
-              </Table.Cell>
-              <Table.Cell data-testid={TEST_IDS.stockCell} justify="end">
-                {formatQuantity(row.stockMilli)}
-              </Table.Cell>
-              <Table.Cell>
-                {row.needsCorrection && (
-                  <StatusBadge
-                    testId={TEST_IDS.needsCorrectionBadge}
-                    role="warning"
-                    label={uiText.items.negative}
-                  />
-                )}{" "}
-                {!row.isActive && (
-                  <StatusBadge
-                    testId={TEST_IDS.inactiveBadge}
-                    role="neutral"
-                    label={uiText.items.inactive}
-                  />
-                )}
-              </Table.Cell>
-              <Table.Cell>
-                <ListedItemActions row={row} dialogs={dialogs} onChanged={reload} />
-              </Table.Cell>
-            </Table.Row>
-          ))}
-        </Table.Body>
-      </Table.Root>
+      <ItemListToolbar query={query} onQueryChange={setQuery} total={total} />
+      <ItemList
+        rows={rows}
+        renderActions={(row) => (
+          <ListedItemActions row={row} dialogs={dialogs} onChanged={reload} />
+        )}
+      />
       {isEmpty && (
         <Text data-testid={TEST_IDS.emptyText} color="gray">
           {emptyText}

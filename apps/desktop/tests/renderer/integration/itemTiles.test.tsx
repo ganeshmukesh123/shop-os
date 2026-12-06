@@ -10,6 +10,7 @@ import { PIPE, renderShopApp } from "./billingHarness";
 import { chooseTile, itemRow, navigation, openScreen, tileCount } from "./inventoryHarness";
 import { SIDE_MENU_TEST_IDS } from "../../../src/renderer/app/SideMenu/constants";
 import { ITEMS_SCREEN_TEST_IDS } from "../../../src/renderer/features/inventory/ItemsScreen/constants";
+import { ITEM_ROW_TEST_IDS } from "../../../src/renderer/features/inventory/ItemsScreen/components/ItemList/components/ItemRow/constants";
 import { chooseRowAction } from "../../helpers/rowActions";
 import { screen, within } from "../../helpers/testIdQueries";
 
@@ -53,7 +54,7 @@ describe("Items tiles against the database (spec 021 US1)", () => {
     );
     await chooseTile("Needs correction");
     expect(await itemRow("Putty Knife")).toBeTruthy();
-    expect(screen.queryAllByTestId(ITEMS_SCREEN_TEST_IDS.nameRowHeader)).toHaveLength(1);
+    expect(screen.queryAllByTestId(ITEM_ROW_TEST_IDS.nameText)).toHaveLength(1);
   });
 
   it("moves the counts at once when an inactive item is reactivated", async () => {

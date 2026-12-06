@@ -3,6 +3,8 @@ import { addItem, launch } from "./launch";
 import { ADJUST_STOCK_DIALOG_TEST_IDS } from "../../src/renderer/features/inventory/AdjustStockDialog/constants";
 import { SIDE_MENU_TEST_IDS } from "../../src/renderer/app/SideMenu/constants";
 import { ITEMS_SCREEN_TEST_IDS } from "../../src/renderer/features/inventory/ItemsScreen/constants";
+import { ITEM_ROW_TEST_IDS } from "../../src/renderer/features/inventory/ItemsScreen/components/ItemList/components/ItemRow/constants";
+import { ITEM_LIST_TOOLBAR_TEST_IDS } from "../../src/renderer/features/inventory/ItemsScreen/components/ItemListToolbar/constants";
 import { ITEM_FORM_MESSAGES_TEST_IDS } from "../../src/renderer/features/inventory/ItemForm/components/ItemFormMessages/constants";
 import { ITEM_FORM_TEST_IDS } from "../../src/renderer/features/inventory/ItemForm/constants";
 import { ITEM_ROW_ACTIONS_TEST_IDS } from "../../src/renderer/features/inventory/ItemsScreen/components/ItemRowActions/constants";
@@ -32,40 +34,40 @@ test("inventory: add, edit, adjust, search, duplicate and decimal rules", async 
       .filter({ hasText: /^Items/ })
       .click();
     await expect(
-      page.getByTestId(ITEMS_SCREEN_TEST_IDS.countText).filter({ hasText: /^10 items$/ }),
+      page.getByTestId(ITEM_LIST_TOOLBAR_TEST_IDS.countText).filter({ hasText: /^10 items$/ }),
     ).toBeVisible();
 
     // edit price
     await chooseRowAction(
       page,
-      page.getByTestId(ITEMS_SCREEN_TEST_IDS.itemRow).filter({ hasText: /Tape/ }),
+      page.getByTestId(ITEM_ROW_TEST_IDS.row).filter({ hasText: /Tape/ }),
       "Edit",
     );
     await page.getByTestId(ITEM_FORM_TEST_IDS.sellingPriceInput).fill("99.50");
     await page.getByTestId(ITEM_FORM_TEST_IDS.saveButton).click();
-    await expect(
-      page.getByTestId(ITEMS_SCREEN_TEST_IDS.itemRow).filter({ hasText: /Tape/ }),
-    ).toContainText("₹99.50");
+    await expect(page.getByTestId(ITEM_ROW_TEST_IDS.row).filter({ hasText: /Tape/ })).toContainText(
+      "99.50",
+    );
 
     // adjust stock with a note
     await page
-      .getByTestId(ITEMS_SCREEN_TEST_IDS.itemRow)
+      .getByTestId(ITEM_ROW_TEST_IDS.row)
       .filter({ hasText: /Nail/ })
       .getByTestId(ITEM_ROW_ACTIONS_TEST_IDS.adjustButton)
       .click();
     await page.getByTestId(ADJUST_STOCK_DIALOG_TEST_IDS.quantityInput).fill("10");
     await page.getByTestId(ADJUST_STOCK_DIALOG_TEST_IDS.noteInput).fill("delivery");
     await page.getByTestId(ADJUST_STOCK_DIALOG_TEST_IDS.saveButton).click();
-    await expect(
-      page.getByTestId(ITEMS_SCREEN_TEST_IDS.itemRow).filter({ hasText: /Nail/ }),
-    ).toContainText("19");
+    await expect(page.getByTestId(ITEM_ROW_TEST_IDS.row).filter({ hasText: /Nail/ })).toContainText(
+      "19",
+    );
 
     // partial-name search
-    await page.getByTestId(ITEMS_SCREEN_TEST_IDS.searchInput).fill("pip");
+    await page.getByTestId(ITEM_LIST_TOOLBAR_TEST_IDS.searchInput).fill("pip");
     await expect(
-      page.getByTestId(ITEMS_SCREEN_TEST_IDS.countText).filter({ hasText: /^2 items$/ }),
+      page.getByTestId(ITEM_LIST_TOOLBAR_TEST_IDS.countText).filter({ hasText: /^2 items$/ }),
     ).toBeVisible();
-    await page.getByTestId(ITEMS_SCREEN_TEST_IDS.searchInput).fill("");
+    await page.getByTestId(ITEM_LIST_TOOLBAR_TEST_IDS.searchInput).fill("");
 
     // duplicate name warning
     await page.getByTestId(ITEMS_SCREEN_TEST_IDS.addButton).click();
@@ -96,9 +98,9 @@ test("inventory: add, edit, adjust, search, duplicate and decimal rules", async 
       .filter({ hasText: /^metre$/ })
       .click();
     await page.getByTestId(ITEM_FORM_TEST_IDS.saveButton).click();
-    await expect(
-      page.getByTestId(ITEMS_SCREEN_TEST_IDS.itemRow).filter({ hasText: /Wire/ }),
-    ).toContainText("2.5");
+    await expect(page.getByTestId(ITEM_ROW_TEST_IDS.row).filter({ hasText: /Wire/ })).toContainText(
+      "2.5",
+    );
   } finally {
     await app.close();
   }

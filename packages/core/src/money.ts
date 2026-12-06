@@ -119,6 +119,11 @@ function groupIndian(intPart: string): string {
 }
 
 /** Format paise as rupees with Indian grouping, e.g. ₹1,00,000.00 */
+/** "1,00,000.00" for 10000000 paise: the amount under a "Price (₹)" heading (spec 021 US2). */
+export function formatPaiseNoSymbol(paise: Paise): string {
+  return formatRupees(paise).replace("₹", "");
+}
+
 export function formatRupees(paise: Paise): string {
   assertPaise(paise);
   const neg = paise < 0;

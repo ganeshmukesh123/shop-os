@@ -11,6 +11,8 @@ import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { ToastProvider } from "../../../shared/components/Toast";
 import { ItemsScreen } from "./ItemsScreen";
 import { ITEMS_SCREEN_TEST_IDS } from "./constants";
+import { ITEM_ROW_TEST_IDS } from "./components/ItemList/components/ItemRow/constants";
+import { ITEM_LIST_TOOLBAR_TEST_IDS } from "./components/ItemListToolbar/constants";
 import { ITEM_TILES_TEST_IDS } from "./components/ItemTiles/constants";
 import { ITEM_ROW_ACTIONS_TEST_IDS } from "./components/ItemRowActions/constants";
 import { TOAST_TEST_IDS } from "../../../shared/components/Toast/constants";
@@ -38,8 +40,7 @@ function renderItemsScreen(items: IItem[], handlers: FakeCommandHandlers = {}) {
 const listInputs = (calls: { commandName: string; input: unknown }[]) =>
   calls.filter((call) => call.commandName === "items.listRows").map((call) => call.input);
 
-const pipeRow = async () =>
-  (await screen.findByTestId(ITEMS_SCREEN_TEST_IDS.nameRowHeader)).closest("tr")!;
+const pipeRow = async () => (await screen.findByTestId(ITEM_ROW_TEST_IDS.nameText)).closest("tr")!;
 
 describe("ItemsScreen (design guidelines 5.1, PRD NFR-011)", () => {
   it("an item with negative stock and an inactive item each carry a word", async () => {
@@ -47,13 +48,11 @@ describe("ItemsScreen (design guidelines 5.1, PRD NFR-011)", () => {
 
     expect(
       await screen.findByTestIdWithText(
-        ITEMS_SCREEN_TEST_IDS.needsCorrectionBadge,
-        "Negative stock: needs correction",
+        ITEM_ROW_TEST_IDS.warningText,
+        "Needs correction: stock below zero",
       ),
     ).toBeTruthy();
-    expect(
-      screen.getByTestIdWithText(ITEMS_SCREEN_TEST_IDS.inactiveBadge, "Inactive"),
-    ).toBeTruthy();
+    expect(screen.getByTestIdWithText(ITEM_ROW_TEST_IDS.inactiveText, "Inactive")).toBeTruthy();
   });
 });
 
@@ -63,11 +62,9 @@ describe("ItemsScreen list, search and filters (US-1)", () => {
 
     const row = await pipeRow();
 
-    expect(
-      within(row).getByTestIdWithText(ITEMS_SCREEN_TEST_IDS.priceCell, "₹120.00"),
-    ).toBeTruthy();
-    expect(within(row).getByTestIdWithText(ITEMS_SCREEN_TEST_IDS.stockCell, "10")).toBeTruthy();
-    expect(screen.getByTestIdWithText(ITEMS_SCREEN_TEST_IDS.countText, "1 item")).toBeTruthy();
+    expect(within(row).getByTestIdWithText(ITEM_ROW_TEST_IDS.priceText, "120.00")).toBeTruthy();
+    expect(within(row).getByTestIdWithText(ITEM_ROW_TEST_IDS.stockText, "10 pcs")).toBeTruthy();
+    expect(screen.getByTestIdWithText(ITEM_LIST_TOOLBAR_TEST_IDS.countText, "1 item")).toBeTruthy();
   });
 
   it("invites the first item when the shop has none", async () => {
@@ -79,13 +76,15 @@ describe("ItemsScreen list, search and filters (US-1)", () => {
         "No items yet. Add your first item.",
       ),
     ).toBeTruthy();
-    expect(screen.getByTestIdWithText(ITEMS_SCREEN_TEST_IDS.countText, "0 items")).toBeTruthy();
+    expect(
+      screen.getByTestIdWithText(ITEM_LIST_TOOLBAR_TEST_IDS.countText, "0 items"),
+    ).toBeTruthy();
   });
 
   it("searches by name and says when nothing matches", async () => {
     const fakeShopos = renderItemsScreen([]);
 
-    await userEvent.type(screen.getByTestId(ITEMS_SCREEN_TEST_IDS.searchInput), "tap");
+    await userEvent.type(screen.getByTestId(ITEM_LIST_TOOLBAR_TEST_IDS.searchInput), "tap");
 
     expect(
       await screen.findByTestIdWithText(ITEMS_SCREEN_TEST_IDS.emptyText, "No items match."),
@@ -95,7 +94,7 @@ describe("ItemsScreen list, search and filters (US-1)", () => {
 
   it("lists the chosen tile, keeping the search text (spec 021 US1)", async () => {
     const fakeShopos = renderItemsScreen([]);
-    await userEvent.type(screen.getByTestId(ITEMS_SCREEN_TEST_IDS.searchInput), "tap");
+    await userEvent.type(screen.getByTestId(ITEM_LIST_TOOLBAR_TEST_IDS.searchInput), "tap");
 
     await userEvent.click(
       screen.getByTestIdWithText(ITEM_TILES_TEST_IDS.tileButton, /^Needs correction/),
@@ -107,9 +106,9 @@ describe("ItemsScreen list, search and filters (US-1)", () => {
         query: "tap",
       }),
     );
-    expect((screen.getByTestId(ITEMS_SCREEN_TEST_IDS.searchInput) as HTMLInputElement).value).toBe(
-      "tap",
-    );
+    expect(
+      (screen.getByTestId(ITEM_LIST_TOOLBAR_TEST_IDS.searchInput) as HTMLInputElement).value,
+    ).toBe("tap");
   });
 
   it("says the chosen tile is empty, in words of its own", async () => {
