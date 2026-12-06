@@ -1,0 +1,92 @@
+import { createTestDb, type TestDb } from "../../../../tests/helpers/testDb";
+import { InventoryService } from "../InventoryService";
+import { SearchService } from "../search";
+import { VariantCodesService } from "../variantCodes";
+import { ItemListService } from "./ItemListService";
+
+/** Spec 021 T019: the Items list searches through the bill's search index (research D2). */
+let testDb: TestDb;
+let inventory: InventoryService;
+
+beforeEach(() => {
+  testDb = createTestDb();
+  inventory = new InventoryService(testDb.db, testDb.ctx);
+});
+
+const addItem = (name: string, openingQtyMilli = 5_000) =>
+  inventory.createItem({ name, unit: "pcs", pricePaise: 3_500, openingQtyMilli }).item;
+
+/** Built after the items exist, as the app builds it at start. */
+function itemListWithSearch() {
+  const search = new SearchService(testDb.db, testDb.ctx);
+  return new ItemListService(testDb.db, testDb.ctx, search);
+}
+
+const namesFor = (
+  itemList: ItemListService,
+  query: string,
+  tile: "allActive" | "needsCorrection" | "inactive" = "allActive",
+) =>
+  itemList
+    .listRows({ tile, view: "flat", query, limit: 200, offset: 0 })
+    .rows.map((row) => row.name);
+
+describe("ItemListService search (spec 021 US2, FR-007)", () => {
+  it("finds an item by a search name: nal finds Bib Tap Brass 15mm", () => {
+    const bibTap = addItem("Bib Tap Brass 15mm");
+    addItem("Teflon Tape");
+    new VariantCodesService(testDb.db, testDb.ctx).setSearchNames({
+      variantIds: [bibTap.id],
+      names: [{ name: "nal", language: "hinglish", kind: "alias" }],
+    });
+
+    expect(namesFor(itemListWithSearch(), "nal")).toEqual(["Bib Tap Brass 15mm"]);
+  });
+
+  it("finds an item by its item code", () => {
+    const anchor = addItem("Anchor switch 6A");
+    addItem("Teflon Tape");
+    const anchorRow = itemListWithSearch()
+      .listRows({ tile: "allActive", view: "flat", limit: 200, offset: 0 })
+      .rows.find((row) => row.kind === "item" && row.id === anchor.id);
+
+    const codeText = anchorRow?.kind === "item" ? anchorRow.itemCode : "";
+
+    expect(namesFor(itemListWithSearch(), codeText)).toEqual(["Anchor switch 6A"]);
+  });
+
+  it("keeps only the matches in the chosen tile", () => {
+    const puttyKnife = addItem("Putty Knife", 0);
+    addItem("Putty Blade");
+    inventory.adjustStock({
+      itemId: puttyKnife.id,
+      mode: "add",
+      quantityMilli: -1_000,
+      note: "sold",
+    });
+
+    expect(namesFor(itemListWithSearch(), "putty", "needsCorrection")).toEqual(["Putty Knife"]);
+  });
+
+  it("searches inactive items by name, since the index holds active items only (research O3)", () => {
+    const tubeLight = addItem("Tube Light 40W");
+    inventory.updateItem({ id: tubeLight.id, active: false });
+
+    expect(namesFor(itemListWithSearch(), "tube", "inactive")).toEqual(["Tube Light 40W"]);
+  });
+
+  it("pages the matches and counts them all", () => {
+    ["Tape 1", "Tape 2", "Tape 3"].forEach((name) => addItem(name));
+
+    const page = itemListWithSearch().listRows({
+      tile: "allActive",
+      view: "flat",
+      query: "tape",
+      limit: 2,
+      offset: 2,
+    });
+
+    expect(page.rows).toHaveLength(1);
+    expect(page.total).toBe(3);
+  });
+});

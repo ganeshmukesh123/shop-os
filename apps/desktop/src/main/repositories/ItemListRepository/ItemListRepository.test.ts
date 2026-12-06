@@ -148,3 +148,24 @@ describe("ItemListRepository.listItemRows", () => {
     expect(secondPage.total).toBe(3);
   });
 });
+
+describe("ItemListRepository rows by id (spec 021 T018)", () => {
+  it("keeps the order it was given and drops ids outside the tile", () => {
+    const anchor = addItem("Anchor switch 6A");
+    const tape = addItem("Teflon Tape");
+    const tubeLight = addItem("Tube Light 40W");
+    inventory.updateItem({ id: tubeLight.id, active: false });
+
+    const rows = repository().listItemRowsByIds([tape.id, tubeLight.id, anchor.id], "allActive");
+
+    expect(rows.map((row) => row.name)).toEqual(["Teflon Tape", "Anchor switch 6A"]);
+  });
+
+  it("gives each family's variant ids, by name", () => {
+    const { family } = addPaintFamily();
+
+    const idsByFamily = repository().variantIdsOfFamilies([family.id]);
+
+    expect(idsByFamily.get(family.id)).toHaveLength(3);
+  });
+});

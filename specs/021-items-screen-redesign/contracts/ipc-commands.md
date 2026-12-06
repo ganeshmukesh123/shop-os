@@ -13,7 +13,7 @@ Three new commands, added in the five places every command lives in (`shopos-ele
 **`items.listRows`**
 
 - Without `query`, rows are ordered by name, ignoring case, as `items.list` is today.
-- With `query`, rows follow the search index's rank (research D2). An item match inside a family shows as that family's row, with `matchedVariantId` set. (PR 1 ships `query` as a name-only `LIKE`, as `items.list` had, so the search box keeps working until PR 2.)
+- With `query`, rows follow the search index's rank (research D2). An item match inside a family shows as that family's row, with `matchedVariantId` set. Inactive items are not in the index, so the "Inactive" tile searches names with `LIKE` (research O3). Until PR 3, every row is an item row.
 - `view: "flat"` returns item rows only. `view: "byFamily"` folds families of 2 or more items in the tile into one family row each.
 - `tile: "families"` returns family rows only, whatever `view` is.
 

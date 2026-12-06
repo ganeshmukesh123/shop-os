@@ -700,6 +700,16 @@ A merged-away item is in no tile: it comes back only through the Merge log
 (W34). Paging is in SQL, so "Inactive" with 205 items gives 200 rows and
 `total: 205`.
 
+With a search, `ItemListService` asks the search index (section 7.1) for the
+ranked matches, and `listItemRowsByIds(ids, tile)` keeps those in the tile, in
+the index's order. The index holds active items only, so "Inactive" searches
+names with `LIKE` instead.
+
+```
+"nal" --> SearchService.search --> [Bib Tap Brass 15mm (search name)]
+      --> listItemRowsByIds(ids, "allActive") --> 1 row, total 1
+```
+
 ---
 
 ## 7. Module: services (`main/services`)

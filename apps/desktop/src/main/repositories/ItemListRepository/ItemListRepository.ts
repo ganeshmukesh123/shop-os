@@ -73,6 +73,43 @@ export class ItemListRepository {
     return { rows: rows.map(toItemListRow), total: this.countItems(condition) };
   }
 
+  /** The tile's rows for these ids, in the order given (the search index's rank). */
+  listItemRowsByIds(ids: readonly string[], tile: ItemTile): IItemListItemRow[] {
+    const hasIds = ids.length > 0;
+    if (!hasIds) {
+      return [];
+    }
+    const rows = this.databaseHandle
+      .select()
+      .from(itemVariant)
+      .where(and(this.tileCondition(tile), inArray(itemVariant.id, [...ids])))
+      .all();
+    const rowById = new Map(rows.map((variantRow) => [variantRow.id, variantRow]));
+    return ids.flatMap((id) => {
+      const variantRow = rowById.get(id);
+      return variantRow ? [toItemListRow(variantRow)] : [];
+    });
+  }
+
+  /** Each family's variant ids, by name: a family match of the search stands for all of them. */
+  variantIdsOfFamilies(familyIds: readonly string[]): Map<string, string[]> {
+    const idsByFamily = new Map<string, string[]>();
+    const hasFamilies = familyIds.length > 0;
+    if (!hasFamilies) {
+      return idsByFamily;
+    }
+    this.databaseHandle
+      .select({ id: itemVariant.id, familyId: itemVariant.familyId })
+      .from(itemVariant)
+      .where(inArray(itemVariant.familyId, [...familyIds]))
+      .orderBy(asc(sql`${itemVariant.displayName} COLLATE NOCASE`))
+      .all()
+      .forEach(({ id, familyId }) => {
+        idsByFamily.set(familyId, [...(idsByFamily.get(familyId) ?? []), id]);
+      });
+    return idsByFamily;
+  }
+
   private tileCondition(tile: ItemTile): SQL | undefined {
     const inBusiness = eq(itemVariant.businessId, this.ctx.businessId);
     const conditionByTile: Record<ItemTile, () => SQL | undefined> = {
