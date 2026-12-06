@@ -48,5 +48,6 @@ Decisions taken for spec 019, each with why and what was rejected. Checked 2026-
 Other findings while building:
 
 - **Printing** cannot include the menu: bills and labels are printed from a separate offscreen window in the main process (`main/services/electronRenderer/electronRenderer.ts`) that loads only the bill's HTML. The spec's printing edge case holds by design.
+- **Entries no longer move when the menu folds** (owner request, 2026-12-06). At first, folding removed the title, shrank the padding and dropped the stacked count, so the entries jumped up by 31 px or more. Now the title keeps its place ("SO"), the top padding stays, and in the rail the number sits under the symbol in a box one text line tall. Measured in the built app, the entries' top edges are 74, 127, 180, 232, 285 px with no count, and 74, 153, 206, 259, 312 px with a count, the same folded and expanded, in Light and Dark.
 - **The expanded count overflowed** (on `main` too, since the menu got a fixed 200 px): "1 Needs correction" spilled past the Items button over the screen. Fixed in this feature, at the owner's choice: the count sits on its own line under the name.
 - **The tooltip wraps the entry in both states** (open only when collapsed), because adding a `Tooltip` around the button only when collapsed would also make React replace the button and lose the focus.

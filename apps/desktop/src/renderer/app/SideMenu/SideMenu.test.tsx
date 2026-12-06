@@ -127,7 +127,39 @@ describe("SideMenu collapsed to a rail (spec 019 US1)", () => {
       "Expand menu",
     ]);
     expect(within(menu).queryByText("Bills")).toBeNull();
-    expect(within(menu).queryByText("Shop OS")).toBeNull();
+  });
+
+  it("keeps the title's place with a short mark, so the entries do not move up", () => {
+    const { menu, view } = renderMenu();
+    const expandedTitle = within(menu).getByTestId(SIDE_MENU_TEST_IDS.titleText);
+
+    view.rerender(
+      <Theme appearance="light" {...RADIX_THEME_SETTINGS}>
+        <SideMenu
+          isCollapsed
+          route="bill"
+          needsCorrectionCount={3}
+          onNavigate={vi.fn()}
+          onToggle={vi.fn()}
+        />
+      </Theme>,
+    );
+
+    const collapsedTitle = within(menu).getByTestId(SIDE_MENU_TEST_IDS.titleText);
+    expect(collapsedTitle).toBe(expandedTitle);
+    expect(collapsedTitle.textContent).toBe("SO");
+    expect(collapsedTitle.getAttribute("title")).toBe("Shop OS");
+  });
+
+  it("keeps the same space above the entries in both states", () => {
+    const expandedMenu = renderMenu().menu;
+    const expandedPaddingTop = expandedMenu.className.match(/rt-r-py-\d/)?.[0];
+    expandedMenu.remove();
+
+    const collapsedMenu = renderMenu({ isCollapsed: true }).menu;
+
+    expect(expandedPaddingTop).toBe("rt-r-py-3");
+    expect(collapsedMenu.className).toContain("rt-r-py-3");
   });
 
   it("shows the screen's name in a tooltip when an entry gets the keyboard focus", async () => {
@@ -224,6 +256,18 @@ describe("SideMenu collapsed: current screen and count (spec 019 US2)", () => {
       within(items).getByTestIdWithText(SIDE_MENU_TEST_IDS.countBadge, "3").className,
     ).toContain("rt-variant-solid");
     expect((await screen.findByRole("tooltip")).textContent).toBe("Items, 3 Needs correction");
+  });
+
+  it("puts the number under the symbol, as tall as the expanded Items, so nothing below moves", () => {
+    const { menu } = renderMenu({ isCollapsed: true });
+
+    const items = within(menu).getByTestIdWithRole(SIDE_MENU_TEST_IDS.entryButton, {
+      role: "button",
+      name: "Items, 3 Needs correction",
+    });
+
+    expect(items.className).toContain("shopos-nav-button-stacked");
+    expect(items.querySelector(".shopos-nav-symbol")).toBeTruthy();
   });
 
   it("shows no count when no item needs correction", () => {

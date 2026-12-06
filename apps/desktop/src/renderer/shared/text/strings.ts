@@ -16,6 +16,8 @@ import { tintingText } from "./tintingText";
 /** All screen text lives here so Hindi can be added later. */
 export const uiText = {
   appName: "Shop OS",
+  /** Stands in for the name in the folded side menu (spec 019). */
+  appShortName: "SO",
   family: familyText,
   merge: mergeText,
   mergeLog: mergeLogText,

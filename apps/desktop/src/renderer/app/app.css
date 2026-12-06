@@ -14,16 +14,22 @@
   justify-content: flex-start;
 }
 
-/* The side menu folded to its symbols (SideMenuEntry.tsx, spec 019): the symbol centred, the count
-   on the button's corner so the rail stays narrow. */
+/* The side menu folded to its symbols (SideMenuEntry.tsx, spec 019): the symbol centred. */
 .shopos-nav-button-rail {
   justify-content: center;
   padding-inline: 0;
-  position: relative;
 }
 
-/* Expanded with a count (Items, "3 Needs correction"): the count on its own line under the name, so
-   it stays inside the menu's fixed width instead of spilling over the screen. */
+/* The symbol in a box one text line tall, so a folded entry is as tall as the expanded one and no
+   entry moves when the menu folds. */
+.shopos-nav-symbol {
+  display: inline-flex;
+  align-items: center;
+  height: var(--line-height-3);
+}
+
+/* With a count (Items, "3 Needs correction"): the count on its own line under the name or symbol,
+   so it stays inside the menu's width instead of spilling over the screen. */
 .shopos-nav-button-stacked {
   flex-direction: column;
   align-items: flex-start;
@@ -32,10 +38,8 @@
   padding-block: var(--space-2);
 }
 
-.shopos-nav-count {
-  position: absolute;
-  top: calc(-1 * var(--space-1));
-  right: calc(-1 * var(--space-1));
+.shopos-nav-button-rail.shopos-nav-button-stacked {
+  align-items: center;
 }
 
 /* Select that fills its column (ItemForm.tsx): Radix Select.Trigger has no width prop. */

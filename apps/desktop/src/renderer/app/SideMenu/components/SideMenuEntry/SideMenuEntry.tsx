@@ -1,19 +1,19 @@
 import { useState } from "react";
-import { Button, Tooltip } from "@radix-ui/themes";
+import { Box, Button, Tooltip } from "@radix-ui/themes";
 import { SideMenuCount } from "./components/SideMenuCount";
 import { describeEntry } from "./entryText";
 import { SIDE_MENU_TEST_IDS as TEST_IDS } from "../../constants";
 import type { ISideMenuEntryProps } from "./types";
 
 /**
- * Rail: the symbol centred, the count on the corner. Expanded with a count: the name, then the
- * count on its own line, so "3 Needs correction" stays inside the 200 px menu.
+ * Rail: the symbol centred. With a count, in both states: the name or symbol, then the count on
+ * its own line, so "3 Needs correction" stays inside the 200 px menu and the entry is as tall
+ * folded as expanded (nothing below it moves when the menu folds).
  */
 function pickEntryClassName(isCollapsed: boolean, hasCount: boolean): string {
-  if (isCollapsed) {
-    return "shopos-nav-button shopos-nav-button-rail";
-  }
-  return hasCount ? "shopos-nav-button shopos-nav-button-stacked" : "shopos-nav-button";
+  const stateClass = isCollapsed ? " shopos-nav-button-rail" : "";
+  const countClass = hasCount ? " shopos-nav-button-stacked" : "";
+  return `shopos-nav-button${stateClass}${countClass}`;
 }
 
 /**
@@ -30,7 +30,7 @@ export function SideMenuEntry({
 }: ISideMenuEntryProps) {
   const [isTooltipWanted, setIsTooltipWanted] = useState(false);
   const hasCount = count > 0;
-  const { Symbol } = entry;
+  const { SymbolIcon } = entry;
   return (
     <Tooltip
       content={describeEntry(entry.label, count)}
@@ -47,7 +47,13 @@ export function SideMenuEntry({
         className={pickEntryClassName(isCollapsed, hasCount)}
         onClick={onSelect}
       >
-        {isCollapsed ? <Symbol aria-hidden /> : entry.label}
+        {isCollapsed ? (
+          <Box as="span" className="shopos-nav-symbol">
+            <SymbolIcon aria-hidden />
+          </Box>
+        ) : (
+          entry.label
+        )}
         {hasCount && <SideMenuCount isCollapsed={isCollapsed} count={count} />}
       </Button>
     </Tooltip>

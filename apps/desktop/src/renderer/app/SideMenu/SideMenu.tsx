@@ -8,7 +8,8 @@ import type { ISideMenuProps } from "./types";
 
 /**
  * The app's left menu, full width with names or folded to a rail of symbols (spec 019). The
- * entries are the same buttons in both states, so a fold never loses the keyboard focus.
+ * entries are the same buttons in both states, so a fold never loses the keyboard focus. The
+ * title keeps its place ("SO" when folded) and the top padding stays, so no entry moves up.
  */
 export function SideMenu(props: ISideMenuProps) {
   const { isCollapsed, route, needsCorrectionCount, onNavigate, onToggle } = props;
@@ -16,18 +17,24 @@ export function SideMenu(props: ISideMenuProps) {
     <Flex
       direction="column"
       gap="2"
-      p={isCollapsed ? "2" : "3"}
+      py="3"
+      px={isCollapsed ? "2" : "3"}
       width={isCollapsed ? LAYOUT.navRailWidth : LAYOUT.navWidth}
       flexShrink="0"
       className="shopos-nav"
       asChild
     >
       <nav data-testid={TEST_IDS.nav} aria-label="Main">
-        {isCollapsed ? null : (
-          <Text size="5" weight="bold" mb="3">
-            {uiText.appName}
-          </Text>
-        )}
+        <Text
+          data-testid={TEST_IDS.titleText}
+          size="5"
+          weight="bold"
+          mb="3"
+          align={isCollapsed ? "center" : "left"}
+          title={uiText.appName}
+        >
+          {isCollapsed ? uiText.appShortName : uiText.appName}
+        </Text>
         {SIDE_MENU_ENTRIES.map((entry) => (
           <SideMenuEntry
             key={entry.route}
