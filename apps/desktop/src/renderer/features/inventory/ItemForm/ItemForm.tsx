@@ -1,16 +1,25 @@
 import { Button, Dialog, Flex, Text, TextField } from "@radix-ui/themes";
 import { formatQuantity } from "@shopos/core";
+import { invalidFieldProps } from "../../../shared/forms/invalidFieldProps";
 import { uiText } from "../../../shared/text/strings";
 import { ItemFormMessages } from "./components/ItemFormMessages";
 import { ItemUnitFields } from "./components/ItemUnitFields";
+import { ITEM_FORM_ERRORS_ID } from "./constants";
 import type { IItemFormProps } from "./types";
 import { useItemFormFields } from "./useItemFormFields";
 import { useItemFormSave } from "./useItemFormSave";
+import type { ItemFormField } from "./validateItemForm";
 
 /** Add (no `item`) or edit an item. Duplicate names are listed and block saving until renamed. */
 export function ItemForm({ item, onClose, onDone }: IItemFormProps) {
   const fields = useItemFormFields(item);
-  const { errors, duplicateItems, isBusy, save } = useItemFormSave(fields, item, onDone);
+  const { errors, invalidFields, duplicateItems, isBusy, save } = useItemFormSave(
+    fields,
+    item,
+    onDone,
+  );
+  const marksOf = (field: ItemFormField) =>
+    invalidFieldProps(invalidFields.includes(field), ITEM_FORM_ERRORS_ID);
   const { isEditing } = fields;
 
   return (
@@ -41,10 +50,11 @@ export function ItemForm({ item, onClose, onDone }: IItemFormProps) {
               maxLength={120}
               value={fields.name}
               placeholder={uiText.placeholders.item.name}
+              {...marksOf("name")}
               onChange={(changeEvent) => fields.setName(changeEvent.target.value)}
             />
           </label>
-          <ItemUnitFields fields={fields} />
+          <ItemUnitFields fields={fields} isUnitInvalid={invalidFields.includes("unit")} />
           <label>
             <Text as="div" size="2" weight="bold" mb="1">
               {uiText.form.price} *
@@ -54,6 +64,7 @@ export function ItemForm({ item, onClose, onDone }: IItemFormProps) {
               inputMode="decimal"
               value={fields.priceText}
               placeholder={uiText.placeholders.item.price}
+              {...marksOf("price")}
               onChange={(changeEvent) => fields.setPriceText(changeEvent.target.value)}
             />
           </label>
@@ -68,6 +79,7 @@ export function ItemForm({ item, onClose, onDone }: IItemFormProps) {
                 value={fields.openingText}
                 onChange={(changeEvent) => fields.setOpeningText(changeEvent.target.value)}
                 placeholder="0"
+                {...marksOf("opening")}
               />
             </label>
           )}
