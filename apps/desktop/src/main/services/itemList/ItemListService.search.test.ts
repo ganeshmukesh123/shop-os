@@ -1,5 +1,6 @@
 import { createTestDb, type TestDb } from "../../../../tests/helpers/testDb";
 import { InventoryService } from "../InventoryService";
+import { FamilyService } from "../families";
 import { SearchService } from "../search";
 import { VariantCodesService } from "../variantCodes";
 import { ItemListService } from "./ItemListService";
@@ -88,5 +89,28 @@ describe("ItemListService search (spec 021 US2, FR-007)", () => {
 
     expect(page.rows).toHaveLength(1);
     expect(page.total).toBe(3);
+  });
+
+  it("lists only the matching items of a family, not the whole family (research D2)", () => {
+    const pack = (base: string) => ({
+      axes: { base_type: base, pack_size: "4 L" },
+      baseUom: "pcs",
+      allowDecimal: false,
+      sellingPricePaise: 142_000,
+      openingQtyMilli: 2_000,
+      sealedPackOnly: false,
+      isSerialTracked: false,
+    });
+    new FamilyService(testDb.db, testDb.ctx, new SearchService(testDb.db, testDb.ctx)).create({
+      family: {
+        name: "Apex Exterior Emulsion",
+        kind: "general",
+        spec: {},
+        axisKeys: ["base_type", "pack_size"],
+      },
+      variants: [pack("APX2"), pack("BASE9")],
+    });
+
+    expect(namesFor(itemListWithSearch(), "apx2")).toEqual([expect.stringContaining("APX2")]);
   });
 });

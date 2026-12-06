@@ -10,11 +10,10 @@ import {
 import type { DB } from "../../db/connection";
 import type { Ctx } from "../../db/seed";
 import { ItemListRepository, type ITilePage } from "../../repositories/ItemListRepository";
-import { rankedVariantIds } from "./rankedVariantIds";
 
-/** The part of the search service this one uses: the ranked matches for a search. */
+/** The part of the search service this one uses: each matching variant, best first. */
 export interface IItemListSearch {
-  search(query: string): ISearchResult[];
+  searchVariants(query: string): ISearchResult[];
 }
 
 /** items.counts and items.listRows: the Items screen's tiles and list (spec 021, research D1, D2). */
@@ -43,11 +42,8 @@ export class ItemListService {
   }
 
   private searchedPage(repository: ItemListRepository, page: ITilePage): IItemListPage {
-    const results = this.search?.search(page.query ?? "") ?? [];
-    const familyIds = results
-      .filter((result) => result.kind === "family")
-      .map((result) => result.id);
-    const variantIds = rankedVariantIds(results, repository.variantIdsOfFamilies(familyIds));
+    const results = this.search?.searchVariants(page.query ?? "") ?? [];
+    const variantIds = results.map((result) => result.id);
     const rows = repository.listItemRowsByIds(variantIds, page.tile);
     return { rows: rows.slice(page.offset, page.offset + page.limit), total: rows.length };
   }

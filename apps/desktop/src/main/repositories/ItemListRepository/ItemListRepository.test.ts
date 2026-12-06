@@ -160,12 +160,4 @@ describe("ItemListRepository rows by id (spec 021 T018)", () => {
 
     expect(rows.map((row) => row.name)).toEqual(["Teflon Tape", "Anchor switch 6A"]);
   });
-
-  it("gives each family's variant ids, by name", () => {
-    const { family } = addPaintFamily();
-
-    const idsByFamily = repository().variantIdsOfFamilies([family.id]);
-
-    expect(idsByFamily.get(family.id)).toHaveLength(3);
-  });
 });

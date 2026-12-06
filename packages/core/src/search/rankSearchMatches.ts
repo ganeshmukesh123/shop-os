@@ -209,21 +209,50 @@ export function rankPreparedMatches(
   entries: readonly IPreparedSearchEntry[],
   billCountByVariantId: ReadonlyMap<string, number>,
 ): ISearchResult[] {
+  return toResults(collapseFamilies(findMatches(query, entries, billCountByVariantId)));
+}
+
+/**
+ * The same ranking with every matching variant as its own row, families never collapsed: the
+ * Items list shows exactly the items that matched (spec 021 research D2).
+ */
+export function rankVariantMatches(
+  query: string,
+  entries: readonly ISearchEntry[],
+  billCountByVariantId: ReadonlyMap<string, number>,
+): ISearchResult[] {
+  return rankPreparedVariantMatches(query, entries.map(prepareSearchEntry), billCountByVariantId);
+}
+
+/** rankVariantMatches over entries the index has already prepared. */
+export function rankPreparedVariantMatches(
+  query: string,
+  entries: readonly IPreparedSearchEntry[],
+  billCountByVariantId: ReadonlyMap<string, number>,
+): ISearchResult[] {
+  return toResults(findMatches(query, entries, billCountByVariantId).map(variantRow));
+}
+
+function findMatches(
+  query: string,
+  entries: readonly IPreparedSearchEntry[],
+  billCountByVariantId: ReadonlyMap<string, number>,
+): IMatch[] {
   const queryText = normaliseSearchText(query);
   if (queryText === "") return [];
   const words = queryText.split(" ");
   const queryWords: IQueryWords = { words, verdicts: words.map(() => new Map()) };
-  const matches = entries.flatMap((entry, order): IMatch[] => {
+  return entries.flatMap((entry, order): IMatch[] => {
     const tier = entryTier(entry, queryText, queryWords);
     const billCount = billCountByVariantId.get(entry.variantId) ?? 0;
     return tier === null ? [] : [{ entry, tier, order, billCount }];
   });
-  return collapseFamilies(matches)
-    .sort(byBestTierThenBusiest)
-    .map((row) => ({
-      kind: row.kind,
-      id: row.id,
-      tier: SEARCH_TIERS[row.tier]!,
-      billCount90d: row.billCount,
-    }));
 }
+
+const toResults = (rows: IRow[]): ISearchResult[] =>
+  rows.sort(byBestTierThenBusiest).map((row) => ({
+    kind: row.kind,
+    id: row.id,
+    tier: SEARCH_TIERS[row.tier]!,
+    billCount90d: row.billCount,
+  }));

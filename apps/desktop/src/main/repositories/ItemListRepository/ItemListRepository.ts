@@ -91,25 +91,6 @@ export class ItemListRepository {
     });
   }
 
-  /** Each family's variant ids, by name: a family match of the search stands for all of them. */
-  variantIdsOfFamilies(familyIds: readonly string[]): Map<string, string[]> {
-    const idsByFamily = new Map<string, string[]>();
-    const hasFamilies = familyIds.length > 0;
-    if (!hasFamilies) {
-      return idsByFamily;
-    }
-    this.databaseHandle
-      .select({ id: itemVariant.id, familyId: itemVariant.familyId })
-      .from(itemVariant)
-      .where(inArray(itemVariant.familyId, [...familyIds]))
-      .orderBy(asc(sql`${itemVariant.displayName} COLLATE NOCASE`))
-      .all()
-      .forEach(({ id, familyId }) => {
-        idsByFamily.set(familyId, [...(idsByFamily.get(familyId) ?? []), id]);
-      });
-    return idsByFamily;
-  }
-
   private tileCondition(tile: ItemTile): SQL | undefined {
     const inBusiness = eq(itemVariant.businessId, this.ctx.businessId);
     const conditionByTile: Record<ItemTile, () => SQL | undefined> = {

@@ -701,12 +701,13 @@ A merged-away item is in no tile: it comes back only through the Merge log
 `total: 205`.
 
 With a search, `ItemListService` asks the search index (section 7.1) for the
-ranked matches, and `listItemRowsByIds(ids, tile)` keeps those in the tile, in
+ranked matching items (`searchVariants`: the bill's ranking, but a family's
+matching items are not folded into one family row), and `listItemRowsByIds(ids, tile)` keeps those in the tile, in
 the index's order. The index holds active items only, so "Inactive" searches
 names with `LIKE` instead.
 
 ```
-"nal" --> SearchService.search --> [Bib Tap Brass 15mm (search name)]
+"nal" --> SearchService.searchVariants --> [Bib Tap Brass 15mm (search name)]
       --> listItemRowsByIds(ids, "allActive") --> 1 row, total 1
 ```
 
