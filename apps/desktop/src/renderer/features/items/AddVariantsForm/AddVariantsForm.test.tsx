@@ -1,4 +1,3 @@
-import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { FamiliesAddVariantsInput, IFamilyDetail, IVariant } from "@shopos/core";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
@@ -6,6 +5,11 @@ import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { uiText } from "../../../shared/text/strings";
 import { AddVariantsForm } from "./AddVariantsForm";
 import { buildVariant } from "../../../../../tests/helpers/variantFixtures";
+import { AXIS_VALUE_FIELDS_TEST_IDS } from "./components/AxisValueFields/constants";
+import { VALUES_STEP_TEST_IDS } from "./components/ValuesStep/constants";
+import { PREVIEW_ROW_TEST_IDS } from "../VariantPreview/components/PreviewRow/constants";
+import { ADD_VARIANTS_FORM_TEST_IDS } from "./constants";
+import { screen, within } from "../../../../../tests/helpers/testIdQueries";
 
 /**
  * Spec 002 T099 (OD-10): Add variants on an existing family. The values it has are prefilled; only
@@ -58,21 +62,30 @@ function renderForm(detail: IFamilyDetail) {
   return { fake, onSaved };
 }
 
-const valuesBox = () =>
-  screen.findByRole("textbox", { name: "Values for Size, separated by commas" });
+const valuesBox = () => screen.findByTestId(AXIS_VALUE_FIELDS_TEST_IDS.valuesInput);
 
 describe("AddVariantsForm (spec 002 T099)", () => {
   it("shows only the new combination and saves it with families.addVariants", async () => {
     const { fake, onSaved } = renderForm(detailOf(["size"], PIPES));
-    const text = uiText.family;
 
     expect(await valuesBox()).toHaveProperty("value", "0.5 in, 1 in");
     await userEvent.type(await valuesBox(), ", 2 in");
-    await userEvent.click(screen.getByRole("button", { name: text.preview }));
-    await userEvent.type(await screen.findByRole("textbox", { name: "Price (₹) for 2 in" }), "150");
-    await userEvent.click(screen.getByRole("button", { name: text.addVariants.save }));
+    await userEvent.click(screen.getByTestId(VALUES_STEP_TEST_IDS.showCombinationsButton));
+    await userEvent.type(
+      await screen.findByTestIdWithRole(PREVIEW_ROW_TEST_IDS.input, {
+        role: "textbox",
+        name: "Price (₹) for 2 in",
+      }),
+      "150",
+    );
+    await userEvent.click(screen.getByTestId(ADD_VARIANTS_FORM_TEST_IDS.addVariantsButton));
 
-    expect(screen.queryByRole("textbox", { name: "Price (₹) for 1 in" })).toBeNull();
+    expect(
+      screen.queryByTestIdWithRole(PREVIEW_ROW_TEST_IDS.input, {
+        role: "textbox",
+        name: "Price (₹) for 1 in",
+      }),
+    ).toBeNull();
     const sent = fake.calls.find((call) => call.commandName === "families.addVariants")!
       .input as FamiliesAddVariantsInput;
     expect(sent).toMatchObject({
@@ -89,24 +102,40 @@ describe("AddVariantsForm (spec 002 T099)", () => {
     const { fake } = renderForm(detailOf(["size"], PIPES));
 
     await valuesBox();
-    await userEvent.click(screen.getByRole("button", { name: uiText.family.preview }));
+    await userEvent.click(screen.getByTestId(VALUES_STEP_TEST_IDS.showCombinationsButton));
 
-    expect(await screen.findByText(uiText.family.addVariants.noneNew)).toBeTruthy();
+    expect(
+      await screen.findByTestIdWithText(
+        ADD_VARIANTS_FORM_TEST_IDS.noneNewMessage,
+        uiText.family.addVariants.noneNew,
+      ),
+    ).toBeTruthy();
     expect(fake.calls.some((call) => call.commandName === "families.addVariants")).toBe(false);
   });
 
   it("says a family with no attributes has no other variants to add", async () => {
     renderForm(detailOf([], [buildVariant({ axes: {}, axisSignature: "" })]));
 
-    expect(await screen.findByText(uiText.family.addVariants.noAttributes)).toBeTruthy();
+    expect(
+      await screen.findByTestIdWithText(
+        VALUES_STEP_TEST_IDS.noAttributesMessage,
+        uiText.family.addVariants.noAttributes,
+      ),
+    ).toBeTruthy();
   });
   it("shows each attribute's name above its field, even when the field is filled", async () => {
     renderForm(detailOf(["size"], PIPES));
 
-    const label = await screen.findByText("Values for Size, separated by commas");
+    const label = await screen.findByTestIdWithText(
+      AXIS_VALUE_FIELDS_TEST_IDS.valuesLabel,
+      "Values for Size, separated by commas",
+    );
 
     expect(label.tagName).toBe("LABEL");
-    expect(within(label).getByRole("textbox")).toHaveProperty("value", "0.5 in, 1 in");
+    expect(within(label).getByTestId(AXIS_VALUE_FIELDS_TEST_IDS.valuesInput)).toHaveProperty(
+      "value",
+      "0.5 in, 1 in",
+    );
   });
 
   it("drops 'already an item' when the next Preview fails", async () => {
@@ -128,13 +157,26 @@ describe("AddVariantsForm (spec 002 T099)", () => {
     });
     renderWithTheme(<AddVariantsForm familyId="family-pipe" onClose={vi.fn()} onSaved={vi.fn()} />);
     await valuesBox();
-    await userEvent.click(screen.getByRole("button", { name: uiText.family.preview }));
-    await screen.findByText(uiText.family.addVariants.noneNew);
+    await userEvent.click(screen.getByTestId(VALUES_STEP_TEST_IDS.showCombinationsButton));
+    await screen.findByTestIdWithText(
+      ADD_VARIANTS_FORM_TEST_IDS.noneNewMessage,
+      uiText.family.addVariants.noneNew,
+    );
     isFailing = true;
 
-    await userEvent.click(screen.getByRole("button", { name: uiText.family.preview }));
+    await userEvent.click(screen.getByTestId(VALUES_STEP_TEST_IDS.showCombinationsButton));
 
-    expect(await screen.findByText("Size values cannot be empty")).toBeTruthy();
-    expect(screen.queryByText(uiText.family.addVariants.noneNew)).toBeNull();
+    expect(
+      await screen.findByTestIdWithText(
+        ADD_VARIANTS_FORM_TEST_IDS.errorMessage,
+        "Size values cannot be empty",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.queryByTestIdWithText(
+        ADD_VARIANTS_FORM_TEST_IDS.noneNewMessage,
+        uiText.family.addVariants.noneNew,
+      ),
+    ).toBeNull();
   });
 });

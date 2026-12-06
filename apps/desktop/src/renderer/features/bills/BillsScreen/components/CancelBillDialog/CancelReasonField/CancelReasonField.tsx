@@ -2,6 +2,7 @@ import { Flex, Text, TextField } from "@radix-ui/themes";
 import { uiText } from "../../../../../../shared/text/strings";
 import { CANCEL_REASON_MAX_LENGTH } from "../constants";
 import type { ICancelReasonFieldProps } from "./types";
+import { CANCEL_REASON_FIELD_TEST_IDS as TEST_IDS } from "./constants";
 
 /** The required "Reason" field, focused when the dialog opens. */
 export function CancelReasonField({ reason, onChange, isDisabled }: ICancelReasonFieldProps) {
@@ -11,6 +12,7 @@ export function CancelReasonField({ reason, onChange, isDisabled }: ICancelReaso
         {uiText.bills.cancel.reason}
       </Text>
       <TextField.Root
+        data-testid={TEST_IDS.reasonInput}
         id="cancel-reason"
         size="3"
         autoFocus

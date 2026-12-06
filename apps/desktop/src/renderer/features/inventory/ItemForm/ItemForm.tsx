@@ -6,6 +6,7 @@ import { ItemUnitFields } from "./components/ItemUnitFields";
 import type { IItemFormProps } from "./types";
 import { useItemFormFields } from "./useItemFormFields";
 import { useItemFormSave } from "./useItemFormSave";
+import { ITEM_FORM_TEST_IDS as TEST_IDS } from "./constants";
 
 /** Add (no `item`) or edit an item. Duplicate names are listed and block saving until renamed. */
 export function ItemForm({ item, onClose, onDone }: IItemFormProps) {
@@ -15,7 +16,7 @@ export function ItemForm({ item, onClose, onDone }: IItemFormProps) {
 
   return (
     <Dialog.Root open onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <Dialog.Content maxWidth="520px">
+      <Dialog.Content data-testid={TEST_IDS.dialog} maxWidth="520px">
         <Dialog.Title>{isEditing ? uiText.form.editTitle : uiText.form.addTitle}</Dialog.Title>
         <Dialog.Description size="2" mb="3">
           Fields marked * are required.
@@ -36,6 +37,7 @@ export function ItemForm({ item, onClose, onDone }: IItemFormProps) {
               {uiText.form.name} *
             </Text>
             <TextField.Root
+              data-testid={TEST_IDS.itemNameInput}
               size="3"
               autoFocus
               maxLength={120}
@@ -50,6 +52,7 @@ export function ItemForm({ item, onClose, onDone }: IItemFormProps) {
               {uiText.form.price} *
             </Text>
             <TextField.Root
+              data-testid={TEST_IDS.sellingPriceInput}
               size="3"
               inputMode="decimal"
               value={fields.priceText}
@@ -63,6 +66,7 @@ export function ItemForm({ item, onClose, onDone }: IItemFormProps) {
                 {uiText.form.opening}
               </Text>
               <TextField.Root
+                data-testid={TEST_IDS.openingQuantityInput}
                 size="3"
                 inputMode="decimal"
                 value={fields.openingText}
@@ -72,7 +76,7 @@ export function ItemForm({ item, onClose, onDone }: IItemFormProps) {
             </label>
           )}
           {item && (
-            <Text size="2" color="gray">
+            <Text data-testid={TEST_IDS.currentStockText} size="2" color="gray">
               Current stock {formatQuantity(item.stockMilli)} {item.unit}. Use “
               {uiText.items.adjust}” to change stock.
             </Text>
@@ -80,10 +84,21 @@ export function ItemForm({ item, onClose, onDone }: IItemFormProps) {
           <ItemFormMessages errors={errors} duplicateItems={duplicateItems} />
         </Flex>
         <Flex gap="3" mt="4" justify="end">
-          <Button variant="soft" color="gray" size="3" onClick={onClose}>
+          <Button
+            data-testid={TEST_IDS.cancelButton}
+            variant="soft"
+            color="gray"
+            size="3"
+            onClick={onClose}
+          >
             {uiText.form.cancel}
           </Button>
-          <Button size="3" onClick={() => void save()} loading={isBusy}>
+          <Button
+            data-testid={TEST_IDS.saveButton}
+            size="3"
+            onClick={() => void save()}
+            loading={isBusy}
+          >
             {uiText.form.save}
           </Button>
         </Flex>

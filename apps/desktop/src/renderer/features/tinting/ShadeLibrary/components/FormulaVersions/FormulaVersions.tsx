@@ -5,6 +5,7 @@ import { SHOP_TIME_ZONE } from "../../../../../shared/constants/shopTimeZone";
 import { uiText } from "../../../../../shared/text/strings";
 import { useFormulaVersions } from "../../hooks/useFormulaVersions";
 import type { IFormulaVersionsProps } from "./types";
+import { FORMULA_VERSIONS_TEST_IDS as TEST_IDS } from "./constants";
 
 /** The current version of each can is the highest one (research D11). */
 const isCurrent = (formula: ITintFormulaVersion, all: readonly ITintFormulaVersion[]) =>
@@ -36,7 +37,7 @@ export function FormulaVersions({ shade }: IFormulaVersionsProps) {
       {formulas.length === 0 && !error && <Text color="gray">{text.noVersions}</Text>}
       <ul>
         {formulas.map((formula) => (
-          <li key={formula.id}>
+          <li data-testid={TEST_IDS.versionItem} key={formula.id}>
             <Text>{lineOf(formula)}</Text>
           </li>
         ))}

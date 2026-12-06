@@ -3,6 +3,7 @@ import { UNITS } from "@shopos/core";
 import { uiText } from "../../../../../shared/text/strings";
 import { CUSTOM_UNIT_OPTION } from "../../constants";
 import type { IItemUnitFieldsProps } from "./types";
+import { ITEM_UNIT_FIELDS_TEST_IDS as TEST_IDS } from "./constants";
 
 /** The unit list, the custom unit name, and whether decimal quantities are allowed. */
 export function ItemUnitFields({ fields }: IItemUnitFieldsProps) {
@@ -16,14 +17,24 @@ export function ItemUnitFields({ fields }: IItemUnitFieldsProps) {
               {uiText.form.unit} *
             </Text>
             <Select.Root value={fields.unitChoice} onValueChange={fields.chooseUnit}>
-              <Select.Trigger className="shopos-full-width" aria-label={uiText.form.unit} />
+              <Select.Trigger
+                data-testid={TEST_IDS.unitSelect}
+                className="shopos-full-width"
+                aria-label={uiText.form.unit}
+              />
               <Select.Content>
                 {UNITS.map((unitOption) => (
-                  <Select.Item key={unitOption} value={unitOption}>
+                  <Select.Item
+                    data-testid={TEST_IDS.unitOption}
+                    key={unitOption}
+                    value={unitOption}
+                  >
                     {unitOption}
                   </Select.Item>
                 ))}
-                <Select.Item value={CUSTOM_UNIT_OPTION}>{uiText.form.customUnitOption}</Select.Item>
+                <Select.Item data-testid={TEST_IDS.customUnitOption} value={CUSTOM_UNIT_OPTION}>
+                  {uiText.form.customUnitOption}
+                </Select.Item>
               </Select.Content>
             </Select.Root>
           </label>
@@ -35,6 +46,7 @@ export function ItemUnitFields({ fields }: IItemUnitFieldsProps) {
                 {uiText.form.customUnit}
               </Text>
               <TextField.Root
+                data-testid={TEST_IDS.customUnitNameInput}
                 size="3"
                 maxLength={20}
                 value={fields.customUnit}
@@ -48,6 +60,7 @@ export function ItemUnitFields({ fields }: IItemUnitFieldsProps) {
       <Text as="label" size="2">
         <Flex gap="2" align="center">
           <Checkbox
+            data-testid={TEST_IDS.allowDecimalCheckbox}
             checked={fields.allowsDecimal}
             disabled={fields.isEditing || !isCustomUnit}
             onCheckedChange={(checkedState) => fields.setAllowsDecimal(checkedState === true)}

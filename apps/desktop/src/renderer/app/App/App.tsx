@@ -12,6 +12,7 @@ import { call } from "../../shared/api/api";
 import { ClockWarnings } from "../ClockWarnings/ClockWarnings";
 import { useClockWarnings } from "../ClockWarnings/useClockWarnings";
 import type { Route } from "./types";
+import { APP_TEST_IDS as TEST_IDS } from "./constants";
 
 export function App() {
   const [route, setRoute] = useState<Route>("bill");
@@ -63,12 +64,13 @@ export function App() {
         className="shopos-nav"
         asChild
       >
-        <nav aria-label="Main">
+        <nav data-testid={TEST_IDS.mainNav} aria-label="Main">
           <Text size="5" weight="bold" mb="3">
             {uiText.appName}
           </Text>
           {nav.map(([navigationRoute, label]) => (
             <Button
+              data-testid={TEST_IDS.navButton}
               key={navigationRoute}
               size="3"
               variant={route === navigationRoute ? "solid" : "soft"}
@@ -80,6 +82,7 @@ export function App() {
               {navigationRoute === "items" && negatives > 0 && (
                 <Box as="span" ml="2">
                   <StatusBadge
+                    testId={TEST_IDS.needsCorrectionBadge}
                     role="warning"
                     label={`${negatives} ${uiText.items.needsCorrection}`}
                   />
@@ -90,7 +93,7 @@ export function App() {
         </nav>
       </Flex>
       <Box flexGrow="1" p="4" overflow="auto" asChild>
-        <main>
+        <main data-testid={TEST_IDS.main}>
           <ClockWarnings warnings={clockWarnings} />
           {route === "items" && <ItemsScreen />}
           {route === "bill" && <NewBillScreen />}

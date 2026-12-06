@@ -21,6 +21,7 @@ import { BillSummaryPanel } from "./components/BillSummaryPanel";
 import { RecoverDraftDialog } from "./components/RecoverDraftDialog";
 import { useRoundedTotal } from "../RoundOffLine/useRoundedTotal";
 import { BarcodeChooser } from "../BarcodeChooser";
+import { NEW_BILL_SCREEN_TEST_IDS as TEST_IDS } from "./constants";
 
 export function NewBillScreen() {
   const [ready, setReady] = useState(false);
@@ -84,7 +85,9 @@ export function NewBillScreen() {
 
   return (
     <Flex direction="column" gap="3" maxWidth={LAYOUT.pageWide}>
-      <Heading size="6">{uiText.bill.title}</Heading>
+      <Heading data-testid={TEST_IDS.titleHeading} size="6">
+        {uiText.bill.title}
+      </Heading>
 
       <BillSearchBox
         ref={searchRef}

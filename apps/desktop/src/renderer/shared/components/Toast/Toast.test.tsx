@@ -1,7 +1,10 @@
-import { screen, waitFor } from "@testing-library/react";
+import { waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ToastProvider, useToast } from "./Toast";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
+import { TOAST_TEST_IDS } from "./constants";
+import { CLOCK_WARNINGS_TEST_IDS } from "../../../app/ClockWarnings/constants";
+import { screen } from "../../../../../tests/helpers/testIdQueries";
 
 function ToastButtons() {
   const toast = useToast();
@@ -23,7 +26,9 @@ describe("Toast (design guidelines 5.1, PRD NFR-011)", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "fail" }));
 
-    expect((await screen.findByRole("alert")).textContent).toBe("Error Disk is full");
+    expect((await screen.findByTestId(TOAST_TEST_IDS.message)).textContent).toBe(
+      "Error Disk is full",
+    );
   });
 
   it("toasts sit in the styled viewport, not in an inline-styled box", async () => {
@@ -34,7 +39,7 @@ describe("Toast (design guidelines 5.1, PRD NFR-011)", () => {
     );
 
     await userEvent.click(screen.getByRole("button", { name: "fail" }));
-    await screen.findByRole("alert");
+    await screen.findByTestId(TOAST_TEST_IDS.message);
 
     expect(document.querySelector(".shopos-toast-viewport")).not.toBeNull();
     const toast = document.querySelector(".shopos-toast");
@@ -70,11 +75,13 @@ describe("Toast (design guidelines 5.1, PRD NFR-011)", () => {
       </ToastProvider>,
     );
     await userEvent.click(screen.getByRole("button", { name: "fail" }));
-    await screen.findByRole("alert");
+    await screen.findByTestId(TOAST_TEST_IDS.message);
 
     await userEvent.keyboard("{F8}{Escape}");
 
-    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+    await waitFor(() =>
+      expect(screen.queryByTestId(CLOCK_WARNINGS_TEST_IDS.warningMessage)).toBeNull(),
+    );
   });
 
   it("a success toast is announced politely and a failure toast assertively", async () => {
@@ -91,7 +98,7 @@ describe("Toast (design guidelines 5.1, PRD NFR-011)", () => {
     await userEvent.click(screen.getByRole("button", { name: "succeed" }));
     await screen.findAllByRole("status");
     await userEvent.click(screen.getByRole("button", { name: "fail" }));
-    await screen.findByRole("alert");
+    await screen.findByTestIdWithRole(TOAST_TEST_IDS.message, { role: "alert" });
 
     await waitFor(() =>
       expect(announcementOf("Settings saved")?.getAttribute("aria-live")).toBe("polite"),

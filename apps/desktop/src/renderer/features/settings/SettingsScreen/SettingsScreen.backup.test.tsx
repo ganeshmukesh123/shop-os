@@ -1,4 +1,3 @@
-import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { BackupStatus, ShopProfile } from "@shopos/core";
 import {
@@ -8,6 +7,9 @@ import {
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { ToastProvider } from "../../../shared/components/Toast";
 import { SettingsScreen } from "./SettingsScreen";
+import { BACKUP_SECTION_TEST_IDS } from "./components/BackupSection/constants";
+import { TOAST_TEST_IDS } from "../../../shared/components/Toast/constants";
+import { screen } from "../../../../../tests/helpers/testIdQueries";
 
 const PROFILE_WITH_FOLDER: ShopProfile = {
   name: "Prabhat Hardware",
@@ -53,7 +55,7 @@ describe("SettingsScreen backup: what it shows", () => {
   it("shows the backup folder, and says there is no folder chosen when there is none", async () => {
     renderSettings({}, { ...PROFILE_WITH_FOLDER, backupFolder: "" });
 
-    const folderField = await screen.findByPlaceholderText("No folder chosen");
+    const folderField = await screen.findByTestId(BACKUP_SECTION_TEST_IDS.folderInput);
 
     expect((folderField as HTMLInputElement).value).toBe("");
     expect(((await button("Back up now")) as HTMLButtonElement).disabled).toBe(true);
@@ -62,7 +64,12 @@ describe("SettingsScreen backup: what it shows", () => {
   it("says No backup yet until there has been a good one", async () => {
     renderSettings();
 
-    expect(await screen.findByText("No backup yet")).toBeTruthy();
+    expect(
+      await screen.findByTestIdWithText(
+        BACKUP_SECTION_TEST_IDS.lastBackupTimeText,
+        "No backup yet",
+      ),
+    ).toBeTruthy();
   });
 
   it("shows the date and time of the last good backup", async () => {
@@ -71,7 +78,10 @@ describe("SettingsScreen backup: what it shows", () => {
       lastOkAt: "2026-11-15T09:30:00.000Z",
     });
 
-    const lastBackup = await screen.findByText(/Last good backup/);
+    const lastBackup = await screen.findByTestIdWithText(
+      BACKUP_SECTION_TEST_IDS.lastBackupText,
+      /Last good backup/,
+    );
 
     expect(lastBackup.querySelector("b")!.textContent).toBe(
       new Date("2026-11-15T09:30:00.000Z").toLocaleString(),
@@ -81,7 +91,7 @@ describe("SettingsScreen backup: what it shows", () => {
   it("shows the words Last backup failed before the reason when the last backup failed", async () => {
     renderSettings({}, PROFILE_WITH_FOLDER, { ...NO_BACKUP_YET, lastError: "Folder is missing" });
 
-    expect((await screen.findByRole("alert")).textContent).toBe(
+    expect((await screen.findByTestId(BACKUP_SECTION_TEST_IDS.failedMessage)).textContent).toBe(
       "Last backup failed Folder is missing",
     );
   });
@@ -93,7 +103,7 @@ describe("SettingsScreen backup: choosing the folder", () => {
 
     await userEvent.click(await button("Choose folder"));
 
-    expect(await screen.findByText("Settings saved")).toBeTruthy();
+    expect(await screen.findByTestIdWithText(TOAST_TEST_IDS.text, "Settings saved")).toBeTruthy();
     expect(callsTo("settings.update")[0]!.input).toEqual({
       ...PROFILE_WITH_FOLDER,
       backupFolder: "/second-drive",
@@ -104,7 +114,7 @@ describe("SettingsScreen backup: choosing the folder", () => {
     const { callsTo } = renderSettings({ "system.pickFolder": () => ({ path: null }) });
 
     await userEvent.click(await button("Choose folder"));
-    await screen.findByRole("button", { name: "Choose folder" });
+    await screen.findByTestId(BACKUP_SECTION_TEST_IDS.chooseFolderButton);
 
     expect(callsTo("settings.update")).toHaveLength(0);
   });
@@ -119,9 +129,9 @@ describe("SettingsScreen backup: Back up now", () => {
 
     await userEvent.click(await button("Back up now"));
 
-    expect(await screen.findByText("Backup complete")).toBeTruthy();
+    expect(await screen.findByTestIdWithText(TOAST_TEST_IDS.text, "Backup complete")).toBeTruthy();
     expect(callsTo("backup.run")).toHaveLength(1);
-    await screen.findByRole("button", { name: "Back up now" });
+    await screen.findByTestId(BACKUP_SECTION_TEST_IDS.backUpNowButton);
     expect(callsTo("backup.status").length).toBeGreaterThan(statusReadsBefore);
   });
 
@@ -134,7 +144,9 @@ describe("SettingsScreen backup: Back up now", () => {
 
     await userEvent.click(await button("Back up now"));
 
-    expect((await screen.findByRole("alert")).textContent).toBe("Error The drive is not connected");
+    expect((await screen.findByTestId(TOAST_TEST_IDS.message)).textContent).toBe(
+      "Error The drive is not connected",
+    );
     expect(callsTo("backup.status").length).toBeGreaterThan(1);
   });
 });

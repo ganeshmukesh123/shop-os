@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Item } from "@shopos/core";
 import {
@@ -9,6 +9,13 @@ import { buildItem, NEGATIVE_INACTIVE_ITEM } from "../../../../../tests/helpers/
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { ToastProvider } from "../../../shared/components/Toast";
 import { ItemsScreen } from "./ItemsScreen";
+import { ITEMS_SCREEN_TEST_IDS } from "./constants";
+import { ITEM_ROW_ACTIONS_TEST_IDS } from "./components/ItemRowActions/constants";
+import { TOAST_TEST_IDS } from "../../../shared/components/Toast/constants";
+import { ITEM_FORM_TEST_IDS } from "../ItemForm/constants";
+import { IMPORT_PREVIEW_TEST_IDS } from "../../import/ImportPreview/constants";
+import { ADJUST_STOCK_DIALOG_TEST_IDS } from "../AdjustStockDialog/constants";
+import { screen, within } from "../../../../../tests/helpers/testIdQueries";
 
 const PIPE = buildItem();
 
@@ -29,14 +36,21 @@ const listInputs = (calls: { commandName: string; input: unknown }[]) =>
   calls.filter((call) => call.commandName === "items.list").map((call) => call.input);
 
 const pipeRow = async () =>
-  (await screen.findByRole("rowheader", { name: "PVC pipe" })).closest("tr")!;
+  (await screen.findByTestId(ITEMS_SCREEN_TEST_IDS.nameRowHeader)).closest("tr")!;
 
 describe("ItemsScreen (design guidelines 5.1, PRD NFR-011)", () => {
   it("an item with negative stock and an inactive item each carry a word", async () => {
     renderItemsScreen([NEGATIVE_INACTIVE_ITEM]);
 
-    expect(await screen.findByText("Negative stock: needs correction")).toBeTruthy();
-    expect(screen.getByText("Inactive")).toBeTruthy();
+    expect(
+      await screen.findByTestIdWithText(
+        ITEMS_SCREEN_TEST_IDS.needsCorrectionBadge,
+        "Negative stock: needs correction",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByTestIdWithText(ITEMS_SCREEN_TEST_IDS.inactiveBadge, "Inactive"),
+    ).toBeTruthy();
   });
 });
 
@@ -46,32 +60,41 @@ describe("ItemsScreen list, search and filters (US-1)", () => {
 
     const row = await pipeRow();
 
-    expect(within(row).getByText("₹120.00")).toBeTruthy();
-    expect(within(row).getByText("10")).toBeTruthy();
-    expect(screen.getByText("1 item")).toBeTruthy();
+    expect(
+      within(row).getByTestIdWithText(ITEMS_SCREEN_TEST_IDS.priceCell, "₹120.00"),
+    ).toBeTruthy();
+    expect(within(row).getByTestIdWithText(ITEMS_SCREEN_TEST_IDS.stockCell, "10")).toBeTruthy();
+    expect(screen.getByTestIdWithText(ITEMS_SCREEN_TEST_IDS.countText, "1 item")).toBeTruthy();
   });
 
   it("invites the first item when the shop has none", async () => {
     renderItemsScreen([]);
 
-    expect(await screen.findByText("No items yet. Add your first item.")).toBeTruthy();
-    expect(screen.getByText("0 items")).toBeTruthy();
+    expect(
+      await screen.findByTestIdWithText(
+        ITEMS_SCREEN_TEST_IDS.emptyText,
+        "No items yet. Add your first item.",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByTestIdWithText(ITEMS_SCREEN_TEST_IDS.countText, "0 items")).toBeTruthy();
   });
 
   it("searches by name and says when nothing matches", async () => {
     const fakeShopos = renderItemsScreen([]);
 
-    await userEvent.type(screen.getByRole("textbox", { name: "Search items by name" }), "tap");
+    await userEvent.type(screen.getByTestId(ITEMS_SCREEN_TEST_IDS.searchInput), "tap");
 
-    expect(await screen.findByText("No items match.")).toBeTruthy();
+    expect(
+      await screen.findByTestIdWithText(ITEMS_SCREEN_TEST_IDS.emptyText, "No items match."),
+    ).toBeTruthy();
     expect(listInputs(fakeShopos.calls).at(-1)).toMatchObject({ query: "tap" });
   });
 
   it("filters to inactive and needs-correction items", async () => {
     const fakeShopos = renderItemsScreen([]);
 
-    await userEvent.click(screen.getByRole("checkbox", { name: "Show inactive" }));
-    await userEvent.click(screen.getByRole("checkbox", { name: "Needs correction" }));
+    await userEvent.click(screen.getByTestId(ITEMS_SCREEN_TEST_IDS.showInactiveCheckbox));
+    await userEvent.click(screen.getByTestId(ITEMS_SCREEN_TEST_IDS.needsCorrectionCheckbox));
 
     await waitFor(() =>
       expect(listInputs(fakeShopos.calls).at(-1)).toMatchObject({
@@ -88,7 +111,9 @@ describe("ItemsScreen actions (US-1, FR-006)", () => {
       "items.update": () => ({ item: { ...PIPE, active: false } }),
     });
 
-    await userEvent.click(within(await pipeRow()).getByRole("button", { name: "Deactivate" }));
+    await userEvent.click(
+      within(await pipeRow()).getByTestId(ITEM_ROW_ACTIONS_TEST_IDS.toggleActiveButton),
+    );
 
     await waitFor(() => expect(listInputs(fakeShopos.calls)).toHaveLength(2));
     expect(fakeShopos.calls).toContainEqual({
@@ -100,28 +125,39 @@ describe("ItemsScreen actions (US-1, FR-006)", () => {
   it("shows the reason when reactivating fails", async () => {
     renderItemsScreen([{ ...PIPE, active: false }]);
 
-    await userEvent.click(within(await pipeRow()).getByRole("button", { name: "Reactivate" }));
+    await userEvent.click(
+      within(await pipeRow()).getByTestId(ITEM_ROW_ACTIONS_TEST_IDS.toggleActiveButton),
+    );
 
-    expect((await screen.findByRole("alert")).textContent).toBe("Error no fake for items.update");
+    expect((await screen.findByTestId(TOAST_TEST_IDS.message)).textContent).toBe(
+      "Error no fake for items.update",
+    );
   });
 
   it("opens the add form and closes it on Cancel", async () => {
     renderItemsScreen([]);
 
-    await userEvent.click(screen.getByRole("button", { name: "Add item" }));
-    expect(screen.getByRole("dialog", { name: "Add item" })).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await userEvent.click(screen.getByTestId(ITEMS_SCREEN_TEST_IDS.addButton));
+    expect(
+      screen.getByTestIdWithRole(ITEM_FORM_TEST_IDS.dialog, { role: "dialog", name: "Add item" }),
+    ).toBeTruthy();
+    await userEvent.click(screen.getByTestId(ITEM_FORM_TEST_IDS.cancelButton));
 
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByTestId(IMPORT_PREVIEW_TEST_IDS.dialog)).toBeNull();
   });
 
   it("edits an item and reloads the list when it is saved", async () => {
     const fakeShopos = renderItemsScreen([PIPE], { "items.update": () => ({ item: PIPE }) });
 
-    await userEvent.click(within(await pipeRow()).getByRole("button", { name: "Edit" }));
-    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await userEvent.click(
+      within(await pipeRow()).getByTestIdWithRole(ITEM_ROW_ACTIONS_TEST_IDS.actionButton, {
+        role: "button",
+        name: "Edit",
+      }),
+    );
+    await userEvent.click(screen.getByTestId(ITEM_FORM_TEST_IDS.saveButton));
 
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId(IMPORT_PREVIEW_TEST_IDS.dialog)).toBeNull());
     expect(listInputs(fakeShopos.calls)).toHaveLength(2);
   });
 
@@ -130,21 +166,31 @@ describe("ItemsScreen actions (US-1, FR-006)", () => {
       "stock.adjust": () => ({ item: PIPE, movement: null }),
     });
 
-    await userEvent.click(within(await pipeRow()).getByRole("button", { name: "Adjust stock" }));
-    await userEvent.type(screen.getByRole("textbox", { name: "Quantity (pcs)" }), "5");
-    await userEvent.type(screen.getByRole("textbox", { name: "Note (required)" }), "New box");
-    await userEvent.click(screen.getByRole("button", { name: "Save adjustment" }));
+    await userEvent.click(
+      within(await pipeRow()).getByTestIdWithRole(ITEM_ROW_ACTIONS_TEST_IDS.actionButton, {
+        role: "button",
+        name: "Adjust stock",
+      }),
+    );
+    await userEvent.type(screen.getByTestId(ADJUST_STOCK_DIALOG_TEST_IDS.quantityInput), "5");
+    await userEvent.type(screen.getByTestId(ADJUST_STOCK_DIALOG_TEST_IDS.noteInput), "New box");
+    await userEvent.click(screen.getByTestId(ADJUST_STOCK_DIALOG_TEST_IDS.saveButton));
 
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId(IMPORT_PREVIEW_TEST_IDS.dialog)).toBeNull());
     expect(listInputs(fakeShopos.calls)).toHaveLength(2);
   });
 
   it("closes the adjust dialog on Cancel", async () => {
     renderItemsScreen([PIPE]);
 
-    await userEvent.click(within(await pipeRow()).getByRole("button", { name: "Adjust stock" }));
-    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await userEvent.click(
+      within(await pipeRow()).getByTestIdWithRole(ITEM_ROW_ACTIONS_TEST_IDS.actionButton, {
+        role: "button",
+        name: "Adjust stock",
+      }),
+    );
+    await userEvent.click(screen.getByTestId(ADJUST_STOCK_DIALOG_TEST_IDS.cancelButton));
 
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByTestId(IMPORT_PREVIEW_TEST_IDS.dialog)).toBeNull();
   });
 });

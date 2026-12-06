@@ -5,6 +5,7 @@ import { uiText } from "../../../../../shared/text/strings";
 import { ProfileTextField } from "../ProfileTextField/ProfileTextField";
 import { TEXT_LIMITS } from "./ShopProfileFields.constants";
 import type { IShopProfileFieldsProps } from "./ShopProfileFields.types";
+import { SHOP_PROFILE_FIELDS_TEST_IDS as TEST_IDS } from "./constants";
 
 /** The shop's name, contact details, bill-number format and bill footer, with the number preview. */
 export function ShopProfileFields({ profile, templateCheck, onChange }: IShopProfileFieldsProps) {
@@ -54,11 +55,11 @@ export function ShopProfileFields({ profile, templateCheck, onChange }: IShopPro
         </Box>
       </Flex>
       {templateCheck.ok ? (
-        <Text size="2">
-          {text.preview}: <b>{templateCheck.example}</b>
+        <Text data-testid={TEST_IDS.previewText} size="2">
+          {text.preview}: <b data-testid={TEST_IDS.previewExampleText}>{templateCheck.example}</b>
         </Text>
       ) : (
-        <StatusMessage role="danger" label={uiText.status.error}>
+        <StatusMessage testId={TEST_IDS.errorMessage} role="danger" label={uiText.status.error}>
           {templateCheck.reason}
         </StatusMessage>
       )}

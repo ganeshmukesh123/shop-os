@@ -1,9 +1,10 @@
-import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
-import { uiText } from "../../../shared/text/strings";
 import { ImportButton } from "./ImportButton";
+import { IMPORT_BUTTON_TEST_IDS } from "./constants";
+import { IMPORT_PREVIEW_TEST_IDS } from "../ImportPreview/constants";
+import { screen } from "../../../../../tests/helpers/testIdQueries";
 
 /** Spec 002 T080: "Import" on the Items screen opens the preview; Escape closes it. */
 describe("ImportButton (spec 002 T080)", () => {
@@ -11,10 +12,12 @@ describe("ImportButton (spec 002 T080)", () => {
     installFakeShopos({});
     renderWithTheme(<ImportButton onImported={vi.fn()} />);
 
-    await userEvent.click(screen.getByRole("button", { name: uiText.importFile.open }));
-    expect(screen.getByRole("dialog")).toBeTruthy();
+    await userEvent.click(screen.getByTestId(IMPORT_BUTTON_TEST_IDS.openButton));
+    expect(
+      screen.getByTestIdWithRole(IMPORT_PREVIEW_TEST_IDS.dialog, { role: "dialog" }),
+    ).toBeTruthy();
     await userEvent.keyboard("{Escape}");
 
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByTestId(IMPORT_PREVIEW_TEST_IDS.dialog)).toBeNull();
   });
 });

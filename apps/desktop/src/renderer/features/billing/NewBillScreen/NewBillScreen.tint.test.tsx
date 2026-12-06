@@ -1,4 +1,3 @@
-import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type {
   BillsSaveInput,
@@ -11,6 +10,13 @@ import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { ToastProvider } from "../../../shared/components/Toast";
 import { NewBillScreen } from "./NewBillScreen";
+import { BILL_SEARCH_BOX_TEST_IDS } from "./components/BillSearchBox/constants";
+import { SHADE_FINDER_TEST_IDS } from "../TintPicker/components/ShadeFinder/constants";
+import { CHOICE_LIST_TEST_IDS } from "../TintPicker/components/ChoiceList/constants";
+import { MIX_PANEL_TEST_IDS } from "../TintPicker/components/MixPanel/constants";
+import { BILL_SUMMARY_PANEL_TEST_IDS } from "./components/BillSummaryPanel/constants";
+import { BILL_LINE_ROW_TEST_IDS } from "../BillLineRow/constants";
+import { screen } from "../../../../../tests/helpers/testIdQueries";
 
 /** Spec 002 T064: a base paint in the bill search opens the tinting desk; the can is billed tinted. */
 const PASTEL = {
@@ -76,15 +82,27 @@ describe("bill screen: tinted paint (spec 002 T064)", () => {
       </ToastProvider>,
     );
 
-    await userEvent.type(screen.getByRole("textbox", { name: /Type 2 or more letters/ }), "royale");
-    await userEvent.click(await screen.findByRole("option", { name: /Royale/ }));
-    await userEvent.type(await screen.findByRole("textbox", { name: "Find a shade" }), "sky");
-    await userEvent.click(await screen.findByRole("radio", { name: /Sky Blue/ }));
-    await userEvent.click(screen.getByRole("radio", { name: "Royale Pastel 4 L" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Add to bill" }));
-    await userEvent.click(await screen.findByRole("button", { name: /Save bill/ }));
+    await userEvent.type(screen.getByTestId(BILL_SEARCH_BOX_TEST_IDS.searchInput), "royale");
+    await userEvent.click(await screen.findByTestId(BILL_SEARCH_BOX_TEST_IDS.matchOption));
+    await userEvent.type(await screen.findByTestId(SHADE_FINDER_TEST_IDS.searchInput), "sky");
+    await userEvent.click(
+      await screen.findByTestIdWithRole(CHOICE_LIST_TEST_IDS.choiceOption, {
+        role: "radio",
+        name: /Sky Blue/,
+      }),
+    );
+    await userEvent.click(
+      screen.getByTestIdWithRole(CHOICE_LIST_TEST_IDS.choiceOption, {
+        role: "radio",
+        name: "Royale Pastel 4 L",
+      }),
+    );
+    await userEvent.click(await screen.findByTestId(MIX_PANEL_TEST_IDS.addToBillButton));
+    await userEvent.click(await screen.findByTestId(BILL_SUMMARY_PANEL_TEST_IDS.saveButton));
 
-    expect(await screen.findByText("Sky Blue: Blue 12.5 ml")).toBeTruthy();
+    expect(
+      await screen.findByTestIdWithText(BILL_LINE_ROW_TEST_IDS.tintText, "Sky Blue: Blue 12.5 ml"),
+    ).toBeTruthy();
     const sent = fake.calls.find((call) => call.commandName === "bills.save")!
       .input as BillsSaveInput;
     expect(sent.lines).toEqual([

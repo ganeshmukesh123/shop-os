@@ -5,6 +5,7 @@ import { LAYOUT } from "../../../shared/constants/layout";
 import { StatusMessage } from "../../../shared/components/StatusMessage/StatusMessage";
 import { uiText } from "../../../shared/text/strings";
 import { LineUnitCell } from "./components/LineUnitCell";
+import { BILL_LINE_ROW_TEST_IDS as TEST_IDS } from "./constants";
 
 interface Props {
   line: DraftLine;
@@ -22,10 +23,10 @@ export const BillLineRow = forwardRef<HTMLInputElement, Props>(function BillLine
   return (
     <>
       <Table.Row align="center">
-        <Table.RowHeaderCell>
+        <Table.RowHeaderCell data-testid={TEST_IDS.nameCell}>
           {line.name}
           {line.tintLabel && (
-            <Text as="div" size="2" color="gray">
+            <Text data-testid={TEST_IDS.tintText} as="div" size="2" color="gray">
               {line.tintLabel}
             </Text>
           )}
@@ -33,6 +34,7 @@ export const BillLineRow = forwardRef<HTMLInputElement, Props>(function BillLine
         </Table.RowHeaderCell>
         <Table.Cell width={LAYOUT.quantityColumnWidth}>
           <TextField.Root
+            data-testid={TEST_IDS.qtyInput}
             ref={qtyRef}
             size="3"
             inputMode="decimal"
@@ -46,6 +48,7 @@ export const BillLineRow = forwardRef<HTMLInputElement, Props>(function BillLine
         </Table.Cell>
         <Table.Cell width={LAYOUT.rateColumnWidth}>
           <TextField.Root
+            data-testid={TEST_IDS.rateInput}
             size="3"
             inputMode="decimal"
             aria-label={`${uiText.bill.rate} ${line.name}`}
@@ -59,6 +62,7 @@ export const BillLineRow = forwardRef<HTMLInputElement, Props>(function BillLine
           <Flex gap="2" align="center">
             <Box width={LAYOUT.lineDiscountFieldWidth}>
               <TextField.Root
+                data-testid={TEST_IDS.discountInput}
                 size="3"
                 inputMode="decimal"
                 aria-label={`${uiText.bill.discount} ${line.name}`}
@@ -76,17 +80,20 @@ export const BillLineRow = forwardRef<HTMLInputElement, Props>(function BillLine
               aria-label="Discount type"
             >
               <SegmentedControl.Item value="rupees">₹</SegmentedControl.Item>
-              <SegmentedControl.Item value="percent">%</SegmentedControl.Item>
+              <SegmentedControl.Item data-testid={TEST_IDS.percentDiscountOption} value="percent">
+                %
+              </SegmentedControl.Item>
             </SegmentedControl.Root>
           </Flex>
         </Table.Cell>
         <Table.Cell justify="end" width={LAYOUT.amountColumnWidth}>
-          <Text weight="bold">
+          <Text data-testid={TEST_IDS.amountText} weight="bold">
             {result.amountPaise === null ? "–" : formatRupees(result.amountPaise)}
           </Text>
         </Table.Cell>
         <Table.Cell width={LAYOUT.actionColumnWidth}>
           <Button
+            data-testid={TEST_IDS.removeButton}
             size="2"
             variant="soft"
             color="gray"
@@ -100,7 +107,7 @@ export const BillLineRow = forwardRef<HTMLInputElement, Props>(function BillLine
       {result.error && (
         <Table.Row>
           <Table.Cell colSpan={6}>
-            <StatusMessage role="danger" label={uiText.status.error}>
+            <StatusMessage testId={TEST_IDS.errorMessage} role="danger" label={uiText.status.error}>
               {line.name}: {result.error}
             </StatusMessage>
           </Table.Cell>

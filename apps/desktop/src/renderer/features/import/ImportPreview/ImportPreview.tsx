@@ -5,6 +5,7 @@ import { ImportSource } from "./components/ImportSource";
 import { PreviewResult } from "./components/PreviewResult";
 import { useImportFile } from "./hooks/useImportFile";
 import type { IImportPreviewProps } from "./types";
+import { IMPORT_PREVIEW_TEST_IDS as TEST_IDS } from "./constants";
 
 /** Import items or shades from a file: preview first, save on confirm (spec 002 T080, FR-011). */
 export function ImportPreview({ onClose, onDone }: IImportPreviewProps) {
@@ -12,7 +13,7 @@ export function ImportPreview({ onClose, onDone }: IImportPreviewProps) {
   const file = useImportFile(onDone);
   return (
     <Dialog.Root open onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <Dialog.Content maxWidth="760px">
+      <Dialog.Content data-testid={TEST_IDS.dialog} maxWidth="760px">
         <Dialog.Title>{text.title}</Dialog.Title>
         <Dialog.Description size="2" mb="3">
           {text.description}

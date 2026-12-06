@@ -6,6 +6,7 @@ import { VariantPreview } from "../VariantPreview";
 import { ValuesStep } from "./components/ValuesStep";
 import { useAddVariants } from "./hooks/useAddVariants";
 import type { IAddVariantsFormProps } from "./types";
+import { ADD_VARIANTS_FORM_TEST_IDS as TEST_IDS } from "./constants";
 
 /**
  * Add variants to an existing family (spec 002 T100, OD-10): add values to its attributes,
@@ -19,7 +20,7 @@ export function AddVariantsForm({ familyId, onClose, onSaved }: IAddVariantsForm
   const unit = form.detail?.variants[0]?.baseUom ?? "";
   return (
     <Dialog.Root open onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <Dialog.Content maxWidth="760px">
+      <Dialog.Content data-testid={TEST_IDS.dialog} maxWidth="760px">
         <Dialog.Title>{fillText(text.addVariants.title, { family: familyName })}</Dialog.Title>
         <Dialog.Description size="2" mb="3">
           {text.addVariants.description}
@@ -34,7 +35,11 @@ export function AddVariantsForm({ familyId, onClose, onSaved }: IAddVariantsForm
             />
           )}
           {form.isNoneNew && (
-            <StatusMessage role="neutral" label={text.addVariants.noneNewLabel}>
+            <StatusMessage
+              testId={TEST_IDS.noneNewMessage}
+              role="neutral"
+              label={text.addVariants.noneNewLabel}
+            >
               {text.addVariants.noneNew}
             </StatusMessage>
           )}
@@ -47,16 +52,27 @@ export function AddVariantsForm({ familyId, onClose, onSaved }: IAddVariantsForm
             onHsn={form.setRowHsn}
           />
           {form.errors.length > 0 && (
-            <StatusMessage role="danger" label={text.errorLabel}>
+            <StatusMessage testId={TEST_IDS.errorMessage} role="danger" label={text.errorLabel}>
               {form.errors.join(" ")}
             </StatusMessage>
           )}
           <Flex gap="3" justify="end">
-            <Button size="3" variant="soft" color="gray" onClick={onClose}>
+            <Button
+              data-testid={TEST_IDS.closeButton}
+              size="3"
+              variant="soft"
+              color="gray"
+              onClick={onClose}
+            >
               {uiText.common.close}
             </Button>
             {hasAttributes && (
-              <Button size="3" loading={form.isBusy} onClick={() => void form.save()}>
+              <Button
+                data-testid={TEST_IDS.addVariantsButton}
+                size="3"
+                loading={form.isBusy}
+                onClick={() => void form.save()}
+              >
                 {text.addVariants.save}
               </Button>
             )}

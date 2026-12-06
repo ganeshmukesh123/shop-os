@@ -1,6 +1,7 @@
-import { screen } from "@testing-library/react";
 import { renderWithTheme } from "../../../../../../../tests/helpers/renderWithTheme";
 import { SettingsField } from "./SettingsField";
+import { SETTINGS_FIELD_TEST_IDS } from "./constants";
+import { screen } from "../../../../../../../tests/helpers/testIdQueries";
 
 describe("SettingsField", () => {
   it("names its input by the label and shows the help text under it", () => {
@@ -11,7 +12,12 @@ describe("SettingsField", () => {
     );
 
     expect(screen.getByLabelText(/Shop name/)).toBeTruthy();
-    expect(screen.getByText("Printed at the top of every bill")).toBeTruthy();
+    expect(
+      screen.getByTestIdWithText(
+        SETTINGS_FIELD_TEST_IDS.hintText,
+        "Printed at the top of every bill",
+      ),
+    ).toBeTruthy();
   });
 
   it("shows no help text when none is given", () => {
@@ -21,6 +27,11 @@ describe("SettingsField", () => {
       </SettingsField>,
     );
 
-    expect(screen.queryByText("Printed at the top of every bill")).toBeNull();
+    expect(
+      screen.queryByTestIdWithText(
+        SETTINGS_FIELD_TEST_IDS.hintText,
+        "Printed at the top of every bill",
+      ),
+    ).toBeNull();
   });
 });

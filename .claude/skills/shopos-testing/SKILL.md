@@ -5,7 +5,7 @@ description: "Use when writing, running or reviewing tests in Shop OS: Vitest un
 
 # Testing in Shop OS
 
-Authority: constitution VI. Architecture: `docs/reference/architecture.md` 11.11 (testing the logic).
+Authority: constitution VI. Architecture: `docs/reference/architecture.md` 11.11 (testing the logic). Finding elements: section 4b.
 
 ## 1. Levels
 
@@ -40,6 +40,48 @@ For `@shopos/core` and any code that writes bills, stock or ledger entries: writ
 - **Edge cases**: zero, one paisa, rounding half, maximum, negative, empty, duplicate, wrong unit, inactive item.
 - **Idempotency**: repeating a write with the same key changes nothing.
 
+## 4a. Principles for every test (unit, integration, end to end)
+
+- **FIRST**: Fast, Independent, Repeatable, Self-validating, Timely.
+- **A failing test says what broke.** Descriptive names and a message on assertions that are not obvious (`expect(stockMilli, "stock after cancelling C1/26-27/000123").toBe(10_000)`).
+- **Test code is production code.** Keep it readable, reviewed and refactored; share helpers and fixtures instead of copy-paste (`billFixtures`, `renderWithTheme`, `testIdQueries`).
+- **Push tests down the pyramid.** If a unit test can catch the bug, do not rely on an end-to-end test for it.
+- **Coverage is a signal, not a goal.** 80% coverage of meaningful assertions beats 100% of shallow ones. The 90% gate (section 7b) stays; reaching it with assertions that check nothing does not count.
+- **Every bug fix gets a test**, at the lowest level that reproduces it.
+- **Keep CI fast.** Target: unit tests on every push, integration tests on every PR, end to end on merge, nightly or before a release. Today CI runs all of them on every PR (`docs/contributing/ci.md`); changing that is a CI change with its own spec.
+
+## 4b. Finding elements: use `data-testid`
+
+Tests find elements by **test id**, not by role, label or text. Components carry the id; the test and the component import the same constant, so a typo fails the typecheck, not a run.
+
+```
+BillSummaryPanel/
+  constants.ts            BILL_SUMMARY_PANEL_TEST_IDS = { saveButton: "bill-summary-panel-save-button" }
+  BillSummaryPanel.tsx    <Button data-testid={TEST_IDS.saveButton}>Save bill</Button>
+  BillSummaryPanel.test.tsx
+                          userEvent.click(screen.getByTestId(BILL_SUMMARY_PANEL_TEST_IDS.saveButton))
+```
+
+Rules:
+
+1. **Attribute and constant.** `data-testid` (lowercase; the name Testing Library and Playwright read). Ids live in the component's `constants.ts` as `<COMPONENT>_TEST_IDS = {...} as const`. Key: camelCase, ends with the kind of element (`saveButton`, `customerNameInput`, `paymentSelect`, `grandTotalText`, `errorMessage`, `lineRow`, `amountCell`). Value: `<component>-<element>` in kebab-case. In the component, import it as `TEST_IDS` (`import { BILL_SUMMARY_PANEL_TEST_IDS as TEST_IDS } from "./constants"`); tests import the full name.
+2. **The id finds; the test still checks what the cashier sees.** Check the text, the disabled state, the word in the alert: `getByTestIdWithText(BILL_SUMMARY_PANEL_TEST_IDS.grandTotalText, "Grand total: ₹240.00")`. An id alone must not be the whole assertion for a number or a message.
+3. **Several elements, one id** (one per bill line, per item row, per option, one button whose label changes): use the helpers in `tests/helpers/testIdQueries.ts`, and import `screen` and `within` from there instead of `@testing-library/react`.
+
+   | Query | Finds the element with the id that also... |
+   |---|---|
+   | `getByTestIdWithText(id, "₹240.00")` | contains this text |
+   | `getByTestIdWithRole(id, { role: "button", name: "New bill" })` | has this role and name |
+   | `getByTestIdWithLabel(id, "Shop name")` | has this label |
+   | `getByTestIdWithValue(id, "60.00")` | shows this input value |
+
+   Every `getBy`, `getAllBy`, `queryBy`, `queryAllBy`, `findBy` and `findAllBy` form exists. Scope with `within(row)` first when you can.
+4. **Never put data in an id.** No item names, bill numbers or indexes (`pipe-row-2`). Pick the row by what it shows.
+5. **Shared status components** take a `testId` prop (`StatusMessage`, `StatusBadge`); the id goes on the callout or badge, not on its label.
+6. **Accessibility is tested on purpose, not by accident.** Because tests no longer find fields by label, keep a few tests whose point is the accessible name (every field has a label, every icon button has a name, status has a word). Those tests may use `getByRole` and `getByLabelText`.
+7. **Role, label and text queries are for accessibility tests** (rule 6) and for the helpers' own matching. Normal tests do not use them to find elements.
+8. **End to end.** Playwright reads the same attribute (`page.getByTestId(id)`). The Playwright specs under `tests/e2e` still use user-facing locators until they are migrated (follow-up); new end-to-end tests use test ids.
+
 ## 5. The test database
 
 `createTestDb()` (`apps/desktop/tests/helpers/testDb.ts`) opens in-memory SQLite and applies every migration, so migrations and triggers are tested by every integration test. Test the triggers directly too ("saved bills and lines cannot be edited or deleted").
@@ -60,6 +102,8 @@ CI requires at least 90% coverage (lines, statements, functions, branches) on `p
 
 - [ ] Failing test written first (core and money paths)
 - [ ] Names describe behaviour; data built with helpers; no single-letter names
+- [ ] Elements found by `data-testid` from the component's `constants.ts`; text, state and numbers still asserted (section 4b)
+- [ ] Every bug fix has a test at the lowest level that reproduces it
 - [ ] Deterministic; fresh database per test; no shared state
 - [ ] Failure paths, atomicity and idempotency covered
 - [ ] `pnpm lint && pnpm typecheck && pnpm test` all pass

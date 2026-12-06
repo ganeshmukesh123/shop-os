@@ -2,13 +2,14 @@ import { Button, Dialog, Flex } from "@radix-ui/themes";
 import { formatRupees } from "@shopos/core";
 import { uiText } from "../../../shared/text/strings";
 import type { IBarcodeChooserProps } from "./types";
+import { BARCODE_CHOOSER_TEST_IDS as TEST_IDS } from "./constants";
 
 /** One scanned code on two or more items: the cashier picks the one being sold (EC-07, T052). */
 export function BarcodeChooser({ code, items, onChoose, onClose }: IBarcodeChooserProps) {
   const text = uiText.bill.barcode;
   return (
     <Dialog.Root open onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <Dialog.Content maxWidth="480px">
+      <Dialog.Content data-testid={TEST_IDS.dialog} maxWidth="480px">
         <Dialog.Title>{text.title.replace("{code}", code)}</Dialog.Title>
         <Dialog.Description size="2" mb="3">
           {text.description}
@@ -16,6 +17,7 @@ export function BarcodeChooser({ code, items, onChoose, onClose }: IBarcodeChoos
         <Flex direction="column" gap="2">
           {items.map((item, itemIndex) => (
             <Button
+              data-testid={TEST_IDS.itemButton}
               key={item.id}
               size="3"
               variant="soft"

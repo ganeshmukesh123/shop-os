@@ -6,6 +6,7 @@ import { uiText } from "../../../../../shared/text/strings";
 import { MIN_QUERY_LENGTH } from "../../constants";
 import { looksLikeScannedCode } from "./scannedCode";
 import type { IBillSearchBoxProps } from "./types";
+import { BILL_SEARCH_BOX_TEST_IDS as TEST_IDS } from "./constants";
 
 /** The item search: type, move with the arrow keys, press Enter or click to add. */
 export const BillSearchBox = forwardRef<HTMLInputElement, IBillSearchBoxProps>(
@@ -34,6 +35,7 @@ export const BillSearchBox = forwardRef<HTMLInputElement, IBillSearchBoxProps>(
     return (
       <Box position="relative">
         <TextField.Root
+          data-testid={TEST_IDS.searchInput}
           ref={searchRef}
           size="3"
           autoFocus
@@ -45,17 +47,21 @@ export const BillSearchBox = forwardRef<HTMLInputElement, IBillSearchBoxProps>(
         />
         {query.trim().length >= MIN_QUERY_LENGTH && (
           <ul
+            data-testid={TEST_IDS.matchesList}
             role="listbox"
             aria-label={uiText.bill.matchingItems}
             className="shopos-search-results"
           >
             {matches.length === 0 && (
               <li className="shopos-search-empty">
-                <Text color="gray">{uiText.bill.noMatch}</Text>
+                <Text data-testid={TEST_IDS.noMatchText} color="gray">
+                  {uiText.bill.noMatch}
+                </Text>
               </li>
             )}
             {matches.map((matchingRow, listIndex) => (
               <li
+                data-testid={TEST_IDS.matchOption}
                 key={matchingRow.id}
                 role="option"
                 aria-selected={listIndex === highlightedIndex}
@@ -72,7 +78,7 @@ export const BillSearchBox = forwardRef<HTMLInputElement, IBillSearchBoxProps>(
                     ({matchingRow.item ? matchingRow.item.unit : uiText.bill.grid.familyRow})
                   </Text>
                 </span>
-                <span>
+                <span data-testid={TEST_IDS.matchDetailText}>
                   {fillText(uiText.bill.searchResultStock, {
                     price: formatRupees(matchingRow.pricePaise),
                     quantity: formatQuantity(matchingRow.stockMilli),

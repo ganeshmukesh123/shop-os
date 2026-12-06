@@ -1,6 +1,7 @@
 import { Button, Flex } from "@radix-ui/themes";
 import { uiText } from "../../../../../shared/text/strings";
 import type { IItemRowActionsProps } from "./types";
+import { ITEM_ROW_ACTIONS_TEST_IDS as TEST_IDS } from "./constants";
 
 /** An item row's buttons: Edit, Adjust stock, Units (spec 002 T037), Names, History, Add variants (T100), Merge (T051) and Deactivate or Reactivate. */
 export function ItemRowActions(props: IItemRowActionsProps) {
@@ -19,11 +20,23 @@ export function ItemRowActions(props: IItemRowActionsProps) {
   return (
     <Flex gap="2" justify="end">
       {buttons.map((button) => (
-        <Button key={button.label} size="2" variant="soft" onClick={button.onClick}>
+        <Button
+          data-testid={TEST_IDS.actionButton}
+          key={button.label}
+          size="2"
+          variant="soft"
+          onClick={button.onClick}
+        >
           {button.label}
         </Button>
       ))}
-      <Button size="2" variant="soft" color="gray" onClick={props.onToggleActive}>
+      <Button
+        data-testid={TEST_IDS.toggleActiveButton}
+        size="2"
+        variant="soft"
+        color="gray"
+        onClick={props.onToggleActive}
+      >
         {item.active ? uiText.items.deactivate : uiText.items.reactivate}
       </Button>
     </Flex>

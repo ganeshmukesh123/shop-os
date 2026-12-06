@@ -1,10 +1,21 @@
-import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { APP_TEST_IDS } from "../../../src/renderer/app/App/constants";
+import { ITEMS_SCREEN_TEST_IDS } from "../../../src/renderer/features/inventory/ItemsScreen/constants";
+import { ITEM_FORM_TEST_IDS } from "../../../src/renderer/features/inventory/ItemForm/constants";
+import { ITEM_UNIT_FIELDS_TEST_IDS } from "../../../src/renderer/features/inventory/ItemForm/components/ItemUnitFields/constants";
+import { ITEM_ROW_ACTIONS_TEST_IDS } from "../../../src/renderer/features/inventory/ItemsScreen/components/ItemRowActions/constants";
+import { ADJUST_STOCK_DIALOG_TEST_IDS } from "../../../src/renderer/features/inventory/AdjustStockDialog/constants";
+import { screen, within } from "../../helpers/testIdQueries";
 
-export const navigation = () => screen.getByRole("navigation", { name: "Main" });
+export const navigation = () => screen.getByTestId(APP_TEST_IDS.mainNav);
 
 export async function openScreen(screenLabel: "Items" | "New bill" | "Settings") {
-  await userEvent.click(within(navigation()).getByRole("button", { name: screenLabel }));
+  await userEvent.click(
+    within(navigation()).getByTestIdWithRole(APP_TEST_IDS.navButton, {
+      role: "button",
+      name: screenLabel,
+    }),
+  );
   await screen.findByRole("heading", { name: screenLabel });
 }
 
@@ -17,34 +28,45 @@ interface INewItem {
 
 /** Fills the Add item form the way the shop owner does, and saves it. */
 export async function addItemOnScreen(newItem: INewItem) {
-  await userEvent.click(screen.getByRole("button", { name: "Add item" }));
-  await userEvent.type(screen.getByRole("textbox", { name: /Item name/ }), newItem.name);
+  await userEvent.click(screen.getByTestId(ITEMS_SCREEN_TEST_IDS.addButton));
+  await userEvent.type(screen.getByTestId(ITEM_FORM_TEST_IDS.itemNameInput), newItem.name);
   if (newItem.unit) {
-    await userEvent.click(screen.getByRole("combobox", { name: "Unit" }));
-    await userEvent.click(await screen.findByRole("option", { name: newItem.unit }));
+    await userEvent.click(screen.getByTestId(ITEM_UNIT_FIELDS_TEST_IDS.unitSelect));
+    await userEvent.click(
+      await screen.findByTestIdWithRole(ITEM_UNIT_FIELDS_TEST_IDS.unitOption, {
+        role: "option",
+        name: newItem.unit,
+      }),
+    );
   }
-  await userEvent.type(screen.getByRole("textbox", { name: /Selling price/ }), newItem.price);
+  await userEvent.type(screen.getByTestId(ITEM_FORM_TEST_IDS.sellingPriceInput), newItem.price);
   if (newItem.opening)
     await userEvent.type(
-      screen.getByRole("textbox", { name: "Opening quantity" }),
+      screen.getByTestId(ITEM_FORM_TEST_IDS.openingQuantityInput),
       newItem.opening,
     );
-  await userEvent.click(screen.getByRole("button", { name: "Save" }));
+  await userEvent.click(screen.getByTestId(ITEM_FORM_TEST_IDS.saveButton));
 }
 
 /** The table row of one item, once the real list has loaded it. */
 export async function itemRow(itemName: string): Promise<HTMLElement> {
-  const rowHeader = await screen.findByRole("rowheader", { name: itemName });
+  const rowHeader = await screen.findByTestIdWithRole(ITEMS_SCREEN_TEST_IDS.nameRowHeader, {
+    role: "rowheader",
+    name: itemName,
+  });
   return rowHeader.closest("tr")!;
 }
 
 export async function adjustStockOnScreen(itemName: string, mode: "Add" | "Set", quantity: string) {
   await userEvent.click(
-    within(await itemRow(itemName)).getByRole("button", { name: "Adjust stock" }),
+    within(await itemRow(itemName)).getByTestIdWithRole(ITEM_ROW_ACTIONS_TEST_IDS.actionButton, {
+      role: "button",
+      name: "Adjust stock",
+    }),
   );
   const modeLabel = mode === "Add" ? "Add to stock" : "Set stock to";
   await userEvent.click(screen.getByRole("radio", { name: modeLabel }));
-  await userEvent.type(screen.getByRole("textbox", { name: /^Quantity/ }), quantity);
-  await userEvent.type(screen.getByRole("textbox", { name: "Note (required)" }), "Counted");
-  await userEvent.click(screen.getByRole("button", { name: "Save adjustment" }));
+  await userEvent.type(screen.getByTestId(ADJUST_STOCK_DIALOG_TEST_IDS.quantityInput), quantity);
+  await userEvent.type(screen.getByTestId(ADJUST_STOCK_DIALOG_TEST_IDS.noteInput), "Counted");
+  await userEvent.click(screen.getByTestId(ADJUST_STOCK_DIALOG_TEST_IDS.saveButton));
 }
