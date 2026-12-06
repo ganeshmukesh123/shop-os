@@ -80,6 +80,7 @@ export const uiText = {
     active: "Active",
     edit: "Edit",
     adjust: "Adjust stock",
+    moreActions: "More actions for {item}",
     deactivate: "Deactivate",
     reactivate: "Reactivate",
   },

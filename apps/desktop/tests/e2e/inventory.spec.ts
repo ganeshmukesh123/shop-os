@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { addItem, launch } from "./launch";
+import { chooseRowAction } from "./rowActions";
 
 // quickstart.md scenario 1 (spec US1 scenarios 1 to 6)
 test("inventory: add, edit, adjust, search, duplicate and decimal rules", async () => {
@@ -23,7 +24,7 @@ test("inventory: add, edit, adjust, search, duplicate and decimal rules", async 
     await expect(page.getByText("10 items")).toBeVisible();
 
     // edit price
-    await page.getByRole("row", { name: /Tape/ }).getByRole("button", { name: "Edit" }).click();
+    await chooseRowAction(page, page.getByRole("row", { name: /Tape/ }), "Edit");
     await page.getByLabel("Selling price").fill("99.50");
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByRole("row", { name: /Tape/ })).toContainText("₹99.50");

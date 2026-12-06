@@ -9,6 +9,7 @@ import { buildItem, NEGATIVE_INACTIVE_ITEM } from "../../../../../tests/helpers/
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { ToastProvider } from "../../../shared/components/Toast";
 import { ItemsScreen } from "./ItemsScreen";
+import { chooseRowAction } from "../../../../../tests/helpers/rowActions";
 
 const PIPE = buildItem();
 
@@ -88,7 +89,7 @@ describe("ItemsScreen actions (US-1, FR-006)", () => {
       "items.update": () => ({ item: { ...PIPE, active: false } }),
     });
 
-    await userEvent.click(within(await pipeRow()).getByRole("button", { name: "Deactivate" }));
+    await chooseRowAction(await pipeRow(), "Deactivate");
 
     await waitFor(() => expect(listInputs(fakeShopos.calls)).toHaveLength(2));
     expect(fakeShopos.calls).toContainEqual({
@@ -100,7 +101,7 @@ describe("ItemsScreen actions (US-1, FR-006)", () => {
   it("shows the reason when reactivating fails", async () => {
     renderItemsScreen([{ ...PIPE, active: false }]);
 
-    await userEvent.click(within(await pipeRow()).getByRole("button", { name: "Reactivate" }));
+    await chooseRowAction(await pipeRow(), "Reactivate");
 
     expect((await screen.findByRole("alert")).textContent).toBe("Error no fake for items.update");
   });
@@ -118,7 +119,7 @@ describe("ItemsScreen actions (US-1, FR-006)", () => {
   it("edits an item and reloads the list when it is saved", async () => {
     const fakeShopos = renderItemsScreen([PIPE], { "items.update": () => ({ item: PIPE }) });
 
-    await userEvent.click(within(await pipeRow()).getByRole("button", { name: "Edit" }));
+    await chooseRowAction(await pipeRow(), "Edit");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());

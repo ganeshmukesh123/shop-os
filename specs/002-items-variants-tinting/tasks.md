@@ -239,6 +239,12 @@ description: "Task list for feature 002: item families, variants, search, merge,
 The 500-combination cap stays (OD-9).
 - [x] T101 Refuse reactivating a merged-away item through `items.update` (the Items screen's Reactivate) with `MERGED`, the rule `variants.setActive` already has, shared in `desktop/src/main/services/mergedItem/` (FR-008, research D6; found by the review of the onboarding guides, 2026-12-05) _(test first: service tests and IT-INV-12)_
 
+**Items list: fewer buttons, more data (owner request 2026-12-06; design: https://claude.ai/artifact/3txGHQHYqjhaGBYsfNEh3a, frame "A")**
+
+Each item row showed eight equal buttons that took most of the row. The same actions stay; only where they sit changes. No command, data or rule changes.
+
+- [ ] T102 Keep **Adjust stock** on each item row and move Edit, Units, Names and codes, History, Add variants (family rows only), Merge and Deactivate or Reactivate into a **⋯** menu (Radix `DropdownMenu`, named "More actions for {item}"); screen, integration and e2e tests choose row actions through the menu (light and dark by eye stays open) _(test first: ItemRowActions.test.tsx)_
+
 ## Dependencies and execution order
 
 ```

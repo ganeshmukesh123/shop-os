@@ -110,18 +110,18 @@ try **Print**, **Save PDF** and **New bill**.
 | Try              | Do                                                  | Expect                                      |
 | ---------------- | --------------------------------------------------- | ------------------------------------------- |
 | Needs correction | tick the box                                        | Putty Knife, at -1                          |
-| Inactive         | tick **Show inactive**                              | Tube Light 40W; **Reactivate** it           |
+| Inactive         | tick **Show inactive**                              | Tube Light 40W; **⋯** → **Reactivate**      |
 | Add item         | **Add item**: `Hose Clamp`, pcs, ₹25, opening 50    | appears in the list                         |
 | Duplicate name   | **Add item** named `Primer 1L`                      | refused; the existing item is shown         |
-| Edit             | change Teflon Tape to ₹18                           | new bills use ₹18; old bills keep ₹15       |
+| Edit             | **⋯** → **Edit** on Teflon Tape, ₹18                | new bills use ₹18; old bills keep ₹15       |
 | Adjust stock     | Putty Knife, **Set stock to** 20, note              | warning clears                              |
-| History          | **History** on LED Bulb 9W                          | opening, receipt, sales                     |
-| Names and codes  | add a search name to Padlock 50mm                   | New bill finds it                           |
-| Units            | **Units** on a House Wire variant                   | roll = 90 m                                 |
-| Add variants     | **Add variants** on a PVC Pipe row                  | add a new size                              |
+| History          | **⋯** → **History** on LED Bulb 9W                  | opening, receipt, sales                     |
+| Names and codes  | **⋯** → **Names and codes** on Padlock 50mm         | New bill finds it                           |
+| Units            | **⋯** → **Units** on a House Wire variant           | roll = 90 m                                 |
+| Add variants     | **⋯** → **Add variants** on a PVC Pipe row          | add a new size                              |
 | New family       | **New family**                                      | axes, preview, opening stock                |
 | Data issues      | **Data issues**                                     | one open "Shared barcode"                   |
-| Merge            | **Merge** on `Anchor switch 6 A` into the 6A switch | stock moves to the item you keep            |
+| Merge            | **⋯** → **Merge** on `Anchor switch 6 A`, keep 6A   | stock moves to the item you keep            |
 | Reverse a merge  | **Merge log**, **Reverse**, reason                  | both items back (allowed for 30 days)       |
 | Labels           | **Labels**: add items, **Export PDF**               | a label sheet                               |
 
