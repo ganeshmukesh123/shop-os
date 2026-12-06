@@ -35,9 +35,14 @@ export interface DraftBill {
   billDiscMode: "rupees" | "percent";
 }
 
+/** The boxes of a bill line a typed value can be wrong in. */
+export type DraftLineField = "qty" | "rate" | "discount";
+
 export interface DraftLineResult {
   amountPaise: number | null;
   error: string | null;
+  /** The box the error is about; absent when it is about the line as a whole (an amount too large) */
+  errorField?: DraftLineField;
   /** The quantity in the item's own unit, for "2 roll (180 m)"; present when the line is valid */
   baseQtyMilli?: number;
 }
@@ -56,6 +61,8 @@ export interface DraftEvaluation {
   billDiscountPaise: number;
   grandTotalPaise: number;
   errors: string[];
+  /** The bill discount box holds what one of the errors is about */
+  isBillDiscountInvalid: boolean;
   valid: boolean;
   /** Wire-format lines, present only when the whole bill is valid. */
   input: DraftInputLine[] | null;
@@ -118,19 +125,20 @@ export function evaluateDraft(draftBill: DraftBill): DraftEvaluation {
 
   const lines: DraftLineResult[] = draftBill.lines.map((draftLine) => {
     const enteredMilli = parseQuantity(draftLine.qty);
-    if (enteredMilli === null || enteredMilli <= 0) return fail("Quantity must be more than 0");
+    if (enteredMilli === null || enteredMilli <= 0)
+      return fail("Quantity must be more than 0", "qty");
     const converted = baseQuantity(draftLine, enteredMilli);
-    if (typeof converted === "string") return fail(converted);
+    if (typeof converted === "string") return fail(converted, "qty");
     const quantityMilli = converted;
     if (!isValidQuantity(quantityMilli, draftLine.allowsDecimal))
-      return fail("This unit accepts whole numbers only");
+      return fail("This unit accepts whole numbers only", "qty");
     const rate = parseRupees(draftLine.rate);
-    if (rate === null) return fail("Enter the rate in rupees");
+    if (rate === null) return fail("Enter the rate in rupees", "rate");
     try {
       // Inside the try: an amount too large to hold exactly must become a line error, never a throw.
       const gross = mulQtyRate(quantityMilli, rate);
       const disc = lineDiscount(draftLine, gross);
-      if ("error" in disc) return fail(disc.error);
+      if ("error" in disc) return fail(disc.error, "discount");
       const amount = computeLine({
         quantityMilli: quantityMilli,
         ratePaise: rate,
@@ -150,9 +158,9 @@ export function evaluateDraft(draftBill: DraftBill): DraftEvaluation {
     }
   });
 
-  function fail(error: string): DraftLineResult {
+  function fail(error: string, errorField?: DraftLineField): DraftLineResult {
     allLinesOk = false;
-    return { amountPaise: null, error };
+    return { amountPaise: null, error, ...(errorField ? { errorField } : {}) };
   }
 
   const linesTotalPaise = lines.reduce(
@@ -160,16 +168,22 @@ export function evaluateDraft(draftBill: DraftBill): DraftEvaluation {
     0,
   );
   let billDiscountPaise = 0;
+  let isBillDiscountInvalid = false;
+  const refuseBillDiscount = (error: string) => {
+    errors.push(error);
+    isBillDiscountInvalid = true;
+  };
   if (draftBill.billDisc.trim() !== "") {
     if (draftBill.billDiscMode === "percent") {
       const bp = parsePercentBp(draftBill.billDisc);
-      if (bp === null) errors.push("Bill discount % must be 0 to 100");
+      if (bp === null) refuseBillDiscount("Bill discount % must be 0 to 100");
       else billDiscountPaise = discountFromPercent(linesTotalPaise, bp);
     } else {
       const enteredBillDiscountPaise = parseRupees(draftBill.billDisc);
-      if (enteredBillDiscountPaise === null) errors.push("Enter the bill discount in rupees");
+      if (enteredBillDiscountPaise === null)
+        refuseBillDiscount("Enter the bill discount in rupees");
       else if (enteredBillDiscountPaise > linesTotalPaise)
-        errors.push("Bill discount cannot be more than the total");
+        refuseBillDiscount("Bill discount cannot be more than the total");
       else billDiscountPaise = enteredBillDiscountPaise;
     }
   }
@@ -184,6 +198,7 @@ export function evaluateDraft(draftBill: DraftBill): DraftEvaluation {
     billDiscountPaise,
     grandTotalPaise: linesTotalPaise - billDiscountPaise,
     errors,
+    isBillDiscountInvalid,
     valid,
     input: valid ? inputs : null,
   };

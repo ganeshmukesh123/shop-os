@@ -136,3 +136,39 @@ describe("evaluateDraft never throws", () => {
     expect(evaluate().valid).toBe(false);
   });
 });
+
+describe("evaluateDraft says which field is wrong (issue 269)", () => {
+  it.each([
+    ["a quantity of 0", { qty: "0" }, "qty"],
+    ["an empty quantity", { qty: "" }, "qty"],
+    ["a fraction of a whole-number unit", { qty: "2.5" }, "qty"],
+    ["a rate that is not rupees", { rate: "x" }, "rate"],
+    ["a percent discount above 100", { disc: "150", discMode: "percent" }, "discount"],
+    ["a discount that is not rupees", { disc: "abc" }, "discount"],
+    ["a discount above the line amount", { disc: "101" }, "discount"],
+  ] as const)("names the field for %s", (_problem, overrides, expectedField) => {
+    const result = evaluateDraft(bill([line(overrides)])).lines[0]!;
+
+    expect(result.errorField).toBe(expectedField);
+  });
+
+  it("names no field for a valid line, or for an amount too large to hold", () => {
+    expect(evaluateDraft(bill([line()])).lines[0]!.errorField).toBeUndefined();
+    const huge = line({ qty: "9000000000000", rate: "9000000000000" });
+    expect(evaluateDraft(bill([huge])).lines[0]!.errorField).toBeUndefined();
+  });
+
+  it.each([
+    ["a percent above 100", { billDisc: "150", billDiscMode: "percent" }],
+    ["an amount that is not rupees", { billDisc: "abc" }],
+    ["more than the total", { billDisc: "101" }],
+  ] as const)("flags the bill discount box for %s", (_problem, overrides) => {
+    expect(evaluateDraft(bill([line()], overrides)).isBillDiscountInvalid).toBe(true);
+  });
+
+  it("does not flag the bill discount box when it is fine, empty, or the lines are wrong", () => {
+    expect(evaluateDraft(bill([line()], { billDisc: "10" })).isBillDiscountInvalid).toBe(false);
+    expect(evaluateDraft(bill([line()])).isBillDiscountInvalid).toBe(false);
+    expect(evaluateDraft(bill([line({ qty: "0" })])).isBillDiscountInvalid).toBe(false);
+  });
+});

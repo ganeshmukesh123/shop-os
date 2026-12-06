@@ -441,7 +441,7 @@ grid (W29) or, for a base paint, the tinting desk (W35).
 | 8 | UI | `NewBillScreen.tsx:69` `chooseRow` | Variant row → `addItemAndClearSearch` (`:61`). Family row → `setGridFamily` → `FamilyPicker` (`components/FamilyPicker/FamilyPicker.tsx:13`): base paint → `TintPicker` (W35), others → `VariantGrid` (W29) |
 | 9 | UI | `useBillForm/useBillForm.ts:43` `addItemToForm` | Item already on the bill → its quantity +1 (`"2"` → `"3"`). New → `buildLine` (`:11`): qty "1", rate from the item price, no discount |
 | 10 | UI | `useQuantityFocus.ts:12,25` | Remembers the line; after render focuses and selects its quantity, so typing "3" replaces "1" |
-| 11 | UI | `BillLineRow.tsx:43` | Enter in quantity → focus back to search for the next item |
+| 11 | UI | `BillLineRow.tsx:53` | Enter in quantity → focus back to search for the next item |
 | 12 | UI | `useBillForm.ts:71` | `evaluateDraft` re-runs (W9); autosave starts (W10) |
 
 ```
@@ -477,13 +477,15 @@ field onChange
      (useBillForm.ts:73-104, immutable copy of the form)
   -> evaluation = useMemo(evaluateDraft(form.draft))   useBillForm.ts:71
        core/draftBill.ts  evaluateDraft: never throws
-  -> BillLineRow: amount or "–" + error text   BillLineRow.tsx:82,97
+  -> BillLineRow: amount or "–" + error text   BillLineRow.tsx:94,109
+     the box named by errorField is aria-invalid, described by that text
   -> BillSummaryPanel: totals, errors, Save    BillSummaryPanel.tsx
+     isBillDiscountInvalid marks the bill discount box
   -> useRoundedTotal: round off for display    useRoundedTotal.ts:24
   -> useDraftAutosave (W10)
 ```
 
-How `evaluateDraft` reads each line (`core/draftBill.ts`):
+How `evaluateDraft` reads each line (`core/draftBill.ts`). An error also names the box it is about (`errorField`: `qty`, `rate` or `discount`), so the screen can mark that box:
 
 | Typed | Result |
 |---|---|
@@ -499,12 +501,12 @@ How `evaluateDraft` reads each line (`core/draftBill.ts`):
 
 | Control | Code | Effect |
 |---|---|---|
-| Customer name | `BillSummaryPanel.tsx:28` | `updateForm({customerName})`, max 80 |
+| Customer name | `BillSummaryPanel.tsx:33` | `updateForm({customerName})`, max 80 |
 | Payment | `:39` | `cash / upi / card / unpaid` label only |
 | Bill discount + ₹/% | `:65-83` | `updateDraft` |
-| Remove | `BillLineRow.tsx:86` → `removeLine` | line gone |
-| **Clear** | `BillSummaryPanel.tsx:102` → `resetForm` (`useBillForm.ts:116`) | new empty form **with a new `clientBillId`**; disabled when already empty |
-| Save button | `BillSummaryPanel.tsx:111` | `disabled` while `evaluation.valid` is false |
+| Remove | `BillLineRow.tsx:98` → `removeLine` | line gone |
+| **Clear** | `BillSummaryPanel.tsx:115` → `resetForm` (`useBillForm.ts:116`) | new empty form **with a new `clientBillId`**; disabled when already empty |
+| Save button | `BillSummaryPanel.tsx:117` | `disabled` while `evaluation.valid` is false |
 
 Display rounding: `useRoundedTotal` reads `settings.get` **once when the screen
 mounts**. If rounding is on, ₹849.60 shows "Round off +₹0.40, Grand total
@@ -571,7 +573,7 @@ bill screen.
 
 | # | Tag | Code | What happens |
 |---|---|---|---|
-| 1 | UI | `BillSummaryPanel.tsx:111` or `useBillSave/useBillSave.ts:38-50` | Click, or `keydown` Ctrl/Cmd+S (`preventDefault` stops the browser's "save page") |
+| 1 | UI | `BillSummaryPanel.tsx:117` or `useBillSave/useBillSave.ts:38-50` | Click, or `keydown` Ctrl/Cmd+S (`preventDefault` stops the browser's "save page") |
 | 2 | UI | `useBillSave.ts:67` | `evaluation.valid === false` → toast first error ("Fix the highlighted lines") and stop |
 | 3 | UI | `:72` | `input === null` or `isSaveRunning` (ref, set at once) → return silently |
 | 4 | UI | `:76-77` | Lock, `isSaving` → button spinner |
