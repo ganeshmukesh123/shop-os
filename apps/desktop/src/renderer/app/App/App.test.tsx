@@ -70,6 +70,16 @@ describe("App navigation (keyboard first: Ctrl+1 to Ctrl+3)", () => {
   });
 });
 
+describe("App side menu width", () => {
+  it("keeps its width when a wide screen pushes against it (it does not shrink)", async () => {
+    renderApp();
+
+    const sideMenu = await screen.findByRole("navigation", { name: "Main" });
+
+    expect(sideMenu.className).toContain("rt-r-fs-0");
+  });
+});
+
 describe("App correction count (US-1: negative stock needs a correction)", () => {
   it("shows how many items need a stock correction beside Items", async () => {
     renderApp({ "items.list": () => ({ items: [], total: 3 }) });
