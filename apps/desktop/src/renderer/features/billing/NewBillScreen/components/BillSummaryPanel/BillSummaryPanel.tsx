@@ -2,9 +2,11 @@ import { Box, Button, Flex, SegmentedControl, Select, Text, TextField } from "@r
 import { formatRupees, PAYMENT_MODES, type PaymentMode } from "@shopos/core";
 import { StatusMessage } from "../../../../../shared/components/StatusMessage/StatusMessage";
 import { LAYOUT } from "../../../../../shared/constants/layout";
+import { invalidFieldProps } from "../../../../../shared/forms/invalidFieldProps";
 import { uiText } from "../../../../../shared/text/strings";
 import { isEmptyForm } from "../../../billForm";
 import { RoundOffLine } from "../../../RoundOffLine/RoundOffLine";
+import { BILL_DISCOUNT_ERRORS_ID } from "./constants";
 import type { IBillSummaryPanelProps } from "./types";
 
 /** Customer, payment, discount, the totals, and the Clear and Save buttons. */
@@ -18,6 +20,9 @@ export function BillSummaryPanel({
   onClear,
   onSave,
 }: IBillSummaryPanelProps) {
+  const shownErrors = evaluation.errors.filter(
+    (errorMessage) => !errorMessage.startsWith("Fix") && !errorMessage.startsWith("Add"),
+  );
   return (
     <Flex gap="4" wrap="wrap" align="start">
       <Flex direction="column" gap="3" flexGrow="1" minWidth={LAYOUT.formColumnMinWidth}>
@@ -69,6 +74,7 @@ export function BillSummaryPanel({
               aria-label={uiText.bill.billDiscount}
               value={form.draft.billDisc}
               placeholder={uiText.placeholders.bill.discount}
+              {...invalidFieldProps(evaluation.isBillDiscountInvalid, BILL_DISCOUNT_ERRORS_ID)}
               onChange={(changeEvent) => onDraftChange({ billDisc: changeEvent.target.value })}
             />
           </Box>
@@ -91,15 +97,15 @@ export function BillSummaryPanel({
         <Text size="7" weight="bold" aria-live="polite">
           {uiText.bill.grandTotal}: {formatRupees(roundedTotal.roundedTotalPaise)}
         </Text>
-        {evaluation.errors
-          .filter(
-            (errorMessage) => !errorMessage.startsWith("Fix") && !errorMessage.startsWith("Add"),
-          )
-          .map((errorMessage) => (
-            <StatusMessage key={errorMessage} role="danger" label={uiText.status.error}>
-              {errorMessage}
-            </StatusMessage>
-          ))}
+        {shownErrors.length > 0 && (
+          <Flex id={BILL_DISCOUNT_ERRORS_ID} direction="column" gap="2" align="end">
+            {shownErrors.map((errorMessage) => (
+              <StatusMessage key={errorMessage} role="danger" label={uiText.status.error}>
+                {errorMessage}
+              </StatusMessage>
+            ))}
+          </Flex>
+        )}
         <Flex gap="3">
           <Button
             size="3"

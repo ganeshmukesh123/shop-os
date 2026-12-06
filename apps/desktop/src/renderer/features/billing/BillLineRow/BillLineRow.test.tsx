@@ -2,6 +2,7 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Table } from "@radix-ui/themes";
 import type { DraftLine, DraftLineResult } from "@shopos/core";
+import { errorSaidFor } from "../../../../../tests/helpers/errorSaidFor";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { BillLineRow } from "./BillLineRow";
 
@@ -100,5 +101,36 @@ describe("BillLineRow (design guidelines 5.1, PRD NFR-011)", () => {
     );
 
     expect(screen.getByRole("alert").textContent).toBe("Error Pipe: Quantity must be more than 0");
+  });
+});
+
+describe("BillLineRow marks the box that is wrong (issue 269)", () => {
+  const boxes = () => ({
+    qty: screen.getByLabelText("Qty Pipe"),
+    rate: screen.getByLabelText("Rate (₹) Pipe"),
+    discount: screen.getByLabelText("Discount Pipe"),
+  });
+
+  it.each([
+    ["qty", "Quantity must be more than 0"],
+    ["rate", "Enter the rate in rupees"],
+    ["discount", "Enter the discount in rupees"],
+  ] as const)("marks only the %s box and points it at the line's message", (field, error) => {
+    renderRow({ amountPaise: null, error, errorField: field });
+
+    const marked = Object.entries(boxes()).filter(([, box]) => errorSaidFor(box) !== null);
+
+    expect(marked.map(([name]) => name)).toEqual([field]);
+    expect(errorSaidFor(boxes()[field])).toContain(error);
+  });
+
+  it("marks nothing when the error is about the line as a whole, or there is none", () => {
+    renderRow({ amountPaise: null, error: "Invalid line" });
+
+    expect(Object.values(boxes()).map((box) => box.getAttribute("aria-invalid"))).toEqual([
+      null,
+      null,
+      null,
+    ]);
   });
 });
