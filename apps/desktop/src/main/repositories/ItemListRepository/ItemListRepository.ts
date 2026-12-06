@@ -24,7 +24,7 @@ const nameContains = (query: string | undefined): SQL | undefined =>
     ? sql`${itemVariant.displayName} LIKE ${"%" + escapeLike(query) + "%"} ESCAPE '\\' COLLATE NOCASE`
     : undefined;
 
-function toItemListRow(variantRow: VariantRow): IItemListItemRow {
+export function toItemListRow(variantRow: VariantRow): IItemListItemRow {
   return {
     kind: "item",
     id: variantRow.id,
@@ -52,16 +52,16 @@ export class ItemListRepository {
 
   countTiles(): IItemCounts {
     return {
-      allActive: this.countItems(this.tileCondition("allActive")),
-      needsCorrection: this.countItems(this.tileCondition("needsCorrection")),
+      allActive: this.countItems(this.conditionFor("allActive")),
+      needsCorrection: this.countItems(this.conditionFor("needsCorrection")),
       families: this.familiesWithManyItems().length,
-      inactive: this.countItems(this.tileCondition("inactive")),
+      inactive: this.countItems(this.conditionFor("inactive")),
     };
   }
 
   /** One page of the tile's items, by name ignoring case; total counts the whole tile. */
   listItemRows({ tile, query, limit, offset }: ITilePage): IItemListPage {
-    const condition = and(this.tileCondition(tile), nameContains(query));
+    const condition = and(this.conditionFor(tile), nameContains(query));
     const rows = this.databaseHandle
       .select()
       .from(itemVariant)
@@ -73,6 +73,17 @@ export class ItemListRepository {
     return { rows: rows.map(toItemListRow), total: this.countItems(condition) };
   }
 
+  /** Every row of the tile whose name contains the search, A to Z ("Inactive" searches this way). */
+  itemRowsMatchingName(query: string, tile: ItemTile): IItemListItemRow[] {
+    return this.databaseHandle
+      .select()
+      .from(itemVariant)
+      .where(and(this.conditionFor(tile), nameContains(query)))
+      .orderBy(asc(sql`${itemVariant.displayName} COLLATE NOCASE`), asc(itemVariant.id))
+      .all()
+      .map(toItemListRow);
+  }
+
   /** The tile's rows for these ids, in the order given (the search index's rank). */
   listItemRowsByIds(ids: readonly string[], tile: ItemTile): IItemListItemRow[] {
     const hasIds = ids.length > 0;
@@ -82,7 +93,7 @@ export class ItemListRepository {
     const rows = this.databaseHandle
       .select()
       .from(itemVariant)
-      .where(and(this.tileCondition(tile), inArray(itemVariant.id, [...ids])))
+      .where(and(this.conditionFor(tile), inArray(itemVariant.id, [...ids])))
       .all();
     const rowById = new Map(rows.map((variantRow) => [variantRow.id, variantRow]));
     return ids.flatMap((id) => {
@@ -91,7 +102,8 @@ export class ItemListRepository {
     });
   }
 
-  private tileCondition(tile: ItemTile): SQL | undefined {
+  /** The tile's WHERE, so the family rows use the same rule as the counts (research D10). */
+  conditionFor(tile: ItemTile): SQL | undefined {
     const inBusiness = eq(itemVariant.businessId, this.ctx.businessId);
     const conditionByTile: Record<ItemTile, () => SQL | undefined> = {
       allActive: () => and(inBusiness, isActiveItem, isNotMerged),
@@ -102,7 +114,7 @@ export class ItemListRepository {
           inBusiness,
           isActiveItem,
           isNotMerged,
-          inArray(itemVariant.familyId, this.familiesWithManyItems()),
+          inArray(itemVariant.familyId, this.familiesWithManyItemsQuery()),
         ),
       inactive: () => and(inBusiness, eq(itemVariant.isActive, 0), isNotMerged),
     };
@@ -121,13 +133,18 @@ export class ItemListRepository {
 
   /** Ids of families with two or more active items. */
   private familiesWithManyItems(): string[] {
+    return this.familiesWithManyItemsQuery()
+      .all()
+      .map((familyRow) => familyRow.familyId);
+  }
+
+  /** The same as a subquery, so SQLite filters in one pass instead of an IN list of every id. */
+  private familiesWithManyItemsQuery() {
     return this.databaseHandle
       .select({ familyId: itemVariant.familyId })
       .from(itemVariant)
       .where(and(eq(itemVariant.businessId, this.ctx.businessId), isActiveItem, isNotMerged))
       .groupBy(itemVariant.familyId)
-      .having(gte(sql<number>`count(*)`, MIN_FAMILY_ROW_ITEMS))
-      .all()
-      .map((familyRow) => familyRow.familyId);
+      .having(gte(sql<number>`count(*)`, MIN_FAMILY_ROW_ITEMS));
   }
 }
