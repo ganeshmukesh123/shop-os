@@ -1,5 +1,6 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { errorSaidFor } from "../../../../../tests/helpers/errorSaidFor";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import type { IPreviewRow } from "../FamilyForm/useFamilyForm";
 import { VariantPreview } from "./VariantPreview";
@@ -65,5 +66,35 @@ describe("VariantPreview (spec 002 T036)", () => {
     renderPreview([]);
 
     expect(screen.queryByRole("table")).toBeNull();
+  });
+});
+
+describe("VariantPreview marks the boxes that are wrong (issue 269)", () => {
+  it("marks only the box named for a row, and points it at the message", () => {
+    const handlers = { onToggle: vi.fn(), onPrice: vi.fn(), onOpening: vi.fn(), onHsn: vi.fn() };
+    renderWithTheme(
+      <>
+        <p id="variant-errors">Enter a price for every kept combination.</p>
+        <VariantPreview
+          rows={[row("1 in", "size=1 in"), row("2 in", "size=2 in")]}
+          unit="pcs"
+          issues={{ "size=1 in": { isPriceInvalid: true } }}
+          errorId="variant-errors"
+          {...handlers}
+        />
+      </>,
+    );
+
+    expect(errorSaidFor(screen.getByRole("textbox", { name: "Price (₹) for 1 in" }))).toContain(
+      "Enter a price",
+    );
+    expect(
+      screen.getByRole("textbox", { name: "Price (₹) for 2 in" }).getAttribute("aria-invalid"),
+    ).toBeNull();
+    expect(
+      screen
+        .getByRole("textbox", { name: "Opening stock (pcs) for 1 in" })
+        .getAttribute("aria-invalid"),
+    ).toBeNull();
   });
 });

@@ -1,6 +1,7 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { FamiliesCreateInput, IUnit } from "@shopos/core";
+import { errorSaidFor } from "../../../../../tests/helpers/errorSaidFor";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { uiText } from "../../../shared/text/strings";
@@ -89,5 +90,48 @@ describe("FamilyForm (spec 002 T036)", () => {
     expect(alert.textContent).toContain(uiText.family.errorLabel);
     expect(alert.textContent).toContain(uiText.family.nameRequired);
     expect(fake.calls.filter((sent) => sent.commandName === "families.create")).toEqual([]);
+  });
+});
+
+describe("FamilyForm marks the fields that are wrong (issue 269)", () => {
+  const nameBox = () => screen.getByRole("textbox", { name: uiText.family.name });
+  const unitBox = () => screen.getByRole("combobox", { name: uiText.family.unit });
+  const save = () => userEvent.click(screen.getByRole("button", { name: uiText.family.save }));
+
+  it("marks the empty name and unit when saved empty, and the name clears when typed", async () => {
+    renderFamilyForm();
+    expect(nameBox().getAttribute("aria-invalid")).toBeNull();
+
+    await save();
+
+    expect(errorSaidFor(nameBox())).toContain(uiText.family.nameRequired);
+    expect(errorSaidFor(unitBox())).toContain(uiText.family.unitRequired);
+    await userEvent.type(nameBox(), "PVC Pipe");
+    expect(nameBox().getAttribute("aria-invalid")).toBeNull();
+    expect(unitBox().getAttribute("aria-invalid")).toBe("true");
+  });
+
+  it("marks the price of each kept combination that has none, and clears it when typed", async () => {
+    renderFamilyForm();
+    await userEvent.type(nameBox(), "PVC Pipe");
+    await userEvent.click(unitBox());
+    await userEvent.click(await screen.findByRole("option", { name: "Pieces" }));
+    await userEvent.click(screen.getByRole("checkbox", { name: "Size" }));
+    await userEvent.type(
+      screen.getByRole("textbox", { name: "Values for Size, separated by commas" }),
+      "1 in, 2 in",
+    );
+    await userEvent.click(screen.getByRole("button", { name: uiText.family.preview }));
+    await screen.findByRole("checkbox", { name: "Keep 2 in" });
+
+    await save();
+
+    const priceOf = (variant: string) =>
+      screen.getByRole("textbox", { name: `Price (₹) for ${variant}` });
+    expect(errorSaidFor(priceOf("1 in"))).toContain(uiText.family.priceInvalid);
+    expect(errorSaidFor(priceOf("2 in"))).toContain(uiText.family.priceInvalid);
+    await userEvent.type(priceOf("1 in"), "120");
+    expect(priceOf("1 in").getAttribute("aria-invalid")).toBeNull();
+    expect(priceOf("2 in").getAttribute("aria-invalid")).toBe("true");
   });
 });

@@ -1190,7 +1190,7 @@ variants saved.
 | 2 | UI | `FamilyForm/useFamilyForm/useFamilyForm.ts:32` `preview` | IPC `families.previewVariants {axisKeys, axisValues}` |
 | 3 | SVC | `FamilyService.ts:55` → `core/catalogue/variantCombinations.ts` | Every combination with its `axisSignature`; more than 4 attributes, an unknown one, one used twice → error; more than 500 combinations (`MAX_COMBINATIONS`) → error. Nothing is saved |
 | 4 | UI | `usePreviewRows.ts` | One row per combination: tick, price, opening stock. A base paint also shows its paint fields (`components/PaintFields`) |
-| 5 | UI | `useFamilySave.ts:24` `save` | `familyDraft.ts` `buildCreateInput` checks the page's rules; errors → listed, stop |
+| 5 | UI | `useFamilySave.ts:24` `save` | `familyDraft.ts` `buildCreateInput` checks the page's rules; errors → listed, stop. Then the name, the unit and each kept row's price, opening stock or HSN that is still wrong are marked `aria-invalid` (`familyIssues.ts` `previewRowIssues`); a mark clears when the box is fixed |
 | 6 | UI | `useFamilySave.ts:32` → `useDuplicateCheck.ts:24` | IPC `items.checkDuplicates {draft}` per kept variant → `DuplicateService.ts:17` → `core/search/likelyDuplicates.ts` `findLikelyDuplicates`: **same attributes** in the same brand and category, or a **similar name** (words in any order; edit distance ≤2 or 60% shared trigrams) |
 | 7 | UI | `useFamilySave.ts:33` | Any found → `DuplicateWarning` lists them with **Open existing** and **Save anyway**; the check failing never blocks the save |
 | 8 | IPC | `useFamilySave.ts:34` → `familyHandlers.ts:49` | IPC `families.create {family, variants}` |

@@ -14,6 +14,9 @@ export interface IFamilyHeaderFieldsProps {
   setCategoryId: (categoryId: string) => void;
   setBrandId: (brandId: string) => void;
   setUnit: (unit: string) => void;
+  /** A refused save found the name or the unit wrong */
+  isNameInvalid?: boolean;
+  isUnitInvalid?: boolean;
 }
 
 export interface ILabelledSelectProps {
@@ -21,4 +24,5 @@ export interface ILabelledSelectProps {
   value: string;
   options: readonly { value: string; label: string }[];
   onChange: (value: string) => void;
+  isInvalid?: boolean;
 }

@@ -3,7 +3,9 @@ import { StatusMessage } from "../../../shared/components/StatusMessage";
 import { fillText } from "../../../shared/text/fillText";
 import { uiText } from "../../../shared/text/strings";
 import { VariantPreview } from "../VariantPreview";
+import { addVariantsIssues } from "./addVariantsIssues";
 import { ValuesStep } from "./components/ValuesStep";
+import { ADD_VARIANTS_ERRORS_ID } from "./constants";
 import { useAddVariants } from "./hooks/useAddVariants";
 import type { IAddVariantsFormProps } from "./types";
 
@@ -17,6 +19,7 @@ export function AddVariantsForm({ familyId, onClose, onSaved }: IAddVariantsForm
   const hasAttributes = form.axisKeys.length > 0;
   const familyName = form.detail?.family.name ?? "";
   const unit = form.detail?.variants[0]?.baseUom ?? "";
+  const issues = addVariantsIssues(form.detail, form.rows, form.errors.length > 0);
   return (
     <Dialog.Root open onOpenChange={(isOpen) => !isOpen && onClose()}>
       <Dialog.Content maxWidth="760px">
@@ -41,13 +44,15 @@ export function AddVariantsForm({ familyId, onClose, onSaved }: IAddVariantsForm
           <VariantPreview
             rows={form.rows}
             unit={unit}
+            issues={issues}
+            errorId={ADD_VARIANTS_ERRORS_ID}
             onToggle={form.toggleRow}
             onPrice={form.setRowPrice}
             onOpening={form.setRowOpening}
             onHsn={form.setRowHsn}
           />
           {form.errors.length > 0 && (
-            <StatusMessage role="danger" label={text.errorLabel}>
+            <StatusMessage id={ADD_VARIANTS_ERRORS_ID} role="danger" label={text.errorLabel}>
               {form.errors.join(" ")}
             </StatusMessage>
           )}
