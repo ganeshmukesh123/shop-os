@@ -3,7 +3,7 @@ import path from "node:path";
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { chooseItemsTool } from "./itemsTools";
 import { forceQuit, launch } from "./launch";
-import { APP_TEST_IDS } from "../../src/renderer/app/App/constants";
+import { SIDE_MENU_TEST_IDS } from "../../src/renderer/app/SideMenu/constants";
 import { IMPORT_ACTIONS_TEST_IDS } from "../../src/renderer/features/import/ImportPreview/components/ImportActions/constants";
 import { IMPORT_SOURCE_TEST_IDS } from "../../src/renderer/features/import/ImportPreview/components/ImportSource/constants";
 import { ITEM_CHOOSER_TEST_IDS } from "../../src/renderer/features/labels/LabelPrint/components/ItemChooser/constants";
@@ -129,7 +129,7 @@ test("import 3,000 items, print their labels, and import a shade file", async ()
   try {
     await setUpShop(page);
     await page
-      .getByTestId(APP_TEST_IDS.navButton)
+      .getByTestId(SIDE_MENU_TEST_IDS.entryButton)
       .filter({ hasText: /^Items/ })
       .click();
 

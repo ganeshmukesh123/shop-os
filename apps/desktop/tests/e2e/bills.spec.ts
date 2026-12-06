@@ -2,7 +2,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { expect, test, type Page } from "@playwright/test";
 import { forceQuit, launch } from "./launch";
-import { APP_TEST_IDS } from "../../src/renderer/app/App/constants";
+import { SIDE_MENU_TEST_IDS } from "../../src/renderer/app/SideMenu/constants";
 import { BILLS_FILTERS_TEST_IDS } from "../../src/renderer/features/bills/BillsScreen/components/BillsFilters/constants";
 import { BILLS_SCREEN_TEST_IDS } from "../../src/renderer/features/bills/BillsScreen/constants";
 import { BILL_ACTIONS_TEST_IDS } from "../../src/renderer/features/billing/BillView/components/BillActions/constants";
@@ -66,7 +66,7 @@ test("bills: find by number, customer and date, open, cancel with a reason, stoc
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
 
     await page
-      .getByTestId(APP_TEST_IDS.navButton)
+      .getByTestId(SIDE_MENU_TEST_IDS.entryButton)
       .filter({ hasText: /^Bills/ })
       .click();
     await expect(

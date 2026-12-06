@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { addItem, launch } from "./launch";
 import { ADJUST_STOCK_DIALOG_TEST_IDS } from "../../src/renderer/features/inventory/AdjustStockDialog/constants";
-import { APP_TEST_IDS } from "../../src/renderer/app/App/constants";
+import { SIDE_MENU_TEST_IDS } from "../../src/renderer/app/SideMenu/constants";
 import { ITEMS_SCREEN_TEST_IDS } from "../../src/renderer/features/inventory/ItemsScreen/constants";
 import { ITEM_FORM_MESSAGES_TEST_IDS } from "../../src/renderer/features/inventory/ItemForm/components/ItemFormMessages/constants";
 import { ITEM_FORM_TEST_IDS } from "../../src/renderer/features/inventory/ItemForm/constants";
@@ -28,7 +28,7 @@ test("inventory: add, edit, adjust, search, duplicate and decimal rules", async 
     for (const [itemIndex, itemName] of names.entries())
       await addItem(page, { name: itemName, price: `${10 + itemIndex}`, qty: `${5 + itemIndex}` });
     await page
-      .getByTestId(APP_TEST_IDS.navButton)
+      .getByTestId(SIDE_MENU_TEST_IDS.entryButton)
       .filter({ hasText: /^Items/ })
       .click();
     await expect(

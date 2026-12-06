@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { forceQuit, launch } from "./launch";
-import { APP_TEST_IDS } from "../../src/renderer/app/App/constants";
+import { SIDE_MENU_TEST_IDS } from "../../src/renderer/app/SideMenu/constants";
 import { BILL_ACTIONS_TEST_IDS } from "../../src/renderer/features/billing/BillView/components/BillActions/constants";
 import { BILL_HEADER_TEST_IDS } from "../../src/renderer/features/billing/BillView/components/BillHeader/constants";
 import { BILL_LINE_ROW_TEST_IDS } from "../../src/renderer/features/billing/BillLineRow/constants";
@@ -86,7 +86,7 @@ async function setUpPaintShop(page: Page) {
 
 async function startTintedBill(page: Page, can: string) {
   await page
-    .getByTestId(APP_TEST_IDS.navButton)
+    .getByTestId(SIDE_MENU_TEST_IDS.entryButton)
     .or(page.getByTestId(BILL_ACTIONS_TEST_IDS.leaveButton))
     .filter({ hasText: /^New bill/ })
     .last()
@@ -189,7 +189,7 @@ test("tinting: bill Sky Blue, a custom shade, same as last time, and cancel", as
 
     // Step 4: Sharma's shades are listed; one tap adds the saved Sky Blue mix
     await page
-      .getByTestId(APP_TEST_IDS.navButton)
+      .getByTestId(SIDE_MENU_TEST_IDS.entryButton)
       .or(page.getByTestId(BILL_ACTIONS_TEST_IDS.leaveButton))
       .filter({ hasText: /^New bill/ })
       .last()
@@ -212,7 +212,7 @@ test("tinting: bill Sky Blue, a custom shade, same as last time, and cancel", as
 
     // Step 5: cancel the first tinted bill
     await page
-      .getByTestId(APP_TEST_IDS.navButton)
+      .getByTestId(SIDE_MENU_TEST_IDS.entryButton)
       .filter({ hasText: /^Bills/ })
       .click();
     await page

@@ -10,14 +10,14 @@ import {
   stockOf,
 } from "./billingHarness";
 import { BILL_HEADER_TEST_IDS } from "../../../src/renderer/features/billing/BillView/components/BillHeader/constants";
-import { APP_TEST_IDS } from "../../../src/renderer/app/App/constants";
+import { SIDE_MENU_TEST_IDS } from "../../../src/renderer/app/SideMenu/constants";
 import { ITEMS_SCREEN_TEST_IDS } from "../../../src/renderer/features/inventory/ItemsScreen/constants";
 import { BILL_LINE_ROW_TEST_IDS } from "../../../src/renderer/features/billing/BillLineRow/constants";
 import { BILL_SUMMARY_PANEL_TEST_IDS } from "../../../src/renderer/features/billing/NewBillScreen/components/BillSummaryPanel/constants";
 import { ROUND_OFF_LINE_TEST_IDS } from "../../../src/renderer/features/billing/RoundOffLine/constants";
 import { screen, within } from "../../helpers/testIdQueries";
 
-const navigation = () => screen.getByTestId(APP_TEST_IDS.mainNav);
+const navigation = () => screen.getByTestId(SIDE_MENU_TEST_IDS.nav);
 
 beforeEach(() => {
   freezeShopClock();
@@ -47,14 +47,14 @@ describe("screen to database: amounts and stock on a saved bill (US-2, FR-010a)"
     expect(await stockOf(realShopos, "PVC pipe")).toBe(-2_000);
     // The count beside Items is reloaded when the screen changes, so open Items to see it.
     await userEvent.click(
-      within(navigation()).getByTestIdWithRole(APP_TEST_IDS.navButton, {
+      within(navigation()).getByTestIdWithRole(SIDE_MENU_TEST_IDS.entryButton, {
         role: "button",
         name: "Items",
       }),
     );
     expect(
       await within(navigation()).findByTestIdWithText(
-        APP_TEST_IDS.needsCorrectionBadge,
+        SIDE_MENU_TEST_IDS.countBadge,
         "1 Needs correction",
       ),
     ).toBeTruthy();

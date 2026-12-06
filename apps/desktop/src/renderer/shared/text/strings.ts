@@ -32,6 +32,9 @@ export const uiText = {
     bills: "Bills",
     tinting: "Tinting",
     settings: "Settings",
+    collapse: "Collapse menu",
+    expand: "Expand menu",
+    withCount: "{screen}, {count}",
   },
   bills: {
     title: "Bills",

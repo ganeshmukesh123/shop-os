@@ -14,6 +14,30 @@
   justify-content: flex-start;
 }
 
+/* The side menu folded to its symbols (SideMenuEntry.tsx, spec 019): the symbol centred, the count
+   on the button's corner so the rail stays narrow. */
+.shopos-nav-button-rail {
+  justify-content: center;
+  padding-inline: 0;
+  position: relative;
+}
+
+/* Expanded with a count (Items, "3 Needs correction"): the count on its own line under the name, so
+   it stays inside the menu's fixed width instead of spilling over the screen. */
+.shopos-nav-button-stacked {
+  flex-direction: column;
+  align-items: flex-start;
+  height: auto;
+  gap: var(--space-1);
+  padding-block: var(--space-2);
+}
+
+.shopos-nav-count {
+  position: absolute;
+  top: calc(-1 * var(--space-1));
+  right: calc(-1 * var(--space-1));
+}
+
 /* Select that fills its column (ItemForm.tsx): Radix Select.Trigger has no width prop. */
 .shopos-full-width {
   width: 100%;

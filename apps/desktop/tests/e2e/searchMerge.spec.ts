@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { chooseItemsTool } from "./itemsTools";
 import { addItem, forceQuit, launch } from "./launch";
 import { ADD_ENTRY_TEST_IDS } from "../../src/renderer/features/items/ItemNamesPanel/components/AddEntry/constants";
-import { APP_TEST_IDS } from "../../src/renderer/app/App/constants";
+import { SIDE_MENU_TEST_IDS } from "../../src/renderer/app/SideMenu/constants";
 import { BILL_ACTIONS_TEST_IDS } from "../../src/renderer/features/billing/BillView/components/BillActions/constants";
 import { BILL_HEADER_TEST_IDS } from "../../src/renderer/features/billing/BillView/components/BillHeader/constants";
 import { BILL_SEARCH_BOX_TEST_IDS } from "../../src/renderer/features/billing/NewBillScreen/components/BillSearchBox/constants";
@@ -34,7 +34,7 @@ const itemRow = (page: Page, name: string) =>
 
 async function openRowAction(page: Page, item: string, action: string) {
   await page
-    .getByTestId(APP_TEST_IDS.navButton)
+    .getByTestId(SIDE_MENU_TEST_IDS.entryButton)
     .filter({ hasText: /^Items/ })
     .click();
   await chooseRowAction(page, itemRow(page, item), action);
@@ -42,7 +42,7 @@ async function openRowAction(page: Page, item: string, action: string) {
 
 async function sell(page: Page, query: string, option: RegExp) {
   await page
-    .getByTestId(APP_TEST_IDS.navButton)
+    .getByTestId(SIDE_MENU_TEST_IDS.entryButton)
     .or(page.getByTestId(BILL_ACTIONS_TEST_IDS.leaveButton))
     .filter({ hasText: /^New bill/ })
     .last()
@@ -76,7 +76,7 @@ test("search: other names, typos and most-sold first", async () => {
 
     // Step 1: found by each name and by a typo
     await page
-      .getByTestId(APP_TEST_IDS.navButton)
+      .getByTestId(SIDE_MENU_TEST_IDS.entryButton)
       .filter({ hasText: /^New bill/ })
       .click();
     for (const query of ["bend", "कोहनी", "elbo", "elbwo"]) {
@@ -99,7 +99,7 @@ test("search: other names, typos and most-sold first", async () => {
       await sell(page, "grey", /Elbow 1 in grey/);
     }
     await page
-      .getByTestId(APP_TEST_IDS.navButton)
+      .getByTestId(SIDE_MENU_TEST_IDS.entryButton)
       .or(page.getByTestId(BILL_ACTIONS_TEST_IDS.leaveButton))
       .filter({ hasText: /^New bill/ })
       .last()
@@ -138,7 +138,7 @@ test("duplicates, a shared barcode, and a merge that is reversed", async () => {
     ).toBeVisible();
     await page.getByRole("button", { name: "Close", exact: true }).click();
     await page
-      .getByTestId(APP_TEST_IDS.navButton)
+      .getByTestId(SIDE_MENU_TEST_IDS.entryButton)
       .filter({ hasText: /^New bill/ })
       .click();
     await page.getByTestId(BILL_SEARCH_BOX_TEST_IDS.searchInput).fill("8901234567890");
@@ -149,7 +149,7 @@ test("duplicates, a shared barcode, and a merge that is reversed", async () => {
     await chooser.getByRole("button", { name: /Tape blue/ }).click();
     await expect(page.getByRole("row", { name: /Tape blue/ })).toHaveCount(1);
     await page
-      .getByTestId(APP_TEST_IDS.navButton)
+      .getByTestId(SIDE_MENU_TEST_IDS.entryButton)
       .filter({ hasText: /^Items/ })
       .click();
     await chooseItemsTool(page, "Data issues");

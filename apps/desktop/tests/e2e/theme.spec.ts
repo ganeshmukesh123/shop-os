@@ -2,14 +2,14 @@ import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { launch } from "./launch";
-import { APP_TEST_IDS } from "../../src/renderer/app/App/constants";
+import { SIDE_MENU_TEST_IDS } from "../../src/renderer/app/SideMenu/constants";
 import { THEME_PICKER_TEST_IDS } from "../../src/renderer/shared/theme/ThemePicker/constants";
 
 test("document colour scheme follows the chosen appearance", async () => {
   const { app, page } = await launch();
   try {
     await page
-      .getByTestId(APP_TEST_IDS.navButton)
+      .getByTestId(SIDE_MENU_TEST_IDS.entryButton)
       .filter({ hasText: /^Settings/ })
       .click();
     const documentRoot = page.locator("html");
@@ -23,7 +23,7 @@ test("document colour scheme follows the chosen appearance", async () => {
     await page.reload();
     await expect(documentRoot).toHaveCSS("color-scheme", "dark");
     await page
-      .getByTestId(APP_TEST_IDS.navButton)
+      .getByTestId(SIDE_MENU_TEST_IDS.entryButton)
       .filter({ hasText: /^Settings/ })
       .click();
     await page
@@ -49,7 +49,7 @@ test("the theme survives losing the page's local storage", async () => {
   const { app, page, dataDir } = await launch();
   try {
     await page
-      .getByTestId(APP_TEST_IDS.navButton)
+      .getByTestId(SIDE_MENU_TEST_IDS.entryButton)
       .filter({ hasText: /^Settings/ })
       .click();
     await page

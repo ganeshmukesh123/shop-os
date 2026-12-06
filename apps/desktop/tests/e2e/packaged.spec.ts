@@ -3,7 +3,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { expect, test } from "@playwright/test";
 import { addItem, launch } from "./launch";
-import { APP_TEST_IDS } from "../../src/renderer/app/App/constants";
+import { SIDE_MENU_TEST_IDS } from "../../src/renderer/app/SideMenu/constants";
 import { ITEMS_SCREEN_TEST_IDS } from "../../src/renderer/features/inventory/ItemsScreen/constants";
 
 const MIGRATIONS_FOLDER = path.resolve(__dirname, "../../drizzle");
@@ -34,7 +34,7 @@ test("packaged app: is packaged, finds its migrations, migrates and stores a row
 
     await addItem(page, { name: "Packaged Pipe", price: "100", qty: "10" });
     await page
-      .getByTestId(APP_TEST_IDS.navButton)
+      .getByTestId(SIDE_MENU_TEST_IDS.entryButton)
       .filter({ hasText: /^Items/ })
       .click();
     await expect(
