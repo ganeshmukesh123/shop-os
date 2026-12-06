@@ -1,0 +1,38 @@
+import { useCallback, useEffect, useState } from "react";
+import type { IItemListRow } from "@shopos/core";
+import { call } from "../../../../shared/api/api";
+import { ITEM_ROWS_PAGE_SIZE } from "./constants";
+import type { IItemRowsFilter } from "./types";
+
+/** One page of the chosen tile's rows (items.listRows, spec 021); reload() after any change. */
+export function useItemRows(filter: IItemRowsFilter) {
+  const [rows, setRows] = useState<IItemListRow[]>([]);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    let isCurrent = true;
+    setLoading(true);
+    const query = filter.query || undefined;
+    call("items.listRows", {
+      tile: filter.tile,
+      view: "flat",
+      query,
+      limit: ITEM_ROWS_PAGE_SIZE,
+      offset: 0,
+    })
+      .then((page) => {
+        if (isCurrent) {
+          setRows(page.rows);
+          setTotal(page.total);
+        }
+      })
+      .catch(() => isCurrent && setRows([]))
+      .finally(() => isCurrent && setLoading(false));
+    return () => {
+      isCurrent = false;
+    };
+  }, [filter.tile, filter.query, tick]);
+  const reload = useCallback(() => setTick((previousTick) => previousTick + 1), []);
+  return { rows, total, loading, reload };
+}

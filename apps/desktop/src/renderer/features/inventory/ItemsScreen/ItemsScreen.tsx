@@ -1,26 +1,37 @@
 import { useState } from "react";
-import { Box, Button, Checkbox, Flex, Heading, Table, Text, TextField } from "@radix-ui/themes";
+import { Box, Button, Flex, Heading, Table, Text, TextField } from "@radix-ui/themes";
 import { LAYOUT } from "../../../shared/constants/layout";
 import { StatusBadge } from "../../../shared/components/StatusBadge/StatusBadge";
-import { formatQuantity, formatRupees, type IItem } from "@shopos/core";
+import { formatQuantity, formatRupees, type IItem, type ItemTile } from "@shopos/core";
 import { AdjustStockDialog } from "../AdjustStockDialog";
 import { useToast } from "../../../shared/components/Toast";
 import { fillText } from "../../../shared/text/fillText";
 import { uiText } from "../../../shared/text/strings";
 import { call, messageOf } from "../../../shared/api/api";
-import { useItems } from "../hooks/useItems";
+import { useItemCounts } from "../hooks/useItemCounts";
+import { useItemRows } from "../hooks/useItemRows";
 import { ItemForm } from "../ItemForm";
 import { ItemRowActions } from "./components/ItemRowActions";
 import { ItemsMoreMenu } from "./components/ItemsMoreMenu";
 import { ItemRowDialog, type IItemRowDialog } from "./components/ItemRowDialog";
+import { ItemTiles } from "./components/ItemTiles";
+import { listedItems } from "./listedItems";
 import { ITEMS_SCREEN_TEST_IDS as TEST_IDS } from "./constants";
 
 export function ItemsScreen() {
   const toast = useToast();
   const [query, setQuery] = useState("");
-  const [includeInactive, setIncludeInactive] = useState(false);
-  const [needsCorrection, setNeedsCorrection] = useState(false);
-  const { items, total, loading, reload } = useItems({ query, includeInactive, needsCorrection });
+  const [chosenTile, setChosenTile] = useState<ItemTile>("allActive");
+  const itemRows = useItemRows({ tile: chosenTile, query });
+  const { counts, reload: reloadCounts } = useItemCounts();
+  const items = listedItems(itemRows.rows);
+  const { total, loading } = itemRows;
+  const emptyText = query ? uiText.itemList.noMatch : uiText.itemList.emptyByTile[chosenTile];
+  // Every change on this screen can move a count, so the tiles reload with the list (FR-003)
+  const reload = () => {
+    itemRows.reload();
+    reloadCounts();
+  };
   const [form, setForm] = useState<{ item?: IItem } | null>(null);
   const [adjusting, setAdjusting] = useState<IItem | null>(null);
   const [rowDialog, setRowDialog] = useState<IItemRowDialog | null>(null);
@@ -52,6 +63,7 @@ export function ItemsScreen() {
           </Button>
         </Flex>
       </Flex>
+      <ItemTiles counts={counts} chosenTile={chosenTile} onChoose={setChosenTile} />
       <Flex gap="4" align="center" wrap="wrap">
         <Box width={LAYOUT.searchFieldWidth}>
           <TextField.Root
@@ -63,26 +75,6 @@ export function ItemsScreen() {
             onChange={(changeEvent) => setQuery(changeEvent.target.value)}
           />
         </Box>
-        <Text as="label" size="2">
-          <Flex gap="2" align="center">
-            <Checkbox
-              data-testid={TEST_IDS.showInactiveCheckbox}
-              checked={includeInactive}
-              onCheckedChange={(checkedState) => setIncludeInactive(checkedState === true)}
-            />
-            {uiText.items.showInactive}
-          </Flex>
-        </Text>
-        <Text as="label" size="2">
-          <Flex gap="2" align="center">
-            <Checkbox
-              data-testid={TEST_IDS.needsCorrectionCheckbox}
-              checked={needsCorrection}
-              onCheckedChange={(checkedState) => setNeedsCorrection(checkedState === true)}
-            />
-            {uiText.items.needsCorrection}
-          </Flex>
-        </Text>
         <Text data-testid={TEST_IDS.countText} size="2" color="gray">
           {total} item{total === 1 ? "" : "s"}
         </Text>
@@ -150,7 +142,7 @@ export function ItemsScreen() {
       </Table.Root>
       {!loading && items.length === 0 && (
         <Text data-testid={TEST_IDS.emptyText} color="gray">
-          {query || needsCorrection ? "No items match." : uiText.items.empty}
+          {emptyText}
         </Text>
       )}
       {form && (

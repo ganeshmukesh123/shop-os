@@ -4,13 +4,19 @@ import { saveOneBill } from "../../helpers/handlersFixture";
 import { createItemDirectly, freezeShopClock, installRealShopos } from "../../helpers/realShopos";
 import { checkLedgerAfterEachTest, readSignedMovements } from "../../helpers/stockLedger";
 import { PIPE, renderShopApp, stockOf } from "./billingHarness";
-import { addItemOnScreen, adjustStockOnScreen, itemRow, openScreen } from "./inventoryHarness";
+import {
+  addItemOnScreen,
+  adjustStockOnScreen,
+  chooseTile,
+  itemRow,
+  openScreen,
+  tileCount,
+} from "./inventoryHarness";
 import { ITEMS_SCREEN_TEST_IDS } from "../../../src/renderer/features/inventory/ItemsScreen/constants";
 import { ITEM_FORM_MESSAGES_TEST_IDS } from "../../../src/renderer/features/inventory/ItemForm/components/ItemFormMessages/constants";
 import { ITEM_FORM_TEST_IDS } from "../../../src/renderer/features/inventory/ItemForm/constants";
 import { IMPORT_PREVIEW_TEST_IDS } from "../../../src/renderer/features/import/ImportPreview/constants";
 import { ADJUST_STOCK_DIALOG_TEST_IDS } from "../../../src/renderer/features/inventory/AdjustStockDialog/constants";
-import { TOAST_TEST_IDS } from "../../../src/renderer/shared/components/Toast/constants";
 import { chooseRowAction } from "../../helpers/rowActions";
 import { screen, within } from "../../helpers/testIdQueries";
 
@@ -237,7 +243,7 @@ describe("screen to database: correcting stock (FR-006: every change is a moveme
     expect(await stockOf(realShopos, "PVC pipe")).toBe(10_000);
   });
 
-  it("IT-INV-07 deactivating hides the item until Show inactive, and writes no movement", async () => {
+  it("IT-INV-07 deactivating moves the item to the Inactive tile, and writes no movement", async () => {
     const realShopos = await startWithPipe();
 
     await chooseRowAction(await itemRow("PVC pipe"), "Deactivate");
@@ -246,7 +252,7 @@ describe("screen to database: correcting stock (FR-006: every change is a moveme
       expect(screen.queryByTestId(ITEMS_SCREEN_TEST_IDS.nameRowHeader)).toBeNull(),
     );
     expect(realShopos.countRows("item_variant", "is_active = 0")).toBe(1);
-    await userEvent.click(screen.getByTestId(ITEMS_SCREEN_TEST_IDS.showInactiveCheckbox));
+    await chooseTile("Inactive");
     expect(
       within(await itemRow("PVC pipe")).getByTestIdWithText(
         ITEMS_SCREEN_TEST_IDS.inactiveBadge,
@@ -256,7 +262,7 @@ describe("screen to database: correcting stock (FR-006: every change is a moveme
     expect(readSignedMovements(realShopos)).toEqual([OPENING_10]);
   });
 
-  it("IT-INV-12 refuses to reactivate a merged-away item and says why", async () => {
+  it("IT-INV-12 a merged-away item is in no tile, so it cannot be reactivated from the list", async () => {
     const realShopos = installRealShopos();
     const keptId = await createItemDirectly(realShopos, PIPE);
     const mergedId = await createItemDirectly(realShopos, { ...PIPE, name: "Pipe PVC 1in" });
@@ -268,22 +274,13 @@ describe("screen to database: correcting stock (FR-006: every change is a moveme
     expect(merged.ok).toBe(true);
     renderShopApp();
     await openScreen("Items");
-    await userEvent.click(screen.getByTestId(ITEMS_SCREEN_TEST_IDS.showInactiveCheckbox));
+    await chooseTile("Inactive");
 
-    await chooseRowAction(await itemRow("Pipe PVC 1in"), "Reactivate");
-
+    // Spec 021 research D10: it comes back only by reversing the merge (More, Merge log)
     expect(
-      await screen.findByTestIdWithText(
-        TOAST_TEST_IDS.text,
-        /merged into another; reverse the merge/,
-      ),
+      await screen.findByTestIdWithText(ITEMS_SCREEN_TEST_IDS.emptyText, "No inactive items."),
     ).toBeTruthy();
-    expect(
-      within(await itemRow("Pipe PVC 1in")).getByTestIdWithText(
-        ITEMS_SCREEN_TEST_IDS.inactiveBadge,
-        "Inactive",
-      ),
-    ).toBeTruthy();
+    expect(tileCount("Inactive")).toBe("0");
     expect(realShopos.countRows("item_variant", "id = ? and is_active = 0", mergedId)).toBe(1);
   });
 });

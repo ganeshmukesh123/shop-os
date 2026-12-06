@@ -1,0 +1,41 @@
+import { Button, Grid, Text } from "@radix-ui/themes";
+import { uiText } from "../../../../../shared/text/strings";
+import { ITEM_TILES_TEST_IDS as TEST_IDS, TILE_ORDER } from "./constants";
+import type { IItemTilesProps } from "./types";
+
+/**
+ * The four counts above the Items list; each is also the list's filter (spec 021 FR-001, FR-002).
+ * The chosen one is solid and pressed, so it is told apart by shape and state, not colour alone.
+ */
+export function ItemTiles({ counts, chosenTile, onChoose }: IItemTilesProps) {
+  return (
+    <Grid
+      data-testid={TEST_IDS.group}
+      role="group"
+      aria-label={uiText.itemList.tilesLabel}
+      columns={{ initial: "2", md: "4" }}
+      gap="3"
+    >
+      {TILE_ORDER.map((tile) => {
+        const isChosen = tile === chosenTile;
+        const countText = counts ? String(counts[tile]) : uiText.itemList.countUnknown;
+        return (
+          <Button
+            data-testid={TEST_IDS.tileButton}
+            key={tile}
+            size="3"
+            variant={isChosen ? "solid" : "surface"}
+            aria-pressed={isChosen}
+            className="shopos-item-tile"
+            onClick={() => onChoose(tile)}
+          >
+            <Text size="2">{uiText.itemList.tiles[tile]}</Text>
+            <Text data-testid={TEST_IDS.countText} size="5" weight="bold">
+              {countText}
+            </Text>
+          </Button>
+        );
+      })}
+    </Grid>
+  );
+}

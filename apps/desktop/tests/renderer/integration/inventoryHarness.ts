@@ -5,6 +5,7 @@ import { ITEM_FORM_TEST_IDS } from "../../../src/renderer/features/inventory/Ite
 import { ITEM_UNIT_FIELDS_TEST_IDS } from "../../../src/renderer/features/inventory/ItemForm/components/ItemUnitFields/constants";
 import { ITEM_ROW_ACTIONS_TEST_IDS } from "../../../src/renderer/features/inventory/ItemsScreen/components/ItemRowActions/constants";
 import { ADJUST_STOCK_DIALOG_TEST_IDS } from "../../../src/renderer/features/inventory/AdjustStockDialog/constants";
+import { ITEM_TILES_TEST_IDS } from "../../../src/renderer/features/inventory/ItemsScreen/components/ItemTiles/constants";
 import { screen, within } from "../../helpers/testIdQueries";
 
 export const navigation = () => screen.getByTestId(SIDE_MENU_TEST_IDS.nav);
@@ -67,3 +68,17 @@ export async function adjustStockOnScreen(itemName: string, mode: "Add" | "Set",
   await userEvent.type(screen.getByTestId(ADJUST_STOCK_DIALOG_TEST_IDS.noteInput), "Counted");
   await userEvent.click(screen.getByTestId(ADJUST_STOCK_DIALOG_TEST_IDS.saveButton));
 }
+
+type TileLabel = "All active items" | "Needs correction" | "Families" | "Inactive";
+
+const tileButton = (tileLabel: TileLabel) =>
+  screen.getByTestIdWithText(ITEM_TILES_TEST_IDS.tileButton, new RegExp(`^${tileLabel}`));
+
+/** Chooses one of the Items screen's tiles (spec 021 US1). */
+export async function chooseTile(tileLabel: TileLabel) {
+  await userEvent.click(tileButton(tileLabel));
+}
+
+/** The number a tile shows now. */
+export const tileCount = (tileLabel: TileLabel) =>
+  within(tileButton(tileLabel)).getByTestId(ITEM_TILES_TEST_IDS.countText).textContent;

@@ -87,6 +87,6 @@ Merged-away items are inactive with `merged_into_id` set; they appear in no tile
 
 | ID | Question | How it is closed |
 |---|---|---|
-| O1 | Today's rows on a 1,366 × 768 screen, the baseline for SC-002 | Measure in the built app before PR 2; record the count here |
+| O1 | Today's rows on a 1,366 × 768 screen, the baseline for SC-002 | **Measured 2026-12-06, before PR 1:** 9 rows fully visible (built app, window content 1,366 × 768, side menu expanded, 60 one-line items; first row at 185 px). Target after PR 2: 12 or more (25% more) |
 | O2 | `items.listRows` and `items.counts` with 50,000 items and 3,000 families on an ordinary PC (NFR-001) | A timing test with generated data in PR 1 and PR 3; an index on `(family_id, is_active)` only if the time is over 0.2 s |
 | O3 | Does the search index return enough matches for a tile that filters most of them out (for example "Inactive" + "anc")? | Check in PR 2; if needed, ask the index for more than one page before the tile filter |
