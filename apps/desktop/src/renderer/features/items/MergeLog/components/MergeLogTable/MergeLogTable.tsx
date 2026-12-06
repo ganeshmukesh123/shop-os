@@ -24,6 +24,7 @@ export function MergeLogTable({ merges, reversal }: IMergeLogTableProps) {
             nowMs={nowMs}
             isReversing={reversal.reversingId === merge.id}
             reason={reversal.reason}
+            isReasonMissing={reversal.isReasonMissing}
             onStartReverse={() => reversal.start(merge.id)}
             onReason={reversal.setReason}
             onConfirm={() => void reversal.confirm()}

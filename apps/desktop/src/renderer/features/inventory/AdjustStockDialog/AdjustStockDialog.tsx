@@ -1,10 +1,13 @@
 import { useState } from "react";
 import { Button, Dialog, Flex, RadioGroup, Text, TextArea, TextField } from "@radix-ui/themes";
-import { formatQuantity, parseQuantity, type Item } from "@shopos/core";
+import { formatQuantity, type Item } from "@shopos/core";
 import { StatusMessage } from "../../../shared/components/StatusMessage/StatusMessage";
 import { uiText } from "../../../shared/text/strings";
 import { call, messageOf } from "../../../shared/api/api";
 import { useToast } from "../../../shared/components/Toast";
+import { invalidFieldProps } from "../../../shared/forms/invalidFieldProps";
+import { ADJUST_ERROR_ID, ADJUST_NOTE_ERROR, ADJUST_QUANTITY_ERROR } from "./constants";
+import { readAdjustQuantity } from "./readAdjustQuantity";
 
 export function AdjustStockDialog({
   item,
@@ -22,18 +25,19 @@ export function AdjustStockDialog({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const quantityMilli = readAdjustQuantity(mode, qty);
+  const isQuantityInvalid = error === ADJUST_QUANTITY_ERROR && quantityMilli === null;
+  const isNoteInvalid = error === ADJUST_NOTE_ERROR && note.trim() === "";
+
   async function save() {
-    // "add" may be negative to remove stock: a leading minus is allowed only in add mode.
-    const neg = mode === "add" && qty.trim().startsWith("-");
-    const parsed = parseQuantity(neg ? qty.trim().slice(1) : qty);
-    if (parsed === null) return setError("Enter a quantity, for example 5 or 2.5");
-    if (!note.trim()) return setError("A note is required");
+    if (quantityMilli === null) return setError(ADJUST_QUANTITY_ERROR);
+    if (!note.trim()) return setError(ADJUST_NOTE_ERROR);
     setBusy(true);
     try {
       await call("stock.adjust", {
         itemId: item.id,
         mode,
-        quantityMilli: neg ? -parsed : parsed,
+        quantityMilli,
         note,
       });
       toast("success", `${item.name}: stock updated`);
@@ -73,6 +77,7 @@ export function AdjustStockDialog({
               inputMode="decimal"
               value={qty}
               placeholder={uiText.placeholders.item.adjustQuantity}
+              {...invalidFieldProps(isQuantityInvalid, ADJUST_ERROR_ID)}
               onChange={(changeEvent) => setQty(changeEvent.target.value)}
               onKeyDown={(keyboardEvent) => keyboardEvent.key === "Enter" && void save()}
             />
@@ -86,11 +91,12 @@ export function AdjustStockDialog({
               maxLength={200}
               value={note}
               placeholder={uiText.placeholders.item.adjustNote}
+              {...invalidFieldProps(isNoteInvalid, ADJUST_ERROR_ID)}
               onChange={(changeEvent) => setNote(changeEvent.target.value)}
             />
           </label>
           {error && (
-            <StatusMessage role="danger" label={uiText.status.error}>
+            <StatusMessage id={ADJUST_ERROR_ID} role="danger" label={uiText.status.error}>
               {error}
             </StatusMessage>
           )}

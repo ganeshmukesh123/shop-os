@@ -4,6 +4,7 @@ import type { ExceptionStatus } from "@shopos/core";
 import { StatusMessage } from "../../../shared/components/StatusMessage";
 import { uiText } from "../../../shared/text/strings";
 import { IssueTable } from "./components/IssueTable";
+import { DATA_ISSUES_ERROR_ID } from "./constants";
 import { useDataIssues } from "./hooks/useDataIssues";
 import { useResolveIssue } from "./hooks/useResolveIssue";
 import type { IDataIssuesDialogProps } from "./types";
@@ -23,7 +24,7 @@ export function DataIssuesDialog({ onClose }: IDataIssuesDialogProps) {
           {text.description}
         </Dialog.Description>
         {error && (
-          <StatusMessage role="danger" label={text.errorLabel}>
+          <StatusMessage id={DATA_ISSUES_ERROR_ID} role="danger" label={text.errorLabel}>
             {error}
           </StatusMessage>
         )}

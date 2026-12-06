@@ -26,5 +26,6 @@ export function useResolveIssue(onResolved: () => void) {
     }
   };
 
-  return { resolvingId, note, setNote, error, start, confirm };
+  const isNoteMissing = error === uiText.dataIssues.noteRequired && note.trim() === "";
+  return { resolvingId, note, setNote, error, isNoteMissing, start, confirm };
 }

@@ -2,6 +2,7 @@ import { Dialog, Text } from "@radix-ui/themes";
 import { StatusMessage } from "../../../shared/components/StatusMessage";
 import { uiText } from "../../../shared/text/strings";
 import { MergeLogTable } from "./components/MergeLogTable";
+import { MERGE_LOG_ERROR_ID } from "./constants";
 import { useMergeLog } from "./hooks/useMergeLog";
 import { useReverseMerge } from "./hooks/useReverseMerge";
 import type { IMergeLogDialogProps } from "./types";
@@ -23,7 +24,7 @@ export function MergeLogDialog({ onClose, onReversed }: IMergeLogDialogProps) {
           {text.description}
         </Dialog.Description>
         {error && (
-          <StatusMessage role="danger" label={text.errorLabel}>
+          <StatusMessage id={MERGE_LOG_ERROR_ID} role="danger" label={text.errorLabel}>
             {error}
           </StatusMessage>
         )}

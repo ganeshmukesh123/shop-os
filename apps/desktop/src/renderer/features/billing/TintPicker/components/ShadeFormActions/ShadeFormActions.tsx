@@ -1,6 +1,7 @@
 import { Button, Flex } from "@radix-ui/themes";
 import { StatusMessage } from "../../../../../shared/components/StatusMessage";
 import { uiText } from "../../../../../shared/text/strings";
+import { CUSTOM_SHADE_ERROR_ID } from "../../constants";
 import type { IShadeFormActionsProps } from "./types";
 
 /** What went wrong, if anything, then Back and Save shade (T064). */
@@ -9,7 +10,7 @@ export function ShadeFormActions({ error, isSaving, onCancel, onSave }: IShadeFo
   return (
     <Flex direction="column" gap="3">
       {error && (
-        <StatusMessage role="danger" label={text.errorLabel}>
+        <StatusMessage id={CUSTOM_SHADE_ERROR_ID} role="danger" label={text.errorLabel}>
           {error}
         </StatusMessage>
       )}

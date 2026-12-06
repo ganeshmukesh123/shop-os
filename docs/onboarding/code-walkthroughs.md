@@ -391,7 +391,7 @@ Example: counted 95 m of wire, stock says 100 m: **Set to** 95, note
 | # | Tag | Code | What happens |
 |---|---|---|---|
 | 1 | UI | `ItemsScreen.tsx:116` | `setAdjusting(item)` → `<AdjustStockDialog>` |
-| 2 | UI | `AdjustStockDialog.tsx:25` `save` (button `:100` or Enter `:76`) | A leading `-` is allowed only in "add" mode (`:27`); `parseQuantity` (`core/quantity.ts`) |
+| 2 | UI | `AdjustStockDialog.tsx:32` `save` (button `:108` or Enter `:82`) | A leading `-` is allowed only in "add" mode (`readAdjustQuantity.ts:8`); `parseQuantity` (`core/quantity.ts`). A missing quantity or note marks that field `aria-invalid` and points it at the error text |
 | 3 | UI | `:29-30` | Bad quantity → "Enter a quantity, for example 5 or 2.5"; empty note → "A note is required" |
 | 4 | UI | `:33` | IPC `stock.adjust {itemId, mode:"set", quantityMilli:95000, note}` |
 | 5 | IPC | `handlers.ts:119` | Zod `stockAdjustInput` (note ≤200) |
@@ -402,7 +402,7 @@ Example: counted 95 m of wire, stock says 100 m: **Set to** 95, note
 | 10 | REPO | `StockRepository.ts:49` | `INSERT stock_movement` (`adjustment`, 5000, `from` Shop floor, note) |
 | 11 | REPO | `ItemRepository.ts:156` | `stock_milli + (-5000)` |
 | 12 | SVC | | **COMMIT** |
-| 13 | UI | `AdjustStockDialog.tsx:39-40` | Toast "Copper wire 1.5 sq mm: stock updated", close, reload |
+| 13 | UI | `AdjustStockDialog.tsx:43-44` | Toast "Copper wire 1.5 sq mm: stock updated", close, reload |
 
 ```
 mode  typed   current   delta     movement written
@@ -1439,7 +1439,7 @@ No formula for that can → the desk offers a **custom shade**:
 | # | Tag | Code | What happens |
 |---|---|---|---|
 | 9 | UI | `TintPicker/hooks/useColorantSearch/useColorantSearch.ts:20` | Find colorants with `items.search` |
-| 10 | UI | `TintPicker/hooks/useCustomShade/useCustomShade.ts:58` | Name and every ml required; a ref blocks a double click. IPC `tint.customShade.save {shadeName, customerLabel?, siteLabel?, baseVariantId, lines}` |
+| 10 | UI | `TintPicker/hooks/useCustomShade/useCustomShade.ts:59` | Name and every ml required (a field still missing after Save is marked `aria-invalid`, `missingShadeFields.ts`); a ref blocks a double click. IPC `tint.customShade.save {shadeName, customerLabel?, siteLabel?, baseVariantId, lines}` |
 | 11 | SVC | `TintService.ts:79` | **BEGIN**; `requireTintable` (a base can; colorants in ml); `INSERT tint_shade` (code `C-0001`…, `TintService.ts:34`; source custom, labels) + its version-1 formula; **COMMIT** |
 | 12 | UI | | The new shade is chosen, so `tint.resolve` runs (step 3) |
 

@@ -1,6 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { IMergeListRow, ItemsMergeReverseInput } from "@shopos/core";
+import { errorSaidFor } from "../../../../../tests/helpers/errorSaidFor";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { uiText } from "../../../shared/text/strings";
@@ -91,5 +92,19 @@ describe("reversalDaysLeft (spec 002 T051)", () => {
     expect(reversalDaysLeft(NOW + 29.5 * DAY_MS, NOW)).toBe(30);
     expect(reversalDaysLeft(NOW - 1, NOW)).toBe(0);
     expect(reversalDaysLeft(null, NOW)).toBe(0);
+  });
+});
+
+describe("MergeLogButton says when the reason is missing (issue 269)", () => {
+  it("marks the empty reason box after Confirm", async () => {
+    await openLog();
+    const row = await rowOf("Pipe PVC one inch");
+    await userEvent.click(within(row).getByRole("button", { name: uiText.mergeLog.reverse }));
+    const reasonBox = () => within(row).getByRole("textbox", { name: uiText.mergeLog.reason });
+    expect(reasonBox().getAttribute("aria-invalid")).toBeNull();
+
+    await userEvent.click(within(row).getByRole("button", { name: uiText.mergeLog.confirm }));
+
+    expect(errorSaidFor(reasonBox())).toContain(uiText.mergeLog.reasonRequired);
   });
 });

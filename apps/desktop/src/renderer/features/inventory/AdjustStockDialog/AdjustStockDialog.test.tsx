@@ -1,6 +1,7 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Item } from "@shopos/core";
+import { errorSaidFor } from "../../../../../tests/helpers/errorSaidFor";
 import {
   installFakeShopos,
   type FakeCommandHandlers,
@@ -107,5 +108,38 @@ describe("AdjustStockDialog saves every change as a movement with a note (US-1, 
     await userEvent.keyboard("{Escape}");
 
     expect(outcomes).toEqual(["closed", "closed"]);
+  });
+});
+
+describe("AdjustStockDialog says which field is wrong (issue 269)", () => {
+  const save = () => userEvent.click(screen.getByRole("button", { name: "Save adjustment" }));
+
+  it("marks neither field before Save", () => {
+    renderAdjustDialog(PIPE);
+
+    expect(quantityBox().getAttribute("aria-invalid")).toBeNull();
+    expect(noteBox().getAttribute("aria-invalid")).toBeNull();
+  });
+
+  it("marks an unreadable quantity, and not the note", async () => {
+    renderAdjustDialog(PIPE);
+
+    await userEvent.type(quantityBox(), "five");
+    await save();
+
+    expect(errorSaidFor(quantityBox())).toContain("Enter a quantity");
+    expect(noteBox().getAttribute("aria-invalid")).toBeNull();
+  });
+
+  it("marks the missing note until it is typed", async () => {
+    renderAdjustDialog(PIPE);
+
+    await userEvent.type(quantityBox(), "5");
+    await save();
+
+    expect(errorSaidFor(noteBox())).toContain("A note is required");
+    expect(quantityBox().getAttribute("aria-invalid")).toBeNull();
+    await userEvent.type(noteBox(), "Counted again");
+    expect(noteBox().getAttribute("aria-invalid")).toBeNull();
   });
 });

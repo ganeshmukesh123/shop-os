@@ -26,5 +26,6 @@ export function useReverseMerge(onReversed: () => void) {
     }
   };
 
-  return { reversingId, reason, setReason, error, start, confirm };
+  const isReasonMissing = error === uiText.mergeLog.reasonRequired && reason.trim() === "";
+  return { reversingId, reason, setReason, error, isReasonMissing, start, confirm };
 }

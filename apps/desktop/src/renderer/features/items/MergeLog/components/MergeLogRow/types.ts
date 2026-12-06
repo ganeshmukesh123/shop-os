@@ -6,6 +6,8 @@ export interface IMergeLogRowProps {
   /** This row's reason box is open */
   isReversing: boolean;
   reason: string;
+  /** The open reason box is what Confirm found missing */
+  isReasonMissing: boolean;
   onStartReverse: () => void;
   onReason: (reason: string) => void;
   onConfirm: () => void;
