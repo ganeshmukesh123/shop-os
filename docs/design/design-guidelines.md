@@ -96,7 +96,9 @@ Verified in the Radix Themes docs: `Theme` accepts `appearance="light"` or `"dar
 
 ### 4.1 App shell
 
-Left navigation (Items, New bill, Bills, Settings), a main area, an optional right-hand summary panel on the billing screen, a shortcut hint bar at the bottom of the counter screens. The shell is one component used by every screen.
+Left navigation (Items, New bill, Bills, Tinting, Settings), a main area, an optional right-hand summary panel on the billing screen, a shortcut hint bar at the bottom of the counter screens. The shell is one component used by every screen.
+
+The left navigation folds to a 64 px rail of symbols (Radix Icons) and back, by the button at its foot or `Ctrl or Cmd + B`; each computer remembers its choice (spec 019). In the rail every entry keeps its name as its accessible name and in a tooltip, and the current screen is the only filled entry. **One exception to rule 3** ("every status has a word"): the rail shows the Items warning as a number ("3", "99+"), because the words do not fit in 64 px; they stay in the tooltip, the accessible name ("Items, 3 Needs correction") and the expanded menu. The count badge is solid and high contrast in both states, so it reads on the filled current-screen entry in light and dark, and it sits on its own line, under the name or under the symbol. **Nothing moves when the menu folds** (owner, 2026-12-06): the title keeps its place ("SO" in the rail, "Shop OS" as its tooltip), the top padding stays, and a folded entry is exactly as tall as the expanded one.
 
 ### 4.2 Which component for which job
 
@@ -155,6 +157,7 @@ Label first, a plain sentence second, one action last. Same wording and position
 | `Ctrl or Cmd + S` | Save the bill |
 | `Ctrl or Cmd + P` | Print |
 | `Esc` | Close dialog or clear search |
+| `Ctrl or Cmd + B` | Collapse or expand the menu |
 | Arrow keys | Move in lists and the variant grid |
 
 One shortcut table is the source of truth; screens show a hint bar from it. Focus is always visible (Radix focus ring, step 8) in both themes. Tab order follows reading order.

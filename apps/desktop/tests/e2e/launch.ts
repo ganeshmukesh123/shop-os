@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "@playwright/test";
-import { APP_TEST_IDS } from "../../src/renderer/app/App/constants";
+import { SIDE_MENU_TEST_IDS } from "../../src/renderer/app/SideMenu/constants";
 import { ITEMS_SCREEN_TEST_IDS } from "../../src/renderer/features/inventory/ItemsScreen/constants";
 import { ITEM_FORM_TEST_IDS } from "../../src/renderer/features/inventory/ItemForm/constants";
 import { ITEM_UNIT_FIELDS_TEST_IDS } from "../../src/renderer/features/inventory/ItemForm/components/ItemUnitFields/constants";
@@ -60,7 +60,7 @@ export async function addItem(
   itemInput: { name: string; unit?: string; price: string; qty?: string },
 ) {
   await page
-    .getByTestId(APP_TEST_IDS.navButton)
+    .getByTestId(SIDE_MENU_TEST_IDS.entryButton)
     .filter({ hasText: /^Items/ })
     .click();
   await page.getByTestId(ITEMS_SCREEN_TEST_IDS.addButton).click();

@@ -5,7 +5,7 @@ import { App } from "../App";
 import { ToastProvider } from "../../shared/components/Toast";
 import { CLOCK_WARNINGS_TEST_IDS } from "./constants";
 import { BILL_SEARCH_BOX_TEST_IDS } from "../../features/billing/NewBillScreen/components/BillSearchBox/constants";
-import { APP_TEST_IDS } from "../App/constants";
+import { SIDE_MENU_TEST_IDS } from "../SideMenu/constants";
 import { screen } from "../../../../tests/helpers/testIdQueries";
 
 function renderApp(warnings: ("TIME_ZONE_DIFFERS" | "CLOCK_BEFORE_LAST_BILL")[]) {
@@ -38,7 +38,10 @@ describe("the clock warning in the app shell (task T080, FR-019a)", () => {
   it("shows nothing when the clock and the time zone are fine", async () => {
     renderApp([]);
 
-    await screen.findByTestIdWithRole(APP_TEST_IDS.navButton, { role: "button", name: "Settings" });
+    await screen.findByTestIdWithRole(SIDE_MENU_TEST_IDS.entryButton, {
+      role: "button",
+      name: "Settings",
+    });
 
     expect(
       screen.queryByTestIdWithText(CLOCK_WARNINGS_TEST_IDS.warningMessage, "Check the clock"),
@@ -53,7 +56,7 @@ describe("the clock warning in the app shell (task T080, FR-019a)", () => {
     await screen.findByTestIdWithText(CLOCK_WARNINGS_TEST_IDS.warningMessage, "Time zone differs");
 
     await userEvent.click(
-      screen.getByTestIdWithRole(APP_TEST_IDS.navButton, { role: "button", name: "Items" }),
+      screen.getByTestIdWithRole(SIDE_MENU_TEST_IDS.entryButton, { role: "button", name: "Items" }),
     );
 
     expect(

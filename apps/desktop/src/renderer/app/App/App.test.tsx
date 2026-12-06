@@ -5,7 +5,7 @@ import { renderWithTheme } from "../../../../tests/helpers/renderWithTheme";
 import { ToastProvider } from "../../shared/components/Toast";
 import { App } from "./App";
 import { NEW_BILL_SCREEN_TEST_IDS } from "../../features/billing/NewBillScreen/constants";
-import { APP_TEST_IDS } from "./constants";
+import { SIDE_MENU_TEST_IDS } from "../SideMenu/constants";
 import { ITEMS_SCREEN_TEST_IDS } from "../../features/inventory/ItemsScreen/constants";
 import { BILLS_SCREEN_TEST_IDS } from "../../features/bills/BillsScreen/constants";
 import { screen } from "../../../../tests/helpers/testIdQueries";
@@ -25,7 +25,7 @@ function renderApp(handlers: FakeCommandHandlers = {}) {
 }
 
 const currentPage = () =>
-  screen.getByTestIdWithRole(APP_TEST_IDS.navButton, { role: "button", current: "page" })
+  screen.getByTestIdWithRole(SIDE_MENU_TEST_IDS.entryButton, { role: "button", current: "page" })
     .textContent;
 
 describe("App navigation (keyboard first: Ctrl+1 to Ctrl+3)", () => {
@@ -71,7 +71,7 @@ describe("App navigation (keyboard first: Ctrl+1 to Ctrl+3)", () => {
     renderApp();
 
     await userEvent.click(
-      screen.getByTestIdWithRole(APP_TEST_IDS.navButton, { role: "button", name: "Items" }),
+      screen.getByTestIdWithRole(SIDE_MENU_TEST_IDS.entryButton, { role: "button", name: "Items" }),
     );
 
     expect(await screen.findByTestId(ITEMS_SCREEN_TEST_IDS.titleHeading)).toBeTruthy();
@@ -83,7 +83,7 @@ describe("App side menu width", () => {
   it("keeps its width when a wide screen pushes against it (it does not shrink)", async () => {
     renderApp();
 
-    const sideMenu = await screen.findByTestId(APP_TEST_IDS.mainNav);
+    const sideMenu = await screen.findByTestId(SIDE_MENU_TEST_IDS.nav);
 
     expect(sideMenu.className).toContain("rt-r-fs-0");
   });
@@ -94,7 +94,7 @@ describe("App correction count (US-1: negative stock needs a correction)", () =>
     renderApp({ "items.list": () => ({ items: [], total: 3 }) });
 
     expect(
-      await screen.findByTestIdWithText(APP_TEST_IDS.needsCorrectionBadge, "3 Needs correction"),
+      await screen.findByTestIdWithText(SIDE_MENU_TEST_IDS.countBadge, "3 Needs correction"),
     ).toBeTruthy();
   });
 

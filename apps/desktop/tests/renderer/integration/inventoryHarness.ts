@@ -1,5 +1,5 @@
 import userEvent from "@testing-library/user-event";
-import { APP_TEST_IDS } from "../../../src/renderer/app/App/constants";
+import { SIDE_MENU_TEST_IDS } from "../../../src/renderer/app/SideMenu/constants";
 import { ITEMS_SCREEN_TEST_IDS } from "../../../src/renderer/features/inventory/ItemsScreen/constants";
 import { ITEM_FORM_TEST_IDS } from "../../../src/renderer/features/inventory/ItemForm/constants";
 import { ITEM_UNIT_FIELDS_TEST_IDS } from "../../../src/renderer/features/inventory/ItemForm/components/ItemUnitFields/constants";
@@ -7,11 +7,11 @@ import { ITEM_ROW_ACTIONS_TEST_IDS } from "../../../src/renderer/features/invent
 import { ADJUST_STOCK_DIALOG_TEST_IDS } from "../../../src/renderer/features/inventory/AdjustStockDialog/constants";
 import { screen, within } from "../../helpers/testIdQueries";
 
-export const navigation = () => screen.getByTestId(APP_TEST_IDS.mainNav);
+export const navigation = () => screen.getByTestId(SIDE_MENU_TEST_IDS.nav);
 
 export async function openScreen(screenLabel: "Items" | "New bill" | "Settings") {
   await userEvent.click(
-    within(navigation()).getByTestIdWithRole(APP_TEST_IDS.navButton, {
+    within(navigation()).getByTestIdWithRole(SIDE_MENU_TEST_IDS.entryButton, {
       role: "button",
       name: screenLabel,
     }),

@@ -3,7 +3,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { expect, test } from "@playwright/test";
 import { addItem, forceQuit, launch } from "./launch";
-import { APP_TEST_IDS } from "../../src/renderer/app/App/constants";
+import { SIDE_MENU_TEST_IDS } from "../../src/renderer/app/SideMenu/constants";
 import { BILL_HEADER_TEST_IDS } from "../../src/renderer/features/billing/BillView/components/BillHeader/constants";
 import { BILL_LINE_ROW_TEST_IDS } from "../../src/renderer/features/billing/BillLineRow/constants";
 import { BILL_SEARCH_BOX_TEST_IDS } from "../../src/renderer/features/billing/NewBillScreen/components/BillSearchBox/constants";
@@ -28,7 +28,7 @@ test("billing: totals, stock, negative stock, draft recovery, exactly-once save"
     await addItem(page, { name: "Elbow", price: "20", qty: "50" });
     await addItem(page, { name: "Glue", price: "55.50", qty: "2" });
     await page
-      .getByTestId(APP_TEST_IDS.navButton)
+      .getByTestId(SIDE_MENU_TEST_IDS.entryButton)
       .filter({ hasText: /^New bill/ })
       .click();
 
@@ -112,7 +112,7 @@ test("billing: totals, stock, negative stock, draft recovery, exactly-once save"
 
     ({ app, page } = await launch(dataDir));
     await page
-      .getByTestId(APP_TEST_IDS.navButton)
+      .getByTestId(SIDE_MENU_TEST_IDS.entryButton)
       .filter({ hasText: /^Items/ })
       .click();
     await page.getByTestId(ITEMS_SCREEN_TEST_IDS.needsCorrectionCheckbox).click();

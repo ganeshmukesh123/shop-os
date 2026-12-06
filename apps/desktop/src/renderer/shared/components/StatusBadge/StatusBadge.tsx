@@ -9,12 +9,28 @@ interface IStatusBadgeProps {
   size?: "1" | "2" | "3";
   /** Lets a test find this badge (`data-testid`). */
   testId?: string;
+  /** Solid and high contrast keep a badge readable on a coloured surface (the side menu rail). */
+  variant?: "soft" | "solid";
+  highContrast?: boolean;
 }
 
 /** A short status word in its role's colour (design guidelines 4.2). */
-export function StatusBadge({ role, label, size, testId }: IStatusBadgeProps) {
+export function StatusBadge({
+  role,
+  label,
+  size,
+  testId,
+  variant = "soft",
+  highContrast,
+}: IStatusBadgeProps) {
   return (
-    <Badge color={STATUS_COLOR_BY_ROLE[role]} size={size} data-testid={testId}>
+    <Badge
+      color={STATUS_COLOR_BY_ROLE[role]}
+      size={size}
+      variant={variant}
+      highContrast={highContrast}
+      data-testid={testId}
+    >
       {label}
     </Badge>
   );

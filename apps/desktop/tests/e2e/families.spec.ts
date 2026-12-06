@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { chooseItemsTool } from "./itemsTools";
 import { forceQuit, launch } from "./launch";
-import { APP_TEST_IDS } from "../../src/renderer/app/App/constants";
+import { SIDE_MENU_TEST_IDS } from "../../src/renderer/app/SideMenu/constants";
 import { AXIS_PICKER_TEST_IDS } from "../../src/renderer/features/items/FamilyForm/components/AxisPicker/constants";
 import { BILL_LINE_ROW_TEST_IDS } from "../../src/renderer/features/billing/BillLineRow/constants";
 import { BILL_SEARCH_BOX_TEST_IDS } from "../../src/renderer/features/billing/NewBillScreen/components/BillSearchBox/constants";
@@ -28,7 +28,7 @@ test("families: create a family of 5 variants and bill one from its grid", async
   const { app, page } = await launch();
   try {
     await page
-      .getByTestId(APP_TEST_IDS.navButton)
+      .getByTestId(SIDE_MENU_TEST_IDS.entryButton)
       .filter({ hasText: /^Items/ })
       .click();
     const started = Date.now();
@@ -103,7 +103,7 @@ test("families: create a family of 5 variants and bill one from its grid", async
 
     // Step 3: the bill search shows the family once; Enter opens the grid
     await page
-      .getByTestId(APP_TEST_IDS.navButton)
+      .getByTestId(SIDE_MENU_TEST_IDS.entryButton)
       .filter({ hasText: /^New bill/ })
       .click();
     await page.getByTestId(BILL_SEARCH_BOX_TEST_IDS.searchInput).fill("supreme");
