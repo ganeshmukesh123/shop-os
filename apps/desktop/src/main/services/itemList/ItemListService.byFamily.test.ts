@@ -83,4 +83,13 @@ describe("ItemListService views (spec 021 US3)", () => {
     ]);
     expect(page.total).toBe(1);
   });
+
+  it("lists family rows only under Families, whatever the view (T034)", () => {
+    buildShop();
+
+    expect(rowNames(listRows("flat", "families"))).toEqual(["family: Apex Exterior Emulsion"]);
+    expect(rowNames(listRows("flat", "families", "apex"))).toEqual([
+      "family: Apex Exterior Emulsion",
+    ]);
+  });
 });

@@ -1,5 +1,5 @@
-import type { IItemListItemRow, IItemListRow } from "@shopos/core";
-import { itemRowsOf, toListedItem } from "./listedItems";
+import type { IItemListItemRow } from "@shopos/core";
+import { toListedItem } from "./listedItems";
 
 const TEFLON_TAPE: IItemListItemRow = {
   kind: "item",
@@ -15,20 +15,6 @@ const TEFLON_TAPE: IItemListItemRow = {
   familyId: "family-tape",
 };
 
-const APEX_FAMILY: IItemListRow = {
-  kind: "family",
-  familyId: "family-apex",
-  name: "Apex Exterior Emulsion",
-  axes: [],
-  itemCount: 6,
-  minPricePaise: 32_000,
-  maxPricePaise: 142_000,
-  stockMilli: 30_000,
-  unit: "pcs",
-  needsCorrectionCount: 0,
-  matchedVariantId: null,
-};
-
 describe("listed items (spec 021)", () => {
   it("turns an item row into the Item the row actions take", () => {
     expect(toListedItem(TEFLON_TAPE)).toEqual({
@@ -42,9 +28,5 @@ describe("listed items (spec 021)", () => {
       needsCorrection: true,
       familyId: "family-tape",
     });
-  });
-
-  it("leaves out family rows", () => {
-    expect(itemRowsOf([APEX_FAMILY, TEFLON_TAPE]).map((row) => row.id)).toEqual(["item-tape"]);
   });
 });

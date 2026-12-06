@@ -41,7 +41,8 @@ export class ItemListService {
   listRows(raw: ItemsListRowsInput): IItemListPage {
     const { tile, view, query, limit, offset } = itemsListRowsInput.parse(raw);
     const page: ITilePage = { tile, query: query || undefined, limit, offset };
-    const isFolded = view === "byFamily";
+    // "Families" lists the families themselves, so it is folded in either view (T034)
+    const isFolded = view === "byFamily" || tile === "families";
     const hasQuery = page.query !== undefined;
     if (hasQuery) {
       const matches = this.matchesFor(page.query ?? "", tile);

@@ -26,7 +26,7 @@ describe("useItemRows (spec 021 T014)", () => {
       "items.listRows": () => ({ rows: [ANCHOR_SWITCH], total: 41 }),
     });
 
-    const { result } = renderHook(() => useItemRows({ tile: "inactive", query: "" }));
+    const { result } = renderHook(() => useItemRows({ tile: "inactive", query: "", view: "flat" }));
 
     expect(result.current.loading).toBe(true);
     await waitFor(() => expect(result.current.loading).toBe(false));
@@ -40,14 +40,18 @@ describe("useItemRows (spec 021 T014)", () => {
   it("sends the search text when there is one", async () => {
     const fake = installFakeShopos({ "items.listRows": () => ({ rows: [], total: 0 }) });
 
-    renderHook(() => useItemRows({ tile: "allActive", query: "tap" }));
+    renderHook(() => useItemRows({ tile: "allActive", query: "tap", view: "byFamily" }));
 
-    await waitFor(() => expect(sentInputs(fake.calls)[0]).toMatchObject({ query: "tap" }));
+    await waitFor(() =>
+      expect(sentInputs(fake.calls)[0]).toMatchObject({ query: "tap", view: "byFamily" }),
+    );
   });
 
   it("asks again on reload", async () => {
     const fake = installFakeShopos({ "items.listRows": () => ({ rows: [], total: 0 }) });
-    const { result } = renderHook(() => useItemRows({ tile: "allActive", query: "" }));
+    const { result } = renderHook(() =>
+      useItemRows({ tile: "allActive", query: "", view: "flat" }),
+    );
     await waitFor(() => expect(result.current.loading).toBe(false));
 
     act(() => result.current.reload());
@@ -58,7 +62,9 @@ describe("useItemRows (spec 021 T014)", () => {
   it("shows no rows when the command fails", async () => {
     installFakeShopos({});
 
-    const { result } = renderHook(() => useItemRows({ tile: "allActive", query: "" }));
+    const { result } = renderHook(() =>
+      useItemRows({ tile: "allActive", query: "", view: "flat" }),
+    );
 
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.rows).toEqual([]);
