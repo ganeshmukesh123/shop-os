@@ -54,7 +54,15 @@ export function App() {
   ];
   return (
     <Flex height="100vh">
-      <Flex direction="column" gap="2" p="3" width={LAYOUT.navWidth} className="shopos-nav" asChild>
+      <Flex
+        direction="column"
+        gap="2"
+        p="3"
+        width={LAYOUT.navWidth}
+        flexShrink="0"
+        className="shopos-nav"
+        asChild
+      >
         <nav aria-label="Main">
           <Text size="5" weight="bold" mb="3">
             {uiText.appName}
