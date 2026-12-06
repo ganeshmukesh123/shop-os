@@ -1,6 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { FamiliesAddVariantsInput, IFamilyDetail, IVariant } from "@shopos/core";
+import { errorSaidFor } from "../../../../../tests/helpers/errorSaidFor";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { uiText } from "../../../shared/text/strings";
@@ -136,5 +137,21 @@ describe("AddVariantsForm (spec 002 T099)", () => {
 
     expect(await screen.findByText("Size values cannot be empty")).toBeTruthy();
     expect(screen.queryByText(uiText.family.addVariants.noneNew)).toBeNull();
+  });
+});
+
+describe("AddVariantsForm marks the box that is wrong (issue 269)", () => {
+  it("marks the price of a new combination that has none, and clears it when typed", async () => {
+    renderForm(detailOf(["size"], PIPES));
+    await userEvent.type(await valuesBox(), ", 2 in");
+    await userEvent.click(screen.getByRole("button", { name: uiText.family.preview }));
+    const priceBox = await screen.findByRole("textbox", { name: "Price (₹) for 2 in" });
+    expect(priceBox.getAttribute("aria-invalid")).toBeNull();
+
+    await userEvent.click(screen.getByRole("button", { name: uiText.family.addVariants.save }));
+
+    expect(errorSaidFor(priceBox)).toContain(uiText.family.priceInvalid);
+    await userEvent.type(priceBox, "150");
+    expect(priceBox.getAttribute("aria-invalid")).toBeNull();
   });
 });

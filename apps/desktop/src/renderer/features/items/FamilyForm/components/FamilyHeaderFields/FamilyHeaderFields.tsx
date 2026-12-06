@@ -1,12 +1,20 @@
 import { Box, Flex, Select, Text, TextField } from "@radix-ui/themes";
 import { FAMILY_KINDS, type FamilyKind } from "@shopos/core";
+import { invalidFieldProps } from "../../../../../shared/forms/invalidFieldProps";
 import { uiText } from "../../../../../shared/text/strings";
+import { FAMILY_ERRORS_ID } from "../../constants";
 import type { IFamilyHeaderFieldsProps, ILabelledSelectProps } from "./types";
 
 /** Radix Select needs a non-empty value, so "no category" and "no brand" use this one. */
 const NONE = "none";
 
-function LabelledSelect({ label, value, options, onChange }: ILabelledSelectProps) {
+function LabelledSelect({
+  label,
+  value,
+  options,
+  isInvalid = false,
+  onChange,
+}: ILabelledSelectProps) {
   return (
     <Box flexGrow="1" asChild>
       <label>
@@ -17,7 +25,11 @@ function LabelledSelect({ label, value, options, onChange }: ILabelledSelectProp
           value={value || NONE}
           onValueChange={(chosen) => onChange(chosen === NONE ? "" : chosen)}
         >
-          <Select.Trigger className="shopos-full-width" aria-label={label} />
+          <Select.Trigger
+            className="shopos-full-width"
+            aria-label={label}
+            {...invalidFieldProps(isInvalid, FAMILY_ERRORS_ID)}
+          />
           <Select.Content>
             {options.map((option) => (
               <Select.Item key={option.value} value={option.value}>
@@ -47,6 +59,7 @@ export function FamilyHeaderFields(props: IFamilyHeaderFieldsProps) {
           maxLength={120}
           aria-label={text.name}
           value={props.name}
+          {...invalidFieldProps(props.isNameInvalid === true, FAMILY_ERRORS_ID)}
           placeholder={uiText.placeholders.family.name}
           onChange={(changeEvent) => props.setName(changeEvent.target.value)}
         />
@@ -61,6 +74,7 @@ export function FamilyHeaderFields(props: IFamilyHeaderFieldsProps) {
         <LabelledSelect
           label={text.unit}
           value={props.unit}
+          isInvalid={props.isUnitInvalid}
           options={[none, ...props.units.map((unit) => ({ value: unit.code, label: unit.label }))]}
           onChange={props.setUnit}
         />
