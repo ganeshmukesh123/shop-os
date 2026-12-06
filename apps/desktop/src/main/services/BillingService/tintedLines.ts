@@ -14,6 +14,7 @@ import { FamilyRepository } from "../../repositories/FamilyRepository";
 import { TintChargeRepository, TintRepository } from "../../repositories/TintRepository";
 import { finalSurvivorOf } from "../barcode";
 import { requireMillilitres } from "../tinting/tintChecks";
+import { shadePriceOn } from "./shadePrice";
 
 /** What a tinted line saves besides the line itself (contracts "Bills (changed)"). */
 export interface ITintedLine {
@@ -57,14 +58,17 @@ const baseMismatch = () =>
 
 /** The shade price wins; otherwise the tint charge for the can's declared size (FR-015). */
 function priceFor(handle: Handle, ctx: Ctx, base: IVariant, shadeId: string) {
-  const tints = new TintRepository(handle, ctx);
+  const repositories = {
+    families: new FamilyRepository(handle, ctx),
+    tints: new TintRepository(handle, ctx),
+  };
   const rules = new TintChargeRepository(handle, ctx)
     .listCharges()
     .filter((rule) => rule.declaredUom === base.declaredUom)
     .map((rule) => ({ packQtyMilli: rule.declaredQtyMilli, chargePaise: rule.chargePaise }));
   return tintLinePrice({
     basePricePaise: base.sellingPricePaise,
-    shadePricePaise: tints.shadePrice(shadeId, base.id),
+    shadePricePaise: shadePriceOn(repositories, shadeId, base.id),
     tintChargePaise: tintChargeFor(base.declaredQtyMilli ?? 0, rules),
   });
 }
