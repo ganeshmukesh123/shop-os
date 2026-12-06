@@ -4,7 +4,7 @@ import { ApiError, call, messageOf } from "../../../../shared/api/api";
 import { useToast } from "../../../../shared/components/Toast";
 import { fillText } from "../../../../shared/text/fillText";
 import { uiText } from "../../../../shared/text/strings";
-import { validateItemForm } from "../validateItemForm";
+import { validateItemForm, type IItemFormValues } from "../validateItemForm";
 import type { IItemFormFields } from "../useItemFormFields";
 import type { IItemFormSave } from "./types";
 
@@ -25,6 +25,16 @@ async function sendItem(item: Item | undefined, itemToSend: IItemToSend): Promis
   }
   await call("items.create", itemToSend);
 }
+
+/** What is typed, as validateItemForm reads it. */
+const valuesOf = (fields: IItemFormFields): IItemFormValues => ({
+  name: fields.name,
+  unit: fields.unit,
+  priceText: fields.priceText,
+  openingText: fields.openingText,
+  allowsDecimal: fields.allowsDecimal,
+  isEditing: fields.isEditing,
+});
 
 /** Checks the form, then creates or updates the item; a duplicate name lists the existing items. */
 export function useItemFormSave(
@@ -53,19 +63,8 @@ export function useItemFormSave(
   }
 
   async function validateAndSend() {
-    const { name, unit, allowsDecimal, isEditing } = fields;
-    const {
-      errors: foundErrors,
-      pricePaise,
-      openingQtyMilli,
-    } = validateItemForm({
-      name,
-      unit,
-      priceText: fields.priceText,
-      openingText: fields.openingText,
-      allowsDecimal,
-      isEditing,
-    });
+    const { name, unit, allowsDecimal } = fields;
+    const { errors: foundErrors, pricePaise, openingQtyMilli } = validateItemForm(valuesOf(fields));
     setErrors(foundErrors);
     setDuplicateItems([]);
     if (foundErrors.length || pricePaise === null) return;
@@ -83,5 +82,7 @@ export function useItemFormSave(
     }
   }
 
-  return { errors, duplicateItems, isBusy, save };
+  // Marks follow what is typed now: a field is unmarked as soon as it is fixed.
+  const invalidFields = errors.length > 0 ? validateItemForm(valuesOf(fields)).invalidFields : [];
+  return { errors, invalidFields, duplicateItems, isBusy, save };
 }

@@ -1,0 +1,8 @@
+$ tsc --noEmit
+src/renderer/features/inventory/ItemForm/components/ItemUnitFields/ItemUnitFields.test.tsx(33,22): error TS2741: Property 'isUnitInvalid' is missing in type '{ fields: IItemFormFields; }' but required in type 'IItemUnitFieldsProps'.
+src/renderer/features/inventory/ItemForm/components/ItemUnitFields/ItemUnitFields.test.tsx(41,22): error TS2741: Property 'isUnitInvalid' is missing in type '{ fields: IItemFormFields; }' but required in type 'IItemUnitFieldsProps'.
+src/renderer/features/inventory/ItemForm/components/ItemUnitFields/ItemUnitFields.test.tsx(51,22): error TS2741: Property 'isUnitInvalid' is missing in type '{ fields: IItemFormFields; }' but required in type 'IItemUnitFieldsProps'.
+src/renderer/features/inventory/ItemForm/components/ItemUnitFields/ItemUnitFields.test.tsx(60,22): error TS2741: Property 'isUnitInvalid' is missing in type '{ fields: IItemFormFields; }' but required in type 'IItemUnitFieldsProps'.
+src/renderer/features/inventory/ItemForm/components/ItemUnitFields/ItemUnitFields.test.tsx(69,42): error TS2741: Property 'isUnitInvalid' is missing in type '{ fields: IItemFormFields; }' but required in type 'IItemUnitFieldsProps'.
+src/renderer/features/inventory/ItemForm/components/ItemUnitFields/ItemUnitFields.test.tsx(74,8): error TS2741: Property 'isUnitInvalid' is missing in type '{ fields: IItemFormFields; }' but required in type 'IItemUnitFieldsProps'.
+[ELIFECYCLE] Command failed with exit code 2.

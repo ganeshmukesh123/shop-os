@@ -296,10 +296,10 @@ Example: "Copper wire 1.5 sq mm", unit metre, ₹120.50, opening 100.
 |---|---|---|---|
 | 1 | UI | `ItemsScreen.tsx:53` | `setForm({})` → `<ItemForm item={undefined}>` opens |
 | 2 | UI | `ItemForm/useItemFormFields/useItemFormFields.ts:7` | Field state. Choosing a unit resets the decimal choice (`:20`), so "Allow decimals" defaults from the unit: metre/kg/litre yes, pcs/box no (`core/quantity.ts` `defaultAllowsDecimal`) |
-| 3 | UI | `ItemForm.tsx:84` or `:26-31` | Save click, or Enter inside an `<input>` → `save()` |
-| 4 | UI | `ItemForm/useItemFormSave/useItemFormSave.ts:43` | `isSaveRunning` ref: a second Enter in the same moment is ignored |
-| 5 | UI | `useItemFormSave.ts:55` → `validateItemForm.ts:18` | Checks in the page: name, unit, unit ≤20, price (`parseRupees`), opening (`parseQuantity`), whole number for non-decimal units |
-| 6 | UI | `useItemFormSave.ts:71` | Any error → show the list, stop |
+| 3 | UI | `ItemForm.tsx:98` or `:35-40` | Save click, or Enter inside an `<input>` → `save()` |
+| 4 | UI | `ItemForm/useItemFormSave/useItemFormSave.ts:53` | `isSaveRunning` ref: a second Enter in the same moment is ignored |
+| 5 | UI | `useItemFormSave.ts:67` → `validateItemForm.ts:20` | Checks in the page: name, unit, unit ≤20, price (`parseRupees`), opening (`parseQuantity`), whole number for non-decimal units; each check also names its field |
+| 6 | UI | `useItemFormSave.ts:70` | Any error → show the list, stop. Each field it names is marked `aria-invalid` and points at the list (`:86`), until that field is fixed |
 | 7 | UI | `useItemFormSave.ts:20` `sendItem` | No `item` → IPC `items.create {name, unit, allowsDecimal, pricePaise:12050, openingQtyMilli:100000}` |
 | 8 | IPC | `handlers.ts:113` | Zod `itemsCreateInput` (trimmed name 1..120, unit 1..20, price ≥0, opening ≥0) |
 | 9 | SVC | `InventoryService.ts:29` `createItem` | `allowsDecimal` (given or default); `assertQuantity(opening, allowsDecimal)` |
@@ -310,11 +310,11 @@ Example: "Copper wire 1.5 sq mm", unit metre, ₹120.50, opening 100.
 | 14 | REPO | `ItemRepository.ts:156` `addStockDelta` | `UPDATE item_variant SET stock_milli = stock_milli + 100000` |
 | 15 | SVC | same | **COMMIT**, return `{item}` |
 | 16 | IPC | `handlers.ts:114` `searchRefreshedAfter` | After the commit, `SearchService.refreshVariant` re-reads the family, so the new item is in the bill search at once (W28) |
-| 17 | UI | `useItemFormSave.ts:75-76` | Toast "Copper wire 1.5 sq mm saved"; `onDone` → close dialog, `reload()` the list (W3) |
+| 17 | UI | `useItemFormSave.ts:74-75` | Toast "Copper wire 1.5 sq mm saved"; `onDone` → close dialog, `reload()` the list (W3) |
 
 | Case | Where | User sees |
 |---|---|---|
-| Name empty | `validateItemForm.ts:20` | "Name is required" (no call made) |
+| Name empty | `validateItemForm.ts:27` | "Name is required" (no call made) |
 | Unit missing / custom unit too long | `:21-23` | the unit message |
 | Price "12.345" or "abc" | `:24-25` | price message |
 | Opening "2.5" for pcs | `:27` | "whole numbers only" |
