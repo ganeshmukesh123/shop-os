@@ -23,6 +23,7 @@ export function BarcodeList({ codes, isDisabled, onChange }: IBarcodeListProps) 
       ))}
       <AddEntry
         boxLabel={text.newCode}
+        boxPlaceholder={uiText.placeholders.names.barcode}
         buttonLabel={text.addCode}
         isDisabled={isDisabled}
         isListed={(code) => codes.some((barcode) => barcode.code === code)}

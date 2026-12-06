@@ -14,6 +14,7 @@ export function ItemChooser({ items }: IItemChooserProps) {
           mt="1"
           size="3"
           value={items.query}
+          placeholder={uiText.placeholders.labels.findItem}
           onChange={(event) => void items.setQuery(event.target.value)}
         />
       </Text>

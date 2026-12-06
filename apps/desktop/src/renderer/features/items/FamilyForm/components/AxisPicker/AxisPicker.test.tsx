@@ -52,4 +52,12 @@ describe("AxisPicker (spec 002 T036)", () => {
 
     expect(screen.getByRole("status").textContent).toContain(uiText.family.axisLimit);
   });
+
+  it("shows an example of values for the chosen attribute", () => {
+    renderPicker({ axisKeys: ["size"] });
+
+    expect(
+      screen.getByPlaceholderText("Values for Size, separated by commas, e.g. 1 inch, 2 inch"),
+    ).toBeTruthy();
+  });
 });

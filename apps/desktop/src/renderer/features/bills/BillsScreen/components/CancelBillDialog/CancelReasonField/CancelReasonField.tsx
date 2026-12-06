@@ -17,6 +17,7 @@ export function CancelReasonField({ reason, onChange, isDisabled }: ICancelReaso
         maxLength={CANCEL_REASON_MAX_LENGTH}
         disabled={isDisabled}
         value={reason}
+        placeholder={uiText.placeholders.bills.cancelReason}
         onChange={(changeEvent) => onChange(changeEvent.target.value)}
       />
     </Flex>

@@ -21,16 +21,19 @@ export function CustomShadeForm({
       <LabelledField
         label={text.name}
         value={form.draft.name}
+        placeholder={uiText.placeholders.tint.shadeName}
         onChange={(name) => form.change({ name })}
       />
       <LabelledField
         label={text.customer}
         value={form.draft.customerLabel}
+        placeholder={uiText.placeholders.tint.customer}
         onChange={(customerLabel) => form.change({ customerLabel })}
       />
       <LabelledField
         label={text.site}
         value={form.draft.siteLabel}
+        placeholder={uiText.placeholders.tint.site}
         onChange={(siteLabel) => form.change({ siteLabel })}
       />
       <ColorantLines form={form} />

@@ -7,3 +7,5 @@ export interface IReverseCellProps {
   onReason: (reason: string) => void;
   onConfirm: () => void;
 }
+
+export type IReasonBoxProps = Pick<IReverseCellProps, "reason" | "onReason" | "onConfirm">;

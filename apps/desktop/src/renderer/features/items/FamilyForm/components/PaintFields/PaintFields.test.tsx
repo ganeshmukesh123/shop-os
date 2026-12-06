@@ -62,4 +62,11 @@ describe("PaintFields (spec 002 T079)", () => {
     expect(onChange).toHaveBeenCalledWith({ warrantyText: "6" });
     expect(onChange).toHaveBeenCalledWith({ isSerialTracked: true });
   });
+
+  it("says what to choose in each dropdown while nothing is chosen", () => {
+    renderFields("paint");
+
+    expect(screen.getByText("Choose class")).toBeTruthy();
+    expect(screen.getByText("Choose unit")).toBeTruthy();
+  });
 });

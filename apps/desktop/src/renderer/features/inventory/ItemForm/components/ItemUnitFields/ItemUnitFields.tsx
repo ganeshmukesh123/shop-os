@@ -38,6 +38,7 @@ export function ItemUnitFields({ fields }: IItemUnitFieldsProps) {
                 size="3"
                 maxLength={20}
                 value={fields.customUnit}
+                placeholder={uiText.placeholders.item.customUnit}
                 onChange={(changeEvent) => fields.setCustomUnit(changeEvent.target.value)}
               />
             </label>

@@ -47,6 +47,7 @@ export function FamilyHeaderFields(props: IFamilyHeaderFieldsProps) {
           maxLength={120}
           aria-label={text.name}
           value={props.name}
+          placeholder={uiText.placeholders.family.name}
           onChange={(changeEvent) => props.setName(changeEvent.target.value)}
         />
       </label>

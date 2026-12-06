@@ -20,6 +20,7 @@ export function ShadeLibrary() {
           mt="1"
           size="3"
           value={search.query}
+          placeholder={uiText.placeholders.tint.shade}
           onChange={(event) => search.setQuery(event.target.value)}
         />
       </Text>

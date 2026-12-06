@@ -7,6 +7,7 @@ export function ProfileTextField({
   label,
   help,
   value,
+  placeholder,
   maxLength,
   onTextChange,
 }: IProfileTextFieldProps) {
@@ -15,6 +16,7 @@ export function ProfileTextField({
       <TextField.Root
         size="3"
         maxLength={maxLength}
+        placeholder={placeholder}
         value={value}
         onChange={(changeEvent) => onTextChange(changeEvent.target.value)}
       />

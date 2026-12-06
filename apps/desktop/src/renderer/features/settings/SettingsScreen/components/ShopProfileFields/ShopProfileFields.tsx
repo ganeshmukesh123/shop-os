@@ -14,18 +14,21 @@ export function ShopProfileFields({ profile, templateCheck, onChange }: IShopPro
       <ProfileTextField
         label={text.name}
         value={profile.name}
+        placeholder={uiText.placeholders.settings.name}
         maxLength={TEXT_LIMITS.name}
         onTextChange={(name) => onChange({ name })}
       />
       <ProfileTextField
         label={text.address}
         value={profile.address}
+        placeholder={uiText.placeholders.settings.address}
         maxLength={TEXT_LIMITS.address}
         onTextChange={(address) => onChange({ address })}
       />
       <ProfileTextField
         label={text.phone}
         value={profile.phone}
+        placeholder={uiText.placeholders.settings.phone}
         maxLength={TEXT_LIMITS.phone}
         onTextChange={(phone) => onChange({ phone })}
       />
@@ -34,6 +37,7 @@ export function ShopProfileFields({ profile, templateCheck, onChange }: IShopPro
           <ProfileTextField
             label={text.series}
             value={profile.seriesCode}
+            placeholder={uiText.placeholders.settings.series}
             maxLength={TEXT_LIMITS.series}
             onTextChange={(seriesCode) => onChange({ seriesCode })}
           />
@@ -43,6 +47,7 @@ export function ShopProfileFields({ profile, templateCheck, onChange }: IShopPro
             label={text.template}
             help={text.templateHelp}
             value={profile.numberTemplate}
+            placeholder={uiText.placeholders.settings.template}
             maxLength={TEXT_LIMITS.template}
             onTextChange={(numberTemplate) => onChange({ numberTemplate })}
           />
@@ -60,6 +65,7 @@ export function ShopProfileFields({ profile, templateCheck, onChange }: IShopPro
       <ProfileTextField
         label={text.footer}
         value={profile.footer}
+        placeholder={uiText.placeholders.settings.footer}
         maxLength={TEXT_LIMITS.footer}
         onTextChange={(footer) => onChange({ footer })}
       />

@@ -39,7 +39,7 @@ export function AxisPicker({
           key={key}
           size="3"
           aria-label={fillText(uiText.family.values, { attribute: attributeName(key) })}
-          placeholder={fillText(uiText.family.values, { attribute: attributeName(key) })}
+          placeholder={`${fillText(uiText.family.values, { attribute: attributeName(key) })}, ${uiText.placeholders.axisExamples[key]}`}
           value={axisValuesText[key] ?? ""}
           onChange={(changeEvent) => onValuesChange(key, changeEvent.target.value)}
         />

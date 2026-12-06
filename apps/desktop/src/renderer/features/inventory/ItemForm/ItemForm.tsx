@@ -40,6 +40,7 @@ export function ItemForm({ item, onClose, onDone }: IItemFormProps) {
               autoFocus
               maxLength={120}
               value={fields.name}
+              placeholder={uiText.placeholders.item.name}
               onChange={(changeEvent) => fields.setName(changeEvent.target.value)}
             />
           </label>
@@ -52,6 +53,7 @@ export function ItemForm({ item, onClose, onDone }: IItemFormProps) {
               size="3"
               inputMode="decimal"
               value={fields.priceText}
+              placeholder={uiText.placeholders.item.price}
               onChange={(changeEvent) => fields.setPriceText(changeEvent.target.value)}
             />
           </label>

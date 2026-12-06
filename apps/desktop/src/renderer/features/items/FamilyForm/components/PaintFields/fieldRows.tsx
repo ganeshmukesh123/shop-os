@@ -5,6 +5,7 @@ import type { ICheckboxRowProps, ISelectRowProps, ITextFieldRowProps } from "./t
 export function TextFieldRow({
   label,
   value,
+  placeholder,
   inputMode,
   maxLength,
   required,
@@ -22,6 +23,7 @@ export function TextFieldRow({
           inputMode={inputMode}
           maxLength={maxLength}
           required={required}
+          placeholder={placeholder}
           value={value}
           onChange={(changeEvent) => onChange(changeEvent.target.value)}
         />
@@ -31,7 +33,8 @@ export function TextFieldRow({
 }
 
 /** A labelled Radix Select; an empty value shows the placeholder until one is chosen. */
-export function SelectRow({ label, value, options, required, onChange }: ISelectRowProps) {
+export function SelectRow(props: ISelectRowProps) {
+  const { label, value, placeholder, options, required, onChange } = props;
   return (
     <Box flexGrow="1" asChild>
       <label>
@@ -39,7 +42,11 @@ export function SelectRow({ label, value, options, required, onChange }: ISelect
           {label}
         </Text>
         <Select.Root value={value || undefined} required={required} onValueChange={onChange}>
-          <Select.Trigger className="shopos-full-width" aria-label={label} />
+          <Select.Trigger
+            className="shopos-full-width"
+            placeholder={placeholder}
+            aria-label={label}
+          />
           <Select.Content>
             {options.map((option) => (
               <Select.Item key={option.value} value={option.value}>

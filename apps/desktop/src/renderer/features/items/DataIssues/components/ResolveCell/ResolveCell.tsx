@@ -11,6 +11,7 @@ export function ResolveCell({ event, isResolving, note, ...actions }: IResolveCe
     <Flex gap="2" align="center" wrap="wrap">
       <TextField.Root
         aria-label={text.note}
+        placeholder={uiText.placeholders.dataIssues.note}
         value={note}
         onChange={(changeEvent) => actions.onNote(changeEvent.target.value)}
       />

@@ -25,6 +25,7 @@ export function SearchNameList({ names, isDisabled, onChange }: ISearchNameListP
       ))}
       <AddEntry
         boxLabel={text.newName}
+        boxPlaceholder={uiText.placeholders.names.searchName}
         buttonLabel={text.addName}
         isDisabled={isDisabled}
         isListed={(name) => names.some((searchName) => sameName(searchName.name, name))}
