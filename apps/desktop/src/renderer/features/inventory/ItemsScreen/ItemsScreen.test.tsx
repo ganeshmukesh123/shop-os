@@ -15,6 +15,7 @@ import { TOAST_TEST_IDS } from "../../../shared/components/Toast/constants";
 import { ITEM_FORM_TEST_IDS } from "../ItemForm/constants";
 import { IMPORT_PREVIEW_TEST_IDS } from "../../import/ImportPreview/constants";
 import { ADJUST_STOCK_DIALOG_TEST_IDS } from "../AdjustStockDialog/constants";
+import { chooseRowAction } from "../../../../../tests/helpers/rowActions";
 import { screen, within } from "../../../../../tests/helpers/testIdQueries";
 
 const PIPE = buildItem();
@@ -111,9 +112,7 @@ describe("ItemsScreen actions (US-1, FR-006)", () => {
       "items.update": () => ({ item: { ...PIPE, active: false } }),
     });
 
-    await userEvent.click(
-      within(await pipeRow()).getByTestId(ITEM_ROW_ACTIONS_TEST_IDS.toggleActiveButton),
-    );
+    await chooseRowAction(await pipeRow(), "Deactivate");
 
     await waitFor(() => expect(listInputs(fakeShopos.calls)).toHaveLength(2));
     expect(fakeShopos.calls).toContainEqual({
@@ -125,9 +124,7 @@ describe("ItemsScreen actions (US-1, FR-006)", () => {
   it("shows the reason when reactivating fails", async () => {
     renderItemsScreen([{ ...PIPE, active: false }]);
 
-    await userEvent.click(
-      within(await pipeRow()).getByTestId(ITEM_ROW_ACTIONS_TEST_IDS.toggleActiveButton),
-    );
+    await chooseRowAction(await pipeRow(), "Reactivate");
 
     expect((await screen.findByTestId(TOAST_TEST_IDS.message)).textContent).toBe(
       "Error no fake for items.update",
@@ -149,12 +146,7 @@ describe("ItemsScreen actions (US-1, FR-006)", () => {
   it("edits an item and reloads the list when it is saved", async () => {
     const fakeShopos = renderItemsScreen([PIPE], { "items.update": () => ({ item: PIPE }) });
 
-    await userEvent.click(
-      within(await pipeRow()).getByTestIdWithRole(ITEM_ROW_ACTIONS_TEST_IDS.actionButton, {
-        role: "button",
-        name: "Edit",
-      }),
-    );
+    await chooseRowAction(await pipeRow(), "Edit");
     await userEvent.click(screen.getByTestId(ITEM_FORM_TEST_IDS.saveButton));
 
     await waitFor(() => expect(screen.queryByTestId(IMPORT_PREVIEW_TEST_IDS.dialog)).toBeNull());
@@ -167,10 +159,7 @@ describe("ItemsScreen actions (US-1, FR-006)", () => {
     });
 
     await userEvent.click(
-      within(await pipeRow()).getByTestIdWithRole(ITEM_ROW_ACTIONS_TEST_IDS.actionButton, {
-        role: "button",
-        name: "Adjust stock",
-      }),
+      within(await pipeRow()).getByTestId(ITEM_ROW_ACTIONS_TEST_IDS.adjustButton),
     );
     await userEvent.type(screen.getByTestId(ADJUST_STOCK_DIALOG_TEST_IDS.quantityInput), "5");
     await userEvent.type(screen.getByTestId(ADJUST_STOCK_DIALOG_TEST_IDS.noteInput), "New box");
@@ -184,10 +173,7 @@ describe("ItemsScreen actions (US-1, FR-006)", () => {
     renderItemsScreen([PIPE]);
 
     await userEvent.click(
-      within(await pipeRow()).getByTestIdWithRole(ITEM_ROW_ACTIONS_TEST_IDS.actionButton, {
-        role: "button",
-        name: "Adjust stock",
-      }),
+      within(await pipeRow()).getByTestId(ITEM_ROW_ACTIONS_TEST_IDS.adjustButton),
     );
     await userEvent.click(screen.getByTestId(ADJUST_STOCK_DIALOG_TEST_IDS.cancelButton));
 

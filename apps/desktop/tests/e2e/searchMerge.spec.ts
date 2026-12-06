@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
+import { chooseItemsTool } from "./itemsTools";
 import { addItem, forceQuit, launch } from "./launch";
 import { ADD_ENTRY_TEST_IDS } from "../../src/renderer/features/items/ItemNamesPanel/components/AddEntry/constants";
 import { APP_TEST_IDS } from "../../src/renderer/app/App/constants";
@@ -9,17 +10,15 @@ import { BILL_HEADER_TEST_IDS } from "../../src/renderer/features/billing/BillVi
 import { BILL_SEARCH_BOX_TEST_IDS } from "../../src/renderer/features/billing/NewBillScreen/components/BillSearchBox/constants";
 import { BILL_SUMMARY_PANEL_TEST_IDS } from "../../src/renderer/features/billing/NewBillScreen/components/BillSummaryPanel/constants";
 import { CODE_MESSAGES_TEST_IDS } from "../../src/renderer/features/items/ItemNamesPanel/components/CodeMessages/constants";
-import { DATA_ISSUES_BUTTON_TEST_IDS } from "../../src/renderer/features/items/DataIssues/constants";
 import { ISSUE_TABLE_TEST_IDS } from "../../src/renderer/features/items/DataIssues/components/IssueTable/constants";
 import { ITEMS_SCREEN_TEST_IDS } from "../../src/renderer/features/inventory/ItemsScreen/constants";
 import { ITEM_NAMES_PANEL_TEST_IDS } from "../../src/renderer/features/items/ItemNamesPanel/constants";
-import { ITEM_ROW_ACTIONS_TEST_IDS } from "../../src/renderer/features/inventory/ItemsScreen/components/ItemRowActions/constants";
 import { MERGE_DIALOG_TEST_IDS } from "../../src/renderer/features/items/MergeDialog/constants";
-import { MERGE_LOG_BUTTON_TEST_IDS } from "../../src/renderer/features/items/MergeLog/constants";
 import { MERGE_PREVIEW_TEST_IDS } from "../../src/renderer/features/items/MergeDialog/components/MergePreview/constants";
 import { REASON_FIELD_TEST_IDS } from "../../src/renderer/features/items/MergeDialog/components/ReasonField/constants";
 import { REVERSE_CELL_TEST_IDS } from "../../src/renderer/features/items/MergeLog/components/ReverseCell/constants";
 import { SURVIVOR_PICKER_TEST_IDS } from "../../src/renderer/features/items/MergeDialog/components/SurvivorPicker/constants";
+import { chooseRowAction } from "./rowActions";
 
 /**
  * Spec 002 quickstart scenario 2 (T053): search by other names and typos, most-sold first, the
@@ -38,10 +37,7 @@ async function openRowAction(page: Page, item: string, action: string) {
     .getByTestId(APP_TEST_IDS.navButton)
     .filter({ hasText: /^Items/ })
     .click();
-  await itemRow(page, item)
-    .getByTestId(ITEM_ROW_ACTIONS_TEST_IDS.actionButton)
-    .filter({ hasText: new RegExp(`^${action}$`) })
-    .click();
+  await chooseRowAction(page, itemRow(page, item), action);
 }
 
 async function sell(page: Page, query: string, option: RegExp) {
@@ -156,7 +152,7 @@ test("duplicates, a shared barcode, and a merge that is reversed", async () => {
       .getByTestId(APP_TEST_IDS.navButton)
       .filter({ hasText: /^Items/ })
       .click();
-    await page.getByTestId(DATA_ISSUES_BUTTON_TEST_IDS.openButton).click();
+    await chooseItemsTool(page, "Data issues");
     await expect(
       page.getByTestId(ISSUE_TABLE_TEST_IDS.kindRowHeader).filter({ hasText: "Shared barcode" }),
     ).toHaveCount(1);
@@ -181,7 +177,7 @@ test("duplicates, a shared barcode, and a merge that is reversed", async () => {
     await page.getByTestId(MERGE_DIALOG_TEST_IDS.mergeButton).last().click();
     await expect(itemRow(page, "Pipe A")).toContainText("13");
 
-    await page.getByTestId(MERGE_LOG_BUTTON_TEST_IDS.openButton).click();
+    await chooseItemsTool(page, "Merge log");
     const merge = page.getByRole("row", { name: /Pipe B into Pipe A/ });
     await expect(merge).toContainText("30 days left");
     await merge.getByTestId(REVERSE_CELL_TEST_IDS.reverseButton).click();

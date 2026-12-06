@@ -2,8 +2,8 @@ import userEvent from "@testing-library/user-event";
 import type { ExceptionsListInput, ExceptionsResolveInput, IExceptionEvent } from "@shopos/core";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
-import { DataIssuesButton } from "./DataIssuesButton";
-import { DATA_ISSUES_BUTTON_TEST_IDS, DATA_ISSUES_DIALOG_TEST_IDS } from "./constants";
+import { DataIssuesDialog } from "./DataIssuesDialog";
+import { DATA_ISSUES_DIALOG_TEST_IDS } from "./constants";
 import { ISSUE_TABLE_TEST_IDS } from "./components/IssueTable/constants";
 import { RESOLVE_CELL_TEST_IDS } from "./components/ResolveCell/constants";
 import { screen, within } from "../../../../../tests/helpers/testIdQueries";
@@ -36,12 +36,11 @@ async function openIssues() {
     }),
     "exceptions.resolve": () => ({ event: { ...SHARED_CODE, status: "resolved" } }),
   });
-  renderWithTheme(<DataIssuesButton />);
-  await userEvent.click(screen.getByTestId(DATA_ISSUES_BUTTON_TEST_IDS.openButton));
+  renderWithTheme(<DataIssuesDialog onClose={vi.fn()} />);
   return fake;
 }
 
-describe("DataIssuesButton (spec 002 T052)", () => {
+describe("DataIssuesDialog (spec 002 T052)", () => {
   it("lists the open issue in words: shared barcode, the code and both items", async () => {
     await openIssues();
 

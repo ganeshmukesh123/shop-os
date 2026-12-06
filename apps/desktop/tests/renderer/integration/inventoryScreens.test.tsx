@@ -7,11 +7,11 @@ import { PIPE, renderShopApp, stockOf } from "./billingHarness";
 import { addItemOnScreen, adjustStockOnScreen, itemRow, openScreen } from "./inventoryHarness";
 import { ITEMS_SCREEN_TEST_IDS } from "../../../src/renderer/features/inventory/ItemsScreen/constants";
 import { ITEM_FORM_MESSAGES_TEST_IDS } from "../../../src/renderer/features/inventory/ItemForm/components/ItemFormMessages/constants";
-import { ITEM_ROW_ACTIONS_TEST_IDS } from "../../../src/renderer/features/inventory/ItemsScreen/components/ItemRowActions/constants";
 import { ITEM_FORM_TEST_IDS } from "../../../src/renderer/features/inventory/ItemForm/constants";
 import { IMPORT_PREVIEW_TEST_IDS } from "../../../src/renderer/features/import/ImportPreview/constants";
 import { ADJUST_STOCK_DIALOG_TEST_IDS } from "../../../src/renderer/features/inventory/AdjustStockDialog/constants";
 import { TOAST_TEST_IDS } from "../../../src/renderer/shared/components/Toast/constants";
+import { chooseRowAction } from "../../helpers/rowActions";
 import { screen, within } from "../../helpers/testIdQueries";
 
 async function startWithPipe() {
@@ -117,12 +117,7 @@ describe("screen to database: entering items (US-1)", () => {
     renderShopApp();
     await openScreen("Items");
 
-    await userEvent.click(
-      within(await itemRow("PVC pipe")).getByTestIdWithRole(
-        ITEM_ROW_ACTIONS_TEST_IDS.actionButton,
-        { role: "button", name: "Edit" },
-      ),
-    );
+    await chooseRowAction(await itemRow("PVC pipe"), "Edit");
     const priceField = screen.getByTestId(ITEM_FORM_TEST_IDS.sellingPriceInput);
     await userEvent.clear(priceField);
     await userEvent.type(priceField, "135");
@@ -245,9 +240,7 @@ describe("screen to database: correcting stock (FR-006: every change is a moveme
   it("IT-INV-07 deactivating hides the item until Show inactive, and writes no movement", async () => {
     const realShopos = await startWithPipe();
 
-    await userEvent.click(
-      within(await itemRow("PVC pipe")).getByTestId(ITEM_ROW_ACTIONS_TEST_IDS.toggleActiveButton),
-    );
+    await chooseRowAction(await itemRow("PVC pipe"), "Deactivate");
 
     await waitFor(() =>
       expect(screen.queryByTestId(ITEMS_SCREEN_TEST_IDS.nameRowHeader)).toBeNull(),
@@ -277,12 +270,7 @@ describe("screen to database: correcting stock (FR-006: every change is a moveme
     await openScreen("Items");
     await userEvent.click(screen.getByTestId(ITEMS_SCREEN_TEST_IDS.showInactiveCheckbox));
 
-    await userEvent.click(
-      within(await itemRow("Pipe PVC 1in")).getByTestIdWithRole(
-        ITEM_ROW_ACTIONS_TEST_IDS.toggleActiveButton,
-        { role: "button", name: "Reactivate" },
-      ),
-    );
+    await chooseRowAction(await itemRow("Pipe PVC 1in"), "Reactivate");
 
     expect(
       await screen.findByTestIdWithText(

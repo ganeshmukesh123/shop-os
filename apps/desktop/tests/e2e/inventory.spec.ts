@@ -7,6 +7,7 @@ import { ITEM_FORM_MESSAGES_TEST_IDS } from "../../src/renderer/features/invento
 import { ITEM_FORM_TEST_IDS } from "../../src/renderer/features/inventory/ItemForm/constants";
 import { ITEM_ROW_ACTIONS_TEST_IDS } from "../../src/renderer/features/inventory/ItemsScreen/components/ItemRowActions/constants";
 import { ITEM_UNIT_FIELDS_TEST_IDS } from "../../src/renderer/features/inventory/ItemForm/components/ItemUnitFields/constants";
+import { chooseRowAction } from "./rowActions";
 
 // quickstart.md scenario 1 (spec US1 scenarios 1 to 6)
 test("inventory: add, edit, adjust, search, duplicate and decimal rules", async () => {
@@ -35,12 +36,11 @@ test("inventory: add, edit, adjust, search, duplicate and decimal rules", async 
     ).toBeVisible();
 
     // edit price
-    await page
-      .getByTestId(ITEMS_SCREEN_TEST_IDS.itemRow)
-      .filter({ hasText: /Tape/ })
-      .getByTestId(ITEM_ROW_ACTIONS_TEST_IDS.actionButton)
-      .filter({ hasText: /^Edit$/ })
-      .click();
+    await chooseRowAction(
+      page,
+      page.getByTestId(ITEMS_SCREEN_TEST_IDS.itemRow).filter({ hasText: /Tape/ }),
+      "Edit",
+    );
     await page.getByTestId(ITEM_FORM_TEST_IDS.sellingPriceInput).fill("99.50");
     await page.getByTestId(ITEM_FORM_TEST_IDS.saveButton).click();
     await expect(
@@ -51,8 +51,7 @@ test("inventory: add, edit, adjust, search, duplicate and decimal rules", async 
     await page
       .getByTestId(ITEMS_SCREEN_TEST_IDS.itemRow)
       .filter({ hasText: /Nail/ })
-      .getByTestId(ITEM_ROW_ACTIONS_TEST_IDS.actionButton)
-      .filter({ hasText: /^Adjust stock$/ })
+      .getByTestId(ITEM_ROW_ACTIONS_TEST_IDS.adjustButton)
       .click();
     await page.getByTestId(ADJUST_STOCK_DIALOG_TEST_IDS.quantityInput).fill("10");
     await page.getByTestId(ADJUST_STOCK_DIALOG_TEST_IDS.noteInput).fill("delivery");

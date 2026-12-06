@@ -9,12 +9,12 @@ import { fillText } from "../../../shared/text/fillText";
 import { uiText } from "../../../shared/text/strings";
 import { ItemsScreen } from "./ItemsScreen";
 import { ITEMS_SCREEN_TEST_IDS } from "./constants";
-import { ITEM_ROW_ACTIONS_TEST_IDS } from "./components/ItemRowActions/constants";
 import { ADD_VARIANTS_FORM_TEST_IDS } from "../../items/AddVariantsForm/constants";
 import { AXIS_VALUE_FIELDS_TEST_IDS } from "../../items/AddVariantsForm/components/AxisValueFields/constants";
 import { VALUES_STEP_TEST_IDS } from "../../items/AddVariantsForm/components/ValuesStep/constants";
 import { PREVIEW_ROW_TEST_IDS } from "../../items/VariantPreview/components/PreviewRow/constants";
 import { TOAST_TEST_IDS } from "../../../shared/components/Toast/constants";
+import { chooseRowAction } from "../../../../../tests/helpers/rowActions";
 import { screen, within } from "../../../../../tests/helpers/testIdQueries";
 
 /** Spec 002 T100: a save that returns late closes only the dialog that started it. */
@@ -74,12 +74,7 @@ const openAddVariants = async (name: string) => {
       name,
     })
   ).closest("tr")!;
-  await userEvent.click(
-    within(row).getByTestIdWithRole(ITEM_ROW_ACTIONS_TEST_IDS.actionButton, {
-      role: "button",
-      name: uiText.family.addVariants.open,
-    }),
-  );
+  await chooseRowAction(row, uiText.family.addVariants.open);
   return screen.findByTestIdWithRole(ADD_VARIANTS_FORM_TEST_IDS.dialog, {
     role: "dialog",
     name: fillText(uiText.family.addVariants.title, { family: name }),

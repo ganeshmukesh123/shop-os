@@ -262,7 +262,7 @@ or "Needs correction".
 | 6 | REPO | same | `count(*)` for `total`, then rows ordered: names **starting** with the term first, then A to Z; `limit 200` |
 | 7 | REPO | `ItemRepository.ts:15` `toItem` | Row → `Item`, `needsCorrection = stockMilli < 0` |
 | 8 | UI | `useItems.ts:22` | Only if this is still the latest request (`live`): set `items`, `total` |
-| 9 | UI | `ItemsScreen.tsx:102-126` | Table: name, unit, ₹ price, stock, "Negative stock: needs correction" / "Inactive" badges, and the row buttons (`ItemsScreen/components/ItemRowActions/ItemRowActions.tsx:9-27`): Edit, Adjust stock, Units (W32), Names and codes (W31), History (W41), Add variants (W27; on every row that has a family, but its dialog can save only for a family with attributes), Merge (W33), Deactivate |
+| 9 | UI | `ItemsScreen.tsx:102-126` | Table: name, unit, ₹ price, stock, "Negative stock: needs correction" / "Inactive" badges, and the row's actions (`ItemsScreen/components/ItemRowActions/ItemRowActions.tsx:27-56`): an **Adjust stock** button, and a **⋯** menu (Radix `DropdownMenu`, labelled "More actions for {item}") with Edit, Units (W32), Names and codes (W31), History (W41), Add variants (W27; only on a row that has a family, but its dialog can save only for a family with attributes), Merge (W33), then Deactivate or Reactivate. The menu's entries are built by `buildMenuEntries` (`:7-20`) |
 
 Example: typing `mcb` returns "MCB 16A", "MCB 32A" (start with "mcb") before
 "Havells MCB box" (contains it).
@@ -329,7 +329,7 @@ Example: "Copper wire 1.5 sq mm", unit metre, ₹120.50, opening 100.
 
 ## W5. Edit an item
 
-**Trigger:** Items → **Edit** on a row → change → **Save**.
+**Trigger:** Items → **⋯** on a row → **Edit** → change → **Save**.
 
 | # | Tag | Code | What happens |
 |---|---|---|---|
@@ -361,7 +361,7 @@ for them in the contract, but **no screen calls them yet**.
 
 ## W6. Deactivate or reactivate an item
 
-**Trigger:** Items → **Deactivate** (or **Reactivate**).
+**Trigger:** Items → **⋯** on a row → **Deactivate** (or **Reactivate**).
 
 | # | Tag | Code | What happens |
 |---|---|---|---|
@@ -373,7 +373,7 @@ for them in the contract, but **no screen calls them yet**.
 | Case | What happens |
 |---|---|
 | Deactivate | Hidden from bill search (W8), stock and history kept. Never deleted |
-| Reactivate an item that was merged away | The row (with **Show inactive** ticked) still has **Reactivate**, but it is refused: error toast `MERGED` "This item was merged into another; reverse the merge instead", and nothing in the request is saved. `variants.setActive` refuses the same way (`FamilyService.ts:160`; both use `mergedItem/refuseMergedReactivation.ts:9`) |
+| Reactivate an item that was merged away | The row's **⋯** menu (with **Show inactive** ticked) still has **Reactivate**, but it is refused: error toast `MERGED` "This item was merged into another; reverse the merge instead", and nothing in the request is saved. `variants.setActive` refuses the same way (`FamilyService.ts:160`; both use `mergedItem/refuseMergedReactivation.ts:9`) |
 | Reactivate while another active item has the name | `DUPLICATE_NAME` → error toast |
 | A recovered draft still holds a now-inactive item | Save refuses with `ITEM_INACTIVE` (W12) |
 | Any failure | `toast("error", message)` (`ItemsScreen.tsx:36`) |
@@ -1176,7 +1176,7 @@ link ever puts foreign content in the page.
 
 ## W26. Create a family and its variants
 
-**Trigger:** Items → **New family** → name, kind, brand, category → choose up
+**Trigger:** Items → **More** → **New family** → name, kind, brand, category → choose up
 to 4 attributes (size, colour…) → type their values → **Preview** → untick
 what is not stocked, give each kept row a price and opening stock → **Save**.
 
@@ -1186,7 +1186,7 @@ variants saved.
 
 | # | Tag | Code | What happens |
 |---|---|---|---|
-| 1 | UI | `ui/features/items/NewFamilyButton/NewFamilyButton.tsx` | Opens `FamilyForm`; `hooks/useCatalogueLists.ts:28-30` reads `catalogue.units.list`, `catalogue.categories.list`, `catalogue.brands.list` for the pickers |
+| 1 | UI | `ItemsScreen/components/ItemsMoreMenu/ItemsMoreMenu.tsx` → `ItemsToolDialog` → `ui/features/items/NewFamilyDialog/NewFamilyDialog.tsx` | **More** remembers the chosen tool and shows its dialog outside the menu, so it stays open after the menu closes; `NewFamilyDialog` opens `FamilyForm`; `hooks/useCatalogueLists.ts:28-30` reads `catalogue.units.list`, `catalogue.categories.list`, `catalogue.brands.list` for the pickers |
 | 2 | UI | `FamilyForm/useFamilyForm/useFamilyForm.ts:32` `preview` | IPC `families.previewVariants {axisKeys, axisValues}` |
 | 3 | SVC | `FamilyService.ts:55` → `core/catalogue/variantCombinations.ts` | Every combination with its `axisSignature`; more than 4 attributes, an unknown one, one used twice → error; more than 500 combinations (`MAX_COMBINATIONS`) → error. Nothing is saved |
 | 4 | UI | `usePreviewRows.ts` | One row per combination: tick, price, opening stock. A base paint also shows its paint fields (`components/PaintFields`) |
@@ -1225,12 +1225,12 @@ families.create  BEGIN  family -> 3 variants -> opening movements  COMMIT
 
 ## W27. Add variants to a family
 
-**Trigger:** Items → **Add variants** on an item's row →
+**Trigger:** Items → **⋯** on an item's row → **Add variants** →
 add values → **Preview** → tick the new ones → **Save**.
 
 | # | Tag | Code | What happens |
 |---|---|---|---|
-| 1 | UI | `ItemRowActions.tsx:15` → `ItemRowDialog` | The button is on every row that has a family, including an item added in W4 (a family with no attributes). For such a family the dialog has no Save button (`AddVariantsForm.tsx:17`) |
+| 1 | UI | `ItemRowActions.tsx:9-11` → `ItemRowDialog` | The menu entry is on every row that has a family, including an item added in W4 (a family with no attributes). For such a family the dialog has no Save button (`AddVariantsForm.tsx:17`) |
 | 2 | UI | `items/AddVariantsForm/hooks/useFamilyDetail/useFamilyDetail.ts:12` | IPC `families.get {id}` (`FamilyService.ts:84`): family, variants, conversions, barcodes, search names |
 | 3 | UI | `AddVariantsForm/hooks/useAddVariants/useAddVariants.ts:24-26` | The values the family already has are filled in |
 | 4 | UI | `:28-35` | IPC `families.previewVariants`; `newCombinations` keeps only combinations the family **does not** have; none → "nothing new" |
@@ -1326,7 +1326,7 @@ Enter.
 
 ## W31. Search names and barcodes of an item
 
-**Trigger:** Items → **Names and codes** → add "pipe 1 inch" (Hinglish, other
+**Trigger:** Items → **⋯** on a row → **Names and codes** → add "pipe 1 inch" (Hinglish, other
 name) and barcode `8901234567890` → **Save**.
 
 | # | Tag | Code | What happens |
@@ -1345,7 +1345,7 @@ it is reported, not refused. The bill asks which item (W30).
 
 ## W32. Other units: sell wire by the roll
 
-**Trigger:** Items → **Units** on "Copper wire 1.5 sq mm" (metre) → add "roll
+**Trigger:** Items → **⋯** on "Copper wire 1.5 sq mm" (metre) → **Units** → add "roll
 holds 90" → **Save**. Then on a bill, pick **roll** on the line.
 
 | # | Tag | Code | What happens |
@@ -1366,7 +1366,7 @@ line typed      stock_movement     bill_line
 
 ## W33. Merge two items that are the same
 
-**Trigger:** Items → **Merge** on "pvc pipe 1in" (the duplicate) → find
+**Trigger:** Items → **⋯** on "pvc pipe 1in" (the duplicate) → **Merge** → find
 "Supreme PVC Pipe 1 inch" (the one to keep) → reason → **Merge**.
 
 | # | Tag | Code | What happens |
@@ -1399,7 +1399,7 @@ can (W35), the item history (W41).
 
 ## W34. Reverse a merge
 
-**Trigger:** Items → **Merge log** → **Reverse** on a row → reason →
+**Trigger:** Items → **More** → **Merge log** → **Reverse** on a row → reason →
 **Confirm**.
 
 | # | Tag | Code | What happens |
@@ -1505,7 +1505,7 @@ version they used.
 
 ## W38. Import items from a file
 
-**Trigger:** Items → **Import** → Items → choose `items.xlsx` → read the
+**Trigger:** Items → **More** → **Import** → Items → choose `items.xlsx` → read the
 preview → (tick "Leave out rows with errors") → **Import**.
 
 | # | Tag | Code | What happens |
@@ -1535,7 +1535,7 @@ preview → (tick "Leave out rows with errors") → **Import**.
 
 ## W39. Import shades from a file
 
-**Trigger:** Items → **Import** → Shades → choose the shade card file.
+**Trigger:** Items → **More** → **Import** → Shades → choose the shade card file.
 
 Columns: `Shade code, Shade name, Brand, Base type, Pack, Colorant, ml`; one
 row per colorant of one formula (`core/import/shadeImportRows.ts`).
@@ -1552,7 +1552,7 @@ row per colorant of one formula (`core/import/shadeImportRows.ts`).
 
 ## W40. Print shelf labels
 
-**Trigger:** Items → **Labels** → find and tick items → layout (A4 sheet of 65,
+**Trigger:** Items → **More** → **Labels** → find and tick items → layout (A4 sheet of 65,
 or one label) → kind (barcode or shelf price) → **Save PDF** or **Print**.
 
 | # | Tag | Code | What happens |
@@ -1574,7 +1574,7 @@ or one label) → kind (barcode or shelf price) → **Save PDF** or **Print**.
 
 ## W41. An item's history
 
-**Trigger:** Items → **History** on a row.
+**Trigger:** Items → **⋯** on a row → **History**.
 
 | # | Tag | Code | What happens |
 |---|---|---|---|
@@ -1587,7 +1587,7 @@ or one label) → kind (barcode or shelf price) → **Save PDF** or **Print**.
 
 ## W42. Data issues
 
-**Trigger:** Items → **Data issues** → Open / Resolved tabs → **Resolve** with a
+**Trigger:** Items → **More** → **Data issues** → Open / Resolved tabs → **Resolve** with a
 note.
 
 | # | Tag | Code | What happens |

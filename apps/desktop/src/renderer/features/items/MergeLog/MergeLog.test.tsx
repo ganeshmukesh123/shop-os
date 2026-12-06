@@ -3,9 +3,8 @@ import type { IMergeListRow, ItemsMergeReverseInput } from "@shopos/core";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { uiText } from "../../../shared/text/strings";
-import { MergeLogButton } from "./MergeLogButton";
+import { MergeLogDialog } from "./MergeLogDialog";
 import { reversalDaysLeft } from "./reversalDaysLeft";
-import { MERGE_LOG_BUTTON_TEST_IDS } from "./constants";
 import { MERGE_LOG_ROW_TEST_IDS } from "./components/MergeLogRow/constants";
 import { REVERSE_CELL_TEST_IDS } from "./components/ReverseCell/constants";
 import { screen, within } from "../../../../../tests/helpers/testIdQueries";
@@ -53,8 +52,7 @@ async function openLog() {
     "items.merge.reverse": () => ({ reverseLog: {} as never }),
   });
   const onReversed = vi.fn();
-  renderWithTheme(<MergeLogButton onReversed={onReversed} />);
-  await userEvent.click(screen.getByTestId(MERGE_LOG_BUTTON_TEST_IDS.openButton));
+  renderWithTheme(<MergeLogDialog onClose={vi.fn()} onReversed={onReversed} />);
   return { fake, onReversed };
 }
 
@@ -66,7 +64,7 @@ const rowOf = async (name: string) =>
     })
   ).closest("tr")!;
 
-describe("MergeLogButton (spec 002 T051)", () => {
+describe("MergeLogDialog (spec 002 T051)", () => {
   it("says for each merge whether it can still be reversed, and for how many days", async () => {
     await openLog();
 

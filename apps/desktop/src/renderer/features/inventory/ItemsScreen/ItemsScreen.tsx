@@ -10,12 +10,8 @@ import { uiText } from "../../../shared/text/strings";
 import { call, messageOf } from "../../../shared/api/api";
 import { useItems } from "../hooks/useItems";
 import { ItemForm } from "../ItemForm";
-import { ImportButton } from "../../import/ImportButton";
-import { LabelButton } from "../../labels/LabelButton";
-import { DataIssuesButton } from "../../items/DataIssues";
-import { MergeLogButton } from "../../items/MergeLog";
-import { NewFamilyButton } from "../../items/NewFamilyButton";
 import { ItemRowActions } from "./components/ItemRowActions";
+import { ItemsMoreMenu } from "./components/ItemsMoreMenu";
 import { ItemRowDialog, type IItemRowDialog } from "./components/ItemRowDialog";
 import { ITEMS_SCREEN_TEST_IDS as TEST_IDS } from "./constants";
 
@@ -45,12 +41,10 @@ export function ItemsScreen() {
           {uiText.items.title}
         </Heading>
         <Flex gap="3">
-          <ImportButton onImported={() => reload()} />
-          <LabelButton />
-          <DataIssuesButton />
-          <MergeLogButton onReversed={() => reload()} />
-          <NewFamilyButton
-            onSaved={() => reload()}
+          <ItemsMoreMenu
+            onImported={() => reload()}
+            onReversed={() => reload()}
+            onFamilySaved={() => reload()}
             onOpenExisting={(duplicate) => setQuery(duplicate.displayName)}
           />
           <Button data-testid={TEST_IDS.addButton} size="3" onClick={() => setForm({})}>

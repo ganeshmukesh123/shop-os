@@ -59,10 +59,7 @@ export async function itemRow(itemName: string): Promise<HTMLElement> {
 
 export async function adjustStockOnScreen(itemName: string, mode: "Add" | "Set", quantity: string) {
   await userEvent.click(
-    within(await itemRow(itemName)).getByTestIdWithRole(ITEM_ROW_ACTIONS_TEST_IDS.actionButton, {
-      role: "button",
-      name: "Adjust stock",
-    }),
+    within(await itemRow(itemName)).getByTestId(ITEM_ROW_ACTIONS_TEST_IDS.adjustButton),
   );
   const modeLabel = mode === "Add" ? "Add to stock" : "Set stock to";
   await userEvent.click(screen.getByRole("radio", { name: modeLabel }));

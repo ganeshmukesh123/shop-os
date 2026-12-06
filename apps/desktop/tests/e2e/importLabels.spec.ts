@@ -1,10 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
+import { chooseItemsTool } from "./itemsTools";
 import { forceQuit, launch } from "./launch";
 import { APP_TEST_IDS } from "../../src/renderer/app/App/constants";
 import { IMPORT_ACTIONS_TEST_IDS } from "../../src/renderer/features/import/ImportPreview/components/ImportActions/constants";
-import { IMPORT_BUTTON_TEST_IDS } from "../../src/renderer/features/import/ImportButton/constants";
 import { IMPORT_SOURCE_TEST_IDS } from "../../src/renderer/features/import/ImportPreview/components/ImportSource/constants";
 import { ITEM_CHOOSER_TEST_IDS } from "../../src/renderer/features/labels/LabelPrint/components/ItemChooser/constants";
 import { LABEL_ACTIONS_TEST_IDS } from "../../src/renderer/features/labels/LabelPrint/components/LabelActions/constants";
@@ -135,7 +135,7 @@ test("import 3,000 items, print their labels, and import a shade file", async ()
 
     // Step 2: 3,000 rows, 20 with errors, 5 like items the shop has; 2,980 saved
     await answerDialogs(app, itemFile(dataDir));
-    await page.getByTestId(IMPORT_BUTTON_TEST_IDS.openButton).click();
+    await chooseItemsTool(page, "Import");
     const started = Date.now();
     await page.getByTestId(IMPORT_SOURCE_TEST_IDS.chooseFileButton).click();
     await expect(
@@ -165,7 +165,7 @@ test("import 3,000 items, print their labels, and import a shade file", async ()
     // Step 3: barcode labels for 10 items, to one PDF
     const pdfPath = path.join(dataDir, "labels.pdf");
     await answerDialogs(app, pdfPath);
-    await page.getByRole("button", { name: "Labels", exact: true }).click();
+    await chooseItemsTool(page, "Labels");
     await page.getByTestId(ITEM_CHOOSER_TEST_IDS.searchInput).fill("Gen Pipe A");
     for (let pick = 0; pick < 10; pick += 1) {
       await page
@@ -180,7 +180,7 @@ test("import 3,000 items, print their labels, and import a shade file", async ()
 
     // Step 5: a shade file with 2 bad rows; nothing saved until confirmed
     await answerDialogs(app, shadeFile(dataDir));
-    await page.getByTestId(IMPORT_BUTTON_TEST_IDS.openButton).click();
+    await chooseItemsTool(page, "Import");
     await page.getByTestId(IMPORT_SOURCE_TEST_IDS.shadesOption).click();
     await page.getByTestId(IMPORT_SOURCE_TEST_IDS.chooseFileButton).click();
     await expect(

@@ -5,12 +5,12 @@ import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { ToastProvider } from "../../../shared/components/Toast";
 import { uiText } from "../../../shared/text/strings";
 import { ItemsScreen } from "./ItemsScreen";
-import { NEW_FAMILY_BUTTON_TEST_IDS } from "../../items/NewFamilyButton/constants";
+import { ITEMS_MORE_MENU_TEST_IDS } from "./components/ItemsMoreMenu/constants";
 import { FAMILY_FORM_TEST_IDS } from "../../items/FamilyForm/constants";
 import { ITEMS_SCREEN_TEST_IDS } from "./constants";
-import { ITEM_ROW_ACTIONS_TEST_IDS } from "./components/ItemRowActions/constants";
 import { UNITS_DIALOG_TEST_IDS } from "../../items/UnitsDialog/constants";
-import { screen, within } from "../../../../../tests/helpers/testIdQueries";
+import { chooseRowAction } from "../../../../../tests/helpers/rowActions";
+import { screen } from "../../../../../tests/helpers/testIdQueries";
 
 /** Spec 002 US1 wired into the Items screen: New family, and Units on each row. */
 const WIRE = buildItem({ id: "wire", name: "Copper Wire", unit: "metre", familyId: "family-wire" });
@@ -45,10 +45,13 @@ function renderScreen() {
 }
 
 describe("ItemsScreen with families (spec 002 US1)", () => {
-  it("opens the new-family form from the header", async () => {
+  it("opens the new-family form from the header's More menu", async () => {
     renderScreen();
 
-    await userEvent.click(await screen.findByTestId(NEW_FAMILY_BUTTON_TEST_IDS.openButton));
+    await userEvent.click(await screen.findByTestId(ITEMS_MORE_MENU_TEST_IDS.moreButton));
+    await userEvent.click(
+      await screen.findByTestIdWithText(ITEMS_MORE_MENU_TEST_IDS.toolItem, uiText.family.open),
+    );
 
     expect(
       await screen.findByTestIdWithRole(FAMILY_FORM_TEST_IDS.dialog, {
@@ -62,12 +65,7 @@ describe("ItemsScreen with families (spec 002 US1)", () => {
     renderScreen();
     const row = (await screen.findByTestId(ITEMS_SCREEN_TEST_IDS.nameRowHeader)).closest("tr")!;
 
-    await userEvent.click(
-      within(row).getByTestIdWithRole(ITEM_ROW_ACTIONS_TEST_IDS.actionButton, {
-        role: "button",
-        name: uiText.family.units.open,
-      }),
-    );
+    await chooseRowAction(row, uiText.family.units.open);
 
     expect(
       await screen.findByTestIdWithRole(UNITS_DIALOG_TEST_IDS.dialog, {

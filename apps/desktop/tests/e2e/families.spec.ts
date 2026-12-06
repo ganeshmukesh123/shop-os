@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { chooseItemsTool } from "./itemsTools";
 import { forceQuit, launch } from "./launch";
 import { APP_TEST_IDS } from "../../src/renderer/app/App/constants";
 import { AXIS_PICKER_TEST_IDS } from "../../src/renderer/features/items/FamilyForm/components/AxisPicker/constants";
@@ -8,7 +9,6 @@ import { FAMILY_FORM_TEST_IDS } from "../../src/renderer/features/items/FamilyFo
 import { FAMILY_HEADER_FIELDS_TEST_IDS } from "../../src/renderer/features/items/FamilyForm/components/FamilyHeaderFields/constants";
 import { GRID_CELL_TEST_IDS } from "../../src/renderer/features/billing/VariantGrid/components/GridCell/constants";
 import { GRID_TABLE_TEST_IDS } from "../../src/renderer/features/billing/VariantGrid/components/GridTable/constants";
-import { NEW_FAMILY_BUTTON_TEST_IDS } from "../../src/renderer/features/items/NewFamilyButton/constants";
 import { PREVIEW_ROW_TEST_IDS } from "../../src/renderer/features/items/VariantPreview/components/PreviewRow/constants";
 
 /**
@@ -32,7 +32,7 @@ test("families: create a family of 5 variants and bill one from its grid", async
       .filter({ hasText: /^Items/ })
       .click();
     const started = Date.now();
-    await page.getByTestId(NEW_FAMILY_BUTTON_TEST_IDS.openButton).click();
+    await chooseItemsTool(page, "New family");
     const form = page.getByTestId(FAMILY_FORM_TEST_IDS.dialog);
     await form.getByTestId(FAMILY_HEADER_FIELDS_TEST_IDS.familyNameInput).fill("PVC Pipe Supreme");
     await form
