@@ -2,14 +2,19 @@ import {
   itemsCountsInput,
   itemsListRowsInput,
   type IItemCounts,
+  type IItemListItemRow,
   type IItemListPage,
+  type IItemListRow,
   type ISearchResult,
   type ItemsCountsInput,
   type ItemsListRowsInput,
+  type ItemTile,
 } from "@shopos/core";
 import type { DB } from "../../db/connection";
 import type { ICtx } from "../../db/seed";
+import { FamilyRowRepository } from "../../repositories/FamilyRowRepository";
 import { ItemListRepository, type ITilePage } from "../../repositories/ItemListRepository";
+import { foldFamilyMatches } from "./foldFamilyMatches";
 
 /** The part of the search service this one uses: each matching variant, best first. */
 export interface IItemListSearch {
@@ -30,21 +35,44 @@ export class ItemListService {
   }
 
   /**
-   * One page of the chosen tile, by name; with a search, in the search index's rank. The index
-   * holds active items only, so "Inactive" searches by name (research O3).
+   * One page of the chosen tile. By family, a family of 2 or more items is one row. With a search,
+   * rows follow the search index's rank.
    */
   listRows(raw: ItemsListRowsInput): IItemListPage {
-    const { tile, query, limit, offset } = itemsListRowsInput.parse(raw);
+    const { tile, view, query, limit, offset } = itemsListRowsInput.parse(raw);
     const page: ITilePage = { tile, query: query || undefined, limit, offset };
-    const usesSearchIndex = Boolean(page.query) && tile !== "inactive" && Boolean(this.search);
-    const repository = new ItemListRepository(this.db, this.ctx);
-    return usesSearchIndex ? this.searchedPage(repository, page) : repository.listItemRows(page);
+    const isFolded = view === "byFamily";
+    const hasQuery = page.query !== undefined;
+    if (hasQuery) {
+      const matches = this.matchesFor(page.query ?? "", tile);
+      const rows = isFolded ? this.folded(matches, tile) : matches;
+      return { rows: rows.slice(offset, offset + limit), total: rows.length };
+    }
+    return isFolded
+      ? new FamilyRowRepository(this.db, this.ctx).listFamilyRows(page)
+      : new ItemListRepository(this.db, this.ctx).listItemRows(page);
   }
 
-  private searchedPage(repository: ItemListRepository, page: ITilePage): IItemListPage {
-    const results = this.search?.searchVariants(page.query ?? "") ?? [];
-    const variantIds = results.map((result) => result.id);
-    const rows = repository.listItemRowsByIds(variantIds, page.tile);
-    return { rows: rows.slice(page.offset, page.offset + page.limit), total: rows.length };
+  /**
+   * Every item of the tile that matches, best first. The index holds active items only, so
+   * "Inactive" matches names (research O3).
+   */
+  private matchesFor(query: string, tile: ItemTile): IItemListItemRow[] {
+    const repository = new ItemListRepository(this.db, this.ctx);
+    const usesSearchIndex = tile !== "inactive" && this.search !== undefined;
+    if (usesSearchIndex) {
+      const results = this.search?.searchVariants(query) ?? [];
+      return repository.listItemRowsByIds(
+        results.map((result) => result.id),
+        tile,
+      );
+    }
+    return repository.itemRowsMatchingName(query, tile);
+  }
+
+  private folded(matches: readonly IItemListItemRow[], tile: ItemTile): IItemListRow[] {
+    const familyIds = [...new Set(matches.map((match) => match.familyId))];
+    const familyRows = new FamilyRowRepository(this.db, this.ctx).familyRowsFor(familyIds, tile);
+    return foldFamilyMatches(matches, familyRows);
   }
 }

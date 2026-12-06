@@ -711,6 +711,35 @@ names with `LIKE` instead.
       --> listItemRowsByIds(ids, "allActive") --> 1 row, total 1
 ```
 
+**By family** (`FamilyRowRepository`, spec 021 research D1). The page is
+built from `GROUP BY family_id` over the tile, ordered by the row's name: a
+family's name when it has 2 or more items in the tile, else its one item's.
+Paging and `total` count those groups, so a family is never split across
+pages. Then, for the families on the page:
+
+| Query | Gives |
+|---|---|
+| `count`, `min`/`max` price, below-zero count, joined to `item_family` | item count, price range, "1 needs correction" |
+| `sum(stock_milli)` per family and unit | core `familyStockTotal`: "30 pcs", or none for mixed units |
+| each item's `axes` JSON | values per attribute: "3 base paints × 2 sizes" |
+| the items of one-item families | plain item rows |
+
+```
+tile allActive, 200 rows a page
+  Anchor switch 6A                 item row
+  Apex Exterior Emulsion (6 items) family row  {itemCount 6, 320-1,420}
+  Teflon Tape                      item row
+```
+
+With a search, the ranked matching items are folded the same way
+(`foldFamilyMatches`): the family row appears once, at its best match, with
+`matchedVariantId` set so the grid can open on that item.
+
+Timing: `pnpm --filter @shopos/desktop bench:items` builds 51,000 items in
+3,000 families and times each call (target 0.2 s, NFR-001). It is kept out of
+`pnpm test` (its own Vitest config, `scripts/bench.vitest.config.ts`) because
+timings vary by machine and would make CI flaky. Results: research O2.
+
 ---
 
 ## 7. Module: services (`main/services`)
