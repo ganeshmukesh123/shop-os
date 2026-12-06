@@ -5,6 +5,7 @@
   "main": "./out/main/index.js",
   "scripts": {
     "dev": "electron-vite dev",
+    "dev:demo": "node scripts/ensure-electron-sqlite.mjs && node scripts/dev-demo.mjs",
     "build": "electron-vite build",
     "package": "electron-vite build && electron-builder",
     "package:e2e": "node scripts/package-e2e.mjs",

@@ -128,7 +128,7 @@ The sender check (`main/ipc/senderPolicy/senderPolicy.ts:24`) accepts a
 command only from the **main frame** showing a **trusted page**: the app's
 own `index.html`, or the Vite dev server in `pnpm dev`. The address is parsed
 and compared by scheme, host and path, never by text prefix. The trusted list
-comes from `main/app/appConfig.ts:56` (`listTrustedPageUrls`).
+comes from `main/app/appConfig.ts:63` (`listTrustedPageUrls`).
 
 **Cases that apply to every command** (not repeated below):
 
@@ -170,15 +170,16 @@ wraps calls in `try/catch` (or `.catch`) and usually shows a toast.
 | # | Tag | Code | What happens |
 |---|---|---|---|
 | 1 | OS | `main/index.ts` | `applyUserDataOverride` (tests set `SHOPOS_USER_DATA`), then `startApp(realElectron, readAppConfig(...))` |
-| 2 | SVC | `main/app/appConfig.ts:34` | Works out paths: `userData/shopos.sqlite` (packaged) or `shopos-dev.sqlite` (dev) |
-| 3 | OS | `main/app/startApp.ts:123` | `registerQuitHooks` first (W19), then `app.whenReady()` |
-| 4 | REPO | `startApp.ts:94` `openShopDatabase` | `mkdir` the data folder |
+| 2 | SVC | `main/app/appConfig.ts:38` | Works out paths: `userData/shopos.sqlite` (packaged), `shopos-dev.sqlite` (dev) or `shopos-demo.sqlite` (`pnpm dev:demo`) |
+| 3 | OS | `main/app/startApp.ts:128` | `registerQuitHooks` first (W19), then `app.whenReady()` |
+| 4 | REPO | `startApp.ts:95` `openShopDatabase` | `mkdir` the data folder |
 | 5 | REPO | `main/db/startupSafety.ts:34` `openCheckedSqlite` | Opens the file, runs `PRAGMA integrity_check`; not `ok` → `DATABASE_CORRUPT` (W21). Then WAL + foreign keys |
 | 6 | REPO | `startupSafety.ts:79` `needsPreMigrationBackup` | True when the file has tables **and** the newest migration in `drizzle/meta/_journal.json` is newer than the newest row in `__drizzle_migrations` |
 | 7 | REPO | `startupSafety.ts:102` `backupBeforeMigrating` | If 6 is true: `sqlite.backup()` to `pre-migration-backups/shopos-pre-migrate-YYYYMMDD-HHMMSS.sqlite`, keep newest 5 |
 | 8 | REPO | `main/db/connection.ts:36` `migrateConnection` | Foreign keys off, Drizzle migrations in one transaction, `foreign_key_check` before COMMIT (`migrateValidated.ts:33`), foreign keys on |
 | 9 | REPO | `main/db/seed.ts:19` `ensureSeed` | First run, in one transaction: profile row, "Shop floor" location, the catalogue's system rows (`catalogueSeed.ts:45`: attributes, units, price tiers) and the lookup rows (`lookupSeed.ts:58`: movement types, the "Tinted returns" location). Returns `Ctx` |
-| 10 | SVC | `startApp.ts:60` `buildServices` | `rebuildItemSalesStats` (90-day sales for search ranking), then `SearchService` builds its in-memory index (W28). Then the 001 services and the 002 ones: catalogue, families, barcodes, data issues, duplicates, merges, variant codes, tints, imports, history, labels |
+| 9a | SVC | `startApp.ts:106` → `main/app/demoData/seedDemoShop.ts` | Dev only: when `seedsDemoData` (`appConfig.ts:45`: dev server **and** `SHOPOS_DEMO_DATA=1`), a database with no items is filled through the services: catalogue, families, items, codes, stock, tints, 8 bills, 1 draft. It runs before step 10, so the search index includes it |
+| 10 | SVC | `startApp.ts:61` `buildServices` | `rebuildItemSalesStats` (90-day sales for search ranking), then `SearchService` builds its in-memory index (W28). Then the 001 services and the 002 ones: catalogue, families, barcodes, data issues, duplicates, merges, variant codes, tints, imports, history, labels |
 | 11 | OS | `main/app/securityHeaders.ts:13` | Content-Security-Policy on every response |
 | 12 | OS | `main/app/permissionPolicy/permissionPolicy.ts` | Every permission request (camera, microphone, notifications...) answered **no** |
 | 13 | IPC | `main/ipc/index.ts:31` `registerIpc` | Registers the one channel with the trusted page list |
@@ -201,6 +202,7 @@ wraps calls in `try/catch` (or `.catch`) and usually shows a toast.
 ```
 startApp
   whenReady -> open+check DB -> pre-migration copy? -> migrate -> seed
+            -> demo seed (pnpm dev:demo only)
             -> services -> CSP -> permissions -> IPC -> window -> timer
 window loads
   App: clockCheck, negatives     NewBill: draft.load, settings.get
@@ -212,8 +214,11 @@ window loads
 |---|---|---|
 | Normal start | as above | New bill screen, cursor in search |
 | First ever start | step 9 seeds "My Shop", series C1 | empty New bill screen |
+| First `pnpm dev:demo` start | step 9a fills the empty `shopos-demo.sqlite` ([`demo-walkthrough.md`](demo-walkthrough.md)) | a demo shop; "Unsaved bill found" (W11) |
+| Later `pnpm dev:demo` start | step 9a sees items and writes nothing | the demo shop as you left it |
+| A demo seed step fails | earlier steps stay committed; `handleStartFailure` | error box, exit 1; delete the demo database file |
 | New version with a pending migration | step 7 copies the DB, then migrates | nothing extra |
-| A migration fails | Drizzle rolls back; `handleStartFailure` (`startApp.ts:106`) | error box "Shop OS could not start", app exits (code 1); DB unchanged, copy exists |
+| A migration fails | Drizzle rolls back; `handleStartFailure` (`startApp.ts:111`) | error box "Shop OS could not start", app exits (code 1); DB unchanged, copy exists |
 | DB damaged | step 5 throws `DATABASE_CORRUPT` | W21 |
 | Any other start error (disk not writable) | `handleStartFailure` | error box, exit 1 |
 | macOS: last window closed, dock icon clicked | `activate` handler (`startApp.ts`) | a new window |
@@ -1004,7 +1009,7 @@ next bill        127              (121!)        127
 | # | Code | What happens |
 |---|---|---|
 | 1 | `startupSafety.ts:34` | `integrity_check` not `ok` → close, throw `DATABASE_CORRUPT` |
-| 2 | `startApp.ts:106` `handleStartFailure` | Code is `DATABASE_CORRUPT` → `offerRestoreForDamagedDatabase` |
+| 2 | `startApp.ts:111` `handleStartFailure` | Code is `DATABASE_CORRUPT` → `offerRestoreForDamagedDatabase` |
 | 3 | `main/app/startupRecovery.ts:16` | Native dialog "Choose a Shop OS backup to restore" (no window exists yet) |
 | 4 | `startupRecovery.ts:35` | Chosen → `restoreBackup(file, live)` (`BackupService.ts:51`) → relaunch, exit 0 |
 
@@ -1242,7 +1247,7 @@ names and codes in memory and ranks them in `@shopos/core`.
 
 | # | Tag | Code | What happens |
 |---|---|---|---|
-| 1 | SVC | `startApp.ts:66-67` | At start: `rebuildItemSalesStats` (bills of the last 90 days per item), then `new SearchService` → `rebuild` (`SearchService.ts:102`) reads every live variant (`SearchSourceRepository`) |
+| 1 | SVC | `startApp.ts:67-68` | At start: `rebuildItemSalesStats` (bills of the last 90 days per item), then `new SearchService` → `rebuild` (`SearchService.ts:102`) reads every live variant (`SearchSourceRepository`) |
 | 2 | CORE | `core/search/rankSearchMatches.ts:40` `prepareSearchEntry` | Each entry once: names (variant, family, search names) split into normalised words; codes (item code, barcodes) normalised |
 | 3 | IPC | `familyHandlers.ts:65` | Zod `itemsSearchInput` |
 | 4 | SVC | `SearchService.ts:65` `searchRows` → `:56` `search` | Rebuild first if marked; at the first search of a new shop day, rebuild the 90-day counts (`:47`) |

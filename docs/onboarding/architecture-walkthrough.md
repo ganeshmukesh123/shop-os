@@ -126,7 +126,7 @@ shop-os-v2/
 |       |-- src/
 |       |   |-- main/         Node side
 |       |   |   |-- index.ts      entry: hands real Electron to startApp
-|       |   |   |-- app/          startup, window, shell, backups
+|       |   |   |-- app/          startup, window, shell, backups, demo data
 |       |   |   |-- db/           schema, connection, seed, safety
 |       |   |   |-- ipc/          channel + handlers (7 groups)
 |       |   |   |-- repositories/ one folder per class (table group)
@@ -904,6 +904,7 @@ main/
     |-- startApp.ts     the start-up sequence and wiring
     |-- appConfig.ts    paths, dev vs packaged, backup interval
     |-- appState.ts     what lives between start, timer, restore, quit
+    |-- demoData/       dev only: fills an empty demo database
     |-- mainWindow.ts   window options, navigation guard
     |-- navigationPolicy/   which addresses the window may show
     |-- permissionPolicy/   deny every permission (allow-list empty)
@@ -921,7 +922,7 @@ start-up can be tested with fakes (`tests/integration/startApp.test.ts`).
 
 | | Dev (`pnpm dev`) | Packaged |
 |---|---|---|
-| Database | `userData/shopos-dev.sqlite` (throwaway) | `userData/shopos.sqlite` |
+| Database | `userData/shopos-dev.sqlite` (throwaway); `shopos-demo.sqlite` under `pnpm dev:demo` | `userData/shopos.sqlite` |
 | Migrations | `apps/desktop/drizzle` | `resources/drizzle` |
 | Page | Vite dev server URL | `renderer/index.html` |
 | CSP | relaxed for Vite | strict, `connect-src 'none'` |
@@ -1555,6 +1556,7 @@ The native-module trap: better-sqlite3 has **one** binary, built for
 |---|---|
 | `pnpm install` | install; `postinstall` fetches the Electron SQLite binary |
 | `pnpm dev` | run the app on `shopos-dev.sqlite` |
+| `pnpm dev:demo` | run it on a demo shop, `shopos-demo.sqlite` (`demo-walkthrough.md`) |
 | `pnpm test` | core + desktop Vitest |
 | `pnpm lint` / `typecheck` / `format` | code checks |
 | `pnpm build` then `pnpm test:e2e` | Playwright on the built app |

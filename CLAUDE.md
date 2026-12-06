@@ -68,6 +68,7 @@ specs/                    one folder per feature
 - `pnpm test`: Vitest for `packages/core` and `apps/desktop` (unit and integration, in-memory SQLite)
 - `pnpm typecheck`, `pnpm lint`, `pnpm format`
 - `pnpm dev`: run the desktop app against a throwaway dev database
+- `pnpm dev:demo`: the same on a separate demo shop with items, tints and bills (`docs/onboarding/demo-walkthrough.md`)
 - `pnpm build`: production bundle; `pnpm --filter @shopos/desktop package`: installer (hardened with fuses; check with `check:fuses`); `package:e2e`: the packaged flavour Playwright drives (`test:e2e:packaged`), never shipped (spec 018)
 - `pnpm test:e2e`: Playwright for Electron (run `pnpm build` first)
 - `pnpm test:coverage`: tests with a coverage report; `pnpm test:scripts`: tests of the CI scripts; `pnpm check:migrations`: migrations match the schema; `pnpm format:check`: formatting without writing

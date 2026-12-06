@@ -5,12 +5,16 @@ import type { App } from "electron";
 export const BACKUP_EVERY_MILLISECONDS = 15 * 60 * 1000;
 const DATABASE_FILE_NAME = "shopos.sqlite";
 const DEV_DATABASE_FILE_NAME = "shopos-dev.sqlite";
+/** `pnpm dev:demo` keeps the demo shop apart from your own dev data. */
+const DEMO_DATABASE_FILE_NAME = "shopos-demo.sqlite";
 
 export type IEnvironment = Record<string, string | undefined>;
 
 export interface IAppConfig {
   /** True only when running from the dev server, never in a packaged app. */
   isDev: boolean;
+  /** Dev only: fill an empty database with the demo shop at start (SHOPOS_DEMO_DATA=1). */
+  seedsDemoData: boolean;
   rendererUrl: string | undefined;
   databasePath: string;
   migrationsFolder: string;
@@ -38,10 +42,13 @@ export function readAppConfig(
 ): IAppConfig {
   const rendererUrl = environment["ELECTRON_RENDERER_URL"];
   const isDev = !app.isPackaged && !!rendererUrl;
+  const seedsDemoData = isDev && environment["SHOPOS_DEMO_DATA"] === "1";
   // A throwaway database in dev, so development never touches real shop data.
-  const databaseFileName = isDev ? DEV_DATABASE_FILE_NAME : DATABASE_FILE_NAME;
+  const devDatabaseFileName = seedsDemoData ? DEMO_DATABASE_FILE_NAME : DEV_DATABASE_FILE_NAME;
+  const databaseFileName = isDev ? devDatabaseFileName : DATABASE_FILE_NAME;
   return {
     isDev,
+    seedsDemoData,
     rendererUrl,
     databasePath: path.join(app.getPath("userData"), databaseFileName),
     migrationsFolder: app.isPackaged
