@@ -15,8 +15,10 @@ import {
 import type { DB } from "../../db/connection";
 import type { Ctx } from "../../db/seed";
 import { CatalogueRepository } from "../../repositories/CatalogueRepository";
+import { FamilyRepository } from "../../repositories/FamilyRepository";
 import { ItemRepository } from "../../repositories/ItemRepository";
 import { StockRepository } from "../../repositories/StockRepository";
+import { refuseMergedReactivation } from "../mergedItem";
 
 export class InventoryService {
   constructor(
@@ -59,6 +61,10 @@ export class InventoryService {
       const items = new ItemRepository(tx, this.ctx);
       const current = items.get(input.id);
       if (!current) throw new CoreError("NOT_FOUND", "Item not found");
+      refuseMergedReactivation(new FamilyRepository(tx, this.ctx), {
+        variantId: current.id,
+        isActive: input.active,
+      });
       const willBeActive = input.active ?? current.active;
       if (willBeActive && (input.name !== undefined || input.active === true)) {
         const name = input.name ?? current.name;

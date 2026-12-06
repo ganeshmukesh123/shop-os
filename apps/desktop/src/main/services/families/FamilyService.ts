@@ -33,6 +33,7 @@ import { ItemRepository } from "../../repositories/ItemRepository";
 import type { SearchService } from "../search";
 import { insertVariants } from "./familyWrites";
 import { toVariantPatch } from "./variantPatch";
+import { refuseMergedReactivation } from "../mergedItem";
 
 /** The search index's refresh, so a new or renamed variant is found at once (research D4). */
 export type ISearchRefresher = Pick<SearchService, "refreshVariant">;
@@ -161,9 +162,7 @@ export class FamilyService {
     const families = new FamilyRepository(this.db, this.ctx);
     const current = families.getVariant(input.id);
     if (!current) throw notFound("item");
-    if (current.mergedIntoId !== null && input.isActive) {
-      throw new CoreError("MERGED", "This item was merged into another; reverse the merge instead");
-    }
+    refuseMergedReactivation(families, { variantId: current.id, isActive: input.isActive });
     const variant = families.setVariantActive(input.id, input.isActive)!;
     this.search?.refreshVariant(variant.id);
     return { variant };

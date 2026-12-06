@@ -257,7 +257,7 @@ or "Needs correction".
 | 1 | UI | `ui/features/inventory/ItemsScreen/ItemsScreen.tsx:23-26` | `query`, `includeInactive`, `needsCorrection` in state → `useItems(filter)` |
 | 2 | UI | `inventory/hooks/useItems/useItems.ts:12` | Effect on any filter change or `tick`: IPC `items.list {query, includeInactive, needsCorrection, limit:200, offset:0}` |
 | 3 | IPC | `main/ipc/handlers.ts:110` | Zod `itemsListInput` (query ≤120, limit 1..1000) |
-| 4 | SVC | `main/services/InventoryService/InventoryService.ts:110` | `listItems` |
+| 4 | SVC | `main/services/InventoryService/InventoryService.ts:116` | `listItems` |
 | 5 | REPO | `main/repositories/ItemRepository/ItemRepository.ts:164` `list` | Builds `WHERE`: active only unless asked; `stock_milli < 0` for needs-correction; `LIKE %term%` with `%`/`_` escaped, `COLLATE NOCASE` |
 | 6 | REPO | same | `count(*)` for `total`, then rows ordered: names **starting** with the term first, then A to Z; `limit 200` |
 | 7 | REPO | `ItemRepository.ts:15` `toItem` | Row → `Item`, `needsCorrection = stockMilli < 0` |
@@ -302,7 +302,7 @@ Example: "Copper wire 1.5 sq mm", unit metre, ₹120.50, opening 100.
 | 6 | UI | `useItemFormSave.ts:71` | Any error → show the list, stop |
 | 7 | UI | `useItemFormSave.ts:20` `sendItem` | No `item` → IPC `items.create {name, unit, allowsDecimal, pricePaise:12050, openingQtyMilli:100000}` |
 | 8 | IPC | `handlers.ts:113` | Zod `itemsCreateInput` (trimmed name 1..120, unit 1..20, price ≥0, opening ≥0) |
-| 9 | SVC | `InventoryService.ts:27` `createItem` | `allowsDecimal` (given or default); `assertQuantity(opening, allowsDecimal)` |
+| 9 | SVC | `InventoryService.ts:29` `createItem` | `allowsDecimal` (given or default); `assertQuantity(opening, allowsDecimal)` |
 | 10 | SVC | same, `db.transaction` | **BEGIN** |
 | 11 | REPO | `ItemRepository.ts:141` `findActiveByName` | Active item with the same name, any case → `DUPLICATE_NAME` with the matches as `details` |
 | 12 | REPO | `ItemRepository.ts:77` `create` | `INSERT item_family` (a family of one, no axes); `INSERT item_variant` with code from `nextItemCode` (`:63`, e.g. `ITM-0001`), stock 0 |
@@ -336,7 +336,7 @@ Example: "Copper wire 1.5 sq mm", unit metre, ₹120.50, opening 100.
 | 1 | UI | `ItemsScreen.tsx:115` | `setForm({item})` → form filled from the item; opening field hidden |
 | 2 | UI | `useItemFormSave.ts:22-24` | IPC `items.update {id, name, unit, pricePaise}` (no stock, no decimal flag) |
 | 3 | IPC | `handlers.ts:116` | Zod `itemsUpdateInput` |
-| 4 | SVC | `InventoryService.ts:56` `updateItem` | **BEGIN**; `items.get(id)` → `NOT_FOUND` |
+| 4 | SVC | `InventoryService.ts:58` `updateItem` | **BEGIN**; `items.get(id)` → `NOT_FOUND` |
 | 5 | SVC | same | Will be active and name changed → duplicate check excluding itself → `DUPLICATE_NAME` |
 | 6 | SVC | same | Unit changed **and** current stock is whole → `allowsDecimal` reset to the new unit's default |
 | 7 | REPO | `ItemRepository.ts:114` `update` | `UPDATE item_variant` with only the given fields; renames the family too |
@@ -366,17 +366,17 @@ for them in the contract, but **no screen calls them yet**.
 | # | Tag | Code | What happens |
 |---|---|---|---|
 | 1 | UI | `ItemsScreen.tsx:122` → `:31` `toggleActive` | IPC `items.update {id, active: !active}` |
-| 2 | SVC | `InventoryService.ts:56` | Reactivating (`active:true`) runs the duplicate-name check |
+| 2 | SVC | `InventoryService.ts:58` | Reactivating (`active:true`): a merged-away item → `MERGED`; then the duplicate-name check |
 | 3 | REPO | `ItemRepository.ts:114` | `UPDATE item_variant SET is_active = 0/1` |
 | 4 | UI | `ItemsScreen.tsx:34` | `reload()`; the row disappears unless "Show inactive" is ticked. The bill search drops or adds it (`handlers.ts:117`) |
 
 | Case | What happens |
 |---|---|
 | Deactivate | Hidden from bill search (W8), stock and history kept. Never deleted |
-| Reactivate an item that was merged away | **Offered and accepted**: with **Show inactive** ticked the row has **Reactivate**, and `items.update` (`InventoryService.ts:56`) does not check for a merge. The item becomes active but still points at its survivor: it is back in the Items list and its stock can be adjusted, while the bill search still leaves it out. This looks like a gap: `variants.setActive` refuses the same thing with `MERGED` "reverse the merge instead" (`FamilyService.ts:159`), but no screen calls it |
+| Reactivate an item that was merged away | The row (with **Show inactive** ticked) still has **Reactivate**, but it is refused: error toast `MERGED` "This item was merged into another; reverse the merge instead", and nothing in the request is saved. `variants.setActive` refuses the same way (`FamilyService.ts:160`; both use `mergedItem/refuseMergedReactivation.ts:9`) |
 | Reactivate while another active item has the name | `DUPLICATE_NAME` → error toast |
 | A recovered draft still holds a now-inactive item | Save refuses with `ITEM_INACTIVE` (W12) |
-| Any failure | `toast("error", message)` (`:36`) |
+| Any failure | `toast("error", message)` (`ItemsScreen.tsx:36`) |
 
 ---
 
@@ -395,7 +395,7 @@ Example: counted 95 m of wire, stock says 100 m: **Set to** 95, note
 | 3 | UI | `:29-30` | Bad quantity → "Enter a quantity, for example 5 or 2.5"; empty note → "A note is required" |
 | 4 | UI | `:33` | IPC `stock.adjust {itemId, mode:"set", quantityMilli:95000, note}` |
 | 5 | IPC | `handlers.ts:119` | Zod `stockAdjustInput` (note ≤200) |
-| 6 | SVC | `InventoryService.ts:84` `adjustStock` | Blank note → `NOTE_REQUIRED`. **BEGIN** |
+| 6 | SVC | `InventoryService.ts:90` `adjustStock` | Blank note → `NOTE_REQUIRED`. **BEGIN** |
 | 7 | SVC | same | `items.get` → `NOT_FOUND`; `assertQuantity` → `INVALID_QUANTITY` for decimals on pcs; set below 0 → `INVALID_QUANTITY` |
 | 8 | SVC | same | `delta = add ? qty : qty - current` = 95000 - 100000 = **-5000** |
 | 9 | SVC | same | `delta === 0` → return `{movement:null}`, nothing written |
@@ -1188,18 +1188,18 @@ variants saved.
 |---|---|---|---|
 | 1 | UI | `ui/features/items/NewFamilyButton/NewFamilyButton.tsx` | Opens `FamilyForm`; `hooks/useCatalogueLists.ts:28-30` reads `catalogue.units.list`, `catalogue.categories.list`, `catalogue.brands.list` for the pickers |
 | 2 | UI | `FamilyForm/useFamilyForm/useFamilyForm.ts:32` `preview` | IPC `families.previewVariants {axisKeys, axisValues}` |
-| 3 | SVC | `FamilyService.ts:54` → `core/catalogue/variantCombinations.ts` | Every combination with its `axisSignature`; more than 4 attributes, an unknown one, one used twice → error; more than 500 combinations (`MAX_COMBINATIONS`) → error. Nothing is saved |
+| 3 | SVC | `FamilyService.ts:55` → `core/catalogue/variantCombinations.ts` | Every combination with its `axisSignature`; more than 4 attributes, an unknown one, one used twice → error; more than 500 combinations (`MAX_COMBINATIONS`) → error. Nothing is saved |
 | 4 | UI | `usePreviewRows.ts` | One row per combination: tick, price, opening stock. A base paint also shows its paint fields (`components/PaintFields`) |
 | 5 | UI | `useFamilySave.ts:24` `save` | `familyDraft.ts` `buildCreateInput` checks the page's rules; errors → listed, stop |
 | 6 | UI | `useFamilySave.ts:32` → `useDuplicateCheck.ts:24` | IPC `items.checkDuplicates {draft}` per kept variant → `DuplicateService.ts:17` → `core/search/likelyDuplicates.ts` `findLikelyDuplicates`: **same attributes** in the same brand and category, or a **similar name** (words in any order; edit distance ≤2 or 60% shared trigrams) |
 | 7 | UI | `useFamilySave.ts:33` | Any found → `DuplicateWarning` lists them with **Open existing** and **Save anyway**; the check failing never blocks the save |
 | 8 | IPC | `useFamilySave.ts:34` → `familyHandlers.ts:49` | IPC `families.create {family, variants}` |
-| 9 | SVC | `FamilyService.ts:66` `create` | **BEGIN**; another family with this name → `DUPLICATE_NAME` |
+| 9 | SVC | `FamilyService.ts:67` `create` | **BEGIN**; another family with this name → `DUPLICATE_NAME` |
 | 10 | REPO | `FamilyRepository.insertFamily` | `INSERT item_family` (kind, brand, category, axis keys, spec) |
 | 11 | SVC | `familyWrites.ts:58` `insertVariants` | Units must be the shop's (`assertUnits`); `variantRows.ts:93` `toVariantRows`: each variant's axes cleaned, its name from the category's title template or "family + values" (`variantName`, `:27`), its signature unique in the family (`DUPLICATE_SIGNATURE`), quantity rules (`assertQuantity`) |
 | 12 | REPO | `FamilyRepository.insertVariant` | `INSERT item_variant` per kept row, code from `nextItemCode` (`ITM-0002`…) |
 | 13 | REPO | `familyWrites.ts:80` `writeOpeningStock` | Opening ≠ 0: `opening` movement + stock cache, as in W4 |
-| 14 | SVC | `FamilyService.ts:79` | **COMMIT**, then `search.refreshVariant` puts the family in the bill search (W28) |
+| 14 | SVC | `FamilyService.ts:80` | **COMMIT**, then `search.refreshVariant` puts the family in the bill search (W28) |
 | 15 | UI | `ItemsScreen.tsx:49-51` | `onSaved` → reload the list |
 
 ```
@@ -1231,11 +1231,11 @@ add values → **Preview** → tick the new ones → **Save**.
 | # | Tag | Code | What happens |
 |---|---|---|---|
 | 1 | UI | `ItemRowActions.tsx:15` → `ItemRowDialog` | The button is on every row that has a family, including an item added in W4 (a family with no attributes). For such a family the dialog has no Save button (`AddVariantsForm.tsx:17`) |
-| 2 | UI | `items/AddVariantsForm/hooks/useFamilyDetail/useFamilyDetail.ts:12` | IPC `families.get {id}` (`FamilyService.ts:83`): family, variants, conversions, barcodes, search names |
+| 2 | UI | `items/AddVariantsForm/hooks/useFamilyDetail/useFamilyDetail.ts:12` | IPC `families.get {id}` (`FamilyService.ts:84`): family, variants, conversions, barcodes, search names |
 | 3 | UI | `AddVariantsForm/hooks/useAddVariants/useAddVariants.ts:24-26` | The values the family already has are filled in |
 | 4 | UI | `:28-35` | IPC `families.previewVariants`; `newCombinations` keeps only combinations the family **does not** have; none → "nothing new" |
 | 5 | UI | `hooks/useAddVariantsSave/useAddVariantsSave.ts:26` | IPC `families.addVariants {familyId, variants}` |
-| 6 | SVC | `FamilyService.ts:134` | **BEGIN**; family missing → `NOT_FOUND`; `insertVariants` (W26 step 11, with the existing signatures, so a repeat → `DUPLICATE_SIGNATURE`); **COMMIT**; search refresh |
+| 6 | SVC | `FamilyService.ts:135` | **BEGIN**; family missing → `NOT_FOUND`; `insertVariants` (W26 step 11, with the existing signatures, so a repeat → `DUPLICATE_SIGNATURE`); **COMMIT**; search refresh |
 | 7 | UI | `ItemsScreen.tsx:153-157` | Toast "3 variants added."; a reply that arrives late closes only **its own** dialog, never one opened since |
 
 ---
@@ -1298,7 +1298,7 @@ rank: tier, then bills in 90 days, then list order
 | # | Tag | Code | What happens |
 |---|---|---|---|
 | 1 | UI | `billing/VariantGrid/useFamilyGrid.ts:11` | IPC `families.grid {familyId}` |
-| 2 | SVC | `FamilyService.ts:99` `grid` | Live (not merged) variants → `core/catalogue/variantGrid.ts:51` `buildVariantGrid`: attribute 1 on rows, 2 on columns, 3 and 4 as tabs |
+| 2 | SVC | `FamilyService.ts:100` `grid` | Live (not merged) variants → `core/catalogue/variantGrid.ts:51` `buildVariantGrid`: attribute 1 on rows, 2 on columns, 3 and 4 as tabs |
 | 3 | UI | `VariantGrid/components/GridCell/GridCell.tsx:11` | Each cell: "1 inch 4 kg: ₹120.00, 30 in stock"; "Negative stock", "Inactive" (disabled), empty "Not stocked" |
 | 4 | UI | `GridCell.tsx:34` → `NewBillScreen.tsx:139-142` | Click → close the grid, add the line (W8 step 9) |
 
@@ -1352,7 +1352,7 @@ holds 90" → **Save**. Then on a bill, pick **roll** on the line.
 |---|---|---|---|
 | 1 | UI | `items/UnitsDialog/useItemConversions.ts:11` | IPC `families.get` → this item's conversions |
 | 2 | UI | `items/UnitConversions/useUnitConversions/useUnitConversions.ts:22` | IPC `variants.setConversions {variantId, conversions:[{uomCode:"roll", factorMilli:90000}]}` |
-| 3 | SVC | `FamilyService.ts:173` | **BEGIN**; the base unit listed → `BASE_UNIT_LISTED`; a unit the shop lacks → `UNKNOWN_UNIT`; `ConversionRepository.replace`; **COMMIT** |
+| 3 | SVC | `FamilyService.ts:172` | **BEGIN**; the base unit listed → `BASE_UNIT_LISTED`; a unit the shop lacks → `UNKNOWN_UNIT`; `ConversionRepository.replace`; **COMMIT** |
 | 4 | UI | `billing/NewBillScreen/hooks/useLineConversions/useLineConversions.ts:20` | On the bill, each new line reads its item's conversions once (`families.get`); the line gets a unit choice |
 | 5 | CORE | `core/draftBill.ts:95-110` | "2" roll → 2 × 90 = 180 m shown beside the line "(180 metre)"; the rate stays **per metre**, so the amount is 180 × ₹120.50 |
 | 6 | SVC | W12 step 10 | Saved as 180 m of stock; the line keeps "2 roll" as typed |

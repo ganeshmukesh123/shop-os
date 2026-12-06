@@ -1,5 +1,6 @@
 import { CoreError, checkInvariant } from "@shopos/core";
 import { InventoryService } from "./InventoryService";
+import { MergeService } from "../merge/MergeService";
 import { StockRepository } from "../../repositories/StockRepository";
 import { createTestDb, type TestDb } from "../../../../tests/helpers/testDb";
 
@@ -275,5 +276,54 @@ describe("inventory", () => {
     expect(() =>
       testDb.sqlite.prepare("delete from stock_movement where variant_id = ?").run(item.id),
     ).toThrow(/append-only/);
+  });
+});
+
+describe("a merged-away item (spec 002 FR-008, research D6)", () => {
+  const mergedPair = () => {
+    const create = (name: string) =>
+      inv.createItem({ name, unit: "pcs", pricePaise: 12000, openingQtyMilli: 4000 }).item;
+    const survivor = create("PVC Pipe 1 inch");
+    const merged = create("Pipe PVC one inch");
+    new MergeService(testDb.db, testDb.ctx).merge({
+      survivorId: survivor.id,
+      mergedId: merged.id,
+      reason: "Entered twice",
+    });
+    return { survivor, merged };
+  };
+
+  it("cannot be reactivated by items.update, and stays inactive", () => {
+    const { merged } = mergedPair();
+
+    const refusal = code(() => inv.updateItem({ id: merged.id, active: true }));
+
+    expect(refusal).toBe("MERGED");
+    expect(inv.listItems({ includeInactive: true, limit: 20, offset: 0 }).items).toContainEqual(
+      expect.objectContaining({ id: merged.id, active: false }),
+    );
+  });
+
+  it("refuses the whole update, so a price sent with it is not saved", () => {
+    const { merged } = mergedPair();
+
+    const refusal = code(() => inv.updateItem({ id: merged.id, active: true, pricePaise: 9900 }));
+
+    expect(refusal).toBe("MERGED");
+    expect(inv.listItems({ includeInactive: true, limit: 20, offset: 0 }).items).toContainEqual(
+      expect.objectContaining({ id: merged.id, pricePaise: 12000 }),
+    );
+  });
+
+  it("can still be reactivated once the merge is reversed", () => {
+    const { merged } = mergedPair();
+    const merges = new MergeService(testDb.db, testDb.ctx);
+    const [mergeRow] = merges.list({ limit: 10, offset: 0 }).merges;
+    merges.reverse({ mergeLogId: mergeRow!.id, reason: "Different pipes" });
+    inv.updateItem({ id: merged.id, active: false });
+
+    const { item } = inv.updateItem({ id: merged.id, active: true });
+
+    expect(item.active).toBe(true);
   });
 });
