@@ -7,6 +7,7 @@ import { IssueTable } from "./components/IssueTable";
 import { useDataIssues } from "./hooks/useDataIssues";
 import { useResolveIssue } from "./hooks/useResolveIssue";
 import type { IDataIssuesDialogProps } from "./types";
+import { DATA_ISSUES_DIALOG_TEST_IDS as TEST_IDS } from "./constants";
 
 /** Open and resolved data issues; resolve one with a note (spec 002 T052). */
 export function DataIssuesDialog({ onClose }: IDataIssuesDialogProps) {
@@ -30,7 +31,9 @@ export function DataIssuesDialog({ onClose }: IDataIssuesDialogProps) {
         <Tabs.Root value={status} onValueChange={(value) => setStatus(value as ExceptionStatus)}>
           <Tabs.List>
             <Tabs.Trigger value="open">{text.openTab}</Tabs.Trigger>
-            <Tabs.Trigger value="resolved">{text.resolvedTab}</Tabs.Trigger>
+            <Tabs.Trigger data-testid={TEST_IDS.resolvedTab} value="resolved">
+              {text.resolvedTab}
+            </Tabs.Trigger>
           </Tabs.List>
         </Tabs.Root>
         <IssueTable

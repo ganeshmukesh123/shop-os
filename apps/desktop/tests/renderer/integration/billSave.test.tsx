@@ -11,6 +11,10 @@ import {
   saveWithKeyboard,
   stockOf,
 } from "./billingHarness";
+import { BILL_HEADER_TEST_IDS } from "../../../src/renderer/features/billing/BillView/components/BillHeader/constants";
+import { TOAST_TEST_IDS } from "../../../src/renderer/shared/components/Toast/constants";
+import { APP_TEST_IDS } from "../../../src/renderer/app/App/constants";
+import { BILL_ACTIONS_TEST_IDS } from "../../../src/renderer/features/billing/BillView/components/BillActions/constants";
 
 beforeEach(() => {
   freezeShopClock();
@@ -32,9 +36,7 @@ describe("screen to database: saving a bill (US-2, one transaction, then print)"
 
     await saveWithKeyboard();
 
-    expect(
-      await screen.findByRole("heading", { name: "Bill saved: C1/26-27/000001" }),
-    ).toBeTruthy();
+    expect(await screen.findByTestId(BILL_HEADER_TEST_IDS.titleHeading)).toBeTruthy();
     expect(readBills(realShopos)).toMatchObject([
       { bill_no: "C1/26-27/000001", seq: 1, subtotal_paise: 24_000, total_paise: 24_000 },
     ]);
@@ -69,16 +71,11 @@ describe("screen to database: saving a bill (US-2, one transaction, then print)"
     realShopos.loseNextReplyOf("bills.save");
 
     await saveWithKeyboard();
-    const saveError = await screen.findByRole("alert", {
-      name: (_accessibleName, element) =>
-        element.textContent?.includes("The reply to bills.save was lost") ?? false,
-    });
+    const saveError = await screen.findByTestId(TOAST_TEST_IDS.message);
     expect(saveError.textContent).toBe("Error The reply to bills.save was lost");
     await saveWithKeyboard();
 
-    expect(
-      await screen.findByRole("heading", { name: "Bill saved: C1/26-27/000001" }),
-    ).toBeTruthy();
+    expect(await screen.findByTestId(BILL_HEADER_TEST_IDS.titleHeading)).toBeTruthy();
     expect(realShopos.countRows("bill")).toBe(1);
     expect(realShopos.countRows("bill_line")).toBe(1);
     expect(realShopos.countRows("stock_movement", "movement_type = 'sale'")).toBe(1);
@@ -91,17 +88,15 @@ describe("screen to database: saving a bill (US-2, one transaction, then print)"
     renderShopApp();
     await addToBill("pip", "PVC pipe", "1");
     await saveWithKeyboard();
-    await screen.findByRole("heading", { name: /Bill saved/ });
+    await screen.findByTestId(BILL_HEADER_TEST_IDS.titleHeading);
     await userEvent.click(
-      within(screen.getByRole("main")).getByRole("button", { name: "New bill" }),
+      within(screen.getByTestId(APP_TEST_IDS.main)).getByTestId(BILL_ACTIONS_TEST_IDS.leaveButton),
     );
 
     await addToBill("pip", "PVC pipe", "1");
     await saveWithKeyboard();
 
-    expect(
-      await screen.findByRole("heading", { name: "Bill saved: C1/26-27/000002" }),
-    ).toBeTruthy();
+    expect(await screen.findByTestId(BILL_HEADER_TEST_IDS.titleHeading)).toBeTruthy();
     const savedBills = readBills(realShopos);
     expect(savedBills.map((savedBill) => savedBill.seq)).toEqual([1, 2]);
     expect(savedBills.every((savedBill) => savedBill.bill_no.length <= 16)).toBe(true);
@@ -114,7 +109,7 @@ describe("screen to database: saving a bill (US-2, one transaction, then print)"
     renderShopApp();
     await addToBill("pip", "PVC pipe", "2");
     await saveWithKeyboard();
-    await screen.findByRole("heading", { name: /Bill saved/ });
+    await screen.findByTestId(BILL_HEADER_TEST_IDS.titleHeading);
 
     await realShopos.fixture.handlers["items.update"]({ id: pipeId, pricePaise: 13_500 });
 

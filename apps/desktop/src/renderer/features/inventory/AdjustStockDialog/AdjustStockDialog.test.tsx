@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Item } from "@shopos/core";
 import {
@@ -9,6 +9,8 @@ import { buildItem, NEGATIVE_INACTIVE_ITEM } from "../../../../../tests/helpers/
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { ToastProvider } from "../../../shared/components/Toast";
 import { AdjustStockDialog } from "./AdjustStockDialog";
+import { ADJUST_STOCK_DIALOG_TEST_IDS } from "./constants";
+import { screen } from "../../../../../tests/helpers/testIdQueries";
 
 function renderAdjustDialog(item: Item, handlers: FakeCommandHandlers = {}) {
   const fakeShopos = installFakeShopos(handlers);
@@ -27,8 +29,8 @@ function renderAdjustDialog(item: Item, handlers: FakeCommandHandlers = {}) {
 
 const PIPE = buildItem();
 const SAVED_ADJUSTMENT = { "stock.adjust": () => ({ item: PIPE, movement: null }) };
-const quantityBox = () => screen.getByRole("textbox", { name: "Quantity (pcs)" });
-const noteBox = () => screen.getByRole("textbox", { name: "Note (required)" });
+const quantityBox = () => screen.getByTestId(ADJUST_STOCK_DIALOG_TEST_IDS.quantityInput);
+const noteBox = () => screen.getByTestId(ADJUST_STOCK_DIALOG_TEST_IDS.noteInput);
 const adjustInputs = (calls: { commandName: string; input: unknown }[]) =>
   calls.filter((call) => call.commandName === "stock.adjust").map((call) => call.input);
 
@@ -37,9 +39,11 @@ describe("AdjustStockDialog (design guidelines 5.1, PRD NFR-011)", () => {
     renderAdjustDialog(NEGATIVE_INACTIVE_ITEM);
 
     await userEvent.type(quantityBox(), "5");
-    await userEvent.click(screen.getByRole("button", { name: "Save adjustment" }));
+    await userEvent.click(screen.getByTestId(ADJUST_STOCK_DIALOG_TEST_IDS.saveButton));
 
-    expect((await screen.findByRole("alert")).textContent).toBe("Error A note is required");
+    expect((await screen.findByTestId(ADJUST_STOCK_DIALOG_TEST_IDS.errorMessage)).textContent).toBe(
+      "Error A note is required",
+    );
   });
 });
 
@@ -47,7 +51,12 @@ describe("AdjustStockDialog saves every change as a movement with a note (US-1, 
   it("shows the current stock of 10 pcs", () => {
     renderAdjustDialog(PIPE);
 
-    expect(screen.getByText("Current stock: 10 pcs")).toBeTruthy();
+    expect(
+      screen.getByTestIdWithText(
+        ADJUST_STOCK_DIALOG_TEST_IDS.currentStockText,
+        "Current stock: 10 pcs",
+      ),
+    ).toBeTruthy();
   });
 
   it("removes 3 pcs with a minus sign in add mode", async () => {
@@ -55,7 +64,7 @@ describe("AdjustStockDialog saves every change as a movement with a note (US-1, 
     await userEvent.type(quantityBox(), "-3");
     await userEvent.type(noteBox(), "Broken in store");
 
-    await userEvent.click(screen.getByRole("button", { name: "Save adjustment" }));
+    await userEvent.click(screen.getByTestId(ADJUST_STOCK_DIALOG_TEST_IDS.saveButton));
 
     await waitFor(() => expect(outcomes).toEqual(["done"]));
     expect(adjustInputs(fakeShopos.calls)).toEqual([
@@ -65,7 +74,7 @@ describe("AdjustStockDialog saves every change as a movement with a note (US-1, 
 
   it("sets stock to a counted 8 pcs, saving with Enter", async () => {
     const { fakeShopos } = renderAdjustDialog(PIPE, SAVED_ADJUSTMENT);
-    await userEvent.click(screen.getByRole("radio", { name: "Set stock to" }));
+    await userEvent.click(screen.getByTestId(ADJUST_STOCK_DIALOG_TEST_IDS.setOption));
     await userEvent.type(noteBox(), "Counted");
 
     await userEvent.type(quantityBox(), "8{Enter}");
@@ -79,12 +88,12 @@ describe("AdjustStockDialog saves every change as a movement with a note (US-1, 
 
   it("does not accept a minus sign when setting stock", async () => {
     renderAdjustDialog(PIPE);
-    await userEvent.click(screen.getByRole("radio", { name: "Set stock to" }));
+    await userEvent.click(screen.getByTestId(ADJUST_STOCK_DIALOG_TEST_IDS.setOption));
     await userEvent.type(quantityBox(), "-3");
 
-    await userEvent.click(screen.getByRole("button", { name: "Save adjustment" }));
+    await userEvent.click(screen.getByTestId(ADJUST_STOCK_DIALOG_TEST_IDS.saveButton));
 
-    expect(screen.getByRole("alert").textContent).toBe(
+    expect(screen.getByTestId(ADJUST_STOCK_DIALOG_TEST_IDS.errorMessage).textContent).toBe(
       "Error Enter a quantity, for example 5 or 2.5",
     );
   });
@@ -94,16 +103,18 @@ describe("AdjustStockDialog saves every change as a movement with a note (US-1, 
     await userEvent.type(quantityBox(), "5");
     await userEvent.type(noteBox(), "New box");
 
-    await userEvent.click(screen.getByRole("button", { name: "Save adjustment" }));
+    await userEvent.click(screen.getByTestId(ADJUST_STOCK_DIALOG_TEST_IDS.saveButton));
 
-    expect((await screen.findByRole("alert")).textContent).toBe("Error no fake for stock.adjust");
+    expect((await screen.findByTestId(ADJUST_STOCK_DIALOG_TEST_IDS.errorMessage)).textContent).toBe(
+      "Error no fake for stock.adjust",
+    );
     expect(outcomes).toEqual([]);
   });
 
   it("closes on Cancel and on Escape", async () => {
     const { outcomes } = renderAdjustDialog(PIPE);
 
-    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await userEvent.click(screen.getByTestId(ADJUST_STOCK_DIALOG_TEST_IDS.cancelButton));
     await userEvent.keyboard("{Escape}");
 
     expect(outcomes).toEqual(["closed", "closed"]);

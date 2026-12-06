@@ -7,6 +7,7 @@ import { ShadeFinder } from "./components/ShadeFinder";
 import { useTintPicker } from "./hooks/useTintPicker";
 import { pickOf } from "./tintPick";
 import type { ITintPickerProps } from "./types";
+import { TINT_PICKER_TEST_IDS as TEST_IDS } from "./constants";
 
 /** The tinting desk (spec 002 T064, FR-014): shade, can, the mix for the tinter, and its price. */
 export function TintPicker(props: ITintPickerProps) {
@@ -27,7 +28,7 @@ export function TintPicker(props: ITintPickerProps) {
         </Dialog.Description>
         <Flex direction="column" gap="4">
           {desk.loadError && (
-            <StatusMessage role="danger" label={text.errorLabel}>
+            <StatusMessage testId={TEST_IDS.errorMessage} role="danger" label={text.errorLabel}>
               {desk.loadError}
             </StatusMessage>
           )}

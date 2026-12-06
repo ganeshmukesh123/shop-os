@@ -1,5 +1,6 @@
 import { screen } from "@testing-library/react";
 import { installFakeShopos } from "../../../tests/helpers/fakeShopos";
+import { SIDE_MENU_TEST_IDS } from "./SideMenu/constants";
 
 describe("renderer entry (main.tsx)", () => {
   it("mounts the app into #root with the theme and toasts around it", async () => {
@@ -12,7 +13,7 @@ describe("renderer entry (main.tsx)", () => {
 
     await import("./main");
 
-    expect(await screen.findByRole("navigation", { name: "Main" })).toBeTruthy();
+    expect(await screen.findByTestId(SIDE_MENU_TEST_IDS.nav)).toBeTruthy();
     expect(document.querySelector(".radix-themes")).not.toBeNull();
   });
 });

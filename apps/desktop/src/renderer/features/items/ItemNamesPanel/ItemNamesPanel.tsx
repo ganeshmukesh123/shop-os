@@ -5,6 +5,7 @@ import { CodeMessages } from "./components/CodeMessages";
 import { SearchNameList } from "./components/SearchNameList";
 import { useItemCodes } from "./hooks/useItemCodes";
 import type { IItemNamesPanelProps } from "./types";
+import { ITEM_NAMES_PANEL_TEST_IDS as TEST_IDS } from "./constants";
 
 /** An item's search names and barcodes (spec 002 T049); a shared code is said after saving. */
 export function ItemNamesPanel({ item, onClose }: IItemNamesPanelProps) {
@@ -36,7 +37,12 @@ export function ItemNamesPanel({ item, onClose }: IItemNamesPanelProps) {
             <Button size="3" variant="soft" color="gray" onClick={onClose}>
               {uiText.common.close}
             </Button>
-            <Button size="3" disabled={!codes.isEditable} onClick={() => void codes.save()}>
+            <Button
+              data-testid={TEST_IDS.saveButton}
+              size="3"
+              disabled={!codes.isEditable}
+              onClick={() => void codes.save()}
+            >
               {text.save}
             </Button>
           </Flex>

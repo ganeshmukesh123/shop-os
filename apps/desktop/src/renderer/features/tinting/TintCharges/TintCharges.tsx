@@ -3,6 +3,7 @@ import { StatusMessage } from "../../../shared/components/StatusMessage";
 import { uiText } from "../../../shared/text/strings";
 import { ChargeRow } from "./components/ChargeRow";
 import type { ITintChargesProps } from "./types";
+import { TINT_CHARGES_TEST_IDS as TEST_IDS } from "./constants";
 
 /** The tint charge per pack size, e.g. 4 L ₹60.00 (spec 002 T066, FR-015); state from the screen. */
 export function TintCharges({ charges }: ITintChargesProps) {
@@ -20,6 +21,7 @@ export function TintCharges({ charges }: ITintChargesProps) {
       ))}
       {charges.loadError && (
         <StatusMessage
+          testId={TEST_IDS.loadErrorMessage}
           role="danger"
           label={uiText.tinting.errorLabel}
           action={{ label: text.retry, onClick: charges.retry }}
@@ -28,15 +30,30 @@ export function TintCharges({ charges }: ITintChargesProps) {
         </StatusMessage>
       )}
       {charges.error && (
-        <StatusMessage role="danger" label={uiText.tinting.errorLabel}>
+        <StatusMessage
+          testId={TEST_IDS.errorMessage}
+          role="danger"
+          label={uiText.tinting.errorLabel}
+        >
           {charges.error}
         </StatusMessage>
       )}
       <Flex gap="3">
-        <Button size="3" variant="soft" disabled={charges.isLocked} onClick={charges.addRow}>
+        <Button
+          data-testid={TEST_IDS.addAPackSizeButton}
+          size="3"
+          variant="soft"
+          disabled={charges.isLocked}
+          onClick={charges.addRow}
+        >
           {text.addRow}
         </Button>
-        <Button size="3" disabled={charges.isLocked} onClick={() => void charges.save()}>
+        <Button
+          data-testid={TEST_IDS.saveChargesButton}
+          size="3"
+          disabled={charges.isLocked}
+          onClick={() => void charges.save()}
+        >
           {text.save}
         </Button>
       </Flex>

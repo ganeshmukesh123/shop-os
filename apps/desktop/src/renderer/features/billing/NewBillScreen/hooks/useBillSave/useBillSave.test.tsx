@@ -10,6 +10,7 @@ import { RADIX_THEME_SETTINGS } from "../../../../../shared/theme/constants";
 import { ToastProvider } from "../../../../../shared/components/Toast";
 import { emptyForm, type IBillForm } from "../../../billForm";
 import { useBillSave } from "./useBillSave";
+import { TOAST_TEST_IDS } from "../../../../../shared/components/Toast/constants";
 
 const SAVED_BILL: Bill = {
   id: "bill-1",
@@ -119,7 +120,9 @@ describe("useBillSave: when it cannot save", () => {
 
     await act(async () => result.current.save());
 
-    expect((await screen.findByRole("alert")).textContent).toBe("Error Add at least one item");
+    expect((await screen.findByTestId(TOAST_TEST_IDS.message)).textContent).toBe(
+      "Error Add at least one item",
+    );
     expect(savedCalls()).toHaveLength(0);
     expect(onSaved).not.toHaveBeenCalled();
   });
@@ -132,7 +135,9 @@ describe("useBillSave: when it cannot save", () => {
 
     await act(async () => result.current.save());
 
-    expect((await screen.findByRole("alert")).textContent).toBe("Error The disk is full");
+    expect((await screen.findByTestId(TOAST_TEST_IDS.message)).textContent).toBe(
+      "Error The disk is full",
+    );
     expect(result.current.saved).toBeNull();
     expect(onSaved).not.toHaveBeenCalled();
     expect(result.current.isSaving).toBe(false);

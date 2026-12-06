@@ -4,6 +4,7 @@ import { uiText } from "../../../shared/text/strings";
 import { useRepeatShades } from "./hooks/useRepeatShades";
 import { entryText, whenText } from "./repeatPick";
 import type { IRepeatShadesProps } from "./types";
+import { REPEAT_SHADES_TEST_IDS as TEST_IDS } from "./constants";
 
 /** "Same as last time": the customer's shades, newest first; one tap adds the mix (T065). */
 export function RepeatShades({ customerName, onAdd }: IRepeatShadesProps) {
@@ -15,13 +16,14 @@ export function RepeatShades({ customerName, onAdd }: IRepeatShadesProps) {
     <Flex direction="column" gap="2">
       <Text weight="bold">{text.title}</Text>
       {error && (
-        <StatusMessage role="danger" label={text.errorLabel}>
+        <StatusMessage testId={TEST_IDS.errorMessage} role="danger" label={text.errorLabel}>
           {error}
         </StatusMessage>
       )}
       <Flex gap="2" wrap="wrap">
         {repeats.map((repeat) => (
           <Button
+            data-testid={TEST_IDS.shadeButton}
             key={`${repeat.shade.id}-${repeat.baseVariant.id}`}
             size="3"
             variant="soft"

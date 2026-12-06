@@ -1,4 +1,3 @@
-import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   evaluateDraft,
@@ -9,6 +8,9 @@ import {
 import { renderWithTheme } from "../../../../../../../tests/helpers/renderWithTheme";
 import { emptyForm, type IBillForm } from "../../../billForm";
 import { BillSummaryPanel } from "./BillSummaryPanel";
+import { BILL_SUMMARY_PANEL_TEST_IDS } from "./constants";
+import { ROUND_OFF_LINE_TEST_IDS } from "../../../RoundOffLine/constants";
+import { screen } from "../../../../../../../tests/helpers/testIdQueries";
 
 const PIPE_LINE: DraftLine = {
   key: "line-1",
@@ -59,17 +61,32 @@ describe("BillSummaryPanel", () => {
   it("shows the lines total and the grand total in rupees", () => {
     renderPanel(buildForm());
 
-    expect(screen.getByText("Grand total: ₹240.00")).toBeTruthy();
     expect(
-      screen.getByText((_text, element) => element?.textContent === "Total: ₹240.00"),
+      screen.getByTestIdWithText(
+        BILL_SUMMARY_PANEL_TEST_IDS.grandTotalText,
+        "Grand total: ₹240.00",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByTestIdWithText(
+        BILL_SUMMARY_PANEL_TEST_IDS.linesTotalText,
+        (_text, element) => element?.textContent === "Total: ₹240.00",
+      ),
     ).toBeTruthy();
   });
 
   it("shows the discount taken off, and the lower grand total", () => {
     renderPanel(buildForm({ billDisc: "40" }));
 
-    expect(screen.getByText("-₹40.00")).toBeTruthy();
-    expect(screen.getByText("Grand total: ₹200.00")).toBeTruthy();
+    expect(
+      screen.getByTestIdWithText(BILL_SUMMARY_PANEL_TEST_IDS.billDiscountText, "-₹40.00"),
+    ).toBeTruthy();
+    expect(
+      screen.getByTestIdWithText(
+        BILL_SUMMARY_PANEL_TEST_IDS.grandTotalText,
+        "Grand total: ₹200.00",
+      ),
+    ).toBeTruthy();
   });
 
   it("shows the round-off and the rounded grand total it is given (FR-010a)", () => {
@@ -78,42 +95,49 @@ describe("BillSummaryPanel", () => {
       roundedTotal: { roundOffPaise: 40, roundedTotalPaise: 24000 },
     });
 
-    expect(screen.getByText("Round off: +₹0.40")).toBeTruthy();
-    expect(screen.getByText("Grand total: ₹240.00")).toBeTruthy();
+    expect(
+      screen.getByTestIdWithText(ROUND_OFF_LINE_TEST_IDS.roundOffText, "Round off: +₹0.40"),
+    ).toBeTruthy();
+    expect(
+      screen.getByTestIdWithText(
+        BILL_SUMMARY_PANEL_TEST_IDS.grandTotalText,
+        "Grand total: ₹240.00",
+      ),
+    ).toBeTruthy();
   });
 
   it("says Error and the reason when the discount is more than the total", () => {
     renderPanel(buildForm({ billDisc: "500" }));
 
-    const errorMessage = screen.getByRole("alert");
+    const errorMessage = screen.getByTestId(BILL_SUMMARY_PANEL_TEST_IDS.errorMessage);
     expect(errorMessage.textContent).toMatch(/^Error /);
   });
 
   it("calls onSave when Save bill is pressed on a valid bill", async () => {
     const callbacks = renderPanel(buildForm());
-    await userEvent.click(screen.getByRole("button", { name: /Save bill/ }));
+    await userEvent.click(screen.getByTestId(BILL_SUMMARY_PANEL_TEST_IDS.saveButton));
     expect(callbacks.onSave).toHaveBeenCalledTimes(1);
   });
 
   it("keeps Save disabled for an empty bill", () => {
     renderPanel({ ...emptyForm() });
 
-    expect((screen.getByRole("button", { name: /Save bill/ }) as HTMLButtonElement).disabled).toBe(
-      true,
-    );
+    expect(
+      (screen.getByTestId(BILL_SUMMARY_PANEL_TEST_IDS.saveButton) as HTMLButtonElement).disabled,
+    ).toBe(true);
   });
 
   it("keeps Clear bill disabled for an empty bill", async () => {
     renderPanel({ ...emptyForm() });
-    expect((screen.getByRole("button", { name: "Clear bill" }) as HTMLButtonElement).disabled).toBe(
-      true,
-    );
+    expect(
+      (screen.getByTestId(BILL_SUMMARY_PANEL_TEST_IDS.clearButton) as HTMLButtonElement).disabled,
+    ).toBe(true);
   });
 
   it("calls onClear when Clear bill is pressed on a bill with lines", async () => {
     const callbacks = renderPanel(buildForm());
 
-    await userEvent.click(screen.getByRole("button", { name: "Clear bill" }));
+    await userEvent.click(screen.getByTestId(BILL_SUMMARY_PANEL_TEST_IDS.clearButton));
 
     expect(callbacks.onClear).toHaveBeenCalledTimes(1);
   });
@@ -121,8 +145,8 @@ describe("BillSummaryPanel", () => {
   it("reports the typed customer name and the typed discount", async () => {
     const callbacks = renderPanel(buildForm());
 
-    await userEvent.type(screen.getByRole("textbox", { name: /Customer name/ }), "A");
-    await userEvent.type(screen.getByRole("textbox", { name: "Bill discount" }), "5");
+    await userEvent.type(screen.getByTestId(BILL_SUMMARY_PANEL_TEST_IDS.customerNameInput), "A");
+    await userEvent.type(screen.getByTestId(BILL_SUMMARY_PANEL_TEST_IDS.billDiscountInput), "5");
 
     expect(callbacks.onFormChange).toHaveBeenCalledWith({ customerName: "A" });
     expect(callbacks.onDraftChange).toHaveBeenCalledWith({ billDisc: "5" });

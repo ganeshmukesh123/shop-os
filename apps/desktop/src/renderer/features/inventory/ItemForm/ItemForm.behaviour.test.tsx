@@ -1,4 +1,3 @@
-import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Item } from "@shopos/core";
 import {
@@ -8,6 +7,10 @@ import {
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { ToastProvider } from "../../../shared/components/Toast";
 import { ItemForm } from "./ItemForm";
+import { ITEM_FORM_TEST_IDS } from "./constants";
+import { TOAST_TEST_IDS } from "../../../shared/components/Toast/constants";
+import { ITEM_FORM_MESSAGES_TEST_IDS } from "./components/ItemFormMessages/constants";
+import { screen } from "../../../../../tests/helpers/testIdQueries";
 
 const PIPE: Item = {
   id: "item-1",
@@ -37,7 +40,7 @@ function renderForm(handlers: FakeCommandHandlers = {}, item?: Item) {
 }
 
 const field = (labelText: RegExp) => screen.getByRole("textbox", { name: labelText });
-const pressSave = () => userEvent.click(screen.getByRole("button", { name: "Save" }));
+const pressSave = () => userEvent.click(screen.getByTestId(ITEM_FORM_TEST_IDS.saveButton));
 
 describe("item form: adding an item", () => {
   it("sends the name, unit, price in paise and opening stock in thousandths, then closes", async () => {
@@ -56,7 +59,7 @@ describe("item form: adding an item", () => {
       openingQtyMilli: 10000,
     });
     expect(onDone).toHaveBeenCalledTimes(1);
-    expect(await screen.findByText("Pipe 20mm saved")).toBeTruthy();
+    expect(await screen.findByTestIdWithText(TOAST_TEST_IDS.text, "Pipe 20mm saved")).toBeTruthy();
   });
 
   it("saves when Enter is pressed in a field", async () => {
@@ -83,7 +86,7 @@ describe("item form: adding an item", () => {
     finishCreate(CREATED);
 
     expect(callsWhilePending).toBe(1);
-    expect(await screen.findByText("Pipe 20mm saved")).toBeTruthy();
+    expect(await screen.findByTestIdWithText(TOAST_TEST_IDS.text, "Pipe 20mm saved")).toBeTruthy();
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
@@ -92,7 +95,11 @@ describe("item form: adding an item", () => {
 
     await pressSave();
 
-    const messages = (await screen.findAllByRole("alert")).map((alert) => alert.textContent);
+    const messages = (
+      await screen.findAllByTestIdWithRole(ITEM_FORM_MESSAGES_TEST_IDS.errorMessage, {
+        role: "alert",
+      })
+    ).map((alert) => alert.textContent);
     expect(messages).toEqual([
       "Error Enter the item name",
       "Error Enter the price in rupees, for example 120 or 49.50",
@@ -109,7 +116,7 @@ describe("item form: adding an item", () => {
     await userEvent.type(field(/Opening/), "2.5");
     await pressSave();
 
-    expect((await screen.findByRole("alert")).textContent).toBe(
+    expect((await screen.findByTestId(ITEM_FORM_MESSAGES_TEST_IDS.errorMessage)).textContent).toBe(
       "Error This unit accepts whole numbers only",
     );
   });
@@ -122,7 +129,7 @@ describe("item form: adding an item", () => {
     await userEvent.type(field(/Opening/), "abc");
     await pressSave();
 
-    expect((await screen.findByRole("alert")).textContent).toBe(
+    expect((await screen.findByTestId(ITEM_FORM_MESSAGES_TEST_IDS.errorMessage)).textContent).toBe(
       "Error Enter the opening quantity as a number, for example 10 or 2.5",
     );
   });
@@ -142,7 +149,10 @@ describe("item form: adding an item", () => {
 
     await pressSave();
 
-    const warning = await screen.findByText(/Pipe 20mm \(10 pcs in stock\)/);
+    const warning = await screen.findByTestIdWithText(
+      ITEM_FORM_MESSAGES_TEST_IDS.duplicateMessage,
+      /Pipe 20mm \(10 pcs in stock\)/,
+    );
     expect(warning.textContent).toContain("Duplicate name");
     expect(onDone).not.toHaveBeenCalled();
   });
@@ -158,7 +168,9 @@ describe("item form: adding an item", () => {
 
     await pressSave();
 
-    expect((await screen.findByRole("alert")).textContent).toBe("Error The disk is full");
+    expect((await screen.findByTestId(ITEM_FORM_MESSAGES_TEST_IDS.errorMessage)).textContent).toBe(
+      "Error The disk is full",
+    );
   });
 });
 
@@ -168,8 +180,10 @@ describe("item form: editing an item", () => {
 
     expect((field(/Item name/) as HTMLInputElement).value).toBe("Pipe 20mm");
     expect((field(/Selling price/) as HTMLInputElement).value).toBe("120.00");
-    expect(screen.getByText(/Current stock 10 pcs/)).toBeTruthy();
-    expect(screen.queryByRole("textbox", { name: /Opening/ })).toBeNull();
+    expect(
+      screen.getByTestIdWithText(ITEM_FORM_TEST_IDS.currentStockText, /Current stock 10 pcs/),
+    ).toBeTruthy();
+    expect(screen.queryByTestId(ITEM_FORM_TEST_IDS.openingQuantityInput)).toBeNull();
   });
 
   it("sends the changes with the item's id, and never the stock", async () => {

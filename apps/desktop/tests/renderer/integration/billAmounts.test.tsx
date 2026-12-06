@@ -1,4 +1,3 @@
-import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createItemDirectly, freezeShopClock, installRealShopos } from "../../helpers/realShopos";
 import { checkLedgerAfterEachTest } from "../../helpers/stockLedger";
@@ -10,8 +9,15 @@ import {
   saveWithKeyboard,
   stockOf,
 } from "./billingHarness";
+import { BILL_HEADER_TEST_IDS } from "../../../src/renderer/features/billing/BillView/components/BillHeader/constants";
+import { SIDE_MENU_TEST_IDS } from "../../../src/renderer/app/SideMenu/constants";
+import { ITEMS_SCREEN_TEST_IDS } from "../../../src/renderer/features/inventory/ItemsScreen/constants";
+import { BILL_LINE_ROW_TEST_IDS } from "../../../src/renderer/features/billing/BillLineRow/constants";
+import { BILL_SUMMARY_PANEL_TEST_IDS } from "../../../src/renderer/features/billing/NewBillScreen/components/BillSummaryPanel/constants";
+import { ROUND_OFF_LINE_TEST_IDS } from "../../../src/renderer/features/billing/RoundOffLine/constants";
+import { screen, within } from "../../helpers/testIdQueries";
 
-const navigation = () => screen.getByRole("navigation", { name: "Main" });
+const navigation = () => screen.getByTestId(SIDE_MENU_TEST_IDS.nav);
 
 beforeEach(() => {
   freezeShopClock();
@@ -32,14 +38,32 @@ describe("screen to database: amounts and stock on a saved bill (US-2, FR-010a)"
 
     await saveWithKeyboard();
 
-    const warning = await screen.findByText(/Stock is now below zero for:/);
+    const warning = await screen.findByTestIdWithText(
+      BILL_HEADER_TEST_IDS.negativeStockMessage,
+      /Stock is now below zero for:/,
+    );
     expect(warning.textContent).toContain("PVC pipe (-2 pcs)");
     expect(realShopos.countRows("bill")).toBe(1);
     expect(await stockOf(realShopos, "PVC pipe")).toBe(-2_000);
     // The count beside Items is reloaded when the screen changes, so open Items to see it.
-    await userEvent.click(within(navigation()).getByRole("button", { name: "Items" }));
-    expect(await within(navigation()).findByText("1 Needs correction")).toBeTruthy();
-    expect(await screen.findByText("Negative stock: needs correction")).toBeTruthy();
+    await userEvent.click(
+      within(navigation()).getByTestIdWithRole(SIDE_MENU_TEST_IDS.entryButton, {
+        role: "button",
+        name: "Items",
+      }),
+    );
+    expect(
+      await within(navigation()).findByTestIdWithText(
+        SIDE_MENU_TEST_IDS.countBadge,
+        "1 Needs correction",
+      ),
+    ).toBeTruthy();
+    expect(
+      await screen.findByTestIdWithText(
+        ITEMS_SCREEN_TEST_IDS.needsCorrectionBadge,
+        "Negative stock: needs correction",
+      ),
+    ).toBeTruthy();
   });
 
   it("IT-BIL-04 takes a ₹10 line discount and a 10% bill discount: ₹240 becomes ₹207", async () => {
@@ -47,15 +71,25 @@ describe("screen to database: amounts and stock on a saved bill (US-2, FR-010a)"
     await createItemDirectly(realShopos, PIPE);
     renderShopApp();
     await addToBill("pip", "PVC pipe", "2");
-    await userEvent.type(screen.getByRole("textbox", { name: "Discount PVC pipe" }), "10");
-    await userEvent.type(screen.getByRole("textbox", { name: "Bill discount" }), "10");
-    const billDiscountType = screen.getByRole("radiogroup", { name: "Bill discount type" });
-    await userEvent.click(within(billDiscountType).getByRole("radio", { name: "%" }));
-    expect(screen.getByText("Grand total: ₹207.00")).toBeTruthy();
+    await userEvent.type(screen.getByTestId(BILL_LINE_ROW_TEST_IDS.discountInput), "10");
+    await userEvent.type(screen.getByTestId(BILL_SUMMARY_PANEL_TEST_IDS.billDiscountInput), "10");
+    const billDiscountType = screen.getByTestIdWithRole(
+      BILL_SUMMARY_PANEL_TEST_IDS.billDiscountModeGroup,
+      { role: "radiogroup", name: "Bill discount type" },
+    );
+    await userEvent.click(
+      within(billDiscountType).getByTestId(BILL_SUMMARY_PANEL_TEST_IDS.percentDiscountOption),
+    );
+    expect(
+      screen.getByTestIdWithText(
+        BILL_SUMMARY_PANEL_TEST_IDS.grandTotalText,
+        "Grand total: ₹207.00",
+      ),
+    ).toBeTruthy();
 
     await saveWithKeyboard();
 
-    await screen.findByRole("heading", { name: /Bill saved/ });
+    await screen.findByTestId(BILL_HEADER_TEST_IDS.titleHeading);
     expect(readBills(realShopos)).toMatchObject([
       {
         subtotal_paise: 23_000,
@@ -74,12 +108,19 @@ describe("screen to database: amounts and stock on a saved bill (US-2, FR-010a)"
     await createItemDirectly(realShopos, { ...PIPE, name: "Hose clip", pricePaise: 3_320 });
     renderShopApp();
     await addToBill("hos", "Hose clip", "3");
-    expect(await screen.findByText("Round off: +₹0.40")).toBeTruthy();
-    expect(screen.getByText("Grand total: ₹100.00")).toBeTruthy();
+    expect(
+      await screen.findByTestIdWithText(ROUND_OFF_LINE_TEST_IDS.roundOffText, "Round off: +₹0.40"),
+    ).toBeTruthy();
+    expect(
+      screen.getByTestIdWithText(
+        BILL_SUMMARY_PANEL_TEST_IDS.grandTotalText,
+        "Grand total: ₹100.00",
+      ),
+    ).toBeTruthy();
 
     await saveWithKeyboard();
 
-    await screen.findByRole("heading", { name: /Bill saved/ });
+    await screen.findByTestId(BILL_HEADER_TEST_IDS.titleHeading);
     expect(readBills(realShopos)).toMatchObject([
       { subtotal_paise: 9_960, round_off_paise: 40, total_paise: 10_000 },
     ]);

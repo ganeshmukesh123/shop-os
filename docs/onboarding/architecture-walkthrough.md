@@ -960,7 +960,9 @@ only things used across features go in `shared/`.
 renderer/
 |-- app/
 |   |-- main.tsx          <ThemeProvider><ToastProvider><App/>
-|   |-- App/              left nav + route state, Ctrl/Cmd+1..5
+|   |-- App/              route state, Ctrl/Cmd+1..5
+|   |-- SideMenu/         left menu, expanded or a rail (019)
+|   |-- useMenuCollapsed/ fold state, Ctrl/Cmd+B, local storage
 |   `-- ClockWarnings/    banner + useClockWarnings
 |-- features/
 |   |-- billing/
@@ -1036,7 +1038,14 @@ adds a hint unless the code is `PRINT_FAILED`).
 
 There is no router library. `App.tsx` keeps `route: "items" | "bill" |
 "bills" | "tinting" | "settings"` in state; Ctrl/Cmd+1 Items, 2 New bill,
-3 Settings, 4 Bills, 5 Tinting. On every route change it also:
+3 Settings, 4 Bills, 5 Tinting. The menu itself is `SideMenu` (spec 019):
+expanded with names, or folded to a 64 px rail of symbols with tooltips.
+`useMenuCollapsed` holds the fold, toggles it on Ctrl/Cmd+B, and keeps it in
+the page's local storage (`shopos.sideMenu`), not the database: it is one
+computer's choice, and losing it once when the page's address changes
+(spec 018 PR C) costs one click. Each entry is the same `Button` in both
+states, so folding never loses the keyboard focus. On every route change
+`App` also:
 
 - counts items with negative stock (`items.list` with `needsCorrection`) and
   shows a "Needs correction" badge on Items;

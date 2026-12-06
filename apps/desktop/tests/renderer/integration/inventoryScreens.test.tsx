@@ -1,11 +1,18 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { saveOneBill } from "../../helpers/handlersFixture";
 import { createItemDirectly, freezeShopClock, installRealShopos } from "../../helpers/realShopos";
 import { checkLedgerAfterEachTest, readSignedMovements } from "../../helpers/stockLedger";
 import { PIPE, renderShopApp, stockOf } from "./billingHarness";
 import { addItemOnScreen, adjustStockOnScreen, itemRow, openScreen } from "./inventoryHarness";
+import { ITEMS_SCREEN_TEST_IDS } from "../../../src/renderer/features/inventory/ItemsScreen/constants";
+import { ITEM_FORM_MESSAGES_TEST_IDS } from "../../../src/renderer/features/inventory/ItemForm/components/ItemFormMessages/constants";
+import { ITEM_FORM_TEST_IDS } from "../../../src/renderer/features/inventory/ItemForm/constants";
+import { IMPORT_PREVIEW_TEST_IDS } from "../../../src/renderer/features/import/ImportPreview/constants";
+import { ADJUST_STOCK_DIALOG_TEST_IDS } from "../../../src/renderer/features/inventory/AdjustStockDialog/constants";
+import { TOAST_TEST_IDS } from "../../../src/renderer/shared/components/Toast/constants";
 import { chooseRowAction } from "../../helpers/rowActions";
+import { screen, within } from "../../helpers/testIdQueries";
 
 async function startWithPipe() {
   const realShopos = installRealShopos();
@@ -16,7 +23,8 @@ async function startWithPipe() {
   return realShopos;
 }
 
-const isDialogClosed = () => expect(screen.queryByRole("dialog")).toBeNull();
+const isDialogClosed = () =>
+  expect(screen.queryByTestId(IMPORT_PREVIEW_TEST_IDS.dialog)).toBeNull();
 const OPENING_10 = {
   itemName: "PVC pipe",
   movementType: "opening",
@@ -40,8 +48,10 @@ describe("screen to database: entering items (US-1)", () => {
 
     const row = await itemRow("PVC pipe");
 
-    expect(within(row).getByText("₹120.00")).toBeTruthy();
-    expect(within(row).getByText("10")).toBeTruthy();
+    expect(
+      within(row).getByTestIdWithText(ITEMS_SCREEN_TEST_IDS.priceCell, "₹120.00"),
+    ).toBeTruthy();
+    expect(within(row).getByTestIdWithText(ITEMS_SCREEN_TEST_IDS.stockCell, "10")).toBeTruthy();
     expect(
       realShopos.countRows(
         "item_variant",
@@ -59,7 +69,12 @@ describe("screen to database: entering items (US-1)", () => {
     await addItemOnScreen({ name: "PVC pipe", price: "130" });
 
     expect(
-      (await screen.findByText(/An item with this name already exists/)).textContent,
+      (
+        await screen.findByTestIdWithText(
+          ITEM_FORM_MESSAGES_TEST_IDS.duplicateMessage,
+          /An item with this name already exists/,
+        )
+      ).textContent,
     ).toContain("PVC pipe (10 pcs in stock)");
     expect(realShopos.countRows("item_variant")).toBe(1);
     expect(readSignedMovements(realShopos)).toEqual([OPENING_10]);
@@ -70,7 +85,12 @@ describe("screen to database: entering items (US-1)", () => {
 
     await addItemOnScreen({ name: "pvc PIPE", price: "130" });
 
-    expect(await screen.findByText(/An item with this name already exists/)).toBeTruthy();
+    expect(
+      await screen.findByTestIdWithText(
+        ITEM_FORM_MESSAGES_TEST_IDS.duplicateMessage,
+        /An item with this name already exists/,
+      ),
+    ).toBeTruthy();
     expect(realShopos.countRows("item_variant")).toBe(1);
   });
 
@@ -81,7 +101,9 @@ describe("screen to database: entering items (US-1)", () => {
 
     await addItemOnScreen({ name: "Wire", unit: "metre", price: "15", opening: "2.5" });
 
-    expect(within(await itemRow("Wire")).getByText("2.5")).toBeTruthy();
+    expect(
+      within(await itemRow("Wire")).getByTestIdWithText(ITEMS_SCREEN_TEST_IDS.stockCell, "2.5"),
+    ).toBeTruthy();
     expect(
       realShopos.countRows("item_variant", "display_name = ? and allow_decimal = 1", "Wire"),
     ).toBe(1);
@@ -96,12 +118,17 @@ describe("screen to database: entering items (US-1)", () => {
     await openScreen("Items");
 
     await chooseRowAction(await itemRow("PVC pipe"), "Edit");
-    const priceField = screen.getByRole("textbox", { name: /Selling price/ });
+    const priceField = screen.getByTestId(ITEM_FORM_TEST_IDS.sellingPriceInput);
     await userEvent.clear(priceField);
     await userEvent.type(priceField, "135");
-    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await userEvent.click(screen.getByTestId(ITEM_FORM_TEST_IDS.saveButton));
 
-    expect(await within(await itemRow("PVC pipe")).findByText("₹135.00")).toBeTruthy();
+    expect(
+      await within(await itemRow("PVC pipe")).findByTestIdWithText(
+        ITEMS_SCREEN_TEST_IDS.priceCell,
+        "₹135.00",
+      ),
+    ).toBeTruthy();
     await waitFor(() =>
       expect(realShopos.countRows("item_variant", "selling_price_paise = ?", 13_500)).toBe(1),
     );
@@ -122,7 +149,9 @@ describe("screen to database: correcting stock (FR-006: every change is a moveme
     await adjustStockOnScreen("PVC pipe", "Add", "-3");
 
     await waitFor(isDialogClosed);
-    expect(within(await itemRow("PVC pipe")).getByText("7")).toBeTruthy();
+    expect(
+      within(await itemRow("PVC pipe")).getByTestIdWithText(ITEMS_SCREEN_TEST_IDS.stockCell, "7"),
+    ).toBeTruthy();
     expect(readSignedMovements(realShopos).at(-1)).toEqual({
       itemName: "PVC pipe",
       movementType: "adjustment",
@@ -138,7 +167,9 @@ describe("screen to database: correcting stock (FR-006: every change is a moveme
     await adjustStockOnScreen("PVC pipe", "Set", "8");
 
     await waitFor(isDialogClosed);
-    expect(within(await itemRow("PVC pipe")).getByText("8")).toBeTruthy();
+    expect(
+      within(await itemRow("PVC pipe")).getByTestIdWithText(ITEMS_SCREEN_TEST_IDS.stockCell, "8"),
+    ).toBeTruthy();
     expect(readSignedMovements(realShopos).at(-1)).toMatchObject({
       movementType: "adjustment",
       signedMilli: -2_000,
@@ -167,14 +198,24 @@ describe("screen to database: correcting stock (FR-006: every change is a moveme
     renderShopApp();
     await openScreen("Items");
     expect(
-      within(await itemRow("PVC pipe")).getByText("Negative stock: needs correction"),
+      within(await itemRow("PVC pipe")).getByTestIdWithText(
+        ITEMS_SCREEN_TEST_IDS.needsCorrectionBadge,
+        "Negative stock: needs correction",
+      ),
     ).toBeTruthy();
 
     await adjustStockOnScreen("PVC pipe", "Set", "0");
 
     await waitFor(isDialogClosed);
     expect(readSignedMovements(realShopos).at(-1)).toMatchObject({ signedMilli: 2_000 });
-    await waitFor(() => expect(screen.queryByText("Negative stock: needs correction")).toBeNull());
+    await waitFor(() =>
+      expect(
+        screen.queryByTestIdWithText(
+          ITEMS_SCREEN_TEST_IDS.needsCorrectionBadge,
+          "Negative stock: needs correction",
+        ),
+      ).toBeNull(),
+    );
     expect(await stockOf(realShopos, "PVC pipe")).toBe(0);
   });
 
@@ -183,8 +224,15 @@ describe("screen to database: correcting stock (FR-006: every change is a moveme
 
     await adjustStockOnScreen("PVC pipe", "Set", "2.5");
 
-    const dialog = await screen.findByRole("dialog");
-    expect(await within(dialog).findByText(/^Error$/)).toBeTruthy();
+    const dialog = await screen.findByTestIdWithRole(ADJUST_STOCK_DIALOG_TEST_IDS.dialog, {
+      role: "dialog",
+    });
+    expect(
+      await within(dialog).findByTestIdWithText(
+        ADJUST_STOCK_DIALOG_TEST_IDS.errorMessage,
+        /^Error$/,
+      ),
+    ).toBeTruthy();
     expect(readSignedMovements(realShopos)).toEqual([OPENING_10]);
     expect(await stockOf(realShopos, "PVC pipe")).toBe(10_000);
   });
@@ -194,10 +242,17 @@ describe("screen to database: correcting stock (FR-006: every change is a moveme
 
     await chooseRowAction(await itemRow("PVC pipe"), "Deactivate");
 
-    await waitFor(() => expect(screen.queryByRole("rowheader", { name: "PVC pipe" })).toBeNull());
+    await waitFor(() =>
+      expect(screen.queryByTestId(ITEMS_SCREEN_TEST_IDS.nameRowHeader)).toBeNull(),
+    );
     expect(realShopos.countRows("item_variant", "is_active = 0")).toBe(1);
-    await userEvent.click(screen.getByRole("checkbox", { name: "Show inactive" }));
-    expect(within(await itemRow("PVC pipe")).getByText("Inactive")).toBeTruthy();
+    await userEvent.click(screen.getByTestId(ITEMS_SCREEN_TEST_IDS.showInactiveCheckbox));
+    expect(
+      within(await itemRow("PVC pipe")).getByTestIdWithText(
+        ITEMS_SCREEN_TEST_IDS.inactiveBadge,
+        "Inactive",
+      ),
+    ).toBeTruthy();
     expect(readSignedMovements(realShopos)).toEqual([OPENING_10]);
   });
 
@@ -213,12 +268,22 @@ describe("screen to database: correcting stock (FR-006: every change is a moveme
     expect(merged.ok).toBe(true);
     renderShopApp();
     await openScreen("Items");
-    await userEvent.click(screen.getByRole("checkbox", { name: "Show inactive" }));
+    await userEvent.click(screen.getByTestId(ITEMS_SCREEN_TEST_IDS.showInactiveCheckbox));
 
     await chooseRowAction(await itemRow("Pipe PVC 1in"), "Reactivate");
 
-    expect(await screen.findByText(/merged into another; reverse the merge/)).toBeTruthy();
-    expect(within(await itemRow("Pipe PVC 1in")).getByText("Inactive")).toBeTruthy();
+    expect(
+      await screen.findByTestIdWithText(
+        TOAST_TEST_IDS.text,
+        /merged into another; reverse the merge/,
+      ),
+    ).toBeTruthy();
+    expect(
+      within(await itemRow("Pipe PVC 1in")).getByTestIdWithText(
+        ITEMS_SCREEN_TEST_IDS.inactiveBadge,
+        "Inactive",
+      ),
+    ).toBeTruthy();
     expect(realShopos.countRows("item_variant", "id = ? and is_active = 0", mergedId)).toBe(1);
   });
 });

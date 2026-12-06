@@ -1,10 +1,14 @@
-import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { FamiliesCreateInput, IUnit } from "@shopos/core";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { uiText } from "../../../shared/text/strings";
 import { FamilyForm } from "./FamilyForm";
+import { FAMILY_HEADER_FIELDS_TEST_IDS } from "./components/FamilyHeaderFields/constants";
+import { AXIS_PICKER_TEST_IDS } from "./components/AxisPicker/constants";
+import { FAMILY_FORM_TEST_IDS } from "./constants";
+import { PREVIEW_ROW_TEST_IDS } from "../VariantPreview/components/PreviewRow/constants";
+import { screen } from "../../../../../tests/helpers/testIdQueries";
 
 /** Spec 002 T036, quickstart scenario 1: a family of pipes in two sizes, one not stocked. */
 const UNITS: IUnit[] = [
@@ -45,18 +49,44 @@ describe("FamilyForm (spec 002 T036)", () => {
   it("creates a family from the kept combinations", async () => {
     const { fake, onSaved } = renderFamilyForm();
 
-    await userEvent.type(screen.getByRole("textbox", { name: uiText.family.name }), "PVC Pipe");
-    await userEvent.click(screen.getByRole("combobox", { name: uiText.family.unit }));
-    await userEvent.click(await screen.findByRole("option", { name: "Pieces" }));
-    await userEvent.click(screen.getByRole("checkbox", { name: "Size" }));
     await userEvent.type(
-      screen.getByRole("textbox", { name: "Values for Size, separated by commas" }),
-      "1 in, 2 in",
+      screen.getByTestId(FAMILY_HEADER_FIELDS_TEST_IDS.familyNameInput),
+      "PVC Pipe",
     );
-    await userEvent.click(screen.getByRole("button", { name: uiText.family.preview }));
-    await userEvent.click(await screen.findByRole("checkbox", { name: "Keep 2 in" }));
-    await userEvent.type(screen.getByRole("textbox", { name: "Price (₹) for 1 in" }), "120");
-    await userEvent.click(screen.getByRole("button", { name: uiText.family.save }));
+    await userEvent.click(
+      screen.getByTestIdWithRole(FAMILY_HEADER_FIELDS_TEST_IDS.select, {
+        role: "combobox",
+        name: uiText.family.unit,
+      }),
+    );
+    await userEvent.click(
+      await screen.findByTestIdWithRole(FAMILY_HEADER_FIELDS_TEST_IDS.option, {
+        role: "option",
+        name: "Pieces",
+      }),
+    );
+    await userEvent.click(
+      screen.getByTestIdWithRole(AXIS_PICKER_TEST_IDS.axisCheckbox, {
+        role: "checkbox",
+        name: "Size",
+      }),
+    );
+    await userEvent.type(screen.getByTestId(AXIS_PICKER_TEST_IDS.valuesInput), "1 in, 2 in");
+    await userEvent.click(screen.getByTestId(FAMILY_FORM_TEST_IDS.showCombinationsButton));
+    await userEvent.click(
+      await screen.findByTestIdWithRole(PREVIEW_ROW_TEST_IDS.keepCheckbox, {
+        role: "checkbox",
+        name: "Keep 2 in",
+      }),
+    );
+    await userEvent.type(
+      screen.getByTestIdWithRole(PREVIEW_ROW_TEST_IDS.input, {
+        role: "textbox",
+        name: "Price (₹) for 1 in",
+      }),
+      "120",
+    );
+    await userEvent.click(screen.getByTestId(FAMILY_FORM_TEST_IDS.saveFamilyButton));
 
     const created = fake.calls.find((sent) => sent.commandName === "families.create")!
       .input as FamiliesCreateInput;
@@ -83,9 +113,9 @@ describe("FamilyForm (spec 002 T036)", () => {
   it("says Error with the reasons when it is saved empty, and sends nothing", async () => {
     const { fake } = renderFamilyForm();
 
-    await userEvent.click(screen.getByRole("button", { name: uiText.family.save }));
+    await userEvent.click(screen.getByTestId(FAMILY_FORM_TEST_IDS.saveFamilyButton));
 
-    const alert = await screen.findByRole("alert");
+    const alert = await screen.findByTestId(FAMILY_FORM_TEST_IDS.errorMessage);
     expect(alert.textContent).toContain(uiText.family.errorLabel);
     expect(alert.textContent).toContain(uiText.family.nameRequired);
     expect(fake.calls.filter((sent) => sent.commandName === "families.create")).toEqual([]);

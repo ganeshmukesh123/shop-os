@@ -1,10 +1,13 @@
 import { useState } from "react";
-import { screen } from "@testing-library/react";
+
 import userEvent from "@testing-library/user-event";
 import type { ShopProfile } from "@shopos/core";
 import { renderWithTheme } from "../../../../../../../tests/helpers/renderWithTheme";
 import type { NumberTemplateCheck } from "../../numberTemplateCheck";
 import { ShopProfileFields } from "./ShopProfileFields";
+import { PROFILE_TEXT_FIELD_TEST_IDS } from "../ProfileTextField/constants";
+import { SHOP_PROFILE_FIELDS_TEST_IDS } from "./constants";
+import { screen } from "../../../../../../../tests/helpers/testIdQueries";
 
 const PROFILE: ShopProfile = {
   name: "Prabhat Hardware",
@@ -40,14 +43,29 @@ describe("ShopProfileFields", () => {
   it("shows the shop's details and an example number", () => {
     renderWithTheme(<Harness />);
 
-    expect((screen.getByLabelText("Shop name") as HTMLInputElement).value).toBe("Prabhat Hardware");
-    expect(screen.getByText("C1/26-27/000001")).toBeTruthy();
+    expect(
+      (
+        screen.getByTestIdWithLabel(
+          PROFILE_TEXT_FIELD_TEST_IDS.input,
+          "Shop name",
+        ) as HTMLInputElement
+      ).value,
+    ).toBe("Prabhat Hardware");
+    expect(
+      screen.getByTestIdWithText(
+        SHOP_PROFILE_FIELDS_TEST_IDS.previewExampleText,
+        "C1/26-27/000001",
+      ),
+    ).toBeTruthy();
   });
 
   it("passes only the changed field up when the owner types", async () => {
     renderWithTheme(<Harness />);
 
-    await userEvent.type(screen.getByLabelText("Shop name"), " Store");
+    await userEvent.type(
+      screen.getByTestIdWithLabel(PROFILE_TEXT_FIELD_TEST_IDS.input, "Shop name"),
+      " Store",
+    );
 
     expect(screen.getByTestId("saved").textContent).toBe("Prabhat Hardware Store");
   });
@@ -57,7 +75,14 @@ describe("ShopProfileFields", () => {
       <Harness templateCheck={{ ok: false, reason: "Template must contain {seq}" }} />,
     );
 
-    expect(screen.getByRole("alert").textContent).toContain("Template must contain {seq}");
-    expect(screen.queryByText("C1/26-27/000001")).toBeNull();
+    expect(screen.getByTestId(SHOP_PROFILE_FIELDS_TEST_IDS.errorMessage).textContent).toContain(
+      "Template must contain {seq}",
+    );
+    expect(
+      screen.queryByTestIdWithText(
+        SHOP_PROFILE_FIELDS_TEST_IDS.previewExampleText,
+        "C1/26-27/000001",
+      ),
+    ).toBeNull();
   });
 });

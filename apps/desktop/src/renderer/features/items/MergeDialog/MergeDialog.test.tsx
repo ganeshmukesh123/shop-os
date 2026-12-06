@@ -1,4 +1,3 @@
-import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Item, ItemsMergeInput } from "@shopos/core";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
@@ -6,6 +5,11 @@ import { buildItem } from "../../../../../tests/helpers/itemFixtures";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { uiText } from "../../../shared/text/strings";
 import { MergeDialog } from "./MergeDialog";
+import { SURVIVOR_PICKER_TEST_IDS } from "./components/SurvivorPicker/constants";
+import { MERGE_PREVIEW_TEST_IDS } from "./components/MergePreview/constants";
+import { MERGE_DIALOG_TEST_IDS } from "./constants";
+import { REASON_FIELD_TEST_IDS } from "./components/ReasonField/constants";
+import { screen } from "../../../../../tests/helpers/testIdQueries";
 
 /** Spec 002 T051 (FR-008, research D6): merge a duplicate into the item to keep. */
 const DUPLICATE: Item = buildItem({ id: "pipe-b", name: "Pipe PVC one inch", stockMilli: 4_000 });
@@ -26,9 +30,8 @@ function renderMergeDialog() {
 }
 
 async function chooseKeep() {
-  const text = uiText.merge;
-  await userEvent.type(screen.getByRole("textbox", { name: text.findSurvivor }), "pipe");
-  await userEvent.click(await screen.findByRole("radio", { name: "PVC Pipe 1 inch" }));
+  await userEvent.type(screen.getByTestId(SURVIVOR_PICKER_TEST_IDS.searchInput), "pipe");
+  await userEvent.click(await screen.findByTestId(SURVIVOR_PICKER_TEST_IDS.itemOption));
 }
 
 describe("MergeDialog (spec 002 T051)", () => {
@@ -38,7 +41,7 @@ describe("MergeDialog (spec 002 T051)", () => {
     await chooseKeep();
 
     // The duplicate itself and the wire (metre, not pcs) are not offered
-    expect(screen.getAllByRole("radio")).toHaveLength(1);
+    expect(screen.getAllByTestId(SURVIVOR_PICKER_TEST_IDS.itemOption)).toHaveLength(1);
     expect(screen.queryByRole("radio", { name: "Pipe wire" })).toBeNull();
   });
 
@@ -48,10 +51,16 @@ describe("MergeDialog (spec 002 T051)", () => {
     await chooseKeep();
 
     expect(
-      screen.getByText("4 pcs move to PVC Pipe 1 inch, which will then have 14 pcs."),
+      screen.getByTestIdWithText(
+        MERGE_PREVIEW_TEST_IDS.movesText,
+        "4 pcs move to PVC Pipe 1 inch, which will then have 14 pcs.",
+      ),
     ).toBeTruthy();
     expect(
-      screen.getByText(uiText.merge.billsStay.replace("{item}", "Pipe PVC one inch")),
+      screen.getByTestIdWithText(
+        MERGE_PREVIEW_TEST_IDS.billsStayText,
+        uiText.merge.billsStay.replace("{item}", "Pipe PVC one inch"),
+      ),
     ).toBeTruthy();
   });
 
@@ -59,15 +68,17 @@ describe("MergeDialog (spec 002 T051)", () => {
     const { fake, onMerged } = renderMergeDialog();
     await chooseKeep();
 
-    await userEvent.click(screen.getByRole("button", { name: uiText.merge.merge }));
-    expect(await screen.findByText(uiText.merge.reasonRequired)).toBeTruthy();
+    await userEvent.click(screen.getByTestId(MERGE_DIALOG_TEST_IDS.mergeButton));
+    expect(
+      await screen.findByTestIdWithText(
+        REASON_FIELD_TEST_IDS.errorMessage,
+        uiText.merge.reasonRequired,
+      ),
+    ).toBeTruthy();
     expect(fake.calls.some((sent) => sent.commandName === "items.merge")).toBe(false);
 
-    await userEvent.type(
-      screen.getByRole("textbox", { name: uiText.merge.reason }),
-      "Entered twice",
-    );
-    await userEvent.click(screen.getByRole("button", { name: uiText.merge.merge }));
+    await userEvent.type(screen.getByTestId(REASON_FIELD_TEST_IDS.reasonInput), "Entered twice");
+    await userEvent.click(screen.getByTestId(MERGE_DIALOG_TEST_IDS.mergeButton));
 
     const sent = fake.calls.find((call) => call.commandName === "items.merge")!
       .input as ItemsMergeInput;

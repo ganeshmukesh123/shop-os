@@ -1,8 +1,9 @@
-import { screen } from "@testing-library/react";
 import type { BillLine } from "@shopos/core";
 import { renderWithTheme } from "../../../../../../../tests/helpers/renderWithTheme";
 import { uiText } from "../../../../../shared/text/strings";
 import { BillLinesTable } from "./BillLinesTable";
+import { TINTED_NOTE_TEST_IDS } from "./components/TintedNote/constants";
+import { screen } from "../../../../../../../tests/helpers/testIdQueries";
 
 /** Spec 002 T067: a tinted can shows its colorants and that it cannot be returned, in words. */
 const TINTED: BillLine = {
@@ -28,7 +29,17 @@ describe("BillLinesTable: tinted lines (spec 002 T067)", () => {
   it("shows the colorants per can and Non-returnable (tinted) under the can", () => {
     renderWithTheme(<BillLinesTable lines={[TINTED]} />);
 
-    expect(screen.getByText("Blue 12.5 ml, Black 0.75 ml per can")).toBeTruthy();
-    expect(screen.getByText(uiText.bill.tint.nonReturnable)).toBeTruthy();
+    expect(
+      screen.getByTestIdWithText(
+        TINTED_NOTE_TEST_IDS.mixText,
+        "Blue 12.5 ml, Black 0.75 ml per can",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByTestIdWithText(
+        TINTED_NOTE_TEST_IDS.nonReturnableBadge,
+        uiText.bill.tint.nonReturnable,
+      ),
+    ).toBeTruthy();
   });
 });

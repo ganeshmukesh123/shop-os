@@ -9,3 +9,9 @@ export const ITEMS_TOOLS: readonly IItemsToolEntry[] = [
   { tool: "dataIssues", label: uiText.dataIssues.open },
   { tool: "mergeLog", label: uiText.mergeLog.open },
 ];
+
+/** Ids the tests use to find this component's elements (shopos-testing, "Finding elements"). */
+export const ITEMS_MORE_MENU_TEST_IDS = {
+  moreButton: "items-more-menu-more-button",
+  toolItem: "items-more-menu-tool-item",
+} as const;

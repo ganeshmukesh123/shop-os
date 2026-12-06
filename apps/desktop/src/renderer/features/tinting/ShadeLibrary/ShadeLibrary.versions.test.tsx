@@ -1,10 +1,13 @@
-import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ITintFormulaVersion } from "@shopos/core";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { uiText } from "../../../shared/text/strings";
 import { ShadeLibrary } from "./ShadeLibrary";
+import { SHADE_LIBRARY_TEST_IDS } from "./constants";
+import { SHADE_TABLE_TEST_IDS } from "./components/ShadeTable/constants";
+import { FORMULA_VERSIONS_TEST_IDS } from "./components/FormulaVersions/constants";
+import { screen } from "../../../../../tests/helpers/testIdQueries";
 
 /** Spec 002 T096 (OD-7): a shade's formula versions, newest first per can, the current one said. */
 const version = (versionNumber: number, blueMilli: number): ITintFormulaVersion => ({
@@ -38,12 +41,12 @@ describe("ShadeLibrary versions (spec 002 T096)", () => {
     renderWithTheme(<ShadeLibrary />);
     const text = uiText.tinting.shades;
 
-    await userEvent.type(screen.getByRole("textbox", { name: text.find }), "sky");
-    await userEvent.click(
-      await screen.findByRole("button", { name: `${text.versions}: Sky Blue` }),
-    );
+    await userEvent.type(screen.getByTestId(SHADE_LIBRARY_TEST_IDS.searchInput), "sky");
+    await userEvent.click(await screen.findByTestId(SHADE_TABLE_TEST_IDS.versionsButton));
 
-    const items = await screen.findAllByRole("listitem");
+    const items = await screen.findAllByTestIdWithRole(FORMULA_VERSIONS_TEST_IDS.versionItem, {
+      role: "listitem",
+    });
     expect(items.map((item) => item.textContent)).toEqual([
       expect.stringContaining("Royale Pastel 4 L, version 2"),
       expect.stringContaining("Royale Pastel 4 L, version 1"),

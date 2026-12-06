@@ -1,9 +1,13 @@
-import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { App } from "../../../src/renderer/app/App";
 import { ToastProvider } from "../../../src/renderer/shared/components/Toast";
 import { renderWithTheme } from "../../helpers/renderWithTheme";
 import type { IRealShopos } from "../../helpers/realShopos";
+import { BILL_SEARCH_BOX_TEST_IDS } from "../../../src/renderer/features/billing/NewBillScreen/components/BillSearchBox/constants";
+import { BILL_LINE_ROW_TEST_IDS } from "../../../src/renderer/features/billing/BillLineRow/constants";
+import { BILL_SUMMARY_PANEL_TEST_IDS } from "../../../src/renderer/features/billing/NewBillScreen/components/BillSummaryPanel/constants";
+import { TOAST_TEST_IDS } from "../../../src/renderer/shared/components/Toast/constants";
+import { screen } from "../../helpers/testIdQueries";
 
 /** PVC pipe: pcs at ₹120 with 10 in stock (opening movement of 10000). */
 export const PIPE = { name: "PVC pipe", unit: "pcs", pricePaise: 12_000, openingQtyMilli: 10_000 };
@@ -18,18 +22,26 @@ export function renderShopApp() {
 
 /** Types two or more letters, waits for the real search, and adds the item with Enter. */
 export async function addToBill(searchText: string, itemName: string, quantity: string) {
-  const searchBox = await screen.findByRole("textbox", { name: /Type 2 or more letters/ });
+  const searchBox = await screen.findByTestId(BILL_SEARCH_BOX_TEST_IDS.searchInput);
   await userEvent.type(searchBox, searchText);
-  await screen.findByRole("option", { name: new RegExp(itemName) });
+  await screen.findByTestId(BILL_SEARCH_BOX_TEST_IDS.matchOption);
   await userEvent.keyboard("{Enter}");
-  const quantityField = screen.getByRole("textbox", { name: `Qty ${itemName}` });
+  const quantityField = screen.getByTestIdWithRole(BILL_LINE_ROW_TEST_IDS.qtyInput, {
+    role: "textbox",
+    name: `Qty ${itemName}`,
+  });
   await userEvent.clear(quantityField);
   await userEvent.type(quantityField, quantity);
 }
 
 export async function choosePayment(paymentLabel: string) {
-  await userEvent.click(screen.getByRole("combobox", { name: "Payment" }));
-  await userEvent.click(await screen.findByRole("option", { name: paymentLabel }));
+  await userEvent.click(screen.getByTestId(BILL_SUMMARY_PANEL_TEST_IDS.paymentSelect));
+  await userEvent.click(
+    await screen.findByTestIdWithRole(BILL_SUMMARY_PANEL_TEST_IDS.paymentOption, {
+      role: "option",
+      name: paymentLabel,
+    }),
+  );
 }
 
 export const saveWithKeyboard = () => userEvent.keyboard("{Control>}s{/Control}");
@@ -42,7 +54,7 @@ const isErrorAlert = (_accessibleName: string, element: Element) =>
   element.textContent?.startsWith("Error") ?? false;
 
 export async function findErrorAlert(): Promise<HTMLElement> {
-  return screen.findByRole("alert", { name: isErrorAlert });
+  return screen.findByTestId(TOAST_TEST_IDS.message);
 }
 
 /** Every Error message on screen, for a refusal shown both on the line and as a toast. */

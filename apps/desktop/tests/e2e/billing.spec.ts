@@ -3,10 +3,18 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { expect, test } from "@playwright/test";
 import { addItem, forceQuit, launch } from "./launch";
+import { SIDE_MENU_TEST_IDS } from "../../src/renderer/app/SideMenu/constants";
+import { BILL_HEADER_TEST_IDS } from "../../src/renderer/features/billing/BillView/components/BillHeader/constants";
+import { BILL_LINE_ROW_TEST_IDS } from "../../src/renderer/features/billing/BillLineRow/constants";
+import { BILL_SEARCH_BOX_TEST_IDS } from "../../src/renderer/features/billing/NewBillScreen/components/BillSearchBox/constants";
+import { BILL_SUMMARY_PANEL_TEST_IDS } from "../../src/renderer/features/billing/NewBillScreen/components/BillSummaryPanel/constants";
+import { ITEMS_SCREEN_TEST_IDS } from "../../src/renderer/features/inventory/ItemsScreen/constants";
+import { RECOVER_DRAFT_DIALOG_TEST_IDS } from "../../src/renderer/features/billing/NewBillScreen/components/RecoverDraftDialog/constants";
+import { ROUND_OFF_LINE_TEST_IDS } from "../../src/renderer/features/billing/RoundOffLine/constants";
 
 async function addToBill(page: import("@playwright/test").Page, search: string) {
-  await page.getByLabel(/Type 2 or more letters/).fill(search);
-  await expect(page.getByRole("option").first()).toBeVisible();
+  await page.getByTestId(BILL_SEARCH_BOX_TEST_IDS.searchInput).fill(search);
+  await expect(page.getByTestId(BILL_SEARCH_BOX_TEST_IDS.matchOption).first()).toBeVisible();
   await page.keyboard.press("Enter");
 }
 
@@ -19,32 +27,71 @@ test("billing: totals, stock, negative stock, draft recovery, exactly-once save"
     await addItem(page, { name: "Pipe", price: "100", qty: "10" });
     await addItem(page, { name: "Elbow", price: "20", qty: "50" });
     await addItem(page, { name: "Glue", price: "55.50", qty: "2" });
-    await page.getByRole("button", { name: "New bill", exact: true }).click();
+    await page
+      .getByTestId(SIDE_MENU_TEST_IDS.entryButton)
+      .filter({ hasText: /^New bill/ })
+      .click();
 
     await addToBill(page, "pip");
     await page.keyboard.press("Enter"); // leave quantity, back to search
     await addToBill(page, "elb");
-    await page.getByLabel("Qty Elbow").fill("3");
-    await page.getByLabel("Rate (₹) Elbow").fill("25");
-    await page.getByLabel("Discount Elbow").fill("5");
+    await page
+      .getByTestId(BILL_LINE_ROW_TEST_IDS.qtyInput)
+      .and(page.getByLabel("Qty Elbow"))
+      .fill("3");
+    await page
+      .getByTestId(BILL_LINE_ROW_TEST_IDS.rateInput)
+      .and(page.getByLabel("Rate (₹) Elbow"))
+      .fill("25");
+    await page
+      .getByTestId(BILL_LINE_ROW_TEST_IDS.discountInput)
+      .and(page.getByLabel("Discount Elbow"))
+      .fill("5");
     await addToBill(page, "glu");
-    await page.getByLabel("Qty Glue").fill("5"); // more than the 2 in stock
-    await page.getByLabel("Customer name (optional)").fill("Ravi");
+    await page
+      .getByTestId(BILL_LINE_ROW_TEST_IDS.qtyInput)
+      .and(page.getByLabel("Qty Glue"))
+      .fill("5"); // more than the 2 in stock
+    await page.getByTestId(BILL_SUMMARY_PANEL_TEST_IDS.customerNameInput).fill("Ravi");
     // 100 + (75 - 5) + 277.50 = 447.50, rounded to the rupee (on by default): +0.50, so 448.00 (FR-010a)
-    await expect(page.getByText("Round off: +₹0.50")).toBeVisible();
-    await expect(page.getByText("Grand total: ₹448.00")).toBeVisible();
+    await expect(
+      page
+        .getByTestId(ROUND_OFF_LINE_TEST_IDS.roundOffText)
+        .filter({ hasText: "Round off: +₹0.50" }),
+    ).toBeVisible();
+    await expect(
+      page
+        .getByTestId(BILL_SUMMARY_PANEL_TEST_IDS.grandTotalText)
+        .filter({ hasText: "Grand total: ₹448.00" }),
+    ).toBeVisible();
 
     // draft recovery: force-quit before saving, reopen
     await page.waitForTimeout(800);
     await forceQuit(app);
     ({ app, page } = await launch(dataDir));
-    await expect(page.getByText("Unsaved bill found")).toBeVisible();
-    await page.getByRole("button", { name: "Continue bill" }).click();
-    await expect(page.getByText("Grand total: ₹448.00")).toBeVisible();
+    await expect(
+      page
+        .getByTestId(RECOVER_DRAFT_DIALOG_TEST_IDS.titleHeading)
+        .filter({ hasText: "Unsaved bill found" }),
+    ).toBeVisible();
+    await page.getByTestId(RECOVER_DRAFT_DIALOG_TEST_IDS.continueButton).click();
+    await expect(
+      page
+        .getByTestId(BILL_SUMMARY_PANEL_TEST_IDS.grandTotalText)
+        .filter({ hasText: "Grand total: ₹448.00" }),
+    ).toBeVisible();
 
-    await page.getByRole("button", { name: /Save bill/ }).click();
-    await expect(page.getByText(/Bill saved: .*000001/)).toBeVisible();
-    await expect(page.getByText(/Stock is now below zero/)).toBeVisible(); // negative stock flagged
+    await page.getByTestId(BILL_SUMMARY_PANEL_TEST_IDS.saveButton).click();
+    await expect(
+      page
+        .getByTestId(BILL_HEADER_TEST_IDS.titleHeading)
+        .filter({ hasText: /Bill saved: .*000001/ }),
+    ).toBeVisible();
+    await expect(
+      page
+        .getByTestId(BILL_HEADER_TEST_IDS.negativeStockMessage)
+        .filter({ hasText: /Stock is now below zero/ }),
+    ).toBeVisible(); // negative stock flagged
 
     // force-quit right after save: the bill exists exactly once
     await forceQuit(app);
@@ -64,9 +111,14 @@ test("billing: totals, stock, negative stock, draft recovery, exactly-once save"
     );
 
     ({ app, page } = await launch(dataDir));
-    await page.getByRole("button", { name: /^Items/ }).click();
-    await page.getByLabel("Needs correction").click();
-    await expect(page.getByRole("row", { name: /Glue/ })).toBeVisible();
+    await page
+      .getByTestId(SIDE_MENU_TEST_IDS.entryButton)
+      .filter({ hasText: /^Items/ })
+      .click();
+    await page.getByTestId(ITEMS_SCREEN_TEST_IDS.needsCorrectionCheckbox).click();
+    await expect(
+      page.getByTestId(ITEMS_SCREEN_TEST_IDS.itemRow).filter({ hasText: /Glue/ }),
+    ).toBeVisible();
     expect(fs.existsSync(path.join(dataDir, "shopos.sqlite"))).toBe(true);
   } finally {
     await app.close().catch(() => {});

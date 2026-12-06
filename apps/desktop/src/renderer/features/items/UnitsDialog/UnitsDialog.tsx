@@ -6,6 +6,7 @@ import { useCatalogueLists } from "../hooks/useCatalogueLists";
 import { UnitConversions } from "../UnitConversions";
 import type { IUnitsDialogProps } from "./types";
 import { useItemConversions } from "./useItemConversions";
+import { UNITS_DIALOG_TEST_IDS as TEST_IDS } from "./constants";
 
 /** An item's other units (spec 002 T037), opened from its row on the Items screen. */
 export function UnitsDialog({ item, onClose }: IUnitsDialogProps) {
@@ -14,7 +15,7 @@ export function UnitsDialog({ item, onClose }: IUnitsDialogProps) {
   const isReady = conversions !== null && lists.isLoaded;
   return (
     <Dialog.Root open onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <Dialog.Content maxWidth="640px">
+      <Dialog.Content data-testid={TEST_IDS.dialog} maxWidth="640px">
         <Dialog.Title>
           {fillText(uiText.family.units.dialogTitle, { item: item.name })}
         </Dialog.Title>
@@ -37,7 +38,13 @@ export function UnitsDialog({ item, onClose }: IUnitsDialogProps) {
             />
           )}
           <Flex justify="end">
-            <Button size="3" variant="soft" color="gray" onClick={onClose}>
+            <Button
+              data-testid={TEST_IDS.closeButton}
+              size="3"
+              variant="soft"
+              color="gray"
+              onClick={onClose}
+            >
               {uiText.common.close}
             </Button>
           </Flex>
