@@ -1,0 +1,38 @@
+# Items screen contract: spec 021
+
+What the screen promises: what each part shows, its keys, the words it uses, and the test ids tests use (#305: ids in each component's `constants.ts`, values `<component>-<element>`).
+
+## Parts
+
+| Part | Shows | Keys | Test ids (constant) |
+|---|---|---|---|
+| `ItemTiles` | 4 tiles: "All active items", "Needs correction", "Families", "Inactive", each with its count; the chosen one pressed (`aria-pressed="true"`) | Tab between tiles, Enter or Space chooses | `ITEM_TILES_TEST_IDS.tileButton` (one id, picked by its words) |
+| `ItemListToolbar` | search box "Search name, code or alias", the view switch "By family" / "Flat list" | `/` focuses search when no field has focus | `searchInput`, `viewOption` |
+| `ItemRow` | line 1 name; line 2 "ANC-6A · pcs" and, when it applies, "Needs correction: stock below zero" or "Inactive"; price; stock with unit; Adjust stock; ⋯ | as today | `row`, `nameText`, `detailText`, `priceText`, `stockText` |
+| `FamilyRow` | ▸/▾, name; "Family · 3 base paints × 2 sizes · 6 items" (+ "1 needs correction" when any); "320 – 1,420"; "30 pcs" or "mixed units"; Edit family; ⋯ | Enter or the ▸ button opens or folds | `row`, `toggleButton`, `editFamilyButton` |
+| `FamilyGrid` | rows × columns (tabs for a third attribute), each cell price over stock, "Inactive" or "Needs correction" word on such a cell | arrows move (empty cells skipped); **A** Adjust stock, **Enter** edit, **H** history, ⋯ or the menu key the other actions; Esc returns to the family row | `cellButton`, `tab` |
+| `EditFamilyDialog` | name, kind and unit (read-only, reason), category, brand, paint and safety, attribute values + new values, "Show combinations", items table (active, item, price with "was ₹345.00", stock, HSN), new rows marked "new", the change summary, Close and Save changes | Esc asks before discarding changes | `dialog`, `nameInput`, `priceInput`, `activeCheckbox`, `newValueInput`, `showCombinationsButton`, `summaryText`, `saveButton`, `errorMessage` |
+
+## Words (all in `uiText.items`)
+
+| Key | Text |
+|---|---|
+| tiles | "All active items", "Needs correction", "Families", "Inactive" |
+| views | "By family", "Flat list" |
+| detail warning | "Needs correction: stock below zero" |
+| family line | "Family · {axes} · {count} items", axes joined as "3 base paints × 2 sizes" |
+| mixed | "mixed units" |
+| price change | "was {price}" |
+| summary | "{n} price changed", "{n} deactivated", "{n} reactivated", "{n} new", joined by " · " |
+| lock reason | "Items already have stock and bills in {unit}." / "Set when the family was made." |
+| discard | "Discard your changes to {family}?" |
+
+## Storage
+
+| Key | Values | Default | Read failure |
+|---|---|---|---|
+| `shopos.itemsView` (page local storage) | `byFamily`, `flat` | `byFamily` | treated as the default |
+
+## Unchanged
+
+Add item, the More menu (New family, Import, Labels, Data issues, Merge log), the row ⋯ menu, Adjust stock, History, the item edit form, the empty state and the side menu's count.

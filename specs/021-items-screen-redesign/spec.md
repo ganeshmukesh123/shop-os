@@ -116,7 +116,7 @@ From a family's row the owner opens "Edit family" and, in one form, renames it, 
 **Acceptance Scenarios**:
 
 1. **Given** Edit family is open for Apex Exterior Emulsion, **When** the owner changes APX2 1 L to ₹360.00, **Then** the cell shows "was ₹345.00" beside it and the summary reads "1 price changed".
-2. **Given** the family's items have stock or bills, **When** the form opens, **Then** kind and unit are shown as locked with the reason ("items already have stock and bills in pcs"), and stock of existing items is read-only (changed only through Adjust stock).
+2. **Given** the family's items have stock or bills, **When** the form opens, **Then** kind and unit are shown read-only with the reason ("items already have stock and bills in pcs"), and stock of existing items is read-only (changed only through Adjust stock).
 3. **Given** the owner types "10 L" as a new Size value and chooses "Show combinations", **When** the table updates, **Then** one new row per base paint appears marked "new", each asking for a price and an opening stock; existing values cannot be removed or renamed here.
 4. **Given** 1 price change, 1 item unticked and 3 new rows, **When** the owner chooses Save changes, **Then** all of it is saved together or, if any part is refused, none of it is, and the form names the field at fault.
 5. **Given** a new combination duplicates an existing item, or a new row has no price, **When** the owner saves, **Then** nothing is saved and the row says why.
@@ -166,7 +166,7 @@ From a family's row the owner opens "Edit family" and, in one form, renames it, 
 
 - **FR-013**: "Edit family" MUST open a form showing the family's name, kind, unit, category, brand, its paint and safety fields, its attributes with their values, and a table of its items (active tick, name, price, stock, HSN).
 - **FR-014**: The form MUST let the owner change the family name, category, brand and paint and safety fields; each item's price, HSN and active tick; and add new values to an attribute, which adds one new item per new combination, each needing a price and taking an optional opening stock (FR-ITM-002, FR-ITM-003).
-- **FR-015**: Kind and unit MUST be locked once any item of the family has stock or bills, with the reason shown. Existing attribute values MUST NOT be removed or renamed, and existing items' stock MUST be read-only (changed only through Adjust stock, which records a movement).
+- **FR-015**: Kind and unit MUST be shown read-only in Edit family, with the reason ("items already have stock and bills in pcs", or that they were set when the family was made); no command changes them today (plan research D5). Existing attribute values MUST NOT be removed or renamed, and existing items' stock MUST be read-only (changed only through Adjust stock, which records a movement).
 - **FR-016**: Before saving, the form MUST show each changed price with its old value ("was ₹345.00") and a summary of the changes ("1 price changed · 1 deactivated · 3 new").
 - **FR-017**: Save MUST apply every change in the form together or none of them. A refused change MUST name its row and field, and nothing MUST be saved.
 - **FR-018**: A new price MUST apply to bills saved after it; saved bills MUST keep the price they were saved with (constitution: saved bills never change).
