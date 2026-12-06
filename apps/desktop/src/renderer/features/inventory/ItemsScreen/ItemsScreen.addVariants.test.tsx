@@ -9,6 +9,7 @@ import { ToastProvider } from "../../../shared/components/Toast";
 import { fillText } from "../../../shared/text/fillText";
 import { uiText } from "../../../shared/text/strings";
 import { ItemsScreen } from "./ItemsScreen";
+import { chooseRowAction } from "../../../../../tests/helpers/rowActions";
 
 /** Spec 002 T100: a save that returns late closes only the dialog that started it. */
 const PIPE = buildItem({ id: "pipe-1in", name: "PVC Pipe", familyId: "family-pipe" });
@@ -62,7 +63,7 @@ function renderScreen() {
 
 const openAddVariants = async (name: string) => {
   const row = (await screen.findByRole("rowheader", { name })).closest("tr")!;
-  await userEvent.click(within(row).getByRole("button", { name: uiText.family.addVariants.open }));
+  await chooseRowAction(row, uiText.family.addVariants.open);
   return screen.findByRole("dialog", {
     name: fillText(uiText.family.addVariants.title, { family: name }),
   });

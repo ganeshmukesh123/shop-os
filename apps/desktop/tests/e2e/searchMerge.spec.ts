@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { addItem, forceQuit, launch } from "./launch";
+import { chooseRowAction } from "./rowActions";
 
 /**
  * Spec 002 quickstart scenario 2 (T053): search by other names and typos, most-sold first, the
@@ -15,7 +16,7 @@ const itemRow = (page: Page, name: string) =>
 
 async function openRowAction(page: Page, item: string, action: string) {
   await page.getByRole("button", { name: "Items", exact: true }).click();
-  await itemRow(page, item).getByRole("button", { name: action, exact: true }).click();
+  await chooseRowAction(page, itemRow(page, item), action);
 }
 
 async function sell(page: Page, query: string, option: RegExp) {

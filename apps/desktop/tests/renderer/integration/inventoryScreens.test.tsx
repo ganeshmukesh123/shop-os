@@ -5,6 +5,7 @@ import { createItemDirectly, freezeShopClock, installRealShopos } from "../../he
 import { checkLedgerAfterEachTest, readSignedMovements } from "../../helpers/stockLedger";
 import { PIPE, renderShopApp, stockOf } from "./billingHarness";
 import { addItemOnScreen, adjustStockOnScreen, itemRow, openScreen } from "./inventoryHarness";
+import { chooseRowAction } from "../../helpers/rowActions";
 
 async function startWithPipe() {
   const realShopos = installRealShopos();
@@ -94,7 +95,7 @@ describe("screen to database: entering items (US-1)", () => {
     renderShopApp();
     await openScreen("Items");
 
-    await userEvent.click(within(await itemRow("PVC pipe")).getByRole("button", { name: "Edit" }));
+    await chooseRowAction(await itemRow("PVC pipe"), "Edit");
     const priceField = screen.getByRole("textbox", { name: /Selling price/ });
     await userEvent.clear(priceField);
     await userEvent.type(priceField, "135");
@@ -191,9 +192,7 @@ describe("screen to database: correcting stock (FR-006: every change is a moveme
   it("IT-INV-07 deactivating hides the item until Show inactive, and writes no movement", async () => {
     const realShopos = await startWithPipe();
 
-    await userEvent.click(
-      within(await itemRow("PVC pipe")).getByRole("button", { name: "Deactivate" }),
-    );
+    await chooseRowAction(await itemRow("PVC pipe"), "Deactivate");
 
     await waitFor(() => expect(screen.queryByRole("rowheader", { name: "PVC pipe" })).toBeNull());
     expect(realShopos.countRows("item_variant", "is_active = 0")).toBe(1);
@@ -216,9 +215,7 @@ describe("screen to database: correcting stock (FR-006: every change is a moveme
     await openScreen("Items");
     await userEvent.click(screen.getByRole("checkbox", { name: "Show inactive" }));
 
-    await userEvent.click(
-      within(await itemRow("Pipe PVC 1in")).getByRole("button", { name: "Reactivate" }),
-    );
+    await chooseRowAction(await itemRow("Pipe PVC 1in"), "Reactivate");
 
     expect(await screen.findByText(/merged into another; reverse the merge/)).toBeTruthy();
     expect(within(await itemRow("Pipe PVC 1in")).getByText("Inactive")).toBeTruthy();

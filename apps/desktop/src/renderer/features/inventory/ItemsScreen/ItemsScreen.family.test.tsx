@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
 import { buildItem } from "../../../../../tests/helpers/itemFixtures";
@@ -6,6 +6,7 @@ import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { ToastProvider } from "../../../shared/components/Toast";
 import { uiText } from "../../../shared/text/strings";
 import { ItemsScreen } from "./ItemsScreen";
+import { chooseRowAction } from "../../../../../tests/helpers/rowActions";
 
 /** Spec 002 US1 wired into the Items screen: New family, and Units on each row. */
 const WIRE = buildItem({ id: "wire", name: "Copper Wire", unit: "metre", familyId: "family-wire" });
@@ -52,7 +53,7 @@ describe("ItemsScreen with families (spec 002 US1)", () => {
     renderScreen();
     const row = (await screen.findByRole("rowheader", { name: "Copper Wire" })).closest("tr")!;
 
-    await userEvent.click(within(row).getByRole("button", { name: uiText.family.units.open }));
+    await chooseRowAction(row, uiText.family.units.open);
 
     expect(
       await screen.findByRole("dialog", { name: `${uiText.family.units.title}: Copper Wire` }),
