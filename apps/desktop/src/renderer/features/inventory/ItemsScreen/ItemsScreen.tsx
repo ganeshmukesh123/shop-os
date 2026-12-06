@@ -106,7 +106,11 @@ export function ItemsScreen() {
         </Table.Header>
         <Table.Body>
           {items.map((it) => (
-            <Table.Row key={it.id} className={it.active ? undefined : "shopos-row-inactive"}>
+            <Table.Row
+              data-testid={TEST_IDS.itemRow}
+              key={it.id}
+              className={it.active ? undefined : "shopos-row-inactive"}
+            >
               <Table.RowHeaderCell data-testid={TEST_IDS.nameRowHeader}>
                 {it.name}
               </Table.RowHeaderCell>

@@ -1,5 +1,12 @@
 import { expect, test } from "@playwright/test";
 import { addItem, launch } from "./launch";
+import { ADJUST_STOCK_DIALOG_TEST_IDS } from "../../src/renderer/features/inventory/AdjustStockDialog/constants";
+import { APP_TEST_IDS } from "../../src/renderer/app/App/constants";
+import { ITEMS_SCREEN_TEST_IDS } from "../../src/renderer/features/inventory/ItemsScreen/constants";
+import { ITEM_FORM_MESSAGES_TEST_IDS } from "../../src/renderer/features/inventory/ItemForm/components/ItemFormMessages/constants";
+import { ITEM_FORM_TEST_IDS } from "../../src/renderer/features/inventory/ItemForm/constants";
+import { ITEM_ROW_ACTIONS_TEST_IDS } from "../../src/renderer/features/inventory/ItemsScreen/components/ItemRowActions/constants";
+import { ITEM_UNIT_FIELDS_TEST_IDS } from "../../src/renderer/features/inventory/ItemForm/components/ItemUnitFields/constants";
 
 // quickstart.md scenario 1 (spec US1 scenarios 1 to 6)
 test("inventory: add, edit, adjust, search, duplicate and decimal rules", async () => {
@@ -19,49 +26,80 @@ test("inventory: add, edit, adjust, search, duplicate and decimal rules", async 
     ];
     for (const [itemIndex, itemName] of names.entries())
       await addItem(page, { name: itemName, price: `${10 + itemIndex}`, qty: `${5 + itemIndex}` });
-    await page.getByRole("button", { name: "Items", exact: true }).click();
-    await expect(page.getByText("10 items")).toBeVisible();
+    await page
+      .getByTestId(APP_TEST_IDS.navButton)
+      .filter({ hasText: /^Items/ })
+      .click();
+    await expect(
+      page.getByTestId(ITEMS_SCREEN_TEST_IDS.countText).filter({ hasText: /^10 items$/ }),
+    ).toBeVisible();
 
     // edit price
-    await page.getByRole("row", { name: /Tape/ }).getByRole("button", { name: "Edit" }).click();
-    await page.getByLabel("Selling price").fill("99.50");
-    await page.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(page.getByRole("row", { name: /Tape/ })).toContainText("₹99.50");
+    await page
+      .getByTestId(ITEMS_SCREEN_TEST_IDS.itemRow)
+      .filter({ hasText: /Tape/ })
+      .getByTestId(ITEM_ROW_ACTIONS_TEST_IDS.actionButton)
+      .filter({ hasText: /^Edit$/ })
+      .click();
+    await page.getByTestId(ITEM_FORM_TEST_IDS.sellingPriceInput).fill("99.50");
+    await page.getByTestId(ITEM_FORM_TEST_IDS.saveButton).click();
+    await expect(
+      page.getByTestId(ITEMS_SCREEN_TEST_IDS.itemRow).filter({ hasText: /Tape/ }),
+    ).toContainText("₹99.50");
 
     // adjust stock with a note
     await page
-      .getByRole("row", { name: /Nail/ })
-      .getByRole("button", { name: "Adjust stock" })
+      .getByTestId(ITEMS_SCREEN_TEST_IDS.itemRow)
+      .filter({ hasText: /Nail/ })
+      .getByTestId(ITEM_ROW_ACTIONS_TEST_IDS.actionButton)
+      .filter({ hasText: /^Adjust stock$/ })
       .click();
-    await page.getByLabel("Quantity").fill("10");
-    await page.getByLabel("Note").fill("delivery");
-    await page.getByRole("button", { name: "Save adjustment" }).click();
-    await expect(page.getByRole("row", { name: /Nail/ })).toContainText("19");
+    await page.getByTestId(ADJUST_STOCK_DIALOG_TEST_IDS.quantityInput).fill("10");
+    await page.getByTestId(ADJUST_STOCK_DIALOG_TEST_IDS.noteInput).fill("delivery");
+    await page.getByTestId(ADJUST_STOCK_DIALOG_TEST_IDS.saveButton).click();
+    await expect(
+      page.getByTestId(ITEMS_SCREEN_TEST_IDS.itemRow).filter({ hasText: /Nail/ }),
+    ).toContainText("19");
 
     // partial-name search
-    await page.getByLabel("Search items by name").fill("pip");
-    await expect(page.getByText("2 items")).toBeVisible();
-    await page.getByLabel("Search items by name").fill("");
+    await page.getByTestId(ITEMS_SCREEN_TEST_IDS.searchInput).fill("pip");
+    await expect(
+      page.getByTestId(ITEMS_SCREEN_TEST_IDS.countText).filter({ hasText: /^2 items$/ }),
+    ).toBeVisible();
+    await page.getByTestId(ITEMS_SCREEN_TEST_IDS.searchInput).fill("");
 
     // duplicate name warning
-    await page.getByRole("button", { name: "Add item" }).click();
-    await page.getByLabel("Item name").fill("tape");
-    await page.getByLabel("Selling price").fill("5");
-    await page.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(page.getByText(/already exists/)).toBeVisible();
-    await page.getByRole("button", { name: "Cancel" }).click();
+    await page.getByTestId(ITEMS_SCREEN_TEST_IDS.addButton).click();
+    await page.getByTestId(ITEM_FORM_TEST_IDS.itemNameInput).fill("tape");
+    await page.getByTestId(ITEM_FORM_TEST_IDS.sellingPriceInput).fill("5");
+    await page.getByTestId(ITEM_FORM_TEST_IDS.saveButton).click();
+    await expect(
+      page
+        .getByTestId(ITEM_FORM_MESSAGES_TEST_IDS.duplicateMessage)
+        .filter({ hasText: /already exists/ }),
+    ).toBeVisible();
+    await page.getByTestId(ITEM_FORM_TEST_IDS.cancelButton).click();
 
     // decimals: pcs rejects 2.5, metre accepts it
-    await page.getByRole("button", { name: "Add item" }).click();
-    await page.getByLabel("Item name").fill("Wire");
-    await page.getByLabel("Selling price").fill("5");
-    await page.getByLabel("Opening quantity").fill("2.5");
-    await page.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(page.getByText(/whole numbers only/)).toBeVisible();
-    await page.getByRole("combobox", { name: "Unit" }).click();
-    await page.getByRole("option", { name: "metre", exact: true }).click();
-    await page.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(page.getByRole("row", { name: /Wire/ })).toContainText("2.5");
+    await page.getByTestId(ITEMS_SCREEN_TEST_IDS.addButton).click();
+    await page.getByTestId(ITEM_FORM_TEST_IDS.itemNameInput).fill("Wire");
+    await page.getByTestId(ITEM_FORM_TEST_IDS.sellingPriceInput).fill("5");
+    await page.getByTestId(ITEM_FORM_TEST_IDS.openingQuantityInput).fill("2.5");
+    await page.getByTestId(ITEM_FORM_TEST_IDS.saveButton).click();
+    await expect(
+      page
+        .getByTestId(ITEM_FORM_MESSAGES_TEST_IDS.errorMessage)
+        .filter({ hasText: /whole numbers only/ }),
+    ).toBeVisible();
+    await page.getByTestId(ITEM_UNIT_FIELDS_TEST_IDS.unitSelect).click();
+    await page
+      .getByTestId(ITEM_UNIT_FIELDS_TEST_IDS.unitOption)
+      .filter({ hasText: /^metre$/ })
+      .click();
+    await page.getByTestId(ITEM_FORM_TEST_IDS.saveButton).click();
+    await expect(
+      page.getByTestId(ITEMS_SCREEN_TEST_IDS.itemRow).filter({ hasText: /Wire/ }),
+    ).toContainText("2.5");
   } finally {
     await app.close();
   }

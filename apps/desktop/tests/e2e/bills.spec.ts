@@ -2,6 +2,16 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { expect, test, type Page } from "@playwright/test";
 import { forceQuit, launch } from "./launch";
+import { APP_TEST_IDS } from "../../src/renderer/app/App/constants";
+import { BILLS_FILTERS_TEST_IDS } from "../../src/renderer/features/bills/BillsScreen/components/BillsFilters/constants";
+import { BILLS_SCREEN_TEST_IDS } from "../../src/renderer/features/bills/BillsScreen/constants";
+import { BILL_ACTIONS_TEST_IDS } from "../../src/renderer/features/billing/BillView/components/BillActions/constants";
+import { BILL_HEADER_TEST_IDS } from "../../src/renderer/features/billing/BillView/components/BillHeader/constants";
+import { BILL_ROW_TEST_IDS } from "../../src/renderer/features/bills/BillsScreen/components/BillRow/constants";
+import { CANCELLED_BANNER_TEST_IDS } from "../../src/renderer/features/billing/BillView/components/CancelledBanner/constants";
+import { CANCEL_BILL_DIALOG_TEST_IDS } from "../../src/renderer/features/bills/BillsScreen/components/CancelBillDialog/constants";
+import { CANCEL_DIALOG_BUTTONS_TEST_IDS } from "../../src/renderer/features/bills/BillsScreen/components/CancelBillDialog/CancelDialogButtons/constants";
+import { CANCEL_REASON_FIELD_TEST_IDS } from "../../src/renderer/features/bills/BillsScreen/components/CancelBillDialog/CancelReasonField/constants";
 
 /** Save a bill the way the New bill screen does, through the same command; returns its number. */
 async function saveBill(page: Page, customerName: string, quantityMilli: number) {
@@ -55,41 +65,94 @@ test("bills: find by number, customer and date, open, cancel with a reason, stoc
     const thirdNumber = await saveBill(page, "Ravi Traders", 1000);
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
 
-    await page.getByRole("button", { name: "Bills", exact: true }).click();
-    await expect(page.getByText("3 bills")).toBeVisible();
+    await page
+      .getByTestId(APP_TEST_IDS.navButton)
+      .filter({ hasText: /^Bills/ })
+      .click();
+    await expect(
+      page.getByTestId(BILLS_SCREEN_TEST_IDS.countText).filter({ hasText: "3 bills" }),
+    ).toBeVisible();
 
     // search by number, by customer and by date range
-    await page.getByRole("textbox", { name: "Bill number" }).fill("000002");
-    await expect(page.getByText("1 bill", { exact: true })).toBeVisible();
+    await page
+      .getByTestId(BILLS_FILTERS_TEST_IDS.filterInput)
+      .and(page.getByRole("textbox", { name: "Bill number" }))
+      .fill("000002");
+    await expect(
+      page.getByTestId(BILLS_SCREEN_TEST_IDS.countText).filter({ hasText: /^1 bill$/ }),
+    ).toBeVisible();
     await expect(rowFor(page, "Meena")).toBeVisible();
-    await page.getByRole("textbox", { name: "Bill number" }).fill("");
-    await page.getByRole("textbox", { name: "Customer name" }).fill("ravi");
-    await expect(page.getByText("2 bills")).toBeVisible();
-    await page.getByRole("textbox", { name: "Customer name" }).fill("");
-    await page.getByLabel("From date").fill("2999-01-01");
-    await expect(page.getByText("No bills match.")).toBeVisible();
-    await page.getByLabel("From date").fill(firstDay);
-    await page.getByLabel("To date").fill(today);
-    await expect(page.getByText("3 bills")).toBeVisible();
+    await page
+      .getByTestId(BILLS_FILTERS_TEST_IDS.filterInput)
+      .and(page.getByRole("textbox", { name: "Bill number" }))
+      .fill("");
+    await page
+      .getByTestId(BILLS_FILTERS_TEST_IDS.filterInput)
+      .and(page.getByRole("textbox", { name: "Customer name" }))
+      .fill("ravi");
+    await expect(
+      page.getByTestId(BILLS_SCREEN_TEST_IDS.countText).filter({ hasText: "2 bills" }),
+    ).toBeVisible();
+    await page
+      .getByTestId(BILLS_FILTERS_TEST_IDS.filterInput)
+      .and(page.getByRole("textbox", { name: "Customer name" }))
+      .fill("");
+    await page
+      .getByTestId(BILLS_FILTERS_TEST_IDS.filterInput)
+      .and(page.getByLabel("From date"))
+      .fill("2999-01-01");
+    await expect(
+      page.getByTestId(BILLS_SCREEN_TEST_IDS.emptyText).filter({ hasText: "No bills match." }),
+    ).toBeVisible();
+    await page
+      .getByTestId(BILLS_FILTERS_TEST_IDS.filterInput)
+      .and(page.getByLabel("From date"))
+      .fill(firstDay);
+    await page
+      .getByTestId(BILLS_FILTERS_TEST_IDS.filterInput)
+      .and(page.getByLabel("To date"))
+      .fill(today);
+    await expect(
+      page.getByTestId(BILLS_SCREEN_TEST_IDS.countText).filter({ hasText: "3 bills" }),
+    ).toBeVisible();
 
     // open the first bill (number 000001, 2 pcs) and cancel it with a reason
-    await page.getByRole("button", { name: /000001$/ }).click();
-    await expect(page.getByRole("heading", { name: /Bill: .*000001/ })).toBeVisible();
-    await expect(page.getByRole("button", { name: /edit|delete/i })).toHaveCount(0);
-    await page.getByRole("button", { name: "Cancel bill" }).click();
+    await page
+      .getByTestId(BILL_ROW_TEST_IDS.openButton)
+      .filter({ hasText: /000001$/ })
+      .click();
     await expect(
-      page.getByRole("alertdialog").getByRole("button", { name: "Cancel bill" }),
+      page.getByTestId(BILL_HEADER_TEST_IDS.titleHeading).filter({ hasText: /Bill: .*000001/ }),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: /edit|delete/i })).toHaveCount(0);
+    await page.getByTestId(BILL_ACTIONS_TEST_IDS.cancelBillButton).click();
+    await expect(
+      page
+        .getByTestId(CANCEL_BILL_DIALOG_TEST_IDS.dialog)
+        .getByTestId(CANCEL_DIALOG_BUTTONS_TEST_IDS.cancelBillButton),
     ).toBeDisabled();
-    await page.getByRole("textbox", { name: "Reason (required)" }).fill("Customer changed mind");
-    await page.getByRole("alertdialog").getByRole("button", { name: "Cancel bill" }).click();
-    await expect(page.getByText(/Reason: Customer changed mind\./)).toBeVisible();
-    await expect(page.getByRole("button", { name: "Cancel bill" })).toHaveCount(0);
+    await page.getByTestId(CANCEL_REASON_FIELD_TEST_IDS.reasonInput).fill("Customer changed mind");
+    await page
+      .getByTestId(CANCEL_BILL_DIALOG_TEST_IDS.dialog)
+      .getByTestId(CANCEL_DIALOG_BUTTONS_TEST_IDS.cancelBillButton)
+      .click();
+    await expect(
+      page
+        .getByTestId(CANCELLED_BANNER_TEST_IDS.cancelledMessage)
+        .filter({ hasText: /Reason: Customer changed mind\./ }),
+    ).toBeVisible();
+    await expect(page.getByTestId(BILL_ACTIONS_TEST_IDS.cancelBillButton)).toHaveCount(0);
 
     // back in the list the bill stays, says Cancelled, and the other two stay Posted
-    await page.getByRole("button", { name: "Back to bills" }).click();
+    await page
+      .getByTestId(BILL_ACTIONS_TEST_IDS.leaveButton)
+      .filter({ hasText: /Back to bills/ })
+      .click();
     await expect(rowFor(page, "000001")).toContainText("Cancelled");
     await expect(rowFor(page, "000002")).toContainText("Posted");
-    await expect(page.getByText("3 bills")).toBeVisible();
+    await expect(
+      page.getByTestId(BILLS_SCREEN_TEST_IDS.countText).filter({ hasText: "3 bills" }),
+    ).toBeVisible();
 
     // the number is not reused: the next bill is 000004
     expect(await saveBill(page, "Next", 1000)).toMatch(/000004$/);

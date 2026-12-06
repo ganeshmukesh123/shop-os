@@ -52,7 +52,7 @@ For `@shopos/core` and any code that writes bills, stock or ledger entries: writ
 
 ## 4b. Finding elements: use `data-testid`
 
-Tests find elements by **test id**, not by role, label or text. Components carry the id; the test and the component import the same constant, so a typo fails the typecheck, not a run.
+Tests (Vitest and Playwright) find elements by **test id**, not by role, label or text. Components carry the id; the test and the component import the same constant, so a typo fails the typecheck, not a run.
 
 ```
 BillSummaryPanel/
@@ -80,7 +80,7 @@ Rules:
 5. **Shared status components** take a `testId` prop (`StatusMessage`, `StatusBadge`); the id goes on the callout or badge, not on its label.
 6. **Accessibility is tested on purpose, not by accident.** Because tests no longer find fields by label, keep a few tests whose point is the accessible name (every field has a label, every icon button has a name, status has a word). Those tests may use `getByRole` and `getByLabelText`.
 7. **Role, label and text queries are for accessibility tests** (rule 6) and for the helpers' own matching. Normal tests do not use them to find elements.
-8. **End to end.** Playwright reads the same attribute (`page.getByTestId(id)`). The Playwright specs under `tests/e2e` still use user-facing locators until they are migrated (follow-up); new end-to-end tests use test ids.
+8. **End to end.** Playwright reads the same attribute: `page.getByTestId(APP_TEST_IDS.navButton)`. When an id repeats, pick one: `.filter({ hasText: /^Items/ })` for text inside the element, or `.and(page.getByRole("radio", { name: "Dark" }))` when the words sit outside it (Radix radio and checkbox items, buttons with an `aria-label`). `.or(...)` covers a control that has one id in each state.
 
 ## 5. The test database
 

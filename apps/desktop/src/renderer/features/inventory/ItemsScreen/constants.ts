@@ -6,6 +6,7 @@ export const ITEMS_SCREEN_TEST_IDS = {
   showInactiveCheckbox: "items-screen-show-inactive-checkbox",
   needsCorrectionCheckbox: "items-screen-needs-correction-checkbox",
   countText: "items-screen-count-text",
+  itemRow: "items-screen-item-row",
   nameRowHeader: "items-screen-name-row-header",
   priceCell: "items-screen-price-cell",
   stockCell: "items-screen-stock-cell",
