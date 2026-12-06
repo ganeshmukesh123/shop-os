@@ -2,6 +2,7 @@ import { Flex, Text } from "@radix-ui/themes";
 import { businessDateOf, tintMixText, type ITintFormulaVersion } from "@shopos/core";
 import { StatusMessage } from "../../../../../shared/components/StatusMessage";
 import { SHOP_TIME_ZONE } from "../../../../../shared/constants/shopTimeZone";
+import { fillText } from "../../../../../shared/text/fillText";
 import { uiText } from "../../../../../shared/text/strings";
 import { useFormulaVersions } from "../../hooks/useFormulaVersions";
 import type { IFormulaVersionsProps } from "./types";
@@ -18,16 +19,14 @@ export function FormulaVersions({ shade }: IFormulaVersionsProps) {
   const { formulas, error } = useFormulaVersions(shade.id);
   const lineOf = (formula: ITintFormulaVersion) =>
     [
-      text.versionLine
-        .replace("{base}", formula.baseName)
-        .replace("{version}", String(formula.version)),
+      fillText(text.versionLine, { base: formula.baseName, version: formula.version }),
       isCurrent(formula, formulas) ? `(${text.current})` : "",
       `: ${tintMixText(formula.lines)},`,
-      text.savedOn.replace("{date}", businessDateOf(formula.createdAt, SHOP_TIME_ZONE)),
+      fillText(text.savedOn, { date: businessDateOf(formula.createdAt, SHOP_TIME_ZONE) }),
     ].join(" ");
   return (
     <Flex direction="column" gap="2">
-      <Text weight="bold">{text.versionsTitle.replace("{shade}", shade.shadeName)}</Text>
+      <Text weight="bold">{fillText(text.versionsTitle, { shade: shade.shadeName })}</Text>
       {error && (
         <StatusMessage role="danger" label={uiText.tinting.errorLabel}>
           {error}

@@ -1,4 +1,5 @@
 import { Button, Flex, Text } from "@radix-ui/themes";
+import { fillText } from "../../../../../shared/text/fillText";
 import { uiText } from "../../../../../shared/text/strings";
 import type { ICodeRowProps } from "./types";
 
@@ -16,7 +17,7 @@ export function CodeRow({ value, detail, onRemove, isDisabled }: ICodeRowProps) 
         size="1"
         variant="ghost"
         color="gray"
-        aria-label={uiText.names.remove.replace("{value}", value)}
+        aria-label={fillText(uiText.names.remove, { value })}
         disabled={isDisabled}
         onClick={onRemove}
       >

@@ -147,7 +147,7 @@ export function ItemsScreen() {
           onClose={() => setRowDialog(null)}
           onMerged={(survivor) => {
             setRowDialog(null);
-            toast("success", uiText.merge.merged.replace("{survivor}", survivor.name));
+            toast("success", fillText(uiText.merge.merged, { survivor: survivor.name }));
             reload();
           }}
           onVariantsAdded={(variants, savedFrom) => {

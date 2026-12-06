@@ -1,15 +1,15 @@
 import { Button, Table } from "@radix-ui/themes";
 import type { ITintShade } from "@shopos/core";
+import { fillText } from "../../../../../shared/text/fillText";
 import { uiText } from "../../../../../shared/text/strings";
 import type { IShadeTableProps } from "./types";
 
 const kindOf = (shade: ITintShade) =>
   shade.source === "library"
     ? uiText.tinting.shades.library
-    : uiText.tinting.shades.customFor.replace(
-        "{label}",
-        shade.customerLabel ?? shade.siteLabel ?? "",
-      );
+    : fillText(uiText.tinting.shades.customFor, {
+        label: shade.customerLabel ?? shade.siteLabel ?? "",
+      });
 
 /** One row per shade: name, code, and library or whose custom shade (spec 002 T066). */
 export function ShadeTable({ shades, onVersions }: IShadeTableProps) {

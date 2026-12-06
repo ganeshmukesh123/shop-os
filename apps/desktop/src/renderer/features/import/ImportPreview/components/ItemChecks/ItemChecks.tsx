@@ -1,5 +1,6 @@
 import { Flex, Text } from "@radix-ui/themes";
 import { StatusMessage } from "../../../../../shared/components/StatusMessage";
+import { fillText } from "../../../../../shared/text/fillText";
 import { uiText } from "../../../../../shared/text/strings";
 import type { IItemChecksProps } from "./types";
 
@@ -8,17 +9,18 @@ export function ItemChecks({ preview }: IItemChecksProps) {
   const text = uiText.importFile;
   const groups = preview.duplicateGroups.map((group) =>
     group.existing.length === 0
-      ? text.twinRows.replace("{rows}", group.rows.join(", "))
-      : text.likeExisting
-          .replace("{rows}", group.rows.join(", "))
-          .replace("{items}", group.existing.map((item) => item.displayName).join(", ")),
+      ? fillText(text.twinRows, { rows: group.rows.join(", ") })
+      : fillText(text.likeExisting, {
+          rows: group.rows.join(", "),
+          items: group.existing.map((item) => item.displayName).join(", "),
+        }),
   );
   const notes = [
     ...(preview.missingUnits.length > 0
-      ? [text.missingUnits.replace("{units}", preview.missingUnits.join(", "))]
+      ? [fillText(text.missingUnits, { units: preview.missingUnits.join(", ") })]
       : []),
     ...(preview.alreadyInShop.length > 0
-      ? [text.alreadyInShop.replace("{count}", String(preview.alreadyInShop.length))]
+      ? [fillText(text.alreadyInShop, { count: preview.alreadyInShop.length })]
       : []),
   ];
   return (

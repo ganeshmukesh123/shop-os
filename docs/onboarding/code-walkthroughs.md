@@ -742,7 +742,7 @@ Grand Total                                    ₹850.00
 | Shop renamed since | | header uses the **current** shop name | |
 | Shop's time zone changed since | | date shown in the bill's **stored** zone | same date as the first print |
 | Item name contains `<b>` | `esc()` | printed as text, not HTML | |
-| Tinted can on the bill | `billHtml.ts:57` `tintRow` | a row under it: "Blue 4 ml, Black 1.5 ml per can. Non-returnable (tinted)" | same note on screen (`TintedNote.tsx:8`) |
+| Tinted can on the bill | `billHtml.ts:57` `tintRow` | a row under it: "Blue 4 ml, Black 1.5 ml per can. Non-returnable (tinted)" | same note on screen (`TintedNote.tsx:9`) |
 | Print twice | | two print jobs; the database is never touched | |
 
 **Why a print failure can never damage the bill:** the bill was committed in
@@ -1431,7 +1431,7 @@ can (W35), the item history (W41).
 | 4 | SVC | `tinting/tintResolve.ts:75` `resolveTint` | `formulaFor`: the can's base type and pack size → `core/tinting/resolveTintFormula.ts` picks the base can and the shade's **current** (highest version) formula. A merged can's formula is used if the survivor has none |
 | 5 | SVC | → `BillingService/tintedLines.ts:73` `prepareTintedLine` | Colorants must be stocked in ml; price = `core/tinting/tintPricing.ts` `tintLinePrice`: the **shade price** if set, else base price + the **tint charge** for the can's declared size (W37); cost = base purchase + colorant ml × price per ml, or unknown |
 | 6 | UI | `FormulaArea` | Shows the mix ("Blue 4 ml, Black 1.5 ml"), each colorant's stock, the price |
-| 7 | UI | `TintPicker.tsx:16-19` → `tintPick.ts` | **Add** → `useBillForm.ts:109` `addTintedItem`: always a new line, rate = the resolved price, label with the shade name |
+| 7 | UI | `TintPicker.tsx:17-20` → `tintPick.ts` | **Add** → `useBillForm.ts:109` `addTintedItem`: always a new line, rate = the resolved price, label with the shade name |
 | 8 | SVC | W12 steps 12, 21 | On save the line is checked and priced **again**; colorant ml × cans come off stock |
 
 No formula for that can → the desk offers a **custom shade**:
@@ -1510,14 +1510,14 @@ preview → (tick "Leave out rows with errors") → **Import**.
 
 | # | Tag | Code | What happens |
 |---|---|---|---|
-| 1 | UI | `import/ImportPreview/hooks/useImportFile/useImportFile.ts:19` | IPC `import.pickFile` → `.csv`, `.xlsx` or `.xls` dialog |
-| 2 | UI | `:25` | IPC `import.items.preview {filePath}` |
+| 1 | UI | `import/ImportPreview/hooks/useImportFile/useImportFile.ts:20` | IPC `import.pickFile` → `.csv`, `.xlsx` or `.xls` dialog |
+| 2 | UI | `:26` | IPC `import.items.preview {filePath}` |
 | 3 | SVC | `ImportService.ts:61` → `readImportFile.ts:22` | Wrong extension → `UNSUPPORTED_FORMAT`; over 10 MB → `FILE_TOO_LARGE`; unreadable → `UNREADABLE_FILE`; `sheetRows.ts:27` reads the first sheet |
 | 4 | CORE | `core/import/itemImportRows.ts` | Columns `Family, Kind, Brand, Category, Unit, Price, …, Opening stock, HSN` + attribute columns (`core/import/importColumns.ts:11`); `Family, Unit, Price` required; rows grouped into families; each problem → `{row, column, message}` |
 | 5 | SVC | `import/itemPreview.ts:46` `compareWithShop` | Rows already in the shop are skipped (`alreadyInShop`); clashes with an existing family become errors; `findImportDuplicates` lists likely duplicates |
 | 6 | SVC | `PreviewStore.ts:13` | The checked rows are kept **in main** for 30 minutes; the page gets only a `previewId` and the counts. **Nothing is saved** |
 | 7 | UI | `ImportPreview` | "48 rows ready, 2 with errors" with each error's row and column; Import enabled when no errors, or errors left out |
-| 8 | UI | `useImportFile.ts:42` | IPC `import.items.commit {previewId, excludeErrorRows?}` |
+| 8 | UI | `useImportFile.ts:43` | IPC `import.items.commit {previewId, excludeErrorRows?}` |
 | 9 | SVC | `ImportService.ts:84` | Unknown or expired preview → `PREVIEW_EXPIRED`; errors not left out → `PREVIEW_HAS_ERRORS` |
 | 10 | SVC | → `commitFamilies.ts:66` | **ONE transaction** for the whole file: new families via `FamilyService.create`, new variants of existing families via `addVariants` (W26, W27; nested as savepoints) |
 | 11 | SVC | `ImportService.ts:94-95` | **COMMIT**; forget the preview; `search.refreshAll` |
@@ -1542,7 +1542,7 @@ row per colorant of one formula (`core/import/shadeImportRows.ts`).
 
 | # | Tag | Code | What happens |
 |---|---|---|---|
-| 1 | UI | `useImportFile.ts:26` | IPC `import.shades.preview` |
+| 1 | UI | `useImportFile.ts:27` | IPC `import.shades.preview` |
 | 2 | SVC | `ImportService.ts:100` → `shadeImport.ts:22` `checkShadeFile` | Rows read and grouped (`core/import/shadeBrandMerge.ts`: by brand and code, one shade per code); `shadeMatch.ts:72` `matchShade` finds the cans: the file's **Brand** cell must be the **base paint family's name** ("Royale", not "Asian Paints"), then base type and pack. Colorants are found by name across the shop, whatever their brand. The shade takes that family's brand |
 | 3 | SVC | `shadePlan.ts:30` `planShades` | For each shade: new, or a new formula version of a library shade the shop has (`TintRepository.ts:48` `findLibraryShade`) |
 | 4 | UI | | Counts of shades, formulas and errors |
@@ -1558,7 +1558,7 @@ or one label) → kind (barcode or shelf price) → **Save PDF** or **Print**.
 | # | Tag | Code | What happens |
 |---|---|---|---|
 | 1 | UI | `labels/LabelPrint/hooks/useLabelItems/useLabelItems.ts:14` | IPC `items.list` to find items |
-| 2 | UI | `LabelPrint/hooks/useLabelOutput/useLabelOutput.ts:22-24` | PDF: `system.pickPdfPath {defaultName:"labels.pdf"}`, then IPC `labels.exportPdf {variantIds, layout, kind, filePath}` |
+| 2 | UI | `LabelPrint/hooks/useLabelOutput/useLabelOutput.ts:23-25` | PDF: `system.pickPdfPath {defaultName:"labels.pdf"}`, then IPC `labels.exportPdf {variantIds, layout, kind, filePath}` |
 | 3 | UI | `:31` | Print: IPC `labels.print {variantIds, layout, kind}` |
 | 4 | SVC | `LabelService.ts:57` `html` | Each id → code, name, price, declared size, location; none found → `NO_ITEMS` |
 | 5 | SVC | `labels/labelHtml.ts:62` `renderLabelsHtml` | HTML; a barcode label draws Code 128 as SVG (`barcodeSvg.ts:10` → `core/barcode/code128.ts`) |

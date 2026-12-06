@@ -1,4 +1,5 @@
 import { Button, Dialog, Flex } from "@radix-ui/themes";
+import { fillText } from "../../../shared/text/fillText";
 import { uiText } from "../../../shared/text/strings";
 import { BarcodeList } from "./components/BarcodeList";
 import { CodeMessages } from "./components/CodeMessages";
@@ -11,12 +12,12 @@ export function ItemNamesPanel({ item, onClose }: IItemNamesPanelProps) {
   const text = uiText.names;
   const codes = useItemCodes(item, onClose);
   const shared = codes.sharedWith.map((share) =>
-    text.sharedWith.replace("{code}", share.code).replace("{items}", share.displayName),
+    fillText(text.sharedWith, { code: share.code, items: share.displayName }),
   );
   return (
     <Dialog.Root open onOpenChange={(isOpen) => !isOpen && onClose()}>
       <Dialog.Content maxWidth="560px">
-        <Dialog.Title>{text.title.replace("{item}", item.name)}</Dialog.Title>
+        <Dialog.Title>{fillText(text.title, { item: item.name })}</Dialog.Title>
         <Dialog.Description size="2" mb="3">
           {text.description}
         </Dialog.Description>
