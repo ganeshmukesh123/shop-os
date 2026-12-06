@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { chooseItemsTool } from "./itemsTools";
 import { forceQuit, launch } from "./launch";
 
 /**
@@ -19,7 +20,7 @@ test("families: create a family of 5 variants and bill one from its grid", async
   try {
     await page.getByRole("button", { name: "Items", exact: true }).click();
     const started = Date.now();
-    await page.getByRole("button", { name: "New family" }).click();
+    await chooseItemsTool(page, "New family");
     const form = page.getByRole("dialog", { name: "New item family" });
     await form.getByRole("textbox", { name: "Family name" }).fill("PVC Pipe Supreme");
     await form.getByRole("combobox", { name: "Unit" }).click();
