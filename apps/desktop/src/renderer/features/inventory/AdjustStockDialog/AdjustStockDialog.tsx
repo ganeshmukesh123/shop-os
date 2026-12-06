@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button, Dialog, Flex, RadioGroup, Text, TextArea, TextField } from "@radix-ui/themes";
 import { formatQuantity, parseQuantity, type IItem } from "@shopos/core";
 import { StatusMessage } from "../../../shared/components/StatusMessage/StatusMessage";
+import { useReturnFocus } from "../../../shared/hooks/useReturnFocus";
 import { uiText } from "../../../shared/text/strings";
 import { call, messageOf } from "../../../shared/api/api";
 import { useToast } from "../../../shared/components/Toast";
@@ -18,6 +19,7 @@ export function AdjustStockDialog({
 }) {
   const toast = useToast();
   const [mode, setMode] = useState<"add" | "set">("add");
+  const returnFocus = useReturnFocus();
   const [qty, setQty] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -48,7 +50,7 @@ export function AdjustStockDialog({
 
   return (
     <Dialog.Root open onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <Dialog.Content data-testid={TEST_IDS.dialog} maxWidth="440px">
+      <Dialog.Content onCloseAutoFocus={returnFocus} data-testid={TEST_IDS.dialog} maxWidth="440px">
         <Dialog.Title>
           {uiText.adjust.title}: {item.name}
         </Dialog.Title>

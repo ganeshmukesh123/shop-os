@@ -1,5 +1,6 @@
 import { Button, Dialog, Flex, Text, TextField } from "@radix-ui/themes";
 import { formatQuantity } from "@shopos/core";
+import { useReturnFocus } from "../../../shared/hooks/useReturnFocus";
 import { uiText } from "../../../shared/text/strings";
 import { ItemFormMessages } from "./components/ItemFormMessages";
 import { ItemUnitFields } from "./components/ItemUnitFields";
@@ -13,10 +14,11 @@ export function ItemForm({ item, onClose, onDone }: IItemFormProps) {
   const fields = useItemFormFields(item);
   const { errors, duplicateItems, isBusy, save } = useItemFormSave(fields, item, onDone);
   const { isEditing } = fields;
+  const returnFocus = useReturnFocus();
 
   return (
     <Dialog.Root open onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <Dialog.Content data-testid={TEST_IDS.dialog} maxWidth="520px">
+      <Dialog.Content onCloseAutoFocus={returnFocus} data-testid={TEST_IDS.dialog} maxWidth="520px">
         <Dialog.Title>{isEditing ? uiText.form.editTitle : uiText.form.addTitle}</Dialog.Title>
         <Dialog.Description size="2" mb="3">
           Fields marked * are required.
