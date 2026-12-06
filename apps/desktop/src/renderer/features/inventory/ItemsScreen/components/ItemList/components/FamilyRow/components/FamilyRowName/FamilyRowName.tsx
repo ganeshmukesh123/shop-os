@@ -14,7 +14,7 @@ export function FamilyRowName({ row, isOpen, onToggle, toggleRef }: IFamilyRowNa
       <IconButton
         ref={toggleRef}
         data-testid={TEST_IDS.toggleButton}
-        size="1"
+        size="2"
         variant="ghost"
         aria-label={fillText(isOpen ? text.close : text.open, { name: row.name })}
         aria-expanded={isOpen}
