@@ -2,6 +2,10 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { IMergeListRow, ItemsMergeReverseInput } from "@shopos/core";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
+import {
+  MORNING_IN_KOLKATA_MS,
+  NEW_YORK_SETTINGS,
+} from "../../../../../tests/helpers/shopTimeZone";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { uiText } from "../../../shared/text/strings";
 import { MergeLogButton } from "./MergeLogButton";
@@ -91,5 +95,23 @@ describe("reversalDaysLeft (spec 002 T051)", () => {
     expect(reversalDaysLeft(NOW + 29.5 * DAY_MS, NOW)).toBe(30);
     expect(reversalDaysLeft(NOW - 1, NOW)).toBe(0);
     expect(reversalDaysLeft(null, NOW)).toBe(0);
+  });
+});
+
+describe("MergeLogButton dates (issue 269)", () => {
+  it("shows the day of each merge in the shop's own zone", async () => {
+    installFakeShopos({
+      "items.merge.list": () => ({
+        merges: [mergeRow("morning", "Pipe 3in", { createdAt: MORNING_IN_KOLKATA_MS })],
+        total: 1,
+      }),
+      ...NEW_YORK_SETTINGS,
+    });
+    renderWithTheme(<MergeLogButton onReversed={vi.fn()} />);
+    await userEvent.click(screen.getByRole("button", { name: uiText.mergeLog.open }));
+
+    const row = await rowOf("Pipe 3in");
+
+    expect(await within(row).findByText("2026-11-28")).toBeTruthy();
   });
 });

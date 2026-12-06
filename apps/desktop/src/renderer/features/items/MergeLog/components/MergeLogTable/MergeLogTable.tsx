@@ -4,7 +4,7 @@ import { MergeLogRow } from "../MergeLogRow";
 import type { IMergeLogTableProps } from "./types";
 
 /** The merges, newest first, each with its Reverse cell (spec 002 T051). */
-export function MergeLogTable({ merges, reversal }: IMergeLogTableProps) {
+export function MergeLogTable({ merges, reversal, timeZone }: IMergeLogTableProps) {
   const text = uiText.mergeLog;
   const nowMs = Date.now();
   return (
@@ -22,6 +22,7 @@ export function MergeLogTable({ merges, reversal }: IMergeLogTableProps) {
             key={merge.id}
             merge={merge}
             nowMs={nowMs}
+            timeZone={timeZone}
             isReversing={reversal.reversingId === merge.id}
             reason={reversal.reason}
             onStartReverse={() => reversal.start(merge.id)}
