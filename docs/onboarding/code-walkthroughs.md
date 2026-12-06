@@ -88,6 +88,7 @@ Bill C1/26-27/000123
 | [W40](#w40-print-shelf-labels) | Print shelf labels | Items |
 | [W41](#w41-an-items-history) | An item's history | Items |
 | [W42](#w42-data-issues) | Data issues | Items |
+| [W43](#w43-save-a-whole-family-edit-familiessaveedit) | Save a whole family edit (`families.saveEdit`) | Items |
 
 ---
 
@@ -1616,3 +1617,41 @@ note.
 
 Today the only kind is `duplicate_barcode`, raised once per code by W30 and
 W31 (`ExceptionRepository.ts:24` `openOnce`).
+
+---
+
+## W43. Save a whole family edit (`families.saveEdit`)
+
+**Trigger:** the Edit family dialog's **Save** (spec 021 PR 5; until then, only tests call it).
+One command saves the family's details, its items' prices, HSN and active flags, and its new
+items with their opening stock, in **one** transaction. Any refusal saves nothing.
+
+Example: Apex Exterior Emulsion, APX1 4 L from ₹345.00 to ₹360.00, APX99 4 L deactivated,
+"10 L" added with 3 new items, APX1 10 L opening 2 pcs.
+
+```
+families.saveEdit --> Zod (strict) --> FamilyService.saveEdit
+                                         |
+                    BEGIN ---------------+
+                      read family + items
+                      diffFamilyEdit (core): what changed
+                      checks: name, merged, new combinations, opening
+                      write: family -> items -> new items + opening
+                    COMMIT  (any throw before here: ROLLBACK, nothing saved)
+                      search re-reads the family
+```
+
+| # | Tag | Code | What happens |
+|---|---|---|---|
+| 1 | IPC | `familyHandlers.ts:70` | `familiesSaveEditInput` (`core/catalogue/familyEditCommand.ts`): strict objects, so `kind` or `baseUom` → `INVALID_FIELD`. A new item without a price → `INVALID_FIELD` with `details.path` `newItems.0.pricePaise` (`command.ts:18`), so the form can mark its row |
+| 2 | SVC | `FamilyService.ts:155` | **BEGIN**; `saveFamilyEdit` (`familySaveEdit.ts:124`) runs inside it |
+| 3 | SVC | `familySaveEdit.ts:124` | Family missing → `NOT_FOUND`. Reads its items, lays the input over them (`draftFrom`, `:36`) |
+| 4 | CORE | `familyEdit.ts:54` `diffFamilyEdit` | Only real changes: a price typed back to its old value is no change. An item id not in this family → `NOT_FOUND` with `{ rowKey }` |
+| 5 | SVC | `familySaveEdit.ts:142` | A new name another family has → `DUPLICATE_NAME` |
+| 6 | SVC | `saveEditChecks.ts:54` `checkReactivations` | Reactivating a merged-away item → `MERGED` with `{ rowKey: <item id>, field: "isActive" }` |
+| 7 | SVC | `saveEditChecks.ts:23` `checkNewItems` | A combination the family has, or one listed twice → `DUPLICATE_SIGNATURE`; part of a piece on a whole-number unit → `INVALID_QUANTITY`; both with `{ rowKey: <axis signature>, field }` |
+| 8 | REPO | `familySaveEdit.ts:94` `writeDiff` | Family details; prices and HSN; deactivate and reactivate; then `insertVariants` (W26 step 11): new items copy the unit and paint fields of the family's first item (`toNewVariant`, `:67`), with an `opening` movement where stock is above zero |
+| 9 | SVC | `FamilyService.ts:164` | **COMMIT**; if anything changed, the search index re-reads the family (W28), so "ultima 10 l" finds the new item. An edit that changes nothing writes nothing |
+
+Saved bills keep their lines and rates: a new price applies to bills saved afterwards
+(constitution I; `FamilyService.saveEdit.test.ts`).
