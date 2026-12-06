@@ -1581,7 +1581,7 @@ or one label) → kind (barcode or shelf price) → **Save PDF** or **Print**.
 | 1 | UI | `items/ItemHistory/hooks/useItemHistory/useItemHistory.ts:13` | IPC `items.history {variantId}` |
 | 2 | SVC | `ItemHistoryService.ts:24` | Missing → `NOT_FOUND`; the item **plus every item merged into it** (following merge chains) |
 | 3 | REPO | `HistoryRepository` `eventsOf` | Their stock movements, newest first (`:64`), each with its bill number or merge log; kind: opening, bill, bill cancel, adjustment, merge, merge reverse |
-| 4 | UI | `ItemHistory` | One row per event: date, what, quantity, bill number |
+| 4 | UI | `ItemHistory` | One row per event: date (in the shop's Settings time zone, `useShopTimeZone`; the merge log, formula versions and "last billed" do the same), what, quantity, bill number |
 
 ---
 

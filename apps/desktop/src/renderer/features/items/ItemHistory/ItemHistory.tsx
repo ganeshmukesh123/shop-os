@@ -1,5 +1,6 @@
 import { Dialog, Text } from "@radix-ui/themes";
 import { StatusMessage } from "../../../shared/components/StatusMessage";
+import { useShopTimeZone } from "../../../shared/hooks/useShopTimeZone";
 import { uiText } from "../../../shared/text/strings";
 import { HistoryTable } from "./components/HistoryTable";
 import { useItemHistory } from "./hooks/useItemHistory";
@@ -9,6 +10,7 @@ import type { IItemHistoryProps } from "./types";
 export function ItemHistory({ item, onClose }: IItemHistoryProps) {
   const text = uiText.history;
   const { events, error } = useItemHistory(item.id);
+  const timeZone = useShopTimeZone();
   return (
     <Dialog.Root open onOpenChange={(isOpen) => !isOpen && onClose()}>
       <Dialog.Content maxWidth="760px">
@@ -22,7 +24,9 @@ export function ItemHistory({ item, onClose }: IItemHistoryProps) {
           </StatusMessage>
         )}
         {events && events.length === 0 && <Text color="gray">{text.empty}</Text>}
-        {events && events.length > 0 && <HistoryTable events={events} variantId={item.id} />}
+        {events && events.length > 0 && (
+          <HistoryTable events={events} variantId={item.id} timeZone={timeZone} />
+        )}
       </Dialog.Content>
     </Dialog.Root>
   );
