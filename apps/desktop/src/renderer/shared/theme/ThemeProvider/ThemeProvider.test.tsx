@@ -1,10 +1,12 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ThemePicker } from "../ThemePicker/ThemePicker";
 import { ThemeProvider } from "./ThemeProvider";
 import { THEME_STORAGE_KEY } from "../constants";
 import { useThemePreference } from "../useThemePreference/useThemePreference";
 import { installFakeMatchMedia } from "../../../../../tests/helpers/fakeMatchMedia";
+import { THEME_PICKER_TEST_IDS } from "../ThemePicker/constants";
+import { screen } from "../../../../../tests/helpers/testIdQueries";
 
 /** The same wiring Settings uses: the hook feeds the pure picker. */
 function ThemeSetting() {
@@ -64,7 +66,12 @@ describe("ThemeProvider (design guidelines section 3)", () => {
   it("applies a new choice at once and remembers it for the next start", async () => {
     renderApp();
 
-    await userEvent.click(screen.getByRole("radio", { name: "Dark" }));
+    await userEvent.click(
+      screen.getByTestIdWithRole(THEME_PICKER_TEST_IDS.themeOption, {
+        role: "radio",
+        name: "Dark",
+      }),
+    );
 
     expect(shownAppearance()).toBe("dark");
     expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe("dark");
@@ -87,8 +94,21 @@ describe("ThemePicker", () => {
 
     renderApp();
 
-    expect(screen.getByRole("radio", { name: "System" })).toBeTruthy();
-    expect(screen.getByRole("radio", { name: "Light" }).getAttribute("aria-checked")).toBe("true");
-    expect(screen.getByRole("radio", { name: "Dark" }).getAttribute("aria-checked")).toBe("false");
+    expect(
+      screen.getByTestIdWithRole(THEME_PICKER_TEST_IDS.themeOption, {
+        role: "radio",
+        name: "System",
+      }),
+    ).toBeTruthy();
+    expect(
+      screen
+        .getByTestIdWithRole(THEME_PICKER_TEST_IDS.themeOption, { role: "radio", name: "Light" })
+        .getAttribute("aria-checked"),
+    ).toBe("true");
+    expect(
+      screen
+        .getByTestIdWithRole(THEME_PICKER_TEST_IDS.themeOption, { role: "radio", name: "Dark" })
+        .getAttribute("aria-checked"),
+    ).toBe("false");
   });
 });

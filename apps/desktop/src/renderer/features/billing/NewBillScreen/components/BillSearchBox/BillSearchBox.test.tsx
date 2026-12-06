@@ -1,10 +1,11 @@
-import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Item } from "@shopos/core";
 import { searchRowOf } from "../../../../../../../tests/helpers/itemFixtures";
 import { renderWithTheme } from "../../../../../../../tests/helpers/renderWithTheme";
 import { BillSearchBox } from "./BillSearchBox";
 import type { IBillSearchBoxProps } from "./types";
+import { BILL_SEARCH_BOX_TEST_IDS } from "./constants";
+import { screen } from "../../../../../../../tests/helpers/testIdQueries";
 
 const PIPE: Item = {
   id: "item-1",
@@ -26,8 +27,6 @@ const ELBOW: Item = {
   needsCorrection: true,
 };
 
-const SEARCH_LABEL = /Type 2 or more letters/;
-
 function renderSearchBox(props: Partial<IBillSearchBoxProps> = {}) {
   const callbacks = { onQueryChange: vi.fn(), onHighlightChange: vi.fn(), onChoose: vi.fn() };
   renderWithTheme(
@@ -43,7 +42,7 @@ function renderSearchBox(props: Partial<IBillSearchBoxProps> = {}) {
 }
 
 async function pressKey(keyName: string) {
-  await userEvent.type(screen.getByRole("textbox", { name: SEARCH_LABEL }), keyName);
+  await userEvent.type(screen.getByTestId(BILL_SEARCH_BOX_TEST_IDS.searchInput), keyName);
 }
 
 describe("BillSearchBox: what it shows", () => {
@@ -56,21 +55,34 @@ describe("BillSearchBox: what it shows", () => {
   it("says so when nothing matches", () => {
     renderSearchBox({ query: "zz", matches: [] });
 
-    expect(screen.getByText("No matching items")).toBeTruthy();
+    expect(
+      screen.getByTestIdWithText(BILL_SEARCH_BOX_TEST_IDS.noMatchText, "No matching items"),
+    ).toBeTruthy();
   });
 
   it("lists each match with its unit, price and stock, and says Negative for stock below zero", () => {
     renderSearchBox();
 
-    expect(screen.getAllByRole("option")).toHaveLength(2);
-    expect(screen.getByText(/₹120\.00 · stock 10/)).toBeTruthy();
-    expect(screen.getByText(/₹45\.00 · stock -3 \(negative\)/)).toBeTruthy();
+    expect(
+      screen.getAllByTestIdWithRole(BILL_SEARCH_BOX_TEST_IDS.matchOption, { role: "option" }),
+    ).toHaveLength(2);
+    expect(
+      screen.getByTestIdWithText(BILL_SEARCH_BOX_TEST_IDS.matchDetailText, /₹120\.00 · stock 10/),
+    ).toBeTruthy();
+    expect(
+      screen.getByTestIdWithText(
+        BILL_SEARCH_BOX_TEST_IDS.matchDetailText,
+        /₹45\.00 · stock -3 \(negative\)/,
+      ),
+    ).toBeTruthy();
   });
 
   it("marks the highlighted match with aria-selected", () => {
     renderSearchBox({ highlightedIndex: 1 });
 
-    const selectedStates = screen.getAllByRole("option").map((option) => option.ariaSelected);
+    const selectedStates = screen
+      .getAllByTestIdWithRole(BILL_SEARCH_BOX_TEST_IDS.matchOption, { role: "option" })
+      .map((option) => option.ariaSelected);
     expect(selectedStates).toEqual(["false", "true"]);
   });
 });
@@ -120,7 +132,9 @@ describe("BillSearchBox: keyboard and mouse", () => {
 
   it("chooses a match that is clicked, and highlights the one the mouse is over", async () => {
     const callbacks = renderSearchBox();
-    const [, secondOption] = screen.getAllByRole("option");
+    const [, secondOption] = screen.getAllByTestIdWithRole(BILL_SEARCH_BOX_TEST_IDS.matchOption, {
+      role: "option",
+    });
 
     await userEvent.hover(secondOption!);
     await userEvent.click(secondOption!);

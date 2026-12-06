@@ -1,10 +1,13 @@
-import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ShopProfile } from "@shopos/core";
 import { installFakeShopos } from "../../../../../../../tests/helpers/fakeShopos";
 import { renderWithTheme } from "../../../../../../../tests/helpers/renderWithTheme";
 import { SettingsScreen } from "../../SettingsScreen";
 import { ToastProvider } from "../../../../../shared/components/Toast";
+import { BILL_SETTINGS_FIELDS_TEST_IDS } from "./constants";
+import { SETTINGS_SCREEN_TEST_IDS } from "../../constants";
+import { SHOP_PROFILE_FIELDS_TEST_IDS } from "../ShopProfileFields/constants";
+import { screen } from "../../../../../../../tests/helpers/testIdQueries";
 
 const SHOP_PROFILE: ShopProfile = {
   name: "Prabhat Hardware",
@@ -42,28 +45,35 @@ describe("the Settings screen's bill settings (task T080)", () => {
     renderSettings();
 
     expect(
-      ((await screen.findByLabelText("Title printed on the bill")) as HTMLInputElement).value,
+      ((await screen.findByTestId(BILL_SETTINGS_FIELDS_TEST_IDS.titleInput)) as HTMLInputElement)
+        .value,
     ).toBe("Estimate");
-    expect((screen.getByLabelText("Shop time zone") as HTMLInputElement).value).toBe(
-      "Asia/Kolkata",
-    );
     expect(
-      screen.getByRole("switch", { name: "Round the bill total to the nearest rupee" }),
+      (screen.getByTestId(BILL_SETTINGS_FIELDS_TEST_IDS.timeZoneInput) as HTMLInputElement).value,
+    ).toBe("Asia/Kolkata");
+    expect(screen.getByTestId(BILL_SETTINGS_FIELDS_TEST_IDS.roundOffSwitch)).toBeTruthy();
+    expect(
+      screen.getByTestIdWithRole(BILL_SETTINGS_FIELDS_TEST_IDS.paperOption, {
+        role: "radio",
+        name: "A4 sheet",
+      }),
     ).toBeTruthy();
-    expect(screen.getByRole("radio", { name: "A4 sheet" })).toBeTruthy();
   });
 
   it("saves a new title, rounding off and an A5 sheet, and keeps the other fields", async () => {
     const fake = renderSettings();
-    const titleField = await screen.findByLabelText("Title printed on the bill");
+    const titleField = await screen.findByTestId(BILL_SETTINGS_FIELDS_TEST_IDS.titleInput);
 
     await userEvent.clear(titleField);
     await userEvent.type(titleField, "Cash Memo");
+    await userEvent.click(screen.getByTestId(BILL_SETTINGS_FIELDS_TEST_IDS.roundOffSwitch));
     await userEvent.click(
-      screen.getByRole("switch", { name: "Round the bill total to the nearest rupee" }),
+      screen.getByTestIdWithRole(BILL_SETTINGS_FIELDS_TEST_IDS.paperOption, {
+        role: "radio",
+        name: "A5 sheet",
+      }),
     );
-    await userEvent.click(screen.getByRole("radio", { name: "A5 sheet" }));
-    await userEvent.click(screen.getByRole("button", { name: "Save settings" }));
+    await userEvent.click(screen.getByTestId(SETTINGS_SCREEN_TEST_IDS.saveButton));
 
     expect(savedProfile(fake.calls)).toEqual({
       ...SHOP_PROFILE,
@@ -75,26 +85,31 @@ describe("the Settings screen's bill settings (task T080)", () => {
 
   it("does not let an unknown time zone be saved, and the number preview keeps working", async () => {
     const fake = renderSettings();
-    const zoneField = await screen.findByLabelText("Shop time zone");
+    const zoneField = await screen.findByTestId(BILL_SETTINGS_FIELDS_TEST_IDS.timeZoneInput);
 
     await userEvent.clear(zoneField);
     await userEvent.type(zoneField, "Mars/Olympus");
 
     expect(
-      (screen.getByRole("button", { name: "Save settings" }) as HTMLButtonElement).disabled,
+      (screen.getByTestId(SETTINGS_SCREEN_TEST_IDS.saveButton) as HTMLButtonElement).disabled,
     ).toBe(true);
-    expect(screen.getByText(/Next bill number will look like/)).toBeTruthy();
+    expect(
+      screen.getByTestIdWithText(
+        SHOP_PROFILE_FIELDS_TEST_IDS.previewText,
+        /Next bill number will look like/,
+      ),
+    ).toBeTruthy();
     expect(fake.calls.some((call) => call.commandName === "settings.update")).toBe(false);
   });
 
   it("does not let a blank document title be saved", async () => {
     renderSettings();
-    const titleField = await screen.findByLabelText("Title printed on the bill");
+    const titleField = await screen.findByTestId(BILL_SETTINGS_FIELDS_TEST_IDS.titleInput);
 
     await userEvent.clear(titleField);
 
     expect(
-      (screen.getByRole("button", { name: "Save settings" }) as HTMLButtonElement).disabled,
+      (screen.getByTestId(SETTINGS_SCREEN_TEST_IDS.saveButton) as HTMLButtonElement).disabled,
     ).toBe(true);
   });
 });

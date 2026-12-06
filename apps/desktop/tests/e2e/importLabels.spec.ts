@@ -3,6 +3,13 @@ import path from "node:path";
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { chooseItemsTool } from "./itemsTools";
 import { forceQuit, launch } from "./launch";
+import { APP_TEST_IDS } from "../../src/renderer/app/App/constants";
+import { IMPORT_ACTIONS_TEST_IDS } from "../../src/renderer/features/import/ImportPreview/components/ImportActions/constants";
+import { IMPORT_SOURCE_TEST_IDS } from "../../src/renderer/features/import/ImportPreview/components/ImportSource/constants";
+import { ITEM_CHOOSER_TEST_IDS } from "../../src/renderer/features/labels/LabelPrint/components/ItemChooser/constants";
+import { LABEL_ACTIONS_TEST_IDS } from "../../src/renderer/features/labels/LabelPrint/components/LabelActions/constants";
+import { PREVIEW_RESULT_TEST_IDS } from "../../src/renderer/features/import/ImportPreview/components/PreviewResult/constants";
+import { TOAST_TEST_IDS } from "../../src/renderer/shared/components/Toast/constants";
 
 /**
  * Spec 002 T082, quickstart scenario 4 steps 2, 3 and 5 on the built app. Native file dialogs
@@ -121,14 +128,21 @@ test("import 3,000 items, print their labels, and import a shade file", async ()
   const { app, page, dataDir } = await launch();
   try {
     await setUpShop(page);
-    await page.getByRole("button", { name: "Items", exact: true }).click();
+    await page
+      .getByTestId(APP_TEST_IDS.navButton)
+      .filter({ hasText: /^Items/ })
+      .click();
 
     // Step 2: 3,000 rows, 20 with errors, 5 like items the shop has; 2,980 saved
     await answerDialogs(app, itemFile(dataDir));
     await chooseItemsTool(page, "Import");
     const started = Date.now();
-    await page.getByRole("button", { name: "Choose file" }).click();
-    await expect(page.getByText("2980 rows ready to save")).toBeVisible({
+    await page.getByTestId(IMPORT_SOURCE_TEST_IDS.chooseFileButton).click();
+    await expect(
+      page
+        .getByTestId(PREVIEW_RESULT_TEST_IDS.readyText)
+        .filter({ hasText: "2980 rows ready to save" }),
+    ).toBeVisible({
       timeout: SC_005_LIMIT_MS,
     });
     const previewMs = Date.now() - started;
@@ -136,10 +150,15 @@ test("import 3,000 items, print their labels, and import a shade file", async ()
     expect(previewMs).toBeLessThan(SC_005_LIMIT_MS);
     await expect(page.getByRole("rowheader", { name: /^\d+$/ })).toHaveCount(20);
     await expect(page.getByText(/looks like Tap/)).toHaveCount(5);
-    await expect(page.getByRole("button", { name: "Confirm import" })).toBeDisabled();
-    await page.getByRole("checkbox", { name: "Leave out the rows with errors" }).click();
-    await page.getByRole("button", { name: "Confirm import" }).click();
-    await expect(page.getByText("26 families and 2980 items added").first()).toBeVisible({
+    await expect(page.getByTestId(IMPORT_ACTIONS_TEST_IDS.confirmImportButton)).toBeDisabled();
+    await page.getByTestId(PREVIEW_RESULT_TEST_IDS.leaveOutErrorsCheckbox).click();
+    await page.getByTestId(IMPORT_ACTIONS_TEST_IDS.confirmImportButton).click();
+    await expect(
+      page
+        .getByTestId(TOAST_TEST_IDS.text)
+        .filter({ hasText: "26 families and 2980 items added" })
+        .first(),
+    ).toBeVisible({
       timeout: 60_000,
     });
 
@@ -147,7 +166,7 @@ test("import 3,000 items, print their labels, and import a shade file", async ()
     const pdfPath = path.join(dataDir, "labels.pdf");
     await answerDialogs(app, pdfPath);
     await chooseItemsTool(page, "Labels");
-    await page.getByLabel("Find an item").fill("Gen Pipe A");
+    await page.getByTestId(ITEM_CHOOSER_TEST_IDS.searchInput).fill("Gen Pipe A");
     for (let pick = 0; pick < 10; pick += 1) {
       await page
         .getByRole("button", { name: /^Add: Gen Pipe A/ })
@@ -155,24 +174,33 @@ test("import 3,000 items, print their labels, and import a shade file", async ()
         .click();
     }
     await expect(page.getByText("10 items chosen")).toBeVisible();
-    await page.getByRole("button", { name: "Export PDF" }).click();
+    await page.getByTestId(LABEL_ACTIONS_TEST_IDS.exportPdfButton).click();
     await expect(page.getByText(`Labels saved to ${pdfPath}`).first()).toBeVisible();
     expect(fs.readFileSync(pdfPath).subarray(0, 4).toString()).toBe("%PDF");
 
     // Step 5: a shade file with 2 bad rows; nothing saved until confirmed
     await answerDialogs(app, shadeFile(dataDir));
     await chooseItemsTool(page, "Import");
-    await page.getByRole("radio", { name: "Shades" }).click();
-    await page.getByRole("button", { name: "Choose file" }).click();
-    await expect(page.getByText("1 shades ready to save")).toBeVisible();
+    await page.getByTestId(IMPORT_SOURCE_TEST_IDS.shadesOption).click();
+    await page.getByTestId(IMPORT_SOURCE_TEST_IDS.chooseFileButton).click();
+    await expect(
+      page
+        .getByTestId(PREVIEW_RESULT_TEST_IDS.readyText)
+        .filter({ hasText: "1 shades ready to save" }),
+    ).toBeVisible();
     await expect(page.getByText(/Colorant "Red" is not one of the shop's colorants/)).toBeVisible();
     await expect(page.getByText("Royale has no Deep 4 L can")).toBeVisible();
     expect(
       await page.evaluate(async () => window.shopos["tint.shades.search"]({ query: "" })),
     ).toEqual({ ok: true, data: { shades: [] } });
-    await page.getByRole("checkbox", { name: "Leave out the rows with errors" }).click();
-    await page.getByRole("button", { name: "Confirm import" }).click();
-    await expect(page.getByText("1 shades and 1 formulas added").first()).toBeVisible();
+    await page.getByTestId(PREVIEW_RESULT_TEST_IDS.leaveOutErrorsCheckbox).click();
+    await page.getByTestId(IMPORT_ACTIONS_TEST_IDS.confirmImportButton).click();
+    await expect(
+      page
+        .getByTestId(TOAST_TEST_IDS.text)
+        .filter({ hasText: "1 shades and 1 formulas added" })
+        .first(),
+    ).toBeVisible();
   } finally {
     await forceQuit(app);
   }

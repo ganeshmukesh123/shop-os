@@ -5,6 +5,7 @@ import { SHOP_TIME_ZONE } from "../../constants";
 import { reversalDaysLeft } from "../../reversalDaysLeft";
 import { ReverseCell } from "../ReverseCell";
 import type { IMergeLogRowProps } from "./types";
+import { MERGE_LOG_ROW_TEST_IDS as TEST_IDS } from "./constants";
 
 /** One merge: what went into what, when, and whether and for how long it can be reversed. */
 export function MergeLogRow({ merge, nowMs, ...reverse }: IMergeLogRowProps) {
@@ -13,7 +14,7 @@ export function MergeLogRow({ merge, nowMs, ...reverse }: IMergeLogRowProps) {
     .replace("{survivor}", merge.survivorName);
   return (
     <Table.Row>
-      <Table.RowHeaderCell>{name}</Table.RowHeaderCell>
+      <Table.RowHeaderCell data-testid={TEST_IDS.nameRowHeader}>{name}</Table.RowHeaderCell>
       <Table.Cell>{businessDateOf(merge.createdAt, SHOP_TIME_ZONE)}</Table.Cell>
       <Table.Cell>
         <ReverseCell

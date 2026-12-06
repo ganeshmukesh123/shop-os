@@ -5,6 +5,7 @@ import { fillText } from "../../../../../shared/text/fillText";
 import { uiText } from "../../../../../shared/text/strings";
 import { attributeName } from "./attributeName";
 import type { IAxisPickerProps } from "./types";
+import { AXIS_PICKER_TEST_IDS as TEST_IDS } from "./constants";
 
 /** Tick up to 4 attributes; each ticked one gets a field for its comma-separated values. */
 export function AxisPicker({
@@ -23,19 +24,28 @@ export function AxisPicker({
         {AXIS_KEYS.map((key) => (
           <Text as="label" size="2" key={key}>
             <Flex gap="2" align="center">
-              <Checkbox checked={axisKeys.includes(key)} onCheckedChange={() => onToggle(key)} />
+              <Checkbox
+                data-testid={TEST_IDS.axisCheckbox}
+                checked={axisKeys.includes(key)}
+                onCheckedChange={() => onToggle(key)}
+              />
               {attributeName(key)}
             </Flex>
           </Text>
         ))}
       </Grid>
       {axisLimitReason && (
-        <StatusMessage role="neutral" label={uiText.family.limitLabel}>
+        <StatusMessage
+          testId={TEST_IDS.limitMessage}
+          role="neutral"
+          label={uiText.family.limitLabel}
+        >
           {axisLimitReason}
         </StatusMessage>
       )}
       {axisKeys.map((key) => (
         <TextField.Root
+          data-testid={TEST_IDS.valuesInput}
           key={key}
           size="3"
           aria-label={fillText(uiText.family.values, { attribute: attributeName(key) })}

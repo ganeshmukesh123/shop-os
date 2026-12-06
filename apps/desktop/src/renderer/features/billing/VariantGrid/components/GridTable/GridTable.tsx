@@ -3,6 +3,7 @@ import type { Item } from "@shopos/core";
 import { moveFocusInGrid } from "../../gridKeys";
 import { GridCell } from "../GridCell";
 import type { IGridTableProps } from "./types";
+import { GRID_TABLE_TEST_IDS as TEST_IDS } from "./constants";
 
 /** One tab of the grid: axis 1 down the side, axis 2 across the top (research D15). */
 export function GridTable({ tab, items, onPick }: IGridTableProps) {
@@ -13,14 +14,16 @@ export function GridTable({ tab, items, onPick }: IGridTableProps) {
         <Table.Row>
           <Table.ColumnHeaderCell />
           {tab.columnValues.map((columnValue) => (
-            <Table.ColumnHeaderCell key={columnValue}>{columnValue}</Table.ColumnHeaderCell>
+            <Table.ColumnHeaderCell data-testid={TEST_IDS.columnHeader} key={columnValue}>
+              {columnValue}
+            </Table.ColumnHeaderCell>
           ))}
         </Table.Row>
       </Table.Header>
       <Table.Body>
         {tab.rowValues.map((rowValue, rowIndex) => (
           <Table.Row key={rowValue}>
-            <Table.RowHeaderCell>{rowValue}</Table.RowHeaderCell>
+            <Table.RowHeaderCell data-testid={TEST_IDS.rowHeader}>{rowValue}</Table.RowHeaderCell>
             {tab.cells[rowIndex]!.map((cell, columnIndex) => (
               <Table.Cell key={tab.columnValues[columnIndex]}>
                 <GridCell

@@ -1,4 +1,3 @@
-import { screen } from "@testing-library/react";
 import { searchRowOf } from "../../../../../tests/helpers/itemFixtures";
 import userEvent from "@testing-library/user-event";
 import type { Bill, Item } from "@shopos/core";
@@ -9,6 +8,13 @@ import {
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { ToastProvider } from "../../../shared/components/Toast";
 import { NewBillScreen } from "./NewBillScreen";
+import { BILL_SEARCH_BOX_TEST_IDS } from "./components/BillSearchBox/constants";
+import { BILL_LINE_ROW_TEST_IDS } from "../BillLineRow/constants";
+import { BILL_SUMMARY_PANEL_TEST_IDS } from "./components/BillSummaryPanel/constants";
+import { BILL_HEADER_TEST_IDS } from "../BillView/components/BillHeader/constants";
+import { TOAST_TEST_IDS } from "../../../shared/components/Toast/constants";
+import { RECOVER_DRAFT_DIALOG_TEST_IDS } from "./components/RecoverDraftDialog/constants";
+import { screen } from "../../../../../tests/helpers/testIdQueries";
 
 const PIPE: Item = {
   id: "item-1",
@@ -64,8 +70,6 @@ const RECOVERED_DRAFT = {
   paymentMode: "cash",
 };
 
-const SEARCH_LABEL = /Type 2 or more letters/;
-
 function renderBillScreen(extraHandlers: FakeCommandHandlers = {}) {
   const fake = installFakeShopos({
     "bills.draft.load": () => ({ payload: null }),
@@ -82,8 +86,8 @@ function renderBillScreen(extraHandlers: FakeCommandHandlers = {}) {
 }
 
 async function addPipeWithQuantity(quantityText: string) {
-  await userEvent.type(screen.getByRole("textbox", { name: SEARCH_LABEL }), "pi{Enter}");
-  const quantityField = await screen.findByRole("textbox", { name: "Qty Pipe 20mm" });
+  await userEvent.type(screen.getByTestId(BILL_SEARCH_BOX_TEST_IDS.searchInput), "pi{Enter}");
+  const quantityField = await screen.findByTestId(BILL_LINE_ROW_TEST_IDS.qtyInput);
   await userEvent.clear(quantityField);
   await userEvent.type(quantityField, quantityText);
 }
@@ -97,21 +101,34 @@ describe("new bill screen: totals", () => {
 
     await addPipeWithQuantity("2");
 
-    const totalLine = screen.getByText(
+    const totalLine = screen.getByTestIdWithText(
+      BILL_SUMMARY_PANEL_TEST_IDS.linesTotalText,
       (_text, element) => element?.tagName === "SPAN" && element.textContent === "Total: ₹240.00",
     );
     expect(totalLine).toBeTruthy();
-    expect(screen.getByText("Grand total: ₹240.00")).toBeTruthy();
+    expect(
+      screen.getByTestIdWithText(
+        BILL_SUMMARY_PANEL_TEST_IDS.grandTotalText,
+        "Grand total: ₹240.00",
+      ),
+    ).toBeTruthy();
   });
 
   it("takes a rupee discount off the grand total", async () => {
     renderBillScreen();
     await addPipeWithQuantity("2");
 
-    await userEvent.type(screen.getByRole("textbox", { name: "Bill discount" }), "40");
+    await userEvent.type(screen.getByTestId(BILL_SUMMARY_PANEL_TEST_IDS.billDiscountInput), "40");
 
-    expect(screen.getByText("Grand total: ₹200.00")).toBeTruthy();
-    expect(screen.getByText("-₹40.00")).toBeTruthy();
+    expect(
+      screen.getByTestIdWithText(
+        BILL_SUMMARY_PANEL_TEST_IDS.grandTotalText,
+        "Grand total: ₹200.00",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByTestIdWithText(BILL_SUMMARY_PANEL_TEST_IDS.billDiscountText, "-₹40.00"),
+    ).toBeTruthy();
   });
 });
 
@@ -120,9 +137,14 @@ describe("new bill screen: save", () => {
     const fake = renderBillScreen({ "bills.save": () => SAVE_RESULT });
     await addPipeWithQuantity("2");
 
-    await userEvent.click(screen.getByRole("button", { name: /Save bill/ }));
+    await userEvent.click(screen.getByTestId(BILL_SUMMARY_PANEL_TEST_IDS.saveButton));
 
-    expect(await screen.findByText(/Bill saved: C1\/26-27\/000001/)).toBeTruthy();
+    expect(
+      await screen.findByTestIdWithText(
+        BILL_HEADER_TEST_IDS.titleHeading,
+        /Bill saved: C1\/26-27\/000001/,
+      ),
+    ).toBeTruthy();
     const sent = savedBillInputs(fake);
     expect(sent).toHaveLength(1);
     expect(sent[0]!.input).toEqual({
@@ -144,13 +166,15 @@ describe("new bill screen: save", () => {
     const fake = renderBillScreen({ "bills.save": pendingSave });
     await addPipeWithQuantity("1");
 
-    await userEvent.click(screen.getByRole("button", { name: /Save bill/ }));
+    await userEvent.click(screen.getByTestId(BILL_SUMMARY_PANEL_TEST_IDS.saveButton));
     await userEvent.keyboard("{Control>}s{/Control}");
     const callsWhilePending = savedBillInputs(fake).length;
     finishFirstSave(SAVE_RESULT);
 
     expect(callsWhilePending).toBe(1);
-    expect(await screen.findByText(/Bill saved/)).toBeTruthy();
+    expect(
+      await screen.findByTestIdWithText(BILL_HEADER_TEST_IDS.titleHeading, /Bill saved/),
+    ).toBeTruthy();
     expect(savedBillInputs(fake)).toHaveLength(1);
   });
 
@@ -161,10 +185,12 @@ describe("new bill screen: save", () => {
     renderBillScreen({ "bills.save": failingSave });
     await addPipeWithQuantity("2");
 
-    await userEvent.click(screen.getByRole("button", { name: /Save bill/ }));
+    await userEvent.click(screen.getByTestId(BILL_SUMMARY_PANEL_TEST_IDS.saveButton));
 
-    expect((await screen.findByRole("alert")).textContent).toBe("Error The disk is full");
-    expect(screen.getByRole("textbox", { name: "Qty Pipe 20mm" })).toBeTruthy();
+    expect((await screen.findByTestId(TOAST_TEST_IDS.message)).textContent).toBe(
+      "Error The disk is full",
+    );
+    expect(screen.getByTestId(BILL_LINE_ROW_TEST_IDS.qtyInput)).toBeTruthy();
   });
 });
 
@@ -176,22 +202,40 @@ describe("new bill screen: an unsaved bill from before", () => {
   it("offers the unsaved bill and puts its lines back when Continue is chosen", async () => {
     renderBillScreen(draftHandlers);
 
-    expect(await screen.findByText("Unsaved bill found")).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "Continue bill" }));
+    expect(
+      await screen.findByTestIdWithText(
+        RECOVER_DRAFT_DIALOG_TEST_IDS.titleHeading,
+        "Unsaved bill found",
+      ),
+    ).toBeTruthy();
+    await userEvent.click(screen.getByTestId(RECOVER_DRAFT_DIALOG_TEST_IDS.continueButton));
 
-    const quantityField = await screen.findByRole("textbox", { name: "Qty Pipe 20mm" });
+    const quantityField = await screen.findByTestId(BILL_LINE_ROW_TEST_IDS.qtyInput);
     expect((quantityField as HTMLInputElement).value).toBe("3");
-    expect(screen.queryByText("Unsaved bill found")).toBeNull();
+    expect(
+      screen.queryByTestIdWithText(
+        RECOVER_DRAFT_DIALOG_TEST_IDS.titleHeading,
+        "Unsaved bill found",
+      ),
+    ).toBeNull();
   });
 
   it("throws the unsaved bill away when Discard is chosen", async () => {
     const fake = renderBillScreen(draftHandlers);
-    await screen.findByText("Unsaved bill found");
+    await screen.findByTestIdWithText(
+      RECOVER_DRAFT_DIALOG_TEST_IDS.titleHeading,
+      "Unsaved bill found",
+    );
 
-    await userEvent.click(screen.getByRole("button", { name: "Discard" }));
+    await userEvent.click(screen.getByTestId(RECOVER_DRAFT_DIALOG_TEST_IDS.discardButton));
 
-    expect(screen.queryByText("Unsaved bill found")).toBeNull();
-    expect(screen.queryByRole("textbox", { name: "Qty Pipe 20mm" })).toBeNull();
+    expect(
+      screen.queryByTestIdWithText(
+        RECOVER_DRAFT_DIALOG_TEST_IDS.titleHeading,
+        "Unsaved bill found",
+      ),
+    ).toBeNull();
+    expect(screen.queryByTestId(BILL_LINE_ROW_TEST_IDS.qtyInput)).toBeNull();
     const clearedDraft = fake.calls.find((fakeCall) => fakeCall.commandName === "bills.draft.save");
     expect(clearedDraft?.input).toEqual({ payload: null });
   });

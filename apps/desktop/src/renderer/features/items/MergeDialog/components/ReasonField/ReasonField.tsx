@@ -2,6 +2,7 @@ import { Flex, Text, TextArea } from "@radix-ui/themes";
 import { StatusMessage } from "../../../../../shared/components/StatusMessage";
 import { uiText } from "../../../../../shared/text/strings";
 import type { IReasonFieldProps } from "./types";
+import { REASON_FIELD_TEST_IDS as TEST_IDS } from "./constants";
 
 /** The required reason for a merge, and what went wrong if anything did (spec 002 T051). */
 export function ReasonField({ reason, error, onReason }: IReasonFieldProps) {
@@ -11,6 +12,7 @@ export function ReasonField({ reason, error, onReason }: IReasonFieldProps) {
       <Text as="label" size="2" weight="medium">
         {text.reason}
         <TextArea
+          data-testid={TEST_IDS.reasonInput}
           mt="1"
           placeholder={uiText.placeholders.merge.reason}
           value={reason}
@@ -18,7 +20,7 @@ export function ReasonField({ reason, error, onReason }: IReasonFieldProps) {
         />
       </Text>
       {error && (
-        <StatusMessage role="danger" label={text.errorLabel}>
+        <StatusMessage testId={TEST_IDS.errorMessage} role="danger" label={text.errorLabel}>
           {error}
         </StatusMessage>
       )}

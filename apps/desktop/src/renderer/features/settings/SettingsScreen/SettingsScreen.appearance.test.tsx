@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ShopProfile } from "@shopos/core";
 import { ToastProvider } from "../../../shared/components/Toast";
@@ -6,6 +6,8 @@ import { SettingsScreen } from "./SettingsScreen";
 import { ThemeProvider } from "../../../shared/theme/ThemeProvider";
 import { THEME_STORAGE_KEY } from "../../../shared/theme/constants";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
+import { THEME_PICKER_TEST_IDS } from "../../../shared/theme/ThemePicker/constants";
+import { screen } from "../../../../../tests/helpers/testIdQueries";
 
 const SHOP_PROFILE: ShopProfile = {
   name: "Prabhat Hardware",
@@ -39,17 +41,35 @@ describe("Settings screen: appearance (design guidelines 3.1)", () => {
   it("offers System, Light and Dark, with System chosen by default", async () => {
     renderSettings();
 
-    const systemChoice = await screen.findByRole("radio", { name: "System" });
+    const systemChoice = await screen.findByTestIdWithRole(THEME_PICKER_TEST_IDS.themeOption, {
+      role: "radio",
+      name: "System",
+    });
 
     expect(systemChoice.getAttribute("aria-checked")).toBe("true");
-    expect(screen.getByRole("radio", { name: "Light" })).toBeTruthy();
-    expect(screen.getByRole("radio", { name: "Dark" })).toBeTruthy();
+    expect(
+      screen.getByTestIdWithRole(THEME_PICKER_TEST_IDS.themeOption, {
+        role: "radio",
+        name: "Light",
+      }),
+    ).toBeTruthy();
+    expect(
+      screen.getByTestIdWithRole(THEME_PICKER_TEST_IDS.themeOption, {
+        role: "radio",
+        name: "Dark",
+      }),
+    ).toBeTruthy();
   });
 
   it("switches the whole app to dark and remembers it when Dark is chosen", async () => {
     renderSettings();
 
-    await userEvent.click(await screen.findByRole("radio", { name: "Dark" }));
+    await userEvent.click(
+      await screen.findByTestIdWithRole(THEME_PICKER_TEST_IDS.themeOption, {
+        role: "radio",
+        name: "Dark",
+      }),
+    );
 
     expect(document.querySelector(".radix-themes")?.classList.contains("dark")).toBe(true);
     expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe("dark");

@@ -3,6 +3,7 @@ import { uiText } from "../../text/strings";
 import { THEME_PREFERENCES } from "../constants";
 import type { ThemePreference } from "../types";
 import type { IThemePickerProps } from "./types";
+import { THEME_PICKER_TEST_IDS as TEST_IDS } from "./constants";
 
 /** System, Light or Dark. Every choice is a word, so nothing depends on how a colour looks. */
 export function ThemePicker({ preference, onChange }: IThemePickerProps) {
@@ -18,7 +19,11 @@ export function ThemePicker({ preference, onChange }: IThemePickerProps) {
         onValueChange={(selectedValue) => onChange(selectedValue as ThemePreference)}
       >
         {THEME_PREFERENCES.map((themePreference) => (
-          <SegmentedControl.Item key={themePreference} value={themePreference}>
+          <SegmentedControl.Item
+            data-testid={TEST_IDS.themeOption}
+            key={themePreference}
+            value={themePreference}
+          >
             {uiText.theme[themePreference]}
           </SegmentedControl.Item>
         ))}

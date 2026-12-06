@@ -1,10 +1,15 @@
-import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { BackupStatus, ShopProfile } from "@shopos/core";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { ToastProvider } from "../../../shared/components/Toast";
 import { SettingsScreen } from "./SettingsScreen";
+import { SETTINGS_SCREEN_TEST_IDS } from "./constants";
+import { PROFILE_TEXT_FIELD_TEST_IDS } from "./components/ProfileTextField/constants";
+import { BILL_SETTINGS_FIELDS_TEST_IDS } from "./components/BillSettingsFields/constants";
+import { SHOP_PROFILE_FIELDS_TEST_IDS } from "./components/ShopProfileFields/constants";
+import { TOAST_TEST_IDS } from "../../../shared/components/Toast/constants";
+import { screen } from "../../../../../tests/helpers/testIdQueries";
 
 const SHOP_PROFILE: ShopProfile = {
   name: "Prabhat Hardware",
@@ -37,8 +42,12 @@ function renderSettings(profile: ShopProfile = SHOP_PROFILE) {
 }
 
 const profileField = (labelText: string | RegExp) =>
-  screen.findByRole("textbox", { name: labelText });
-const saveButton = () => screen.getByRole("button", { name: "Save settings" }) as HTMLButtonElement;
+  screen.findByTestIdWithRole(PROFILE_TEXT_FIELD_TEST_IDS.input, {
+    role: "textbox",
+    name: labelText,
+  });
+const saveButton = () =>
+  screen.getByTestId(SETTINGS_SCREEN_TEST_IDS.saveButton) as HTMLButtonElement;
 
 /** Replaces what is in a field: clear, then type (a field with `{` needs it doubled for the typist). */
 async function replaceText(labelText: string | RegExp, newText: string) {
@@ -51,7 +60,7 @@ describe("SettingsScreen: the shop details", () => {
   it("shows the heading and every shop detail the bill prints", async () => {
     renderSettings();
 
-    expect(await screen.findByRole("heading", { name: "Settings" })).toBeTruthy();
+    expect(await screen.findByTestId(SETTINGS_SCREEN_TEST_IDS.titleHeading)).toBeTruthy();
     const values = await Promise.all(
       [
         "Shop name",
@@ -71,16 +80,21 @@ describe("SettingsScreen: the shop details", () => {
       "Thank you",
     ]);
     expect(
-      (screen.getByRole("radio", { name: "80 mm receipt" }) as HTMLButtonElement).getAttribute(
-        "aria-checked",
-      ),
+      (
+        screen.getByTestIdWithRole(BILL_SETTINGS_FIELDS_TEST_IDS.paperOption, {
+          role: "radio",
+          name: "80 mm receipt",
+        }) as HTMLButtonElement
+      ).getAttribute("aria-checked"),
     ).toBe("true");
   });
 
   it("says Loading until the shop details have arrived", () => {
     renderSettings();
 
-    expect(screen.getByText("Loading…")).toBeTruthy();
+    expect(
+      screen.getByTestIdWithText(SETTINGS_SCREEN_TEST_IDS.loadingText, "Loading…"),
+    ).toBeTruthy();
   });
 });
 
@@ -88,7 +102,10 @@ describe("SettingsScreen: the bill number preview and its warning", () => {
   it("shows how the next bill number will look, using the series code", async () => {
     renderSettings();
 
-    const preview = await screen.findByText(/Next bill number will look like/);
+    const preview = await screen.findByTestIdWithText(
+      SHOP_PROFILE_FIELDS_TEST_IDS.previewText,
+      /Next bill number will look like/,
+    );
 
     expect(preview.querySelector("b")!.textContent).toMatch(/^C1\/\d{2}-\d{2}\/000001$/);
   });
@@ -97,7 +114,10 @@ describe("SettingsScreen: the bill number preview and its warning", () => {
     renderSettings();
     await replaceText("Bill series code", "B2");
 
-    const preview = await screen.findByText(/Next bill number will look like/);
+    const preview = await screen.findByTestIdWithText(
+      SHOP_PROFILE_FIELDS_TEST_IDS.previewText,
+      /Next bill number will look like/,
+    );
 
     expect(preview.querySelector("b")!.textContent).toMatch(/^B2\/\d{2}-\d{2}\/000001$/);
   });
@@ -106,10 +126,15 @@ describe("SettingsScreen: the bill number preview and its warning", () => {
     renderSettings();
     await replaceText(/^Bill number format/, "SHOP-INVOICE/{seq}");
 
-    const warning = await screen.findByRole("alert");
+    const warning = await screen.findByTestId(SHOP_PROFILE_FIELDS_TEST_IDS.errorMessage);
 
     expect(warning.textContent).toMatch(/^Error Number could be \d+ characters; the limit is 16$/);
-    expect(screen.queryByText(/Next bill number will look like/)).toBeNull();
+    expect(
+      screen.queryByTestIdWithText(
+        SHOP_PROFILE_FIELDS_TEST_IDS.previewText,
+        /Next bill number will look like/,
+      ),
+    ).toBeNull();
     expect(saveButton().disabled).toBe(true);
   });
 
@@ -117,7 +142,7 @@ describe("SettingsScreen: the bill number preview and its warning", () => {
     renderSettings();
     await replaceText(/^Bill number format/, "{series}/{fy}");
 
-    expect((await screen.findByRole("alert")).textContent).toBe(
+    expect((await screen.findByTestId(SHOP_PROFILE_FIELDS_TEST_IDS.errorMessage)).textContent).toBe(
       "Error Template must contain {seq}",
     );
     expect(saveButton().disabled).toBe(true);
@@ -128,11 +153,16 @@ describe("SettingsScreen: saving the shop details", () => {
   it("sends the edited details and says Settings saved", async () => {
     const fake = renderSettings();
     await replaceText("Shop name", "Prabhat Paints");
-    await userEvent.click(await screen.findByRole("radio", { name: "58 mm receipt" }));
+    await userEvent.click(
+      await screen.findByTestIdWithRole(BILL_SETTINGS_FIELDS_TEST_IDS.paperOption, {
+        role: "radio",
+        name: "58 mm receipt",
+      }),
+    );
 
     await userEvent.click(saveButton());
 
-    expect(await screen.findByText("Settings saved")).toBeTruthy();
+    expect(await screen.findByTestIdWithText(TOAST_TEST_IDS.text, "Settings saved")).toBeTruthy();
     const sent = fake.calls.find((fakeCall) => fakeCall.commandName === "settings.update");
     expect(sent?.input).toEqual({ ...SHOP_PROFILE, name: "Prabhat Paints", receiptWidth: "58mm" });
   });

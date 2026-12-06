@@ -2,6 +2,7 @@ import { Box, Flex, Select, Text, TextField } from "@radix-ui/themes";
 import { FAMILY_KINDS, type FamilyKind } from "@shopos/core";
 import { uiText } from "../../../../../shared/text/strings";
 import type { IFamilyHeaderFieldsProps, ILabelledSelectProps } from "./types";
+import { FAMILY_HEADER_FIELDS_TEST_IDS as TEST_IDS } from "./constants";
 
 /** Radix Select needs a non-empty value, so "no category" and "no brand" use this one. */
 const NONE = "none";
@@ -17,10 +18,14 @@ function LabelledSelect({ label, value, options, onChange }: ILabelledSelectProp
           value={value || NONE}
           onValueChange={(chosen) => onChange(chosen === NONE ? "" : chosen)}
         >
-          <Select.Trigger className="shopos-full-width" aria-label={label} />
+          <Select.Trigger
+            data-testid={TEST_IDS.select}
+            className="shopos-full-width"
+            aria-label={label}
+          />
           <Select.Content>
             {options.map((option) => (
-              <Select.Item key={option.value} value={option.value}>
+              <Select.Item data-testid={TEST_IDS.option} key={option.value} value={option.value}>
                 {option.label}
               </Select.Item>
             ))}
@@ -42,6 +47,7 @@ export function FamilyHeaderFields(props: IFamilyHeaderFieldsProps) {
           {text.name} *
         </Text>
         <TextField.Root
+          data-testid={TEST_IDS.familyNameInput}
           size="3"
           autoFocus
           maxLength={120}

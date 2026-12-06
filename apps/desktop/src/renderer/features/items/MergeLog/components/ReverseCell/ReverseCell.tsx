@@ -3,6 +3,7 @@ import { StatusBadge } from "../../../../../shared/components/StatusBadge";
 import { LAYOUT } from "../../../../../shared/constants/layout";
 import { uiText } from "../../../../../shared/text/strings";
 import type { IReasonBoxProps, IReverseCellProps } from "./types";
+import { REVERSE_CELL_TEST_IDS as TEST_IDS } from "./constants";
 
 /** The box for why the merge is reversed, and the button that confirms it. */
 function ReasonBox({ reason, onReason, onConfirm }: IReasonBoxProps) {
@@ -11,13 +12,19 @@ function ReasonBox({ reason, onReason, onConfirm }: IReasonBoxProps) {
     <Flex gap="2" align="center" wrap="wrap">
       <Box width={LAYOUT.reasonFieldWidth}>
         <TextField.Root
+          data-testid={TEST_IDS.reasonInput}
           aria-label={text.reason}
           placeholder={uiText.placeholders.merge.reverseReason}
           value={reason}
           onChange={(event) => onReason(event.target.value)}
         />
       </Box>
-      <Button size="2" color="amber" onClick={onConfirm}>
+      <Button
+        data-testid={TEST_IDS.confirmReverseButton}
+        size="2"
+        color="amber"
+        onClick={onConfirm}
+      >
         {text.confirm}
       </Button>
     </Flex>
@@ -33,10 +40,11 @@ export function ReverseCell({
   ...actions
 }: IReverseCellProps) {
   const text = uiText.mergeLog;
-  if (isReversed) return <StatusBadge role="neutral" label={text.reversed} />;
+  if (isReversed)
+    return <StatusBadge testId={TEST_IDS.reversedBadge} role="neutral" label={text.reversed} />;
   if (daysLeft === 0)
     return (
-      <Text size="2" color="gray">
+      <Text data-testid={TEST_IDS.expiredText} size="2" color="gray">
         {text.closed}
       </Text>
     );
@@ -46,10 +54,15 @@ export function ReverseCell({
     <ReasonBox reason={reason} onReason={actions.onReason} onConfirm={actions.onConfirm} />
   ) : (
     <Flex gap="2" align="center">
-      <Button size="2" variant="soft" onClick={actions.onStartReverse}>
+      <Button
+        data-testid={TEST_IDS.reverseButton}
+        size="2"
+        variant="soft"
+        onClick={actions.onStartReverse}
+      >
         {text.reverse}
       </Button>
-      <Text size="2" color="gray">
+      <Text data-testid={TEST_IDS.daysLeftText} size="2" color="gray">
         {daysText}
       </Text>
     </Flex>

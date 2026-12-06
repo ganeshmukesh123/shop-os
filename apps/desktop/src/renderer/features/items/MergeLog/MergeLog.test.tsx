@@ -1,4 +1,3 @@
-import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { IMergeListRow, ItemsMergeReverseInput } from "@shopos/core";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
@@ -6,6 +5,9 @@ import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { uiText } from "../../../shared/text/strings";
 import { MergeLogDialog } from "./MergeLogDialog";
 import { reversalDaysLeft } from "./reversalDaysLeft";
+import { MERGE_LOG_ROW_TEST_IDS } from "./components/MergeLogRow/constants";
+import { REVERSE_CELL_TEST_IDS } from "./components/ReverseCell/constants";
+import { screen, within } from "../../../../../tests/helpers/testIdQueries";
 
 /** Spec 002 T051, log half: past merges, with Reverse and the days left until the window closes. */
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -55,27 +57,44 @@ async function openLog() {
 }
 
 const rowOf = async (name: string) =>
-  (await screen.findByRole("rowheader", { name: new RegExp(name) })).closest("tr")!;
+  (
+    await screen.findByTestIdWithRole(MERGE_LOG_ROW_TEST_IDS.nameRowHeader, {
+      role: "rowheader",
+      name: new RegExp(name),
+    })
+  ).closest("tr")!;
 
 describe("MergeLogDialog (spec 002 T051)", () => {
   it("says for each merge whether it can still be reversed, and for how many days", async () => {
     await openLog();
 
-    expect(within(await rowOf("Pipe PVC one inch")).getByText("20 days left")).toBeTruthy();
-    expect(within(await rowOf("Pipe 1in")).getByText(uiText.mergeLog.reversed)).toBeTruthy();
-    expect(within(await rowOf("PVC pipe 1")).getByText(uiText.mergeLog.closed)).toBeTruthy();
+    expect(
+      within(await rowOf("Pipe PVC one inch")).getByTestIdWithText(
+        REVERSE_CELL_TEST_IDS.daysLeftText,
+        "20 days left",
+      ),
+    ).toBeTruthy();
+    expect(
+      within(await rowOf("Pipe 1in")).getByTestIdWithText(
+        REVERSE_CELL_TEST_IDS.reversedBadge,
+        uiText.mergeLog.reversed,
+      ),
+    ).toBeTruthy();
+    expect(
+      within(await rowOf("PVC pipe 1")).getByTestIdWithText(
+        REVERSE_CELL_TEST_IDS.expiredText,
+        uiText.mergeLog.closed,
+      ),
+    ).toBeTruthy();
   });
 
   it("reverses an open merge with a reason, then reloads", async () => {
     const { fake, onReversed } = await openLog();
     const row = await rowOf("Pipe PVC one inch");
 
-    await userEvent.click(within(row).getByRole("button", { name: uiText.mergeLog.reverse }));
-    await userEvent.type(
-      within(row).getByRole("textbox", { name: uiText.mergeLog.reason }),
-      "Mistake",
-    );
-    await userEvent.click(within(row).getByRole("button", { name: uiText.mergeLog.confirm }));
+    await userEvent.click(within(row).getByTestId(REVERSE_CELL_TEST_IDS.reverseButton));
+    await userEvent.type(within(row).getByTestId(REVERSE_CELL_TEST_IDS.reasonInput), "Mistake");
+    await userEvent.click(within(row).getByTestId(REVERSE_CELL_TEST_IDS.confirmReverseButton));
 
     const sent = fake.calls.find((call) => call.commandName === "items.merge.reverse")!
       .input as ItemsMergeReverseInput;

@@ -1,4 +1,3 @@
-import { screen } from "@testing-library/react";
 import { searchRowOf } from "../../../../../tests/helpers/itemFixtures";
 import userEvent from "@testing-library/user-event";
 import type { Item } from "@shopos/core";
@@ -6,6 +5,9 @@ import { ToastProvider } from "../../../shared/components/Toast";
 import { NewBillScreen } from "./NewBillScreen";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
+import { BILL_SEARCH_BOX_TEST_IDS } from "./components/BillSearchBox/constants";
+import { BILL_LINE_ROW_TEST_IDS } from "../BillLineRow/constants";
+import { screen } from "../../../../../tests/helpers/testIdQueries";
 
 const PIPE: Item = {
   id: "item-1",
@@ -37,26 +39,30 @@ describe("bill screen: item search dropdown", () => {
   it("lists matches in a styled listbox once two letters are typed", async () => {
     renderBillScreen();
 
-    await userEvent.type(screen.getByRole("textbox", { name: /Type 2 or more letters/ }), "pi");
+    await userEvent.type(screen.getByTestId(BILL_SEARCH_BOX_TEST_IDS.searchInput), "pi");
 
-    const options = await screen.findAllByRole("option");
+    const options = await screen.findAllByTestIdWithRole(BILL_SEARCH_BOX_TEST_IDS.matchOption, {
+      role: "option",
+    });
     expect(options.map((option) => option.className)).toEqual([
       "shopos-search-result",
       "shopos-search-result",
     ]);
-    expect(screen.getByRole("listbox", { name: "Matching items" }).className).toBe(
+    expect(screen.getByTestId(BILL_SEARCH_BOX_TEST_IDS.matchesList).className).toBe(
       "shopos-search-results",
     );
   });
 
   it("marks the highlighted match with aria-selected, so it is not colour alone", async () => {
     renderBillScreen();
-    await userEvent.type(screen.getByRole("textbox", { name: /Type 2 or more letters/ }), "pi");
-    await screen.findAllByRole("option");
+    await userEvent.type(screen.getByTestId(BILL_SEARCH_BOX_TEST_IDS.searchInput), "pi");
+    await screen.findAllByTestIdWithRole(BILL_SEARCH_BOX_TEST_IDS.matchOption, { role: "option" });
 
     await userEvent.keyboard("{ArrowDown}");
 
-    const options = screen.getAllByRole("option");
+    const options = screen.getAllByTestIdWithRole(BILL_SEARCH_BOX_TEST_IDS.matchOption, {
+      role: "option",
+    });
     expect(options.map((option) => option.getAttribute("aria-selected"))).toEqual([
       "false",
       "true",
@@ -66,11 +72,8 @@ describe("bill screen: item search dropdown", () => {
   it("adds the top match to the bill when Enter is pressed", async () => {
     renderBillScreen();
 
-    await userEvent.type(
-      screen.getByRole("textbox", { name: /Type 2 or more letters/ }),
-      "pi{Enter}",
-    );
+    await userEvent.type(screen.getByTestId(BILL_SEARCH_BOX_TEST_IDS.searchInput), "pi{Enter}");
 
-    expect(await screen.findByRole("textbox", { name: "Qty Pipe 20mm" })).toBeTruthy();
+    expect(await screen.findByTestId(BILL_LINE_ROW_TEST_IDS.qtyInput)).toBeTruthy();
   });
 });

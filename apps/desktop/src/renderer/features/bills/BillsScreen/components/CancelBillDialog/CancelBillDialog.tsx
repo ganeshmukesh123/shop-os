@@ -8,6 +8,7 @@ import { CancelReasonField } from "./CancelReasonField";
 import type { ICancelBillDialogProps } from "./types";
 import { useCancelBill } from "./useCancelBill";
 import { useReturnFocus } from "./useReturnFocus";
+import { CANCEL_BILL_DIALOG_TEST_IDS as TEST_IDS } from "./constants";
 
 /** Asks why a bill is cancelled (required, FR-017) and says what cancelling does before it is done. */
 export function CancelBillDialog({ bill, onClose, onCancelled }: ICancelBillDialogProps) {
@@ -19,13 +20,19 @@ export function CancelBillDialog({ bill, onClose, onCancelled }: ICancelBillDial
   const returnFocus = useReturnFocus();
   return (
     <AlertDialog.Root open onOpenChange={(isNowOpen) => !isNowOpen && !isBusy && onClose()}>
-      <AlertDialog.Content maxWidth={LAYOUT.cancelDialogWidth} onCloseAutoFocus={returnFocus}>
+      <AlertDialog.Content
+        data-testid={TEST_IDS.dialog}
+        maxWidth={LAYOUT.cancelDialogWidth}
+        onCloseAutoFocus={returnFocus}
+      >
         <AlertDialog.Title>{fillText(text.title, { number: bill.number })}</AlertDialog.Title>
-        <AlertDialog.Description size="2">{text.effect}</AlertDialog.Description>
+        <AlertDialog.Description data-testid={TEST_IDS.effectText} size="2">
+          {text.effect}
+        </AlertDialog.Description>
         <CancelReasonField reason={reason} onChange={setReason} isDisabled={isBusy} />
         {errorMessage && (
           <Flex mt="3">
-            <StatusMessage role="danger" label={uiText.status.error}>
+            <StatusMessage testId={TEST_IDS.errorMessage} role="danger" label={uiText.status.error}>
               {errorMessage}
             </StatusMessage>
           </Flex>

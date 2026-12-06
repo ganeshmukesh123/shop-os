@@ -1,10 +1,13 @@
-import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ShopProfile } from "@shopos/core";
 import { installFakeShopos } from "../../../../../../../tests/helpers/fakeShopos";
 import { renderWithTheme } from "../../../../../../../tests/helpers/renderWithTheme";
 import { SettingsScreen } from "../../SettingsScreen";
 import { ToastProvider } from "../../../../../shared/components/Toast";
+import { BACKUP_SECTION_TEST_IDS } from "../BackupSection/constants";
+import { RESTORE_BACKUP_DIALOG_TEST_IDS } from "./constants";
+import { TOAST_TEST_IDS } from "../../../../../shared/components/Toast/constants";
+import { screen } from "../../../../../../../tests/helpers/testIdQueries";
 
 const SHOP_PROFILE: ShopProfile = {
   name: "Prabhat Hardware",
@@ -44,7 +47,7 @@ function renderSettings(pickedFile: string | null) {
 }
 
 async function clickRestoreFromFile() {
-  await userEvent.click(await screen.findByRole("button", { name: "Restore from file" }));
+  await userEvent.click(await screen.findByTestId(BACKUP_SECTION_TEST_IDS.restoreButton));
 }
 
 describe("Restore from file on the Settings screen (task T084, FR-013b)", () => {
@@ -53,9 +56,18 @@ describe("Restore from file on the Settings screen (task T084, FR-013b)", () => 
 
     await clickRestoreFromFile();
 
-    expect(await screen.findByRole("alertdialog")).toBeTruthy();
-    expect(screen.getByLabelText("Last bill number you printed")).toBeTruthy();
-    expect(screen.getByText(/shopos-20261120-231500\.sqlite/)).toBeTruthy();
+    expect(
+      await screen.findByTestIdWithRole(RESTORE_BACKUP_DIALOG_TEST_IDS.dialog, {
+        role: "alertdialog",
+      }),
+    ).toBeTruthy();
+    expect(screen.getByTestId(RESTORE_BACKUP_DIALOG_TEST_IDS.lastBillInput)).toBeTruthy();
+    expect(
+      screen.getByTestIdWithText(
+        RESTORE_BACKUP_DIALOG_TEST_IDS.fileNameText,
+        /shopos-20261120-231500\.sqlite/,
+      ),
+    ).toBeTruthy();
   });
 
   it("shows the next bill and the lost numbers first, then restores that plan", async () => {
@@ -63,15 +75,20 @@ describe("Restore from file on the Settings screen (task T084, FR-013b)", () => 
     await clickRestoreFromFile();
 
     await userEvent.type(
-      await screen.findByLabelText("Last bill number you printed"),
+      await screen.findByTestId(RESTORE_BACKUP_DIALOG_TEST_IDS.lastBillInput),
       "C1/26-27/000126",
     );
-    await userEvent.click(screen.getByRole("button", { name: "Check bill numbers" }));
+    await userEvent.click(
+      screen.getByTestId(RESTORE_BACKUP_DIALOG_TEST_IDS.checkBillNumbersButton),
+    );
     expect(
-      await screen.findByText(/Bill numbers 121 to 126 will be recorded as lost in the restore\./),
+      await screen.findByTestIdWithText(
+        RESTORE_BACKUP_DIALOG_TEST_IDS.planMessage,
+        /Bill numbers 121 to 126 will be recorded as lost in the restore\./,
+      ),
     ).toBeTruthy();
     expect(fake.calls.some((call) => call.commandName === "backup.restore")).toBe(false);
-    await userEvent.click(screen.getByRole("button", { name: "Restore and restart" }));
+    await userEvent.click(screen.getByTestId(RESTORE_BACKUP_DIALOG_TEST_IDS.restoreButton));
 
     expect(fake.calls.at(-1)).toEqual({
       commandName: "backup.restore",
@@ -84,7 +101,12 @@ describe("Restore from file on the Settings screen (task T084, FR-013b)", () => 
         },
       },
     });
-    expect(await screen.findByText(/The next bill will be C1\/26-27\/000127\./)).toBeTruthy();
+    expect(
+      await screen.findByTestIdWithText(
+        TOAST_TEST_IDS.text,
+        /The next bill will be C1\/26-27\/000127\./,
+      ),
+    ).toBeTruthy();
   });
 
   it("does nothing when the owner cancels the file dialog", async () => {
@@ -92,7 +114,7 @@ describe("Restore from file on the Settings screen (task T084, FR-013b)", () => 
 
     await clickRestoreFromFile();
 
-    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(screen.queryByTestId(RESTORE_BACKUP_DIALOG_TEST_IDS.dialog)).toBeNull();
     expect(fake.calls.some((call) => call.commandName === "backup.restore")).toBe(false);
   });
 
@@ -100,9 +122,9 @@ describe("Restore from file on the Settings screen (task T084, FR-013b)", () => 
     const fake = renderSettings("/backups/shopos-20261120-231500.sqlite");
     await clickRestoreFromFile();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    await userEvent.click(await screen.findByTestId(RESTORE_BACKUP_DIALOG_TEST_IDS.cancelButton));
 
-    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(screen.queryByTestId(RESTORE_BACKUP_DIALOG_TEST_IDS.dialog)).toBeNull();
     expect(fake.calls.some((call) => call.commandName === "backup.restore")).toBe(false);
   });
 });
