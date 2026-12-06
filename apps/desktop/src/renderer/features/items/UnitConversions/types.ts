@@ -1,5 +1,5 @@
 import type { IUnit, IUnitConversion } from "@shopos/core";
-import type { IConversionRow } from "./useUnitConversions";
+import type { IConversionRow, IConversionRowIssues } from "./useUnitConversions";
 
 export interface IUnitConversionsProps {
   variantId: string;
@@ -11,6 +11,8 @@ export interface IUnitConversionsProps {
 
 export interface IConversionRowFieldsProps {
   row: IConversionRow;
+  /** What the last Save refused in this row */
+  issues: IConversionRowIssues;
   baseUnit: string;
   unitOptions: readonly IUnit[];
   onUnit: (uomCode: string) => void;

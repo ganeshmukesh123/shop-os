@@ -32,3 +32,9 @@ export function toRules(rows: readonly IChargeRowText[]): ITintChargeRow[] | nul
   const isComplete = rules.every((rule) => rule.declaredQtyMilli > 0 && rule.chargePaise !== null);
   return isComplete ? rules.map((rule) => ({ ...rule, chargePaise: rule.chargePaise! })) : null;
 }
+
+/** Which boxes of a row `toRules` refuses: a pack size not above 0, or a charge that is not rupees. */
+export const chargeRowIssues = (row: IChargeRowText) => ({
+  isSizeInvalid: (parseQuantity(row.sizeText) ?? 0) <= 0,
+  isChargeInvalid: parseRupees(row.chargeText) === null,
+});

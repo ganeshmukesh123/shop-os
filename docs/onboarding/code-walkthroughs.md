@@ -1483,7 +1483,7 @@ under the search → tap one.
 | # | Tag | Code | What happens |
 |---|---|---|---|
 | 1 | UI | `tinting/TintCharges/hooks/useChargeRules/useChargeRules.ts:19` | IPC `tint.charges.list`. Editing is **locked** until it loads; a failure shows Retry |
-| 2 | UI | `TintCharges/hooks/useTintCharges/useTintCharges.ts:31` | Each row: size, unit (L, ml, kg…), charge. Incomplete → message. IPC `tint.charges.save {rules}` |
+| 2 | UI | `TintCharges/hooks/useTintCharges/useTintCharges.ts:31` | Each row: size, unit (L, ml, kg…), charge. Incomplete → message, and the size or charge box still wrong is marked `aria-invalid` (`chargeRowIssues`). IPC `tint.charges.save {rules}` |
 | 3 | SVC | `TintService.ts:127` → `TintChargeRepository.ts:40` | **BEGIN**; delete every rule, insert the new list; **COMMIT** |
 
 The lock matters: save **replaces** every rule, so saving rows that never

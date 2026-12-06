@@ -1,7 +1,7 @@
 import { formatQuantity, parseQuantity, type IUnitConversion } from "@shopos/core";
 import { fillText } from "../../../../shared/text/fillText";
 import { uiText } from "../../../../shared/text/strings";
-import type { IConversionRow } from "./types";
+import type { IConversionRow, IConversionRowIssues } from "./types";
 
 /** A key for React to tell rows apart; never saved. */
 const newRowKey = () => crypto.randomUUID();
@@ -49,4 +49,26 @@ export function buildConversions(rows: readonly IConversionRow[]): {
     factorMilli: parseQuantity(row.holdsText) ?? 0,
   }));
   return { errors, conversions: errors.length === 0 ? conversions : [] };
+}
+
+/** What is wrong in each row, by row key; rows with nothing wrong are left out. */
+export function conversionRowIssues(
+  rows: readonly IConversionRow[],
+): Record<string, IConversionRowIssues> {
+  const codeCounts = new Map<string, number>();
+  rows.forEach((row) => codeCounts.set(row.uomCode, (codeCounts.get(row.uomCode) ?? 0) + 1));
+  return Object.fromEntries(
+    rows.flatMap((row) => {
+      const factorMilli = parseQuantity(row.holdsText);
+      const found: IConversionRowIssues = {
+        ...(row.uomCode === "" || (codeCounts.get(row.uomCode) ?? 0) > 1
+          ? { isUnitInvalid: true }
+          : {}),
+        ...(row.uomCode !== "" && (factorMilli === null || factorMilli === 0)
+          ? { isHoldsInvalid: true }
+          : {}),
+      };
+      return Object.keys(found).length > 0 ? [[row.key, found]] : [];
+    }),
+  );
 }
