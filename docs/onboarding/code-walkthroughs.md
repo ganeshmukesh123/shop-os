@@ -587,7 +587,7 @@ bill screen.
 | 9 | REPO | `:60` → `BillRepository.ts:158` `findByClientBillId` | Already saved with this id → return **that** bill (no new number, no stock change) |
 | 10 | SVC | `:72` → `enteredUnits.ts:19` `toBaseLines` | A line typed in another unit ("2 roll") is turned into the base unit with the item's conversion (2 roll × 90 m = 180 m); the typed unit and quantity are kept for the bill line. No such conversion → `UNKNOWN_UNIT` (W32) |
 | 11 | REPO | `:73-80` | For each line: `items.get` → `NOT_FOUND`; inactive → `ITEM_INACTIVE`; `assertQuantity` → `INVALID_QUANTITY` |
-| 12 | SVC | `:82` → `tintedLines.ts:73` `prepareTintedLine` | A tinted can (line with `tint`) is checked and priced **before anything is written**: its formula, the colorant ml, the price (shade price, or base price + tint charge) and the cost (W35) |
+| 12 | SVC | `:82` → `tintedLines.ts:77` `prepareTintedLine` | A tinted can (line with `tint`) is checked and priced **before anything is written**: its formula, the colorant ml, the price (shade price, or base price + tint charge) and the cost (W35) |
 | 13 | CORE | `:83-90` → `core/billing.ts` `computeBill` | A tinted line's rate is replaced by the price from step 12. Line amounts [30000, 54960], total 84960; bad discount → `INVALID_DISCOUNT` |
 | 14 | CORE | `:93-95` | `billedAt = now`; `businessDateOf(billedAt, shop zone)` = "2026-11-22"; FY "26-27" |
 | 15 | REPO | `:96` → `BillRepository.ts:68` `nextSeq` | `INSERT … ON CONFLICT DO UPDATE last_seq = last_seq + 1 RETURNING` → 123 |
@@ -1429,7 +1429,7 @@ can (W35), the item history (W41).
 | 2 | UI | `shared/hooks/useShadeSearch/useShadeSearch.ts:22` | IPC `tint.shades.search {query}` → `TintService.ts:46` → `TintRepository.ts:73`; an answer for an older query is never shown |
 | 3 | UI | `useTintPicker.ts:22-41` `choose` | Shade **and** can chosen → `resolveOutcome.ts:10` IPC `tint.resolve {productFamilyId, shadeId, packVariantId}`; each choice is numbered, so a slow reply for Sky Blue never lands under Rose |
 | 4 | SVC | `tinting/tintResolve.ts:75` `resolveTint` | `formulaFor`: the can's base type and pack size → `core/tinting/resolveTintFormula.ts` picks the base can and the shade's **current** (highest version) formula. A merged can's formula is used if the survivor has none |
-| 5 | SVC | → `BillingService/tintedLines.ts:73` `prepareTintedLine` | Colorants must be stocked in ml; price = `core/tinting/tintPricing.ts` `tintLinePrice`: the **shade price** if set, else base price + the **tint charge** for the can's declared size (W37); cost = base purchase + colorant ml × price per ml, or unknown |
+| 5 | SVC | → `BillingService/tintedLines.ts:77` `prepareTintedLine` | Colorants must be stocked in ml; price = `core/tinting/tintPricing.ts` `tintLinePrice`: the **shade price** if set (one saved on a can merged into this one follows it, `BillingService/shadePrice.ts`), else base price + the **tint charge** for the can's declared size (W37); cost = base purchase + colorant ml × price per ml, or unknown |
 | 6 | UI | `FormulaArea` | Shows the mix ("Blue 4 ml, Black 1.5 ml"), each colorant's stock, the price |
 | 7 | UI | `TintPicker.tsx:16-19` → `tintPick.ts` | **Add** → `useBillForm.ts:109` `addTintedItem`: always a new line, rate = the resolved price, label with the shade name |
 | 8 | SVC | W12 steps 12, 21 | On save the line is checked and priced **again**; colorant ml × cans come off stock |

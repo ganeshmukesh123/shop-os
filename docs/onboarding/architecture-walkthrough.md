@@ -624,7 +624,7 @@ Feature 002 added these (each in its own folder):
 | `MergeRepository` | `item_merge_log`, `stock_movement`, `item_batch` | `balancesOf`, `insertLog`, `moveStock`, `setMergedInto`, `getLog`, `isReversed` |
 | `HistoryRepository` | `stock_movement` + `bill` + `item_merge_log` | `eventsOf`, `mergedVariants` |
 | `ExceptionRepository` | `exception_event` | `openOnce`, `list`, `get`, `resolve` |
-| `TintRepository` | `tint_shade`, `tint_formula`, `tint_formula_line`, `tint_shade_price` | `searchShades`, `insertShade`, `formulasFor`, `highestVersion`, `insertFormula`, `shadePrice`, `customShadesFor`, `findLibraryShade` |
+| `TintRepository` | `tint_shade`, `tint_formula`, `tint_formula_line`, `tint_shade_price` | `searchShades`, `insertShade`, `formulasFor`, `highestVersion`, `insertFormula`, `shadePrices`, `customShadesFor`, `findLibraryShade` |
 | `TintChargeRepository` (same folder) | `tint_charge_rule` | `listCharges`, `replaceCharges` |
 | `BillTintRepository` | `bill_line_tint` | `insertColorants`, `tintedLinesFor` |
 | `ImportRepository` | families, variants, shades | `existing`, `liveVariantIds`, `tintCatalogue` |
@@ -695,6 +695,7 @@ main/services/                (one folder per service, tests beside it)
 |-- BillingService/          save, list, get, cancel bill; draft; gaps
 |   |-- enteredUnits.ts      a line in rolls -> metres
 |   |-- tintedLines.ts       check and price a tinted can
+|   |-- shadePrice.ts        a shade's own price, followed over merges
 |   `-- tintedMovements.ts   colorant rows and their movements
 |-- SettingsService/         settings, theme, clock check
 |-- PrintService/            print, export PDF (reads only)

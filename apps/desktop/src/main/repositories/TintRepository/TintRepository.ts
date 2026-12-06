@@ -167,16 +167,17 @@ export class TintRepository {
     );
   }
 
-  /** The shade's own price on this base can, when the shade price list has one (FR-015). */
-  shadePrice(shadeId: string, baseVariantId: string): number | null {
-    const priceRow = this.databaseHandle
-      .select({ pricePaise: tintShadePrice.pricePaise })
+  /** Every loaded price of a shade, one per base can, most recently saved first (FR-015). */
+  shadePrices(shadeId: string): { baseVariantId: string; pricePaise: number }[] {
+    return this.databaseHandle
+      .select({
+        baseVariantId: tintShadePrice.baseVariantId,
+        pricePaise: tintShadePrice.pricePaise,
+      })
       .from(tintShadePrice)
-      .where(
-        and(eq(tintShadePrice.shadeId, shadeId), eq(tintShadePrice.baseVariantId, baseVariantId)),
-      )
-      .get();
-    return priceRow?.pricePaise ?? null;
+      .where(and(eq(tintShadePrice.shadeId, shadeId), eq(tintShadePrice.shopId, this.ctx.shopId)))
+      .orderBy(desc(tintShadePrice.updatedAt), desc(tintShadePrice.id))
+      .all();
   }
 
   /** Every formula of a shade, for any base can. */

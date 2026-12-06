@@ -217,7 +217,7 @@ A shade file never makes a brand (owner decision C, 2026-12-05): its Brand cell 
 
 ### `tint_shade_price`
 
-`shade_id`, `base_variant_id`, `price_paise` above 0, `UNIQUE(shade_id, base_variant_id)` (one price per shade and base can; accepted 2026-11-28, PR #165). When present, it is the line price and no charge is added (FR-015).
+`shade_id`, `base_variant_id`, `price_paise` above 0, `UNIQUE(shade_id, base_variant_id)` (one price per shade and base can; accepted 2026-11-28, PR #165). When present, it is the line price and no charge is added (FR-015). A price saved against a can that is later merged applies to the surviving can while the merge stands: the surviving can's own price wins, and among merged cans the most recently saved one (issue 269). The row itself is not moved.
 
 ## Sales (changed)
 
