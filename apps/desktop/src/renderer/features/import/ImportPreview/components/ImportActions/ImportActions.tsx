@@ -2,6 +2,7 @@ import { Button, Flex } from "@radix-ui/themes";
 import { StatusMessage } from "../../../../../shared/components/StatusMessage";
 import { uiText } from "../../../../../shared/text/strings";
 import type { IImportActionsProps } from "./types";
+import { IMPORT_ACTIONS_TEST_IDS as TEST_IDS } from "./constants";
 
 /** What went wrong, if anything, then Close and Confirm import (spec 002 T080). */
 export function ImportActions({ error, canConfirm, onClose, onConfirm }: IImportActionsProps) {
@@ -17,7 +18,12 @@ export function ImportActions({ error, canConfirm, onClose, onConfirm }: IImport
         <Button size="3" variant="soft" color="gray" onClick={onClose}>
           {uiText.common.close}
         </Button>
-        <Button size="3" disabled={!canConfirm} onClick={onConfirm}>
+        <Button
+          data-testid={TEST_IDS.confirmImportButton}
+          size="3"
+          disabled={!canConfirm}
+          onClick={onConfirm}
+        >
           {text.confirm}
         </Button>
       </Flex>

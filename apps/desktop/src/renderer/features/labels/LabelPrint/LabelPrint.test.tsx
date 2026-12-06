@@ -1,4 +1,3 @@
-import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { LabelsExportPdfInput, LabelsPrintInput } from "@shopos/core";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
@@ -6,6 +5,10 @@ import { buildItem } from "../../../../../tests/helpers/itemFixtures";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { uiText } from "../../../shared/text/strings";
 import { LabelPrint } from "./LabelPrint";
+import { ITEM_CHOOSER_TEST_IDS } from "./components/ItemChooser/constants";
+import { LABEL_ACTIONS_TEST_IDS } from "./components/LabelActions/constants";
+import { LABEL_OPTIONS_TEST_IDS } from "./components/LabelOptions/constants";
+import { screen } from "../../../../../tests/helpers/testIdQueries";
 
 /** Spec 002 T081 (FR-ITM-013, quickstart 4 step 3): choose items, layout and kind; PDF or print. */
 const ELBOW = buildItem({ id: "elbow", name: "Elbow 1 in" });
@@ -25,9 +28,14 @@ function renderLabels() {
 
 async function addBoth() {
   const text = uiText.labels;
-  await userEvent.type(screen.getByRole("textbox", { name: text.findItem }), "1 in");
-  await userEvent.click(await screen.findByRole("button", { name: `${text.add}: Elbow 1 in` }));
-  await userEvent.click(screen.getByRole("button", { name: `${text.add}: Tee 1 in` }));
+  await userEvent.type(screen.getByTestId(ITEM_CHOOSER_TEST_IDS.searchInput), "1 in");
+  await userEvent.click(
+    await screen.findByTestIdWithRole(ITEM_CHOOSER_TEST_IDS.addButton, {
+      role: "button",
+      name: `${text.add}: Elbow 1 in`,
+    }),
+  );
+  await userEvent.click(screen.getByTestId(ITEM_CHOOSER_TEST_IDS.addButton));
 }
 
 describe("LabelPrint (spec 002 T081)", () => {
@@ -35,7 +43,7 @@ describe("LabelPrint (spec 002 T081)", () => {
     const { fake, onDone } = renderLabels();
     await addBoth();
 
-    await userEvent.click(screen.getByRole("button", { name: uiText.labels.exportPdf }));
+    await userEvent.click(screen.getByTestId(LABEL_ACTIONS_TEST_IDS.exportPdfButton));
 
     const sent = fake.calls.find((call) => call.commandName === "labels.exportPdf")!
       .input as LabelsExportPdfInput;
@@ -53,12 +61,14 @@ describe("LabelPrint (spec 002 T081)", () => {
   it("prints shelf tags one per label, and needs an item first", async () => {
     const { fake, onDone } = renderLabels();
     const text = uiText.labels;
-    expect(screen.getByRole("button", { name: text.print }).hasAttribute("disabled")).toBe(true);
+    expect(screen.getByTestId(LABEL_ACTIONS_TEST_IDS.printButton).hasAttribute("disabled")).toBe(
+      true,
+    );
     await addBoth();
 
-    await userEvent.click(screen.getByRole("radio", { name: text.layouts.single }));
-    await userEvent.click(screen.getByRole("radio", { name: text.kinds.shelf }));
-    await userEvent.click(screen.getByRole("button", { name: text.print }));
+    await userEvent.click(screen.getByTestId(LABEL_OPTIONS_TEST_IDS.singleLayoutOption));
+    await userEvent.click(screen.getByTestId(LABEL_OPTIONS_TEST_IDS.shelfTagOption));
+    await userEvent.click(screen.getByTestId(LABEL_ACTIONS_TEST_IDS.printButton));
 
     const sent = fake.calls.find((call) => call.commandName === "labels.print")!
       .input as LabelsPrintInput;

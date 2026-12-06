@@ -1,10 +1,12 @@
-import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { IUnit, VariantsSetConversionsInput } from "@shopos/core";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { uiText } from "../../../shared/text/strings";
 import { UnitConversions } from "./UnitConversions";
+import { CONVERSION_ROW_FIELDS_TEST_IDS } from "./components/ConversionRowFields/constants";
+import { UNIT_CONVERSIONS_TEST_IDS } from "./constants";
+import { screen } from "../../../../../tests/helpers/testIdQueries";
 
 /** Spec 002 T037: a variant's other units, with the live example "1 roll = 90 metre". */
 const UNITS: IUnit[] = [
@@ -39,49 +41,62 @@ describe("UnitConversions (spec 002 T037)", () => {
     renderConversions();
 
     expect(
-      (screen.getByRole("textbox", { name: "Holds (metre) for roll" }) as HTMLInputElement).value,
+      (screen.getByTestId(CONVERSION_ROW_FIELDS_TEST_IDS.holdsInput) as HTMLInputElement).value,
     ).toBe("90");
-    expect(screen.getByText("1 roll = 90 metre")).toBeTruthy();
+    expect(
+      screen.getByTestIdWithText(CONVERSION_ROW_FIELDS_TEST_IDS.exampleText, "1 roll = 90 metre"),
+    ).toBeTruthy();
   });
 
   it("updates the example as the quantity is typed, and saves it in thousandths", async () => {
     const { sentInputs } = renderConversions();
-    const holds = screen.getByRole("textbox", { name: "Holds (metre) for roll" });
+    const holds = screen.getByTestId(CONVERSION_ROW_FIELDS_TEST_IDS.holdsInput);
 
     await userEvent.clear(holds);
     await userEvent.type(holds, "45.5");
-    await userEvent.click(screen.getByRole("button", { name: uiText.family.units.save }));
+    await userEvent.click(screen.getByTestId(UNIT_CONVERSIONS_TEST_IDS.saveUnitsButton));
 
-    expect(screen.getByText("1 roll = 45.5 metre")).toBeTruthy();
+    expect(
+      screen.getByTestIdWithText(CONVERSION_ROW_FIELDS_TEST_IDS.exampleText, "1 roll = 45.5 metre"),
+    ).toBeTruthy();
     expect(sentInputs()).toEqual([
       { variantId: "wire", conversions: [{ uomCode: "roll", factorMilli: 45_500 }] },
     ]);
-    expect(await screen.findByText(uiText.family.units.saved)).toBeTruthy();
+    expect(
+      await screen.findByTestIdWithText(
+        UNIT_CONVERSIONS_TEST_IDS.savedMessage,
+        uiText.family.units.saved,
+      ),
+    ).toBeTruthy();
   });
 
   it("never offers the base unit, and refuses a zero quantity without sending", async () => {
     const { sentInputs } = renderConversions();
-    const holds = screen.getByRole("textbox", { name: "Holds (metre) for roll" });
+    const holds = screen.getByTestId(CONVERSION_ROW_FIELDS_TEST_IDS.holdsInput);
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Unit for roll" }));
-    const offered = (await screen.findAllByRole("option")).map((option) => option.textContent);
+    await userEvent.click(screen.getByTestId(CONVERSION_ROW_FIELDS_TEST_IDS.unitSelect));
+    const offered = (
+      await screen.findAllByTestIdWithRole(CONVERSION_ROW_FIELDS_TEST_IDS.unitOption, {
+        role: "option",
+      })
+    ).map((option) => option.textContent);
     await userEvent.keyboard("{Escape}");
     await userEvent.clear(holds);
     await userEvent.type(holds, "0");
-    await userEvent.click(screen.getByRole("button", { name: uiText.family.units.save }));
+    await userEvent.click(screen.getByTestId(UNIT_CONVERSIONS_TEST_IDS.saveUnitsButton));
 
     expect(offered).toEqual(["Box", "Roll"]);
-    expect((await screen.findByRole("alert")).textContent).toContain("roll");
+    expect(
+      (await screen.findByTestId(UNIT_CONVERSIONS_TEST_IDS.errorMessage)).textContent,
+    ).toContain("roll");
     expect(sentInputs()).toEqual([]);
   });
 
   it("removes a unit and saves the list without it", async () => {
     const { sentInputs } = renderConversions();
 
-    await userEvent.click(
-      screen.getByRole("button", { name: `${uiText.family.units.remove} roll` }),
-    );
-    await userEvent.click(screen.getByRole("button", { name: uiText.family.units.save }));
+    await userEvent.click(screen.getByTestId(CONVERSION_ROW_FIELDS_TEST_IDS.removeButton));
+    await userEvent.click(screen.getByTestId(UNIT_CONVERSIONS_TEST_IDS.saveUnitsButton));
 
     expect(sentInputs()).toEqual([{ variantId: "wire", conversions: [] }]);
   });

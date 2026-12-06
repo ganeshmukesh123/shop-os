@@ -50,7 +50,7 @@ apps/desktop/src/renderer/
 BillLineRow/
   BillLineRow.tsx
   BillLineRow.module.scss      styles (Radix tokens only, no hex colours)
-  constants.ts                 this component's constants (plain name, no prefix)
+  constants.ts                 this component's constants (plain name, no prefix), including its <NAME>_TEST_IDS
   types.ts                     this component's types and interfaces
   BillLineRow.test.tsx
   index.ts                     re-exports the component (folder root barrel)
@@ -77,6 +77,7 @@ This is the **required** layout and the migration is spec 001 task T093, to be d
 11. **Text** comes from `shared/text` (`uiText`), money, quantity and dates from the shared formatters.
 12. **Styling** follows `shopos-radix-design-system`: tokens and Radix props, no inline `style`.
 13. **Accessibility.** Every input has a label, every icon button an accessible name, whole task works by keyboard, status has a word.
+14. **Test ids.** Every element a test touches carries `data-testid={TEST_IDS.name}`. The ids live in the folder's `constants.ts` as `<COMPONENT>_TEST_IDS` (`import { SAVE_PANEL_TEST_IDS as TEST_IDS } from "./constants"`), never as string literals in JSX. A new element a test needs gets its id in the same change. Naming and queries: skill `shopos-testing`, section 4b.
 
 ## 3. Control flow in JSX
 
@@ -113,4 +114,5 @@ Do this split with the tests green before and after each step, one extracted par
 - [ ] No `useEffect` used for derived values
 - [ ] No inline `style`, no hex colours, no hand-formatted money or dates
 - [ ] Text from `uiText`; keyboard and screen-reader behaviour checked
+- [ ] Elements the tests touch have `data-testid` from `constants.ts`
 - [ ] Looks right in light and dark mode

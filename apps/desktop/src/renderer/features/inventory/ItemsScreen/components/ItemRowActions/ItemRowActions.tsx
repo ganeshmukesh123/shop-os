@@ -1,7 +1,7 @@
 import { Button, DropdownMenu, Flex, IconButton } from "@radix-ui/themes";
 import { fillText } from "../../../../../shared/text/fillText";
 import { uiText } from "../../../../../shared/text/strings";
-import { MORE_ACTIONS_SYMBOL } from "./constants";
+import { ITEM_ROW_ACTIONS_TEST_IDS as TEST_IDS, MORE_ACTIONS_SYMBOL } from "./constants";
 import type { IItemRowActionsProps, IRowMenuEntry } from "./types";
 
 /** The ⋯ menu's entries in order; Add variants only for an item that belongs to a family. */
@@ -30,23 +30,33 @@ export function ItemRowActions(props: IItemRowActionsProps) {
   const moreActionsLabel = fillText(uiText.items.moreActions, { item: item.name });
   return (
     <Flex gap="2" justify="end" align="center">
-      <Button size="2" variant="soft" onClick={props.onAdjust}>
+      <Button data-testid={TEST_IDS.adjustButton} size="2" variant="soft" onClick={props.onAdjust}>
         {uiText.items.adjust}
       </Button>
       <DropdownMenu.Root>
         <DropdownMenu.Trigger>
-          <IconButton size="2" variant="soft" color="gray" aria-label={moreActionsLabel}>
+          <IconButton
+            data-testid={TEST_IDS.moreButton}
+            size="2"
+            variant="soft"
+            color="gray"
+            aria-label={moreActionsLabel}
+          >
             {MORE_ACTIONS_SYMBOL}
           </IconButton>
         </DropdownMenu.Trigger>
         <DropdownMenu.Content align="end">
           {buildMenuEntries(props).map((menuEntry) => (
-            <DropdownMenu.Item key={menuEntry.label} onSelect={menuEntry.onSelect}>
+            <DropdownMenu.Item
+              data-testid={TEST_IDS.menuItem}
+              key={menuEntry.label}
+              onSelect={menuEntry.onSelect}
+            >
               {menuEntry.label}
             </DropdownMenu.Item>
           ))}
           <DropdownMenu.Separator />
-          <DropdownMenu.Item onSelect={props.onToggleActive}>
+          <DropdownMenu.Item data-testid={TEST_IDS.menuItem} onSelect={props.onToggleActive}>
             {item.active ? uiText.items.deactivate : uiText.items.reactivate}
           </DropdownMenu.Item>
         </DropdownMenu.Content>

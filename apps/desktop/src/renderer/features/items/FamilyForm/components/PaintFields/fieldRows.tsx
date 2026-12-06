@@ -1,5 +1,6 @@
 import { Box, Checkbox, Flex, Select, Text, TextField } from "@radix-ui/themes";
 import type { ICheckboxRowProps, ISelectRowProps, ITextFieldRowProps } from "./types";
+import { PAINT_FIELDS_TEST_IDS as TEST_IDS } from "./constants";
 
 /** A labelled text field (the label names the field for screen readers too). */
 export function TextFieldRow({
@@ -18,6 +19,7 @@ export function TextFieldRow({
           {label}
         </Text>
         <TextField.Root
+          data-testid={TEST_IDS.textInput}
           size="3"
           aria-label={label}
           inputMode={inputMode}
@@ -43,13 +45,14 @@ export function SelectRow(props: ISelectRowProps) {
         </Text>
         <Select.Root value={value || undefined} required={required} onValueChange={onChange}>
           <Select.Trigger
+            data-testid={TEST_IDS.select}
             className="shopos-full-width"
             placeholder={placeholder}
             aria-label={label}
           />
           <Select.Content>
             {options.map((option) => (
-              <Select.Item key={option.value} value={option.value}>
+              <Select.Item data-testid={TEST_IDS.option} key={option.value} value={option.value}>
                 {option.label}
               </Select.Item>
             ))}
@@ -64,7 +67,11 @@ export function CheckboxRow({ label, isChecked, onChange }: ICheckboxRowProps) {
   return (
     <Text as="label" size="2">
       <Flex gap="2" align="center">
-        <Checkbox checked={isChecked} onCheckedChange={(state) => onChange(state === true)} />
+        <Checkbox
+          data-testid={TEST_IDS.checkbox}
+          checked={isChecked}
+          onCheckedChange={(state) => onChange(state === true)}
+        />
         {label}
       </Flex>
     </Text>

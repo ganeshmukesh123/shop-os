@@ -5,6 +5,7 @@ import { ReasonField } from "./components/ReasonField";
 import { SurvivorPicker } from "./components/SurvivorPicker";
 import { useMergeForm } from "./hooks/useMergeForm";
 import type { IMergeDialogProps } from "./types";
+import { MERGE_DIALOG_TEST_IDS as TEST_IDS } from "./constants";
 
 /**
  * Merge a duplicate into the item to keep (spec 002 T051, research D6): pick it, see what moves,
@@ -34,7 +35,12 @@ export function MergeDialog({ item, onClose, onMerged }: IMergeDialogProps) {
             <Button size="3" variant="soft" color="gray" onClick={onClose}>
               {uiText.common.close}
             </Button>
-            <Button size="3" loading={form.isBusy} onClick={() => void form.merge()}>
+            <Button
+              data-testid={TEST_IDS.mergeButton}
+              size="3"
+              loading={form.isBusy}
+              onClick={() => void form.merge()}
+            >
               {text.merge}
             </Button>
           </Flex>

@@ -8,6 +8,7 @@ import { FamilyHeaderFields } from "./components/FamilyHeaderFields";
 import { PaintFields } from "./components/PaintFields";
 import type { IFamilyFormProps } from "./types";
 import { useFamilyForm } from "./useFamilyForm";
+import { FAMILY_FORM_TEST_IDS as TEST_IDS } from "./constants";
 
 /**
  * A new item family (spec 002 T036, quickstart scenario 1): its own fields, up to 4 attributes,
@@ -19,7 +20,7 @@ export function FamilyForm(props: IFamilyFormProps) {
   const text = uiText.family;
   return (
     <Dialog.Root open onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <Dialog.Content maxWidth="760px">
+      <Dialog.Content data-testid={TEST_IDS.dialog} maxWidth="760px">
         <Dialog.Title>{text.addTitle}</Dialog.Title>
         <Dialog.Description size="2" mb="3">
           {text.requiredNote}
@@ -35,7 +36,12 @@ export function FamilyForm(props: IFamilyFormProps) {
             onValuesChange={form.setAxisValuesText}
           />
           <Flex>
-            <Button size="3" variant="soft" onClick={() => void form.preview()}>
+            <Button
+              data-testid={TEST_IDS.showCombinationsButton}
+              size="3"
+              variant="soft"
+              onClick={() => void form.preview()}
+            >
               {text.preview}
             </Button>
           </Flex>
@@ -48,7 +54,7 @@ export function FamilyForm(props: IFamilyFormProps) {
             onHsn={form.setRowHsn}
           />
           {form.errors.length > 0 && (
-            <StatusMessage role="danger" label={text.errorLabel}>
+            <StatusMessage testId={TEST_IDS.errorMessage} role="danger" label={text.errorLabel}>
               {form.errors.join(" ")}
             </StatusMessage>
           )}
@@ -63,7 +69,12 @@ export function FamilyForm(props: IFamilyFormProps) {
             <Button size="3" variant="soft" color="gray" onClick={onClose}>
               {uiText.common.close}
             </Button>
-            <Button size="3" loading={form.isBusy} onClick={() => void form.save()}>
+            <Button
+              data-testid={TEST_IDS.saveFamilyButton}
+              size="3"
+              loading={form.isBusy}
+              onClick={() => void form.save()}
+            >
               {text.save}
             </Button>
           </Flex>

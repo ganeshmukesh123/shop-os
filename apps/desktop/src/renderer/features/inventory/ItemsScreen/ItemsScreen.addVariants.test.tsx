@@ -1,4 +1,3 @@
-import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { IFamilyDetail, IVariant } from "@shopos/core";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
@@ -9,7 +8,14 @@ import { ToastProvider } from "../../../shared/components/Toast";
 import { fillText } from "../../../shared/text/fillText";
 import { uiText } from "../../../shared/text/strings";
 import { ItemsScreen } from "./ItemsScreen";
+import { ITEMS_SCREEN_TEST_IDS } from "./constants";
+import { ADD_VARIANTS_FORM_TEST_IDS } from "../../items/AddVariantsForm/constants";
+import { AXIS_VALUE_FIELDS_TEST_IDS } from "../../items/AddVariantsForm/components/AxisValueFields/constants";
+import { VALUES_STEP_TEST_IDS } from "../../items/AddVariantsForm/components/ValuesStep/constants";
+import { PREVIEW_ROW_TEST_IDS } from "../../items/VariantPreview/components/PreviewRow/constants";
+import { TOAST_TEST_IDS } from "../../../shared/components/Toast/constants";
 import { chooseRowAction } from "../../../../../tests/helpers/rowActions";
+import { screen, within } from "../../../../../tests/helpers/testIdQueries";
 
 /** Spec 002 T100: a save that returns late closes only the dialog that started it. */
 const PIPE = buildItem({ id: "pipe-1in", name: "PVC Pipe", familyId: "family-pipe" });
@@ -62,9 +68,15 @@ function renderScreen() {
 }
 
 const openAddVariants = async (name: string) => {
-  const row = (await screen.findByRole("rowheader", { name })).closest("tr")!;
+  const row = (
+    await screen.findByTestIdWithRole(ITEMS_SCREEN_TEST_IDS.nameRowHeader, {
+      role: "rowheader",
+      name,
+    })
+  ).closest("tr")!;
   await chooseRowAction(row, uiText.family.addVariants.open);
-  return screen.findByRole("dialog", {
+  return screen.findByTestIdWithRole(ADD_VARIANTS_FORM_TEST_IDS.dialog, {
+    role: "dialog",
     name: fillText(uiText.family.addVariants.title, { family: name }),
   });
 };
@@ -73,28 +85,35 @@ describe("ItemsScreen add variants (spec 002 T100)", () => {
   it("keeps Elbow's dialog open when PVC Pipe's save returns after it was opened", async () => {
     const { finishSave } = renderScreen();
     const pipeDialog = await openAddVariants("PVC Pipe");
-    const valuesBox = await within(pipeDialog).findByRole("textbox", {
-      name: "Values for Size, separated by commas",
-    });
+    const valuesBox = await within(pipeDialog).findByTestId(AXIS_VALUE_FIELDS_TEST_IDS.valuesInput);
     await userEvent.type(valuesBox, ", 2 in");
-    await userEvent.click(within(pipeDialog).getByRole("button", { name: uiText.family.preview }));
+    await userEvent.click(
+      within(pipeDialog).getByTestId(VALUES_STEP_TEST_IDS.showCombinationsButton),
+    );
     await userEvent.type(
-      await within(pipeDialog).findByRole("textbox", { name: "Price (₹) for 2 in" }),
+      await within(pipeDialog).findByTestIdWithRole(PREVIEW_ROW_TEST_IDS.input, {
+        role: "textbox",
+        name: "Price (₹) for 2 in",
+      }),
       "150",
     );
     await userEvent.click(
-      within(pipeDialog).getByRole("button", { name: uiText.family.addVariants.save }),
+      within(pipeDialog).getByTestId(ADD_VARIANTS_FORM_TEST_IDS.addVariantsButton),
     );
-    await userEvent.click(within(pipeDialog).getByRole("button", { name: uiText.common.close }));
+    await userEvent.click(within(pipeDialog).getByTestId(ADD_VARIANTS_FORM_TEST_IDS.closeButton));
     await openAddVariants("Elbow");
 
     finishSave();
 
     expect(
-      await screen.findByText(fillText(uiText.family.addVariants.saved, { count: 1 })),
+      await screen.findByTestIdWithText(
+        TOAST_TEST_IDS.text,
+        fillText(uiText.family.addVariants.saved, { count: 1 }),
+      ),
     ).toBeTruthy();
     expect(
-      screen.getByRole("dialog", {
+      screen.getByTestIdWithRole(ADD_VARIANTS_FORM_TEST_IDS.dialog, {
+        role: "dialog",
         name: fillText(uiText.family.addVariants.title, { family: "Elbow" }),
       }),
     ).toBeTruthy();

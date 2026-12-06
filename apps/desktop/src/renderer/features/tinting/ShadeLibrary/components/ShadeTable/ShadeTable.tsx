@@ -2,6 +2,7 @@ import { Button, Table } from "@radix-ui/themes";
 import type { ITintShade } from "@shopos/core";
 import { uiText } from "../../../../../shared/text/strings";
 import type { IShadeTableProps } from "./types";
+import { SHADE_TABLE_TEST_IDS as TEST_IDS } from "./constants";
 
 const kindOf = (shade: ITintShade) =>
   shade.source === "library"
@@ -27,11 +28,14 @@ export function ShadeTable({ shades, onVersions }: IShadeTableProps) {
       <Table.Body>
         {shades.map((shade) => (
           <Table.Row key={shade.id}>
-            <Table.RowHeaderCell>{shade.shadeName}</Table.RowHeaderCell>
-            <Table.Cell>{shade.shadeCode}</Table.Cell>
-            <Table.Cell>{kindOf(shade)}</Table.Cell>
+            <Table.RowHeaderCell data-testid={TEST_IDS.nameRowHeader}>
+              {shade.shadeName}
+            </Table.RowHeaderCell>
+            <Table.Cell data-testid={TEST_IDS.codeCell}>{shade.shadeCode}</Table.Cell>
+            <Table.Cell data-testid={TEST_IDS.kindCell}>{kindOf(shade)}</Table.Cell>
             <Table.Cell>
               <Button
+                data-testid={TEST_IDS.versionsButton}
                 size="1"
                 variant="soft"
                 aria-label={`${text.versions}: ${shade.shadeName}`}

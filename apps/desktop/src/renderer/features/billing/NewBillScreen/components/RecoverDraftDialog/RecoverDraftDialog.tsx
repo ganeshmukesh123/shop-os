@@ -3,17 +3,18 @@ import { StatusMessage } from "../../../../../shared/components/StatusMessage/St
 import { fillText } from "../../../../../shared/text/fillText";
 import { uiText } from "../../../../../shared/text/strings";
 import type { IRecoverDraftDialogProps } from "./types";
+import { RECOVER_DRAFT_DIALOG_TEST_IDS as TEST_IDS } from "./constants";
 
 /** Offers the bill that was open when the app last closed; the cashier continues or discards it. */
 export function RecoverDraftDialog({ draftForm, onDiscard, onContinue }: IRecoverDraftDialogProps) {
   const lineCount = draftForm.draft.lines.length;
   return (
     <Dialog.Root open>
-      <Dialog.Content maxWidth="440px">
-        <Dialog.Title>{uiText.bill.recoverTitle}</Dialog.Title>
+      <Dialog.Content data-testid={TEST_IDS.dialog} maxWidth="440px">
+        <Dialog.Title data-testid={TEST_IDS.titleHeading}>{uiText.bill.recoverTitle}</Dialog.Title>
         <Dialog.Description>{uiText.bill.recoverBody}</Dialog.Description>
         <Box mt="3">
-          <StatusMessage role="neutral" label={uiText.status.draft}>
+          <StatusMessage testId={TEST_IDS.draftMessage} role="neutral" label={uiText.status.draft}>
             {fillText(lineCount === 1 ? uiText.bill.draftLineOne : uiText.bill.draftLineOther, {
               count: lineCount,
             })}{" "}
@@ -21,10 +22,16 @@ export function RecoverDraftDialog({ draftForm, onDiscard, onContinue }: IRecove
           </StatusMessage>
         </Box>
         <Flex gap="3" mt="4" justify="end">
-          <Button variant="soft" color="gray" size="3" onClick={onDiscard}>
+          <Button
+            data-testid={TEST_IDS.discardButton}
+            variant="soft"
+            color="gray"
+            size="3"
+            onClick={onDiscard}
+          >
             {uiText.bill.discard}
           </Button>
-          <Button size="3" autoFocus onClick={onContinue}>
+          <Button data-testid={TEST_IDS.continueButton} size="3" autoFocus onClick={onContinue}>
             {uiText.bill.recover}
           </Button>
         </Flex>

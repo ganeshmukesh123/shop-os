@@ -1,4 +1,3 @@
-import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { BillsSaveInput } from "@shopos/core";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
@@ -6,6 +5,10 @@ import { buildItem, searchRowOf } from "../../../../../tests/helpers/itemFixture
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { ToastProvider } from "../../../shared/components/Toast";
 import { NewBillScreen } from "./NewBillScreen";
+import { BILL_SEARCH_BOX_TEST_IDS } from "./components/BillSearchBox/constants";
+import { LINE_UNIT_CELL_TEST_IDS } from "../BillLineRow/components/LineUnitCell/constants";
+import { BILL_LINE_ROW_TEST_IDS } from "../BillLineRow/constants";
+import { screen } from "../../../../../tests/helpers/testIdQueries";
 
 /** Spec 002 T039: a bill line in another unit, shown "2 roll (180 metre)" and saved in both. */
 const WIRE = buildItem({
@@ -47,11 +50,16 @@ function renderWireBill() {
 }
 
 async function addWireInRolls() {
-  await userEvent.type(screen.getByRole("textbox", { name: /Type 2 or more letters/ }), "wire");
-  await userEvent.click(await screen.findByRole("option", { name: /Copper Wire/ }));
-  await userEvent.click(await screen.findByRole("combobox", { name: "Unit for Copper Wire" }));
-  await userEvent.click(await screen.findByRole("option", { name: "roll" }));
-  const quantity = screen.getByRole("textbox", { name: /Qty Copper Wire/ });
+  await userEvent.type(screen.getByTestId(BILL_SEARCH_BOX_TEST_IDS.searchInput), "wire");
+  await userEvent.click(await screen.findByTestId(BILL_SEARCH_BOX_TEST_IDS.matchOption));
+  await userEvent.click(await screen.findByTestId(LINE_UNIT_CELL_TEST_IDS.unitSelect));
+  await userEvent.click(
+    await screen.findByTestIdWithRole(LINE_UNIT_CELL_TEST_IDS.unitOption, {
+      role: "option",
+      name: "roll",
+    }),
+  );
+  const quantity = screen.getByTestId(BILL_LINE_ROW_TEST_IDS.qtyInput);
   await userEvent.clear(quantity);
   await userEvent.type(quantity, "2");
 }
@@ -62,7 +70,9 @@ describe("bill screen: other units (spec 002 T039)", () => {
 
     await addWireInRolls();
 
-    expect(await screen.findByText("(180 metre)")).toBeTruthy();
+    expect(
+      await screen.findByTestIdWithText(LINE_UNIT_CELL_TEST_IDS.baseQuantityText, "(180 metre)"),
+    ).toBeTruthy();
     expect(screen.getAllByText("₹4,500.00").length).toBeGreaterThan(0);
   });
 

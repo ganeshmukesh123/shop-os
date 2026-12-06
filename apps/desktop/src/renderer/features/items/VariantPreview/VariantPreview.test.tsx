@@ -1,8 +1,9 @@
-import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import type { IPreviewRow } from "../FamilyForm/useFamilyForm";
 import { VariantPreview } from "./VariantPreview";
+import { PREVIEW_ROW_TEST_IDS } from "./components/PreviewRow/constants";
+import { screen } from "../../../../../tests/helpers/testIdQueries";
 
 /** Spec 002 T036: the combination table with tick boxes, price and opening stock per row. */
 const row = (displayName: string, axisSignature: string, isChosen = true): IPreviewRow => ({
@@ -26,14 +27,32 @@ describe("VariantPreview (spec 002 T036)", () => {
     renderPreview([row("0.5 in 4 kg", "a"), row("0.5 in 6 kg", "b", false)]);
 
     expect(
-      screen.getByRole("checkbox", { name: "Keep 0.5 in 4 kg" }).getAttribute("aria-checked"),
+      screen
+        .getByTestIdWithRole(PREVIEW_ROW_TEST_IDS.keepCheckbox, {
+          role: "checkbox",
+          name: "Keep 0.5 in 4 kg",
+        })
+        .getAttribute("aria-checked"),
     ).toBe("true");
     expect(
-      screen.getByRole("checkbox", { name: "Keep 0.5 in 6 kg" }).getAttribute("aria-checked"),
+      screen
+        .getByTestIdWithRole(PREVIEW_ROW_TEST_IDS.keepCheckbox, {
+          role: "checkbox",
+          name: "Keep 0.5 in 6 kg",
+        })
+        .getAttribute("aria-checked"),
     ).toBe("false");
-    expect(screen.getByRole("textbox", { name: "Price (₹) for 0.5 in 4 kg" })).toBeTruthy();
     expect(
-      screen.getByRole("textbox", { name: "Opening stock (pcs) for 0.5 in 4 kg" }),
+      screen.getByTestIdWithRole(PREVIEW_ROW_TEST_IDS.input, {
+        role: "textbox",
+        name: "Price (₹) for 0.5 in 4 kg",
+      }),
+    ).toBeTruthy();
+    expect(
+      screen.getByTestIdWithRole(PREVIEW_ROW_TEST_IDS.input, {
+        role: "textbox",
+        name: "Opening stock (pcs) for 0.5 in 4 kg",
+      }),
     ).toBeTruthy();
   });
 
@@ -41,18 +60,31 @@ describe("VariantPreview (spec 002 T036)", () => {
     renderPreview([row("0.5 in 6 kg", "b", false)]);
 
     expect(
-      (screen.getByRole("textbox", { name: "Price (₹) for 0.5 in 6 kg" }) as HTMLInputElement)
-        .disabled,
+      (
+        screen.getByTestIdWithRole(PREVIEW_ROW_TEST_IDS.input, {
+          role: "textbox",
+          name: "Price (₹) for 0.5 in 6 kg",
+        }) as HTMLInputElement
+      ).disabled,
     ).toBe(true);
   });
 
   it("reports a tick, a typed price and a typed opening stock by the row's signature", async () => {
     const handlers = renderPreview([row("1 in 4 kg", "class=4 kg|size=1 in")]);
 
-    await userEvent.click(screen.getByRole("checkbox", { name: "Keep 1 in 4 kg" }));
-    await userEvent.type(screen.getByRole("textbox", { name: "Price (₹) for 1 in 4 kg" }), "9");
+    await userEvent.click(screen.getByTestId(PREVIEW_ROW_TEST_IDS.keepCheckbox));
     await userEvent.type(
-      screen.getByRole("textbox", { name: "Opening stock (pcs) for 1 in 4 kg" }),
+      screen.getByTestIdWithRole(PREVIEW_ROW_TEST_IDS.input, {
+        role: "textbox",
+        name: "Price (₹) for 1 in 4 kg",
+      }),
+      "9",
+    );
+    await userEvent.type(
+      screen.getByTestIdWithRole(PREVIEW_ROW_TEST_IDS.input, {
+        role: "textbox",
+        name: "Opening stock (pcs) for 1 in 4 kg",
+      }),
       "5",
     );
 

@@ -60,7 +60,9 @@ window opens  <-----------------------------------+
 ## The walk
 
 Screens: `Ctrl/Cmd` + `1` Items, `2` New bill, `3` Settings, `4` Bills,
-`5` Tinting (W2). Follow the order below: later steps rely on earlier ones, and
+`5` Tinting (W2). `Ctrl/Cmd+B`, or the arrows at the foot of the menu, fold
+the menu to a rail of symbols (hover one for its name) and back; quit and
+start again, and it opens as you left it (spec 019). Follow the order below: later steps rely on earlier ones, and
 the merge in step 4 removes the shared barcode of step 2.
 
 ### 1. Recover the unsaved bill (W1, W11)

@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { screen, waitFor } from "@testing-library/react";
+import { waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { IFixtureOptions } from "../../helpers/handlersFixture";
 import { saveOneBill } from "../../helpers/handlersFixture";
@@ -9,6 +9,9 @@ import { freezeShopClock, installRealShopos, type IRealShopos } from "../../help
 import { checkLedgerAfterEachTest } from "../../helpers/stockLedger";
 import { renderShopApp } from "./billingHarness";
 import { openScreen } from "./inventoryHarness";
+import { BACKUP_SECTION_TEST_IDS } from "../../../src/renderer/features/settings/SettingsScreen/components/BackupSection/constants";
+import { RESTORE_BACKUP_DIALOG_TEST_IDS } from "../../../src/renderer/features/settings/SettingsScreen/components/RestoreBackupDialog/constants";
+import { screen } from "../../helpers/testIdQueries";
 
 const createdFolders: string[] = [];
 
@@ -35,8 +38,10 @@ async function shopWithBackupThenTwoMoreBills() {
 async function openRestoreDialog() {
   renderShopApp();
   await openScreen("Settings");
-  await userEvent.click(screen.getByRole("button", { name: "Restore from file" }));
-  return screen.findByRole("alertdialog");
+  await userEvent.click(screen.getByTestId(BACKUP_SECTION_TEST_IDS.restoreButton));
+  return screen.findByTestIdWithRole(RESTORE_BACKUP_DIALOG_TEST_IDS.dialog, {
+    role: "alertdialog",
+  });
 }
 
 const hasDoneToastStarting = (toastStart: string) =>
@@ -62,14 +67,27 @@ describe("screen to database: restoring a backup without reusing a bill number (
     const realShopos = await shopWithBackupThenTwoMoreBills();
     await openRestoreDialog();
 
-    await userEvent.type(screen.getByLabelText("Last bill number you printed"), "C1/26-27/000003");
-    await userEvent.click(screen.getByRole("button", { name: "Check bill numbers" }));
+    await userEvent.type(
+      screen.getByTestId(RESTORE_BACKUP_DIALOG_TEST_IDS.lastBillInput),
+      "C1/26-27/000003",
+    );
+    await userEvent.click(
+      screen.getByTestId(RESTORE_BACKUP_DIALOG_TEST_IDS.checkBillNumbersButton),
+    );
     expect(
-      await screen.findByText(/Bill numbers 2 to 3 will be recorded as lost in the restore\./),
+      await screen.findByTestIdWithText(
+        RESTORE_BACKUP_DIALOG_TEST_IDS.planMessage,
+        /Bill numbers 2 to 3 will be recorded as lost in the restore\./,
+      ),
     ).toBeTruthy();
-    expect(screen.getByText(/The next bill will be C1\/26-27\/000004\./)).toBeTruthy();
+    expect(
+      screen.getByTestIdWithText(
+        RESTORE_BACKUP_DIALOG_TEST_IDS.planMessage,
+        /The next bill will be C1\/26-27\/000004\./,
+      ),
+    ).toBeTruthy();
     expect(realShopos.fixture.shellCalls.restoredFiles).toEqual([]);
-    await userEvent.click(screen.getByRole("button", { name: "Restore and restart" }));
+    await userEvent.click(screen.getByTestId(RESTORE_BACKUP_DIALOG_TEST_IDS.restoreButton));
 
     await waitFor(() => expect(realShopos.fixture.shellCalls.restoredFiles).toHaveLength(1));
     expect(realShopos.fixture.shellCalls.restoredPlans[0]).toMatchObject({
@@ -92,12 +110,17 @@ describe("screen to database: restoring a backup without reusing a bill number (
     const realShopos: IRealShopos = await shopWithBackupThenTwoMoreBills();
     await openRestoreDialog();
 
-    await userEvent.click(screen.getByRole("button", { name: "Check bill numbers" }));
+    await userEvent.click(
+      screen.getByTestId(RESTORE_BACKUP_DIALOG_TEST_IDS.checkBillNumbersButton),
+    );
 
     expect(
-      await screen.findByText(/Bill numbers 2 to 101 will be recorded as lost in the restore\./),
+      await screen.findByTestIdWithText(
+        RESTORE_BACKUP_DIALOG_TEST_IDS.planMessage,
+        /Bill numbers 2 to 101 will be recorded as lost in the restore\./,
+      ),
     ).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "Restore and restart" }));
+    await userEvent.click(screen.getByTestId(RESTORE_BACKUP_DIALOG_TEST_IDS.restoreButton));
     await waitFor(() =>
       expect(realShopos.fixture.shellCalls.restoredPlans[0]).toMatchObject({
         nextBillNo: "C1/26-27/000102",

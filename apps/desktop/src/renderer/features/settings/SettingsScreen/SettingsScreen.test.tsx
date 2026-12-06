@@ -4,6 +4,8 @@ import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { ToastProvider } from "../../../shared/components/Toast";
 import { SettingsScreen } from "./SettingsScreen";
+import { BACKUP_SECTION_TEST_IDS } from "./components/BackupSection/constants";
+import { SHOP_PROFILE_FIELDS_TEST_IDS } from "./components/ShopProfileFields/constants";
 
 const SHOP_PROFILE: ShopProfile = {
   name: "Prabhat Hardware",
@@ -32,7 +34,7 @@ describe("SettingsScreen (design guidelines 5.1, PRD NFR-011)", () => {
       </ToastProvider>,
     );
 
-    const backupAlert = await screen.findByRole("alert");
+    const backupAlert = await screen.findByTestId(BACKUP_SECTION_TEST_IDS.failedMessage);
     expect(backupAlert.textContent).toBe("Last backup failed Folder is missing");
   });
 
@@ -48,7 +50,7 @@ describe("SettingsScreen (design guidelines 5.1, PRD NFR-011)", () => {
       </ToastProvider>,
     );
 
-    const templateAlert = await screen.findByRole("alert");
+    const templateAlert = await screen.findByTestId(SHOP_PROFILE_FIELDS_TEST_IDS.errorMessage);
     expect(templateAlert.textContent).toMatch(/^Error Number could be \d+ characters/);
   });
 });

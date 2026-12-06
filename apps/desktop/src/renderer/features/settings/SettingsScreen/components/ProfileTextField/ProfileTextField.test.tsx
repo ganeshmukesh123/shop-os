@@ -2,6 +2,7 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithTheme } from "../../../../../../../tests/helpers/renderWithTheme";
 import { ProfileTextField } from "./ProfileTextField";
+import { PROFILE_TEXT_FIELD_TEST_IDS } from "./constants";
 
 describe("ProfileTextField", () => {
   it("shows the value under its label and reports the typed text", async () => {
@@ -16,7 +17,7 @@ describe("ProfileTextField", () => {
       />,
     );
 
-    await userEvent.type(screen.getByLabelText("Phone"), "7");
+    await userEvent.type(screen.getByTestId(PROFILE_TEXT_FIELD_TEST_IDS.input), "7");
 
     expect(onTextChange).toHaveBeenCalledWith("987");
   });
@@ -32,6 +33,8 @@ describe("ProfileTextField", () => {
       />,
     );
 
-    expect((screen.getByLabelText("Series") as HTMLInputElement).maxLength).toBe(8);
+    expect(
+      (screen.getByTestId(PROFILE_TEXT_FIELD_TEST_IDS.input) as HTMLInputElement).maxLength,
+    ).toBe(8);
   });
 });

@@ -13,6 +13,7 @@ import { ItemForm } from "../ItemForm";
 import { ItemRowActions } from "./components/ItemRowActions";
 import { ItemsMoreMenu } from "./components/ItemsMoreMenu";
 import { ItemRowDialog, type IItemRowDialog } from "./components/ItemRowDialog";
+import { ITEMS_SCREEN_TEST_IDS as TEST_IDS } from "./constants";
 
 export function ItemsScreen() {
   const toast = useToast();
@@ -36,7 +37,9 @@ export function ItemsScreen() {
   return (
     <Flex direction="column" gap="3">
       <Flex justify="between" align="center">
-        <Heading size="6">{uiText.items.title}</Heading>
+        <Heading data-testid={TEST_IDS.titleHeading} size="6">
+          {uiText.items.title}
+        </Heading>
         <Flex gap="3">
           <ItemsMoreMenu
             onImported={() => reload()}
@@ -44,7 +47,7 @@ export function ItemsScreen() {
             onFamilySaved={() => reload()}
             onOpenExisting={(duplicate) => setQuery(duplicate.displayName)}
           />
-          <Button size="3" onClick={() => setForm({})}>
+          <Button data-testid={TEST_IDS.addButton} size="3" onClick={() => setForm({})}>
             {uiText.items.add}
           </Button>
         </Flex>
@@ -52,6 +55,7 @@ export function ItemsScreen() {
       <Flex gap="4" align="center" wrap="wrap">
         <Box width={LAYOUT.searchFieldWidth}>
           <TextField.Root
+            data-testid={TEST_IDS.searchInput}
             size="3"
             placeholder={uiText.items.search}
             aria-label={uiText.items.search}
@@ -62,6 +66,7 @@ export function ItemsScreen() {
         <Text as="label" size="2">
           <Flex gap="2" align="center">
             <Checkbox
+              data-testid={TEST_IDS.showInactiveCheckbox}
               checked={includeInactive}
               onCheckedChange={(checkedState) => setIncludeInactive(checkedState === true)}
             />
@@ -71,13 +76,14 @@ export function ItemsScreen() {
         <Text as="label" size="2">
           <Flex gap="2" align="center">
             <Checkbox
+              data-testid={TEST_IDS.needsCorrectionCheckbox}
               checked={needsCorrection}
               onCheckedChange={(checkedState) => setNeedsCorrection(checkedState === true)}
             />
             {uiText.items.needsCorrection}
           </Flex>
         </Text>
-        <Text size="2" color="gray">
+        <Text data-testid={TEST_IDS.countText} size="2" color="gray">
           {total} item{total === 1 ? "" : "s"}
         </Text>
       </Flex>
@@ -94,14 +100,36 @@ export function ItemsScreen() {
         </Table.Header>
         <Table.Body>
           {items.map((it) => (
-            <Table.Row key={it.id} className={it.active ? undefined : "shopos-row-inactive"}>
-              <Table.RowHeaderCell>{it.name}</Table.RowHeaderCell>
+            <Table.Row
+              data-testid={TEST_IDS.itemRow}
+              key={it.id}
+              className={it.active ? undefined : "shopos-row-inactive"}
+            >
+              <Table.RowHeaderCell data-testid={TEST_IDS.nameRowHeader}>
+                {it.name}
+              </Table.RowHeaderCell>
               <Table.Cell>{it.unit}</Table.Cell>
-              <Table.Cell justify="end">{formatRupees(it.pricePaise)}</Table.Cell>
-              <Table.Cell justify="end">{formatQuantity(it.stockMilli)}</Table.Cell>
+              <Table.Cell data-testid={TEST_IDS.priceCell} justify="end">
+                {formatRupees(it.pricePaise)}
+              </Table.Cell>
+              <Table.Cell data-testid={TEST_IDS.stockCell} justify="end">
+                {formatQuantity(it.stockMilli)}
+              </Table.Cell>
               <Table.Cell>
-                {it.needsCorrection && <StatusBadge role="warning" label={uiText.items.negative} />}{" "}
-                {!it.active && <StatusBadge role="neutral" label={uiText.items.inactive} />}
+                {it.needsCorrection && (
+                  <StatusBadge
+                    testId={TEST_IDS.needsCorrectionBadge}
+                    role="warning"
+                    label={uiText.items.negative}
+                  />
+                )}{" "}
+                {!it.active && (
+                  <StatusBadge
+                    testId={TEST_IDS.inactiveBadge}
+                    role="neutral"
+                    label={uiText.items.inactive}
+                  />
+                )}
               </Table.Cell>
               <Table.Cell>
                 <ItemRowActions
@@ -121,7 +149,7 @@ export function ItemsScreen() {
         </Table.Body>
       </Table.Root>
       {!loading && items.length === 0 && (
-        <Text color="gray">
+        <Text data-testid={TEST_IDS.emptyText} color="gray">
           {query || needsCorrection ? "No items match." : uiText.items.empty}
         </Text>
       )}

@@ -2,6 +2,28 @@ import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { forceQuit, launch } from "./launch";
+import { SIDE_MENU_TEST_IDS } from "../../src/renderer/app/SideMenu/constants";
+import { BILL_ACTIONS_TEST_IDS } from "../../src/renderer/features/billing/BillView/components/BillActions/constants";
+import { BILL_HEADER_TEST_IDS } from "../../src/renderer/features/billing/BillView/components/BillHeader/constants";
+import { BILL_LINE_ROW_TEST_IDS } from "../../src/renderer/features/billing/BillLineRow/constants";
+import { BILL_ROW_TEST_IDS } from "../../src/renderer/features/bills/BillsScreen/components/BillRow/constants";
+import { BILL_SEARCH_BOX_TEST_IDS } from "../../src/renderer/features/billing/NewBillScreen/components/BillSearchBox/constants";
+import { BILL_SUMMARY_PANEL_TEST_IDS } from "../../src/renderer/features/billing/NewBillScreen/components/BillSummaryPanel/constants";
+import { CANCELLED_BANNER_TEST_IDS } from "../../src/renderer/features/billing/BillView/components/CancelledBanner/constants";
+import { CANCEL_BILL_DIALOG_TEST_IDS } from "../../src/renderer/features/bills/BillsScreen/components/CancelBillDialog/constants";
+import { CANCEL_DIALOG_BUTTONS_TEST_IDS } from "../../src/renderer/features/bills/BillsScreen/components/CancelBillDialog/CancelDialogButtons/constants";
+import { CANCEL_REASON_FIELD_TEST_IDS } from "../../src/renderer/features/bills/BillsScreen/components/CancelBillDialog/CancelReasonField/constants";
+import { CHOICE_LIST_TEST_IDS } from "../../src/renderer/features/billing/TintPicker/components/ChoiceList/constants";
+import { COLORANT_FINDER_TEST_IDS } from "../../src/renderer/features/billing/TintPicker/components/ColorantFinder/constants";
+import { COLORANT_LINES_TEST_IDS } from "../../src/renderer/features/billing/TintPicker/components/ColorantLines/constants";
+import { FORMULA_AREA_TEST_IDS } from "../../src/renderer/features/billing/TintPicker/components/FormulaArea/constants";
+import { FORMULA_PROBLEM_TEST_IDS } from "../../src/renderer/features/billing/TintPicker/components/FormulaProblem/constants";
+import { LABELLED_FIELD_TEST_IDS } from "../../src/renderer/features/billing/TintPicker/components/LabelledField/constants";
+import { MIX_PANEL_TEST_IDS } from "../../src/renderer/features/billing/TintPicker/components/MixPanel/constants";
+import { REPEAT_SHADES_TEST_IDS } from "../../src/renderer/features/billing/RepeatShades/constants";
+import { SHADE_FINDER_TEST_IDS } from "../../src/renderer/features/billing/TintPicker/components/ShadeFinder/constants";
+import { SHADE_FORM_ACTIONS_TEST_IDS } from "../../src/renderer/features/billing/TintPicker/components/ShadeFormActions/constants";
+import { TINTED_NOTE_TEST_IDS } from "../../src/renderer/features/billing/BillView/components/BillLinesTable/components/TintedNote/constants";
 
 /**
  * Spec 002 T068, quickstart scenario 3 steps 1, 3, 4 and 5 on the built app. Setup (the Royale
@@ -63,27 +85,55 @@ async function setUpPaintShop(page: Page) {
 }
 
 async function startTintedBill(page: Page, can: string) {
-  await page.getByRole("button", { name: "New bill", exact: true }).last().click();
-  await page.getByLabel("Customer name (optional)").fill("Sharma");
-  await page.getByLabel(/Type 2 or more letters/).fill("royale");
-  await page.getByRole("option", { name: /Royale/ }).click();
-  await page.getByRole("radio", { name: can }).click();
+  await page
+    .getByTestId(SIDE_MENU_TEST_IDS.entryButton)
+    .or(page.getByTestId(BILL_ACTIONS_TEST_IDS.leaveButton))
+    .filter({ hasText: /^New bill/ })
+    .last()
+    .click();
+  await page.getByTestId(BILL_SUMMARY_PANEL_TEST_IDS.customerNameInput).fill("Sharma");
+  await page.getByTestId(BILL_SEARCH_BOX_TEST_IDS.searchInput).fill("royale");
+  await page
+    .getByTestId(BILL_SEARCH_BOX_TEST_IDS.matchOption)
+    .filter({ hasText: /Royale/ })
+    .click();
+  await page
+    .getByTestId(CHOICE_LIST_TEST_IDS.choiceOption)
+    .and(page.getByRole("radio", { name: can }))
+    .click();
 }
 
 async function makeCustomShade(page: Page, name: string, colorants: [string, string][]) {
-  await page.getByRole("button", { name: "Custom shade" }).click();
-  await page.getByLabel("Shade name").fill(name);
+  await page
+    .getByTestId(FORMULA_AREA_TEST_IDS.customShadeButton)
+    .or(page.getByTestId(FORMULA_PROBLEM_TEST_IDS.customShadeButton))
+    .click();
+  await page
+    .getByTestId(LABELLED_FIELD_TEST_IDS.input)
+    .and(page.getByLabel("Shade name"))
+    .fill(name);
   for (const [colorant, ml] of colorants) {
-    await page.getByLabel("Find a colorant").fill(colorant);
-    await page.getByRole("button", { name: `Add: ${colorant}` }).click();
-    await page.getByLabel(`ml of ${colorant}`).fill(ml);
+    await page
+      .getByTestId(LABELLED_FIELD_TEST_IDS.input)
+      .and(page.getByLabel("Find a colorant"))
+      .fill(colorant);
+    await page
+      .getByTestId(COLORANT_FINDER_TEST_IDS.addColorantButton)
+      .and(page.getByRole("button", { name: `Add: ${colorant}` }))
+      .click();
+    await page
+      .getByTestId(COLORANT_LINES_TEST_IDS.mlInput)
+      .and(page.getByLabel(`ml of ${colorant}`))
+      .fill(ml);
   }
-  await page.getByRole("button", { name: "Save shade" }).click();
+  await page.getByTestId(SHADE_FORM_ACTIONS_TEST_IDS.saveShadeButton).click();
 }
 
 async function saveBill(page: Page): Promise<string> {
-  await page.getByRole("button", { name: /Save bill/ }).click();
-  const saved = page.getByText(/Bill saved: /);
+  await page.getByTestId(BILL_SUMMARY_PANEL_TEST_IDS.saveButton).click();
+  const saved = page
+    .getByTestId(BILL_HEADER_TEST_IDS.titleHeading)
+    .filter({ hasText: /Bill saved: / });
   await expect(saved).toBeVisible();
   return (await saved.textContent())!.match(/\S+$/)![0];
 }
@@ -101,40 +151,85 @@ test("tinting: bill Sky Blue, a custom shade, same as last time, and cancel", as
       ["Blue", "12.5"],
       ["Black", "0.75"],
     ]);
-    await expect(page.getByText("Blue 12.5 ml")).toBeVisible();
-    await expect(page.getByText("₹1,450.00 + tint ₹60.00 = ₹1,510.00")).toBeVisible();
-    await page.getByRole("button", { name: "Add to bill" }).click();
+    await expect(
+      page.getByTestId(MIX_PANEL_TEST_IDS.colorantText).filter({ hasText: "Blue 12.5 ml" }),
+    ).toBeVisible();
+    await expect(
+      page
+        .getByTestId(MIX_PANEL_TEST_IDS.priceText)
+        .filter({ hasText: "₹1,450.00 + tint ₹60.00 = ₹1,510.00" }),
+    ).toBeVisible();
+    await page.getByTestId(MIX_PANEL_TEST_IDS.addToBillButton).click();
     firstBill = await saveBill(page);
     const billMs = Date.now() - started;
     console.log(`SC-003: tinted can billed in ${billMs} ms of screen time`);
     expect(billMs).toBeLessThan(SC_003_LIMIT_MS);
-    await expect(page.getByText("Non-returnable (tinted)").first()).toBeVisible();
+    await expect(
+      page
+        .getByTestId(TINTED_NOTE_TEST_IDS.nonReturnableBadge)
+        .filter({ hasText: "Non-returnable (tinted)" })
+        .first(),
+    ).toBeVisible();
 
     // Step 3: White 1 L has no Sky Blue formula; a custom shade with 5 ml Blue
     await startTintedBill(page, "Royale White 1 L");
-    await page.getByLabel("Find a shade").fill("sky");
-    await page.getByRole("radio", { name: /Sky Blue/ }).click();
-    await expect(page.getByText("No formula for this pack")).toBeVisible();
+    await page.getByTestId(SHADE_FINDER_TEST_IDS.searchInput).fill("sky");
+    await page
+      .getByTestId(CHOICE_LIST_TEST_IDS.choiceOption)
+      .and(page.getByRole("radio", { name: /Sky Blue/ }))
+      .click();
+    await expect(
+      page
+        .getByTestId(FORMULA_PROBLEM_TEST_IDS.problemMessage)
+        .filter({ hasText: "No formula for this pack" }),
+    ).toBeVisible();
     await makeCustomShade(page, "Sharma white", [["Blue", "5"]]);
-    await page.getByRole("button", { name: "Add to bill" }).click();
+    await page.getByTestId(MIX_PANEL_TEST_IDS.addToBillButton).click();
     await saveBill(page);
 
     // Step 4: Sharma's shades are listed; one tap adds the saved Sky Blue mix
-    await page.getByRole("button", { name: "New bill", exact: true }).last().click();
-    await page.getByLabel("Customer name (optional)").fill("Sharma");
-    await page.getByRole("button", { name: /Sky Blue, Royale Pastel 4 L/ }).click();
-    await expect(page.getByText("Sky Blue: Blue 12.5 ml, Black 0.75 ml")).toBeVisible();
+    await page
+      .getByTestId(SIDE_MENU_TEST_IDS.entryButton)
+      .or(page.getByTestId(BILL_ACTIONS_TEST_IDS.leaveButton))
+      .filter({ hasText: /^New bill/ })
+      .last()
+      .click();
+    await page.getByTestId(BILL_SUMMARY_PANEL_TEST_IDS.customerNameInput).fill("Sharma");
+    await page
+      .getByTestId(REPEAT_SHADES_TEST_IDS.shadeButton)
+      .filter({ hasText: /Sky Blue, Royale Pastel 4 L/ })
+      .click();
     await expect(
-      page.getByRole("button", { name: /Sharma white, Royale White 1 L/ }),
+      page
+        .getByTestId(BILL_LINE_ROW_TEST_IDS.tintText)
+        .filter({ hasText: "Sky Blue: Blue 12.5 ml, Black 0.75 ml" }),
+    ).toBeVisible();
+    await expect(
+      page
+        .getByTestId(REPEAT_SHADES_TEST_IDS.shadeButton)
+        .filter({ hasText: /Sharma white, Royale White 1 L/ }),
     ).toBeVisible();
 
     // Step 5: cancel the first tinted bill
-    await page.getByRole("button", { name: "Bills", exact: true }).click();
-    await page.getByRole("button", { name: new RegExp(`${firstBill.slice(-6)}$`) }).click();
-    await page.getByRole("button", { name: "Cancel bill" }).click();
-    await page.getByRole("textbox", { name: "Reason (required)" }).fill("Wrong shade");
-    await page.getByRole("alertdialog").getByRole("button", { name: "Cancel bill" }).click();
-    await expect(page.getByText(/Reason: Wrong shade\./)).toBeVisible();
+    await page
+      .getByTestId(SIDE_MENU_TEST_IDS.entryButton)
+      .filter({ hasText: /^Bills/ })
+      .click();
+    await page
+      .getByTestId(BILL_ROW_TEST_IDS.openButton)
+      .filter({ hasText: new RegExp(`${firstBill.slice(-6)}$`) })
+      .click();
+    await page.getByTestId(BILL_ACTIONS_TEST_IDS.cancelBillButton).click();
+    await page.getByTestId(CANCEL_REASON_FIELD_TEST_IDS.reasonInput).fill("Wrong shade");
+    await page
+      .getByTestId(CANCEL_BILL_DIALOG_TEST_IDS.dialog)
+      .getByTestId(CANCEL_DIALOG_BUTTONS_TEST_IDS.cancelBillButton)
+      .click();
+    await expect(
+      page
+        .getByTestId(CANCELLED_BANNER_TEST_IDS.cancelledMessage)
+        .filter({ hasText: /Reason: Wrong shade\./ }),
+    ).toBeVisible();
   } finally {
     await forceQuit(app);
   }
