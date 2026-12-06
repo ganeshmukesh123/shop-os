@@ -97,7 +97,7 @@ In the "By family" view a family is one row with its name, its shape ("3 base pa
 
 **Acceptance Scenarios**:
 
-1. **Given** Apex Exterior Emulsion with 3 base paints × 2 sizes, prices ₹320 to ₹1,420 and 30 pcs in all, **When** "By family" is chosen, **Then** it is one closed row reading "Apex Exterior Emulsion", "Family · 3 base paints × 2 sizes · 6 items", "320 – 1,420" and "30 pcs".
+1. **Given** Apex Exterior Emulsion with 3 base paints × 2 sizes, prices ₹320 to ₹1,420 and 30 pcs in all, **When** "By family" is chosen, **Then** it is one closed row reading "Apex Exterior Emulsion", "Family · 3 base paints × 2 sizes · 6 items", "320.00 – 1,420.00" and "30 pcs".
 2. **Given** that row, **When** the owner opens it (click or Enter), **Then** a grid shows APX1, APX2, APX99 down the side and 1 L, 4 L across, each cell with its price and stock, and closing it folds it back.
 3. **Given** the grid has the focus on APX2 1 L, **When** the owner presses → then A, **Then** the focus moves to APX2 4 L and Adjust stock opens for "APX2 4 L"; Enter opens its edit form; H opens its history; ⋯ (or the menu key) opens its other actions.
 4. **Given** "Flat list" is chosen, **When** the list shows, **Then** every item is its own two-line row as in User Story 2, families included.
@@ -145,7 +145,7 @@ From a family's row the owner opens "Edit family" and, in one form, renames it, 
 
 - **FR-001**: The Items screen MUST show four tiles above the list: "All active items", "Needs correction", "Families" and "Inactive", each with its count, in that order (FR-STK-007, NFR-010).
 - **FR-002**: Each tile MUST act as a filter for the list; exactly one is chosen at a time, "All active items" when the screen opens. The chosen tile MUST be marked by shape and state as well as colour, and its state MUST be announced to screen readers (NFR-011).
-- **FR-003**: The counts MUST be correct whenever the list is shown or changed on this screen (after adding, editing, adjusting stock, deactivating, reactivating, merging or importing), and MUST count items (variants) except "Families", which counts families with at least one item in the chosen state.
+- **FR-003**: The counts MUST be correct whenever the list is shown or changed on this screen (after adding, editing, adjusting stock, deactivating, reactivating, merging or importing), and MUST count items (variants) except "Families", which counts families with two or more active items (the families that show as a family row, FR-009).
 - **FR-004**: The tiles MUST replace the "Show inactive" and "Needs correction" checkboxes; every list those checkboxes gave MUST still be reachable.
 
 **Rows and search (US2)**
@@ -184,7 +184,7 @@ From a family's row the owner opens "Edit family" and, in one form, renames it, 
 - **Item (variant)**: one sellable thing with its item code, unit, price, stock, HSN and active flag (existing). The tiles count items.
 - **Family**: a named group of items that differ by attributes such as base paint and size (existing). Shown as one row with a grid; edited as a whole in Edit family.
 - **Attribute value**: one value of a family's attribute (APX2, 4 L) (existing). Edit family only adds them.
-- **Item list view**: "By family" or "Flat list", remembered per computer (new, not shop data: kept with the menu and theme choices of this computer, not in the shop's database).
+- **Item list view**: "By family" or "Flat list", remembered per computer (new; not shop data: kept the way the side menu's choice is kept (spec 019), in this computer's page storage, not in the shop's database).
 
 No new kind of shop record is added; prices, items and stock movements are written through the rules that exist today.
 

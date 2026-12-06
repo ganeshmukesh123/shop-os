@@ -138,8 +138,8 @@ apps/desktop/src/renderer/
 
 | PR | Stories | What | Estimate |
 |---|---|---|---|
-| 1 | US1 | `items.counts` (repository, service, IPC, contract) + `ItemTiles` replacing the checkboxes | about 450 lines |
-| 2 | US2 | `items.listRows` flat view with search index + two-line `ItemRow` + "/" | about 550 lines |
+| 1 | US1 | `items.counts` + flat, paged `items.listRows` without search (so every tile filters in the database) + `ItemTiles` replacing the checkboxes | about 600 lines |
+| 2 | US2 | search through the search index in `items.listRows` + two-line `ItemRow` + "/" | about 400 lines |
 | 3 | US3 | grouping in `items.listRows`, `FamilyRow`, `FamilyGrid`, shared arrow keys, view toggle | about 650 lines |
 | 4 | US4 | core `diffFamilyEdit` + `families.saveEdit` service and command (test-first) | about 500 lines |
 | 5 | US4 | `EditFamilyDialog` and its screen-to-database test | about 600 lines |

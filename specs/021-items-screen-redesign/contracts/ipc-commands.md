@@ -6,7 +6,7 @@ Three new commands, added in the five places every command lives in (`shopos-ele
 |---|---|---|---|
 | `items.counts` | `{}` | `{ allActive, needsCorrection, families, inactive }` (data-model ItemCounts) | none |
 | `items.listRows` | `{ tile: "allActive" or "needsCorrection" or "families" or "inactive", view: "byFamily" or "flat", query?, limit, offset }` | `{ rows[], total }`, each row an item row or a family row (data-model ItemListRow); `total` counts rows, not items | `INVALID_FIELD` (limit outside 1 to 500, query over 80 characters) |
-| `families.saveEdit` | `{ familyId, family{ name?, categoryId?, brandId?, spec? }, itemChanges[], newValues{}, newItems[] }` (data-model FamilyEditInput) | `{ family, variants[] }` after the commit | `NOT_FOUND`, `DUPLICATE_NAME`, `DUPLICATE_SIGNATURE`, `PRICE_REQUIRED`, `INVALID_FIELD`, `INVALID_QUANTITY`, `MERGED`; each with `{ rowKey, field }` when it is about one row |
+| `families.saveEdit` | `{ familyId, family{ name?, categoryId?, brandId?, spec? }, itemChanges[], newValues{}, newItems[] }` (data-model FamilyEditInput) | `{ family, variants[] }` after the commit | `NOT_FOUND`, `DUPLICATE_NAME`, `DUPLICATE_SIGNATURE`, `INVALID_FIELD` (a missing price: `field: "price"`), `INVALID_QUANTITY`, `MERGED`; each with `{ rowKey, field }` when it is about one row |
 
 ## Rules
 
