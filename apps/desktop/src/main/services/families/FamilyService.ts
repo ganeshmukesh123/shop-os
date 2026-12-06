@@ -3,6 +3,7 @@ import {
   familiesAddVariantsInput,
   familiesCreateInput,
   familiesPreviewInput,
+  familiesSaveEditInput,
   familiesUpdateInput,
   buildVariantGrid,
   generateVariantCombinations,
@@ -12,6 +13,7 @@ import {
   type FamiliesAddVariantsInput,
   type FamiliesCreateInput,
   type FamiliesPreviewInput,
+  type FamiliesSaveEditInput,
   type FamiliesUpdateInput,
   type IFamily,
   type IFamilyDetail,
@@ -32,6 +34,7 @@ import { SearchNameRepository } from "../../repositories/SearchNameRepository";
 import { ItemRepository } from "../../repositories/ItemRepository";
 import type { SearchService } from "../search";
 import { insertVariants } from "./familyWrites";
+import { saveFamilyEdit } from "./familySaveEdit";
 import { toVariantPatch } from "./variantPatch";
 import { refuseMergedReactivation } from "../mergedItem";
 
@@ -143,6 +146,27 @@ export class FamilyService {
     });
     this.search?.refreshVariant(variants[0]!.id);
     return { variants };
+  }
+
+  /**
+   * families.saveEdit (spec 021 US4): the family, its items and its new items in one
+   * transaction; any refusal saves nothing. Search re-reads the family after the commit.
+   */
+  saveEdit(raw: FamiliesSaveEditInput): { family: IFamily; variants: IVariant[] } {
+    const input = familiesSaveEditInput.parse(raw);
+    const isChanged = this.db.transaction((transaction) =>
+      saveFamilyEdit(transaction, this.ctx, input, (name) =>
+        this.assertFreeName(new FamilyRepository(transaction, this.ctx), name, input.familyId),
+      ),
+    );
+    const families = new FamilyRepository(this.db, this.ctx);
+    if (isChanged) {
+      this.refreshFamily(families, input.familyId);
+    }
+    return {
+      family: families.getFamily(input.familyId)!,
+      variants: families.listVariants(input.familyId),
+    };
   }
 
   updateVariant(raw: VariantsUpdateInput): { variant: IVariant } {

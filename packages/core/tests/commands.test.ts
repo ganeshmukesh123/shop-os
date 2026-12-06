@@ -46,6 +46,7 @@ const EXPECTED_COMMAND_NAMES = [
   "variants.setConversions",
   "items.search",
   "families.grid",
+  "families.saveEdit",
   "items.counts",
   "items.listRows",
   "items.lookupBarcode",
