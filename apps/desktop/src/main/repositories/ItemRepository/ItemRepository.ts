@@ -49,7 +49,8 @@ function toVariantChanges(
   };
 }
 
-const escapeLike = (rawText: string) =>
+/** A LIKE pattern's own characters (%, _ and \) taken literally. */
+export const escapeLike = (rawText: string) =>
   rawText.replace(/[\\%_]/g, (specialCharacter) => `\\${specialCharacter}`);
 
 export class ItemRepository {

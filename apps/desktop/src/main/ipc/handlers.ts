@@ -13,6 +13,7 @@ import {
   stockAdjustInput,
   type CommandMap,
   type IFamilyCommandMap,
+  type IItemListCommandMap,
   type IMergeCommandMap,
   type ITintCommandMap,
   type IImportLabelCommandMap,
@@ -24,6 +25,7 @@ import type { BillingService } from "../services/BillingService";
 import type { CatalogueService } from "../services/catalogue";
 import type { FamilyService } from "../services/families";
 import type { InventoryService } from "../services/InventoryService";
+import type { ItemListService } from "../services/itemList";
 import {
   salesCountsRefreshedAfter,
   searchRefreshedAfter,
@@ -34,6 +36,7 @@ import type { IRestoreNumberingPlan } from "../services/RestoreNumbering";
 import type { SettingsService } from "../services/SettingsService";
 import { cmd, none } from "./command";
 import { createFamilyHandlers } from "./familyHandlers";
+import { createItemListHandlers } from "./itemListHandlers";
 import { createMergeHandlers } from "./mergeHandlers";
 import { createTintHandlers } from "./tintHandlers";
 import { createImportLabelHandlers } from "./importLabelHandlers";
@@ -53,6 +56,8 @@ export { toFailure } from "./command";
 
 export interface Services {
   inventory: InventoryService;
+  /** Spec 021: the Items screen's tiles and paged rows */
+  itemList: ItemListService;
   /** The in-memory item search (spec 002 research D4), kept current by the item commands. */
   search: SearchService;
   /** Spec 002 US1: categories, brands and units; families and their variants */
@@ -100,6 +105,7 @@ type BillCommandName = Exclude<
   | SystemCommandName
   | ThemeCommandName
   | keyof IFamilyCommandMap
+  | keyof IItemListCommandMap
   | keyof IMergeCommandMap
   | keyof ITintCommandMap
   | keyof IImportLabelCommandMap
@@ -167,6 +173,7 @@ export function createHandlers(services: Services, shell: Shell): Handlers {
     ...createBillHandlers(services),
     ...createSystemHandlers(services, shell),
     ...createFamilyHandlers(services),
+    ...createItemListHandlers(services),
     ...createMergeHandlers(services),
     ...createTintHandlers(services),
     ...createImportLabelHandlers(services, shell),

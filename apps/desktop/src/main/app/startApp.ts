@@ -17,6 +17,7 @@ import { BackupService } from "../services/BackupService";
 import { BillingService } from "../services/BillingService";
 import { electronRenderer } from "../services/electronRenderer";
 import { InventoryService } from "../services/InventoryService";
+import { ItemListService } from "../services/itemList";
 import { CatalogueService } from "../services/catalogue";
 import { FamilyService } from "../services/families";
 import { BarcodeService } from "../services/barcode";
@@ -68,6 +69,7 @@ function buildServices(state: IAppState): Services {
   const search = new SearchService(db, context);
   return {
     inventory: new InventoryService(db, context),
+    itemList: new ItemListService(db, context),
     search,
     catalogue: new CatalogueService(db, context),
     families: new FamilyService(db, context, search),

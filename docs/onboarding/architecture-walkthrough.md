@@ -667,10 +667,12 @@ bill 123              row 122 -> update to 123        -> 000123
 It runs inside the bill-save transaction. If the save rolls back, the counter
 rolls back too, so no number is skipped.
 
-### 6.3 Item search on the Items screen (`ItemRepository.list`)
+### 6.3 Item search with `ItemRepository.list`
 
-This is the Items screen's list (and the merge and label pickers). The **bill**
-search does not use it: it uses the in-memory index of section 7.1.
+This is the merge and label pickers' list, and the side menu's
+needs-correction count. The Items screen itself uses `ItemListRepository`
+(section 6.4). The **bill** search uses neither: it uses the in-memory index
+of section 7.1.
 
 `LIKE '%term%'` with `COLLATE NOCASE`, `%` and `_` escaped, names that **start**
 with the term ranked first, then alphabetical. Item codes are
@@ -680,6 +682,23 @@ with the term ranked first, then alphabetical. Item codes are
 search "mcb"  ->  "MCB 16A", "MCB 32A"    (start with "mcb")
                   "Havells MCB box"       (contains "mcb")
 ```
+
+### 6.4 The Items screen's tiles and list (`ItemListRepository`, spec 021)
+
+`countTiles` gives the four tile counts; `listItemRows` one page of a tile.
+Each tile is one `WHERE` (research D10), so the count and the page always use
+the same rule:
+
+| Tile | Rule | Example |
+|---|---|---|
+| All active items | active, not merged | Anchor switch 6A |
+| Needs correction | active, stock below zero | Putty Knife at -1 pcs |
+| Families | items of families with 2 or more active items | the 3 Apex packs |
+| Inactive | inactive, not merged | Tube Light 40W |
+
+A merged-away item is in no tile: it comes back only through the Merge log
+(W34). Paging is in SQL, so "Inactive" with 205 items gives 200 rows and
+`total: 205`.
 
 ---
 
@@ -839,6 +858,8 @@ Tests pass a fake.
 | Command | Service call | Writes? |
 |---|---|---|
 | `items.list` | `inventory.listItems` | no |
+| `items.counts` | `itemList.counts` | no |
+| `items.listRows` | `itemList.listRows` | no |
 | `items.create` | `inventory.createItem` | yes |
 | `items.update` | `inventory.updateItem` | yes |
 | `stock.adjust` | `inventory.adjustStock` | yes |

@@ -1,4 +1,5 @@
 import { FAMILY_COMMAND_NAMES, type IFamilyCommandMap } from "./catalogue/familyCommandMap";
+import { ITEM_LIST_COMMAND_NAMES, type IItemListCommandMap } from "./catalogue/itemListCommands";
 import { MERGE_COMMAND_NAMES, type IMergeCommandMap } from "./catalogue/mergeCommandMap";
 import { TINT_COMMAND_NAMES, type ITintCommandMap } from "./tinting/tintCommandMap";
 import {
@@ -33,7 +34,12 @@ import type { SavedTheme, SettingsSetThemeInput } from "./theme";
 
 /** Renderer to main-process commands (specs/001-shop-os-mvp/contracts/ipc-commands.md): name -> [input, data]. */
 export interface CommandMap
-  extends IFamilyCommandMap, IMergeCommandMap, ITintCommandMap, IImportLabelCommandMap {
+  extends
+    IFamilyCommandMap,
+    IItemListCommandMap,
+    IMergeCommandMap,
+    ITintCommandMap,
+    IImportLabelCommandMap {
   "items.list": [ItemsListInput, { items: Item[]; total: number }];
   "items.create": [ItemsCreateInput, { item: Item }];
   "items.update": [ItemsUpdateInput, { item: Item }];
@@ -95,6 +101,7 @@ export const COMMAND_NAMES = [
   "system.pickBackupFile",
   "system.pickPdfPath",
   ...FAMILY_COMMAND_NAMES,
+  ...ITEM_LIST_COMMAND_NAMES,
   ...MERGE_COMMAND_NAMES,
   ...TINT_COMMAND_NAMES,
   ...IMPORT_LABEL_COMMAND_NAMES,

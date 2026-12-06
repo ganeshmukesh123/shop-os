@@ -39,6 +39,7 @@ export * from "./catalogue/variantDraft";
 export * from "./catalogue/familyCommands";
 export * from "./catalogue/familyTypes";
 export * from "./catalogue/familyCommandMap";
+export * from "./catalogue/itemListCommands";
 export * from "./catalogue/searchCommands";
 export * from "./catalogue/mergeCommands";
 export * from "./catalogue/mergeCommandMap";

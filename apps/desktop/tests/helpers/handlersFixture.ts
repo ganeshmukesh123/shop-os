@@ -7,6 +7,7 @@ import {
 import { BackupService } from "../../src/main/services/BackupService";
 import { BillingService } from "../../src/main/services/BillingService";
 import { InventoryService } from "../../src/main/services/InventoryService";
+import { ItemListService } from "../../src/main/services/itemList";
 import { BarcodeService } from "../../src/main/services/barcode";
 import { DataIssueService } from "../../src/main/services/dataIssues";
 import { DuplicateService } from "../../src/main/services/duplicates";
@@ -61,6 +62,7 @@ export function buildHandlersFixture(options: IFixtureOptions = {}): IHandlersFi
   const search = new SearchService(testDb.db, testDb.ctx);
   const services: Services = {
     inventory: new InventoryService(testDb.db, testDb.ctx),
+    itemList: new ItemListService(testDb.db, testDb.ctx),
     search,
     catalogue: new CatalogueService(testDb.db, testDb.ctx),
     families: new FamilyService(testDb.db, testDb.ctx, search),
