@@ -1,6 +1,7 @@
 import { Box, Button, Flex, Text, TextField } from "@radix-ui/themes";
 import { StatusBadge } from "../../../../../shared/components/StatusBadge";
 import { LAYOUT } from "../../../../../shared/constants/layout";
+import { fillText } from "../../../../../shared/text/fillText";
 import { uiText } from "../../../../../shared/text/strings";
 import type { IReasonBoxProps, IReverseCellProps } from "./types";
 
@@ -40,8 +41,7 @@ export function ReverseCell({
         {text.closed}
       </Text>
     );
-  const daysText =
-    daysLeft === 1 ? text.oneDayLeft : text.daysLeft.replace("{days}", String(daysLeft));
+  const daysText = daysLeft === 1 ? text.oneDayLeft : fillText(text.daysLeft, { days: daysLeft });
   return isReversing ? (
     <ReasonBox reason={reason} onReason={actions.onReason} onConfirm={actions.onConfirm} />
   ) : (

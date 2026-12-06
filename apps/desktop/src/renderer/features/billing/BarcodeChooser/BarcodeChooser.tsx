@@ -1,5 +1,6 @@
 import { Button, Dialog, Flex } from "@radix-ui/themes";
 import { formatRupees } from "@shopos/core";
+import { fillText } from "../../../shared/text/fillText";
 import { uiText } from "../../../shared/text/strings";
 import type { IBarcodeChooserProps } from "./types";
 
@@ -9,7 +10,7 @@ export function BarcodeChooser({ code, items, onChoose, onClose }: IBarcodeChoos
   return (
     <Dialog.Root open onOpenChange={(isOpen) => !isOpen && onClose()}>
       <Dialog.Content maxWidth="480px">
-        <Dialog.Title>{text.title.replace("{code}", code)}</Dialog.Title>
+        <Dialog.Title>{fillText(text.title, { code })}</Dialog.Title>
         <Dialog.Description size="2" mb="3">
           {text.description}
         </Dialog.Description>

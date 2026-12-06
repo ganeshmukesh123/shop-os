@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { IItemImportPreview, IShadeImportPreview } from "@shopos/core";
 import { call, messageOf } from "../../../../../shared/api/api";
+import { fillText } from "../../../../../shared/text/fillText";
 import { uiText } from "../../../../../shared/text/strings";
 import type { ImportKind } from "../../types";
 
@@ -52,11 +53,13 @@ export function useImportFile(onDone: (summary: string) => void) {
 }
 
 const itemsDone = (done: { familiesCreated: number; variantsCreated: number }) =>
-  uiText.importFile.doneItems
-    .replace("{families}", String(done.familiesCreated))
-    .replace("{items}", String(done.variantsCreated));
+  fillText(uiText.importFile.doneItems, {
+    families: done.familiesCreated,
+    items: done.variantsCreated,
+  });
 
 const shadesDone = (done: { shadesCreated: number; formulasCreated: number }) =>
-  uiText.importFile.doneShades
-    .replace("{shades}", String(done.shadesCreated))
-    .replace("{formulas}", String(done.formulasCreated));
+  fillText(uiText.importFile.doneShades, {
+    shades: done.shadesCreated,
+    formulas: done.formulasCreated,
+  });

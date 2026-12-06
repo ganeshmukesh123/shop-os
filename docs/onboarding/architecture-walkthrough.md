@@ -1058,7 +1058,9 @@ Colours come only from Radix tokens; no hex colours and no inline `style`
 All words come from `uiText` in `shared/text/strings.ts` (feature 002's
 texts sit in files beside it, such as `familyText.ts` and `tintingText.ts`,
 joined into `uiText`), so Hindi can be added in one place later. `fillText("{name} saved", {name})` fills the
-placeholders:
+placeholders.
+Use it, not `String.replace`: replace reads `$&` in a name as a command
+(`tests/unit/rendererTextRules.test.ts` fails if one comes back):
 
 ```tsx
 <Heading size="6">{uiText.bill.title}</Heading>

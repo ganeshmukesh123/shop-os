@@ -1,4 +1,5 @@
 import { Checkbox, Flex, Text } from "@radix-ui/themes";
+import { fillText } from "../../../../../shared/text/fillText";
 import { uiText } from "../../../../../shared/text/strings";
 import { ImportErrors } from "../ImportErrors";
 import { ItemChecks } from "../ItemChecks";
@@ -9,8 +10,8 @@ export function PreviewResult({ result, isExcluded, onExclude }: IPreviewResultP
   const text = uiText.importFile;
   const ready =
     result.kind === "items"
-      ? text.rowsOk.replace("{count}", String(result.preview.rowsOk))
-      : text.shadesOk.replace("{count}", String(result.preview.shadesOk));
+      ? fillText(text.rowsOk, { count: result.preview.rowsOk })
+      : fillText(text.shadesOk, { count: result.preview.shadesOk });
   return (
     <Flex direction="column" gap="3">
       <Text size="4" weight="bold">
@@ -20,10 +21,11 @@ export function PreviewResult({ result, isExcluded, onExclude }: IPreviewResultP
       {result.kind === "items" && <ItemChecks preview={result.preview} />}
       {result.kind === "shades" && (
         <Text>
-          {text.shadePlan
-            .replace("{unchanged}", String(result.preview.unchanged))
-            .replace("{versions}", String(result.preview.newVersions))
-            .replace("{shades}", String(result.preview.newShades))}
+          {fillText(text.shadePlan, {
+            unchanged: result.preview.unchanged,
+            versions: result.preview.newVersions,
+            shades: result.preview.newShades,
+          })}
         </Text>
       )}
       {result.preview.errors.length > 0 && (

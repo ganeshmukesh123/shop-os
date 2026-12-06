@@ -1,4 +1,5 @@
 import { Flex, Text } from "@radix-ui/themes";
+import { fillText } from "../../../../../shared/text/fillText";
 import { uiText } from "../../../../../shared/text/strings";
 import { NEW_NAME_DEFAULTS } from "../../constants";
 import { AddEntry } from "../AddEntry";
@@ -29,7 +30,7 @@ export function SearchNameList({ names, isDisabled, onChange }: ISearchNameListP
         buttonLabel={text.addName}
         isDisabled={isDisabled}
         isListed={(name) => names.some((searchName) => sameName(searchName.name, name))}
-        duplicateText={(name) => text.duplicateName.replace("{value}", name)}
+        duplicateText={(name) => fillText(text.duplicateName, { value: name })}
         onAdd={(name) => onChange([...names, { name, ...NEW_NAME_DEFAULTS }])}
       />
     </Flex>

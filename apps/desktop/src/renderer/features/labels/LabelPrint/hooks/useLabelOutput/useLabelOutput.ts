@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { call, messageOf } from "../../../../../shared/api/api";
+import { fillText } from "../../../../../shared/text/fillText";
 import { uiText } from "../../../../../shared/text/strings";
 import type { LabelKind, LabelLayout } from "../../types";
 
@@ -22,14 +23,13 @@ export function useLabelOutput(variantIds: readonly string[], onDone: (summary: 
       const picked = await call("system.pickPdfPath", { defaultName: "labels.pdf" });
       if (!picked.path) return null;
       const saved = await call("labels.exportPdf", { ...request(), filePath: picked.path });
-      return uiText.labels.exported.replace("{path}", saved.filePath);
+      return fillText(uiText.labels.exported, { path: saved.filePath });
     });
   const print = () =>
     run(async () =>
-      uiText.labels.printed.replace(
-        "{count}",
-        String((await call("labels.print", request())).printed),
-      ),
+      fillText(uiText.labels.printed, {
+        count: (await call("labels.print", request())).printed,
+      }),
     );
   return { layout, setLayout, kind, setKind, error, exportPdf, print };
 }
