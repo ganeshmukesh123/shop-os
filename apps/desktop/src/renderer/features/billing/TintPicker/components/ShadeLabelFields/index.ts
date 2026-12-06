@@ -1,0 +1,1 @@
+export { ShadeLabelFields } from "./ShadeLabelFields";

@@ -1,6 +1,7 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { IItemSearchRow, ITintShade } from "@shopos/core";
+import { errorSaidFor } from "../../../../../../../tests/helpers/errorSaidFor";
 import { installFakeShopos } from "../../../../../../../tests/helpers/fakeShopos";
 import { buildItem } from "../../../../../../../tests/helpers/itemFixtures";
 import { renderWithTheme } from "../../../../../../../tests/helpers/renderWithTheme";
@@ -99,5 +100,35 @@ describe("CustomShadeForm (spec 002 T064)", () => {
     await userEvent.type(screen.getByRole("textbox", { name: text.custom.findColorant }), "blue");
 
     expect(await screen.findByText("The items could not be read.")).toBeTruthy();
+  });
+});
+
+describe("CustomShadeForm says which fields are missing (issue 269)", () => {
+  const box = (name: string) => screen.getByRole("textbox", { name });
+  const save = () => userEvent.click(screen.getByRole("button", { name: text.custom.save }));
+
+  it("marks the empty name and the colorant search when Save has nothing", async () => {
+    renderForm();
+    expect(box(text.custom.name).getAttribute("aria-invalid")).toBeNull();
+
+    await save();
+
+    expect(errorSaidFor(box(text.custom.name))).toContain(text.custom.incomplete);
+    expect(errorSaidFor(box(text.custom.findColorant))).toContain(text.custom.incomplete);
+    expect(box(text.custom.customer).getAttribute("aria-invalid")).toBeNull();
+  });
+
+  it("marks a colorant with no amount, and not the name that is filled", async () => {
+    renderForm();
+    await userEvent.type(box(text.custom.name), "Sharma off-white");
+    await addBlue();
+
+    await save();
+
+    expect(errorSaidFor(box("ml of Blue"))).toContain(text.custom.incomplete);
+    expect(box(text.custom.name).getAttribute("aria-invalid")).toBeNull();
+    expect(box(text.custom.findColorant).getAttribute("aria-invalid")).toBeNull();
+    await userEvent.type(box("ml of Blue"), "5");
+    expect(box("ml of Blue").getAttribute("aria-invalid")).toBeNull();
   });
 });

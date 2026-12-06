@@ -1,11 +1,15 @@
 import { Button, Flex, Text, TextField } from "@radix-ui/themes";
+import { invalidFieldProps } from "../../../../../shared/forms/invalidFieldProps";
 import { uiText } from "../../../../../shared/text/strings";
+import { CUSTOM_SHADE_ERROR_ID } from "../../constants";
+import { missingShadeFields } from "../../hooks/useCustomShade";
 import { ColorantFinder } from "../ColorantFinder";
 import type { IColorantLinesProps } from "./types";
 
 /** The colorants chosen, each with its amount in ml for one can, and the finder to add more (T064). */
 export function ColorantLines({ form }: IColorantLinesProps) {
   const text = uiText.bill.tintPicker.custom;
+  const { isAmountMissing } = missingShadeFields(form.draft, form.error);
   const setAmount = (itemId: string, amountText: string) =>
     form.change({
       colorants: form.draft.colorants.map((colorant) =>
@@ -22,6 +26,7 @@ export function ColorantLines({ form }: IColorantLinesProps) {
             inputMode="decimal"
             value={amountText}
             placeholder={uiText.placeholders.tint.colorantAmount}
+            {...invalidFieldProps(isAmountMissing(amountText), CUSTOM_SHADE_ERROR_ID)}
             onChange={(event) => setAmount(item.id, event.target.value)}
           />
           <Button

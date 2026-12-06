@@ -1,6 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ExceptionsListInput, ExceptionsResolveInput, IExceptionEvent } from "@shopos/core";
+import { errorSaidFor } from "../../../../../tests/helpers/errorSaidFor";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { uiText } from "../../../shared/text/strings";
@@ -80,5 +81,21 @@ describe("DataIssuesButton (spec 002 T052)", () => {
     );
 
     expect(await screen.findByText("Relabelled the grey one")).toBeTruthy();
+  });
+});
+
+describe("DataIssuesButton says when the note is missing (issue 269)", () => {
+  it("marks the empty note box after Mark resolved", async () => {
+    await openIssues();
+    const row = (
+      await screen.findByRole("rowheader", { name: uiText.dataIssues.kinds.duplicate_barcode })
+    ).closest("tr")!;
+    await userEvent.click(within(row).getByRole("button", { name: uiText.dataIssues.resolve }));
+    const noteBox = () => within(row).getByRole("textbox", { name: uiText.dataIssues.note });
+    expect(noteBox().getAttribute("aria-invalid")).toBeNull();
+
+    await userEvent.click(within(row).getByRole("button", { name: uiText.dataIssues.confirm }));
+
+    expect(errorSaidFor(noteBox())).toContain(uiText.dataIssues.noteRequired);
   });
 });

@@ -1,15 +1,16 @@
 import { useRef, useState } from "react";
-import { parseQuantity, type ITintShade, type Item } from "@shopos/core";
+import type { ITintShade, Item } from "@shopos/core";
 import { call, messageOf } from "../../../../../shared/api/api";
 import { uiText } from "../../../../../shared/text/strings";
 import { useColorantSearch } from "../useColorantSearch";
+import { amountMilliOf } from "./missingShadeFields";
 import type { ICustomShadeDraft, IDraftColorant } from "./types";
 
 /** The colorant lines in thousandths of a ml, or null if any amount is missing or not above 0. */
 function linesOf(colorants: readonly IDraftColorant[]) {
   const lines = colorants.map((colorant) => ({
     colorantVariantId: colorant.item.id,
-    qtyMilli: parseQuantity(colorant.amountText) ?? 0,
+    qtyMilli: amountMilliOf(colorant.amountText),
   }));
   return lines.length > 0 && lines.every((line) => line.qtyMilli > 0) ? lines : null;
 }

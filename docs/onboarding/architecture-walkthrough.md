@@ -1008,6 +1008,7 @@ renderer/
     |-- api/api.ts        call(name, input) -> data | throw ApiError
     |-- components/       Toast, StatusMessage, StatusBadge
     |-- constants/layout.ts  sizes Radix tokens cannot express
+    |-- forms/invalidFieldProps.ts  aria-invalid + aria-describedby
     |-- hooks/useShadeSearch/  shade search for desk and library
     |-- text/strings.ts   uiText: every visible string (+ fillText);
     |                     002 texts in their own files (familyText.ts...)
@@ -1052,6 +1053,8 @@ database once and shows its answer. It follows the OS through
 `useSystemDarkMode`, and passes the resolved `appearance` to Radix `<Theme>`.
 Colours come only from Radix tokens; no hex colours and no inline `style`
 (ESLint warns). Printed bills are always light (they are separate HTML).
+A field the owner must fix is marked with `invalidFieldProps(isInvalid, messageId)`
+(`aria-invalid` and `aria-describedby`), pointing at the `StatusMessage` with that `id`.
 
 ### 10.4 Screen text
 
