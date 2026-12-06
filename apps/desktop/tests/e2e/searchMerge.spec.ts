@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
+import { chooseItemsTool } from "./itemsTools";
 import { addItem, forceQuit, launch } from "./launch";
 import { chooseRowAction } from "./rowActions";
 
@@ -87,7 +88,7 @@ test("duplicates, a shared barcode, and a merge that is reversed", async () => {
     await chooser.getByRole("button", { name: /Tape blue/ }).click();
     await expect(page.getByRole("row", { name: /Tape blue/ })).toHaveCount(1);
     await page.getByRole("button", { name: "Items", exact: true }).click();
-    await page.getByRole("button", { name: "Data issues" }).click();
+    await chooseItemsTool(page, "Data issues");
     await expect(page.getByRole("rowheader", { name: "Shared barcode" })).toHaveCount(1);
     await page.keyboard.press("Escape");
 
@@ -105,7 +106,7 @@ test("duplicates, a shared barcode, and a merge that is reversed", async () => {
     await page.getByRole("button", { name: "Merge", exact: true }).last().click();
     await expect(itemRow(page, "Pipe A")).toContainText("13");
 
-    await page.getByRole("button", { name: "Merge log" }).click();
+    await chooseItemsTool(page, "Merge log");
     const merge = page.getByRole("row", { name: /Pipe B into Pipe A/ });
     await expect(merge).toContainText("30 days left");
     await merge.getByRole("button", { name: "Reverse" }).click();

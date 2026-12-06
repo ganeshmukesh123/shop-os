@@ -4,7 +4,7 @@ import type { IMergeListRow, ItemsMergeReverseInput } from "@shopos/core";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { uiText } from "../../../shared/text/strings";
-import { MergeLogButton } from "./MergeLogButton";
+import { MergeLogDialog } from "./MergeLogDialog";
 import { reversalDaysLeft } from "./reversalDaysLeft";
 
 /** Spec 002 T051, log half: past merges, with Reverse and the days left until the window closes. */
@@ -50,15 +50,14 @@ async function openLog() {
     "items.merge.reverse": () => ({ reverseLog: {} as never }),
   });
   const onReversed = vi.fn();
-  renderWithTheme(<MergeLogButton onReversed={onReversed} />);
-  await userEvent.click(screen.getByRole("button", { name: uiText.mergeLog.open }));
+  renderWithTheme(<MergeLogDialog onClose={vi.fn()} onReversed={onReversed} />);
   return { fake, onReversed };
 }
 
 const rowOf = async (name: string) =>
   (await screen.findByRole("rowheader", { name: new RegExp(name) })).closest("tr")!;
 
-describe("MergeLogButton (spec 002 T051)", () => {
+describe("MergeLogDialog (spec 002 T051)", () => {
   it("says for each merge whether it can still be reversed, and for how many days", async () => {
     await openLog();
 

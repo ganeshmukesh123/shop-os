@@ -41,10 +41,11 @@ function renderScreen() {
 }
 
 describe("ItemsScreen with families (spec 002 US1)", () => {
-  it("opens the new-family form from the header", async () => {
+  it("opens the new-family form from the header's More menu", async () => {
     renderScreen();
 
-    await userEvent.click(await screen.findByRole("button", { name: uiText.family.open }));
+    await userEvent.click(await screen.findByRole("button", { name: uiText.items.more }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: uiText.family.open }));
 
     expect(await screen.findByRole("dialog", { name: uiText.family.addTitle })).toBeTruthy();
   });

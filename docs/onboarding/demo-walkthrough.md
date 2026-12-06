@@ -119,15 +119,15 @@ try **Print**, **Save PDF** and **New bill**.
 | Names and codes  | **⋯** → **Names and codes** on Padlock 50mm         | New bill finds it                           |
 | Units            | **⋯** → **Units** on a House Wire variant           | roll = 90 m                                 |
 | Add variants     | **⋯** → **Add variants** on a PVC Pipe row          | add a new size                              |
-| New family       | **New family**                                      | axes, preview, opening stock                |
-| Data issues      | **Data issues**                                     | one open "Shared barcode"                   |
+| New family       | **More** → **New family**                           | axes, preview, opening stock                |
+| Data issues      | **More** → **Data issues**                          | one open "Shared barcode"                   |
 | Merge            | **⋯** → **Merge** on `Anchor switch 6 A`, keep 6A   | stock moves to the item you keep            |
-| Reverse a merge  | **Merge log**, **Reverse**, reason                  | both items back (allowed for 30 days)       |
-| Labels           | **Labels**: add items, **Export PDF**               | a label sheet                               |
+| Reverse a merge  | **More** → **Merge log**, **Reverse**, reason       | both items back (allowed for 30 days)       |
+| Labels           | **More** → **Labels**: add items, **Export PDF**    | a label sheet                               |
 
 ### 5. Import a file (W38)
 
-On Items, **Import**, kind **Items**, and choose a `.csv` with this text:
+On Items, **More** → **Import**, kind **Items**, and choose a `.csv` with this text:
 
 ```
 Family,Unit,Price,Opening stock,Category

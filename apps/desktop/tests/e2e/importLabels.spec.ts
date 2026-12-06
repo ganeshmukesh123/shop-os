@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
+import { chooseItemsTool } from "./itemsTools";
 import { forceQuit, launch } from "./launch";
 
 /**
@@ -124,7 +125,7 @@ test("import 3,000 items, print their labels, and import a shade file", async ()
 
     // Step 2: 3,000 rows, 20 with errors, 5 like items the shop has; 2,980 saved
     await answerDialogs(app, itemFile(dataDir));
-    await page.getByRole("button", { name: "Import", exact: true }).click();
+    await chooseItemsTool(page, "Import");
     const started = Date.now();
     await page.getByRole("button", { name: "Choose file" }).click();
     await expect(page.getByText("2980 rows ready to save")).toBeVisible({
@@ -145,7 +146,7 @@ test("import 3,000 items, print their labels, and import a shade file", async ()
     // Step 3: barcode labels for 10 items, to one PDF
     const pdfPath = path.join(dataDir, "labels.pdf");
     await answerDialogs(app, pdfPath);
-    await page.getByRole("button", { name: "Labels", exact: true }).click();
+    await chooseItemsTool(page, "Labels");
     await page.getByLabel("Find an item").fill("Gen Pipe A");
     for (let pick = 0; pick < 10; pick += 1) {
       await page
@@ -160,7 +161,7 @@ test("import 3,000 items, print their labels, and import a shade file", async ()
 
     // Step 5: a shade file with 2 bad rows; nothing saved until confirmed
     await answerDialogs(app, shadeFile(dataDir));
-    await page.getByRole("button", { name: "Import", exact: true }).click();
+    await chooseItemsTool(page, "Import");
     await page.getByRole("radio", { name: "Shades" }).click();
     await page.getByRole("button", { name: "Choose file" }).click();
     await expect(page.getByText("1 shades ready to save")).toBeVisible();

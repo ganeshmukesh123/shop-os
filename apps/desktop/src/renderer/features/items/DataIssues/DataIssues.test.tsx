@@ -4,7 +4,7 @@ import type { ExceptionsListInput, ExceptionsResolveInput, IExceptionEvent } fro
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { uiText } from "../../../shared/text/strings";
-import { DataIssuesButton } from "./DataIssuesButton";
+import { DataIssuesDialog } from "./DataIssuesDialog";
 
 /** Spec 002 T052: data issues, open and resolved, resolved with a note. */
 const SHARED_CODE: IExceptionEvent = {
@@ -34,12 +34,11 @@ async function openIssues() {
     }),
     "exceptions.resolve": () => ({ event: { ...SHARED_CODE, status: "resolved" } }),
   });
-  renderWithTheme(<DataIssuesButton />);
-  await userEvent.click(screen.getByRole("button", { name: uiText.dataIssues.open }));
+  renderWithTheme(<DataIssuesDialog onClose={vi.fn()} />);
   return fake;
 }
 
-describe("DataIssuesButton (spec 002 T052)", () => {
+describe("DataIssuesDialog (spec 002 T052)", () => {
   it("lists the open issue in words: shared barcode, the code and both items", async () => {
     await openIssues();
 

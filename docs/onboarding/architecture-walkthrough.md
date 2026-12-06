@@ -982,7 +982,7 @@ renderer/
 |   |   `-- BillsScreen/          list, search, open, cancel; lost
 |   |                             numbers (useBills, useBillGaps)
 |   |-- items/                    family and item tools          (002)
-|   |   |-- NewFamilyButton/, FamilyForm/, VariantPreview/
+|   |   |-- NewFamilyDialog/, FamilyForm/, VariantPreview/
 |   |   |-- AddVariantsForm/, UnitsDialog/, UnitConversions/
 |   |   |-- ItemNamesPanel/, MergeDialog/, MergeLog/
 |   |   `-- ItemHistory/, DataIssues/
@@ -990,11 +990,11 @@ renderer/
 |   |   |-- TintingScreen/        two tabs:
 |   |   |-- TintCharges/          charge per pack size
 |   |   `-- ShadeLibrary/         shades and formula versions
-|   |-- import/                   ImportButton, ImportPreview    (002)
-|   |-- labels/                   LabelButton, LabelPrint        (002)
+|   |-- import/                   ImportPreview                  (002)
+|   |-- labels/                   LabelPrint                     (002)
 |   |-- inventory/
-|   |   |-- ItemsScreen/          list, search, filters, row buttons,
-|   |   |                         the 002 tool buttons
+|   |   |-- ItemsScreen/          list, search, filters, row actions
+|   |   |                         (⋯ menu), the 002 tools (More menu)
 |   |   |-- ItemForm/             add/edit dialog: useItemFormFields,
 |   |   |                         useItemFormSave, validateItemForm
 |   |   |-- AdjustStockDialog/

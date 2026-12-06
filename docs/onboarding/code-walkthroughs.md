@@ -1176,7 +1176,7 @@ link ever puts foreign content in the page.
 
 ## W26. Create a family and its variants
 
-**Trigger:** Items → **New family** → name, kind, brand, category → choose up
+**Trigger:** Items → **More** → **New family** → name, kind, brand, category → choose up
 to 4 attributes (size, colour…) → type their values → **Preview** → untick
 what is not stocked, give each kept row a price and opening stock → **Save**.
 
@@ -1186,7 +1186,7 @@ variants saved.
 
 | # | Tag | Code | What happens |
 |---|---|---|---|
-| 1 | UI | `ui/features/items/NewFamilyButton/NewFamilyButton.tsx` | Opens `FamilyForm`; `hooks/useCatalogueLists.ts:28-30` reads `catalogue.units.list`, `catalogue.categories.list`, `catalogue.brands.list` for the pickers |
+| 1 | UI | `ItemsScreen/components/ItemsMoreMenu/ItemsMoreMenu.tsx` → `ItemsToolDialog` → `ui/features/items/NewFamilyDialog/NewFamilyDialog.tsx` | **More** remembers the chosen tool and shows its dialog outside the menu, so it stays open after the menu closes; `NewFamilyDialog` opens `FamilyForm`; `hooks/useCatalogueLists.ts:28-30` reads `catalogue.units.list`, `catalogue.categories.list`, `catalogue.brands.list` for the pickers |
 | 2 | UI | `FamilyForm/useFamilyForm/useFamilyForm.ts:32` `preview` | IPC `families.previewVariants {axisKeys, axisValues}` |
 | 3 | SVC | `FamilyService.ts:55` → `core/catalogue/variantCombinations.ts` | Every combination with its `axisSignature`; more than 4 attributes, an unknown one, one used twice → error; more than 500 combinations (`MAX_COMBINATIONS`) → error. Nothing is saved |
 | 4 | UI | `usePreviewRows.ts` | One row per combination: tick, price, opening stock. A base paint also shows its paint fields (`components/PaintFields`) |
@@ -1399,7 +1399,7 @@ can (W35), the item history (W41).
 
 ## W34. Reverse a merge
 
-**Trigger:** Items → **Merge log** → **Reverse** on a row → reason →
+**Trigger:** Items → **More** → **Merge log** → **Reverse** on a row → reason →
 **Confirm**.
 
 | # | Tag | Code | What happens |
@@ -1505,7 +1505,7 @@ version they used.
 
 ## W38. Import items from a file
 
-**Trigger:** Items → **Import** → Items → choose `items.xlsx` → read the
+**Trigger:** Items → **More** → **Import** → Items → choose `items.xlsx` → read the
 preview → (tick "Leave out rows with errors") → **Import**.
 
 | # | Tag | Code | What happens |
@@ -1535,7 +1535,7 @@ preview → (tick "Leave out rows with errors") → **Import**.
 
 ## W39. Import shades from a file
 
-**Trigger:** Items → **Import** → Shades → choose the shade card file.
+**Trigger:** Items → **More** → **Import** → Shades → choose the shade card file.
 
 Columns: `Shade code, Shade name, Brand, Base type, Pack, Colorant, ml`; one
 row per colorant of one formula (`core/import/shadeImportRows.ts`).
@@ -1552,7 +1552,7 @@ row per colorant of one formula (`core/import/shadeImportRows.ts`).
 
 ## W40. Print shelf labels
 
-**Trigger:** Items → **Labels** → find and tick items → layout (A4 sheet of 65,
+**Trigger:** Items → **More** → **Labels** → find and tick items → layout (A4 sheet of 65,
 or one label) → kind (barcode or shelf price) → **Save PDF** or **Print**.
 
 | # | Tag | Code | What happens |
@@ -1587,7 +1587,7 @@ or one label) → kind (barcode or shelf price) → **Save PDF** or **Print**.
 
 ## W42. Data issues
 
-**Trigger:** Items → **Data issues** → Open / Resolved tabs → **Resolve** with a
+**Trigger:** Items → **More** → **Data issues** → Open / Resolved tabs → **Resolve** with a
 note.
 
 | # | Tag | Code | What happens |
