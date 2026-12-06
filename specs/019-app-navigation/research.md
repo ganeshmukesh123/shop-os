@@ -39,8 +39,14 @@ Decisions taken for spec 019, each with why and what was rejected. Checked 2026-
 
 ## Open items
 
-| ID | Question | How it is closed |
+| ID | Question | Answer (2026-12-06) |
 |---|---|---|
-| O1 | Does `Ctrl or Cmd + B` reach the window listener while a dialog is open? | Test in `App.test.tsx` (task) |
-| O2 | Does the rail at 64 px fit the 44 px buttons with the app's 110% scaling? | Measure in the built app (quickstart scenario 1) |
-| O3 | Contrast of the count badge on the rail background, both themes | Check by eye and greyscale screenshot (quickstart scenario 3); the guidelines' contrast measurement is still open |
+| O1 | Does `Ctrl or Cmd + B` reach the window listener while a dialog is open? | **Yes.** With Items, More, Import open, `Ctrl + B` folds the menu behind the dialog; the dialog stays open with the focus inside it (`App.sideMenu.test.tsx`). |
+| O2 | Does the rail at 64 px fit the 44 px buttons with the app's 110% scaling? | **Yes.** Measured in the built app: menu 200 px expanded, 64 px collapsed (136 px back); the five symbols and the toggle fit, also in a 1,024 px window. |
+| O3 | Contrast of the count badge on the rail background, both themes | **First design failed, fixed.** A soft orange badge on the solid blue current entry was hard to read in Light. Now solid and high contrast (`StatusBadge` gained `variant` and `highContrast`), in both states: dark with white text in Light, light with dark text in Dark. Checked by eye in both themes; a measured ratio is still the guidelines' open item. |
+
+Other findings while building:
+
+- **Printing** cannot include the menu: bills and labels are printed from a separate offscreen window in the main process (`main/services/electronRenderer/electronRenderer.ts`) that loads only the bill's HTML. The spec's printing edge case holds by design.
+- **The expanded count overflowed** (on `main` too, since the menu got a fixed 200 px): "1 Needs correction" spilled past the Items button over the screen. Fixed in this feature, at the owner's choice: the count sits on its own line under the name.
+- **The tooltip wraps the entry in both states** (open only when collapsed), because adding a `Tooltip` around the button only when collapsed would also make React replace the button and lose the focus.
