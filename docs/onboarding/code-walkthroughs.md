@@ -1314,7 +1314,7 @@ rank: tier, then bills in 90 days, then list order
 
 | # | Tag | Code | What happens |
 |---|---|---|---|
-| 1 | UI | `billing/VariantGrid/useFamilyGrid.ts:11` | IPC `families.grid {familyId}` |
+| 1 | UI | `shared/grid/useFamilyGrid/useFamilyGrid.ts:11` (shared with the Items grid, spec 021) | IPC `families.grid {familyId}` |
 | 2 | SVC | `FamilyService.ts:100` `grid` | Live (not merged) variants → `core/catalogue/variantGrid.ts:51` `buildVariantGrid`: attribute 1 on rows, 2 on columns, 3 and 4 as tabs |
 | 3 | UI | `VariantGrid/components/GridCell/GridCell.tsx:11` | Each cell: "1 inch 4 kg: ₹120.00, 30 in stock"; "Negative stock", "Inactive" (disabled), empty "Not stocked" |
 | 4 | UI | `GridCell.tsx:34` → `NewBillScreen.tsx:139-142` | Click → close the grid, add the line (W8 step 9) |
