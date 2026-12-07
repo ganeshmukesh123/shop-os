@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Flex, Text } from "@radix-ui/themes";
-import type { ItemTile } from "@shopos/core";
+import type { ILikelyDuplicate, ItemTile } from "@shopos/core";
 import { ItemList } from "./components/ItemList";
 import { ItemListToolbar } from "./components/ItemListToolbar";
 import { ItemsScreenHeader } from "./components/ItemsScreenHeader";
@@ -23,14 +23,15 @@ export function ItemsScreen() {
   });
   const dialogs = useItemsScreenDialogs();
   const handlersFor = useItemActionHandlers(dialogs, reload);
+  // A likely duplicate is always an active item, so it is looked for among the active ones
+  const openExisting = (duplicate: ILikelyDuplicate) => {
+    setChosenTile("allActive");
+    setQuery(duplicate.displayName);
+  };
 
   return (
     <Flex direction="column" gap="3">
-      <ItemsScreenHeader
-        onAdd={dialogs.openAdd}
-        onChanged={reload}
-        onOpenExisting={(duplicate) => setQuery(duplicate.displayName)}
-      />
+      <ItemsScreenHeader onAdd={dialogs.openAdd} onChanged={reload} onOpenExisting={openExisting} />
       <ItemTiles counts={counts} chosenTile={chosenTile} onChoose={setChosenTile} />
       <ItemListToolbar query={query} onQueryChange={setQuery} total={total} />
       <ItemList
