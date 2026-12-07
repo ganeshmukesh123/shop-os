@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { ITintRepeat, Item } from "@shopos/core";
+import type { ITintRepeat, IItem } from "@shopos/core";
 import { call, messageOf } from "../../../../../shared/api/api";
 import type { ITintedPick } from "../../../NewBillScreen/hooks/useBillForm/types";
 import { variantAsItem } from "../../../TintPicker/tintPick";
@@ -19,7 +19,7 @@ async function priceOf(repeat: ITintRepeat): Promise<number> {
 /** The customer's shades as the name is typed (spec 002 T065); a tap adds one at today's price. */
 export function useRepeatShades(
   customerName: string,
-  onAdd: (item: Item, pick: ITintedPick) => void,
+  onAdd: (item: IItem, pick: ITintedPick) => void,
 ) {
   const [repeats, setRepeats] = useState<ITintRepeat[]>([]);
   const [error, setError] = useState<string | null>(null);

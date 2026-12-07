@@ -5,15 +5,15 @@ import {
   itemsCreateInput,
   itemsUpdateInput,
   stockAdjustInput,
-  type Item,
+  type IItem,
   type ItemsCreateInput,
   type ItemsListInput,
   type ItemsUpdateInput,
   type StockAdjustInput,
-  type StockMovement,
+  type IStockMovement,
 } from "@shopos/core";
 import type { DB } from "../../db/connection";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 import { CatalogueRepository } from "../../repositories/CatalogueRepository";
 import { FamilyRepository } from "../../repositories/FamilyRepository";
 import { ItemRepository } from "../../repositories/ItemRepository";
@@ -23,10 +23,10 @@ import { refuseMergedReactivation } from "../mergedItem";
 export class InventoryService {
   constructor(
     private readonly db: DB,
-    private readonly ctx: Ctx,
+    private readonly ctx: ICtx,
   ) {}
 
-  createItem(raw: ItemsCreateInput): { item: Item } {
+  createItem(raw: ItemsCreateInput): { item: IItem } {
     const input = itemsCreateInput.parse(raw);
     const allowsDecimal = input.allowsDecimal ?? defaultAllowsDecimal(input.unit);
     assertQuantity(input.openingQtyMilli, allowsDecimal);
@@ -55,7 +55,7 @@ export class InventoryService {
     });
   }
 
-  updateItem(raw: ItemsUpdateInput): { item: Item } {
+  updateItem(raw: ItemsUpdateInput): { item: IItem } {
     const input = itemsUpdateInput.parse(raw);
     return this.db.transaction((tx) => {
       const items = new ItemRepository(tx, this.ctx);
@@ -87,7 +87,7 @@ export class InventoryService {
     });
   }
 
-  adjustStock(raw: StockAdjustInput): { item: Item; movement: StockMovement | null } {
+  adjustStock(raw: StockAdjustInput): { item: IItem; movement: IStockMovement | null } {
     const input = stockAdjustInput.parse(raw);
     if (input.note.trim().length === 0)
       throw new CoreError("NOTE_REQUIRED", "A note is required for a stock adjustment");
@@ -113,7 +113,7 @@ export class InventoryService {
     });
   }
 
-  listItems(listInput: ItemsListInput): { items: Item[]; total: number } {
+  listItems(listInput: ItemsListInput): { items: IItem[]; total: number } {
     return new ItemRepository(this.db, this.ctx).list(listInput);
   }
 }

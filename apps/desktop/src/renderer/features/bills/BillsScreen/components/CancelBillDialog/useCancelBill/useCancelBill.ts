@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Bill } from "@shopos/core";
+import type { IBill } from "@shopos/core";
 import { call, messageOf } from "../../../../../../shared/api/api";
 import type { ICancelBillState } from "./types";
 
@@ -9,7 +9,7 @@ import type { ICancelBillState } from "./types";
  */
 export function useCancelBill(
   billId: string,
-  onCancelled: (cancelledBill: Bill) => void,
+  onCancelled: (cancelledBill: IBill) => void,
 ): ICancelBillState {
   const [reason, setReason] = useState("");
   const [isBusy, setIsBusy] = useState(false);

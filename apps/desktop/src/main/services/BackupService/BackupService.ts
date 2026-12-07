@@ -5,7 +5,7 @@ import { CoreError } from "@shopos/core";
 import type { DB } from "../../db/connection";
 import { backupStampOf } from "../../db/backupStamp";
 import { nowIso } from "../../db/ids";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 import { BackupLogRepository } from "../../repositories/BackupLogRepository";
 import { SettingsRepository } from "../../repositories/SettingsRepository";
 
@@ -70,7 +70,7 @@ export class BackupService {
   constructor(
     private readonly sqlite: Database.Database,
     db: DB,
-    ctx: Ctx,
+    ctx: ICtx,
     private readonly getFolder?: () => string,
   ) {
     this.settings = new SettingsRepository(db, ctx);

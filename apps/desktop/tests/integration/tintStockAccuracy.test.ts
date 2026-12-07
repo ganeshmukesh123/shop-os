@@ -1,6 +1,6 @@
 import { BillingService } from "../../src/main/services/BillingService";
 import { TintService } from "../../src/main/services/tinting";
-import type { TestDb } from "../helpers/testDb";
+import type { ITestDb } from "../helpers/testDb";
 import { tintShop } from "../helpers/tintShop";
 
 /**
@@ -8,14 +8,14 @@ import { tintShop } from "../helpers/tintShop";
  * colorant stock equal the formula totals to the millilitre. The sales mix 1 to 3 cans, two
  * shades, a formula change part way, a repeat of an old line and one cancelled bill.
  */
-const stockOf = (testDb: TestDb, variantId: string) =>
+const stockOf = (testDb: ITestDb, variantId: string) =>
   (
     testDb.sqlite.prepare("select stock_milli from item_variant where id = ?").get(variantId) as {
       stock_milli: number;
     }
   ).stock_milli;
 
-const movementTotal = (testDb: TestDb, variantId: string) =>
+const movementTotal = (testDb: ITestDb, variantId: string) =>
   (
     testDb.sqlite
       .prepare(

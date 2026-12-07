@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { Bill } from "@shopos/core";
+import type { IBill } from "@shopos/core";
 import { installFakeShopos } from "../../../../../../../tests/helpers/fakeShopos";
 import { buildBill } from "../../../../../../../tests/helpers/billFixtures";
 import { renderWithTheme } from "../../../../../../../tests/helpers/renderWithTheme";
@@ -38,7 +38,9 @@ const CANCELLED_BILL = buildBill({
 });
 
 function renderDialog(
-  cancelHandler: () => { bill: Bill } | Promise<{ bill: Bill }> = () => ({ bill: CANCELLED_BILL }),
+  cancelHandler: () => { bill: IBill } | Promise<{ bill: IBill }> = () => ({
+    bill: CANCELLED_BILL,
+  }),
 ) {
   const fakeShopos = installFakeShopos({ "bills.cancel": cancelHandler });
   const onClose = vi.fn();
@@ -120,7 +122,7 @@ describe("CancelBillDialog (spec US3, FR-017)", () => {
   });
 
   it("sends one cancel for bill C1/26-27/000001 even when Cancel bill is clicked twice", async () => {
-    const { fakeShopos } = renderDialog(() => new Promise<{ bill: Bill }>(() => undefined));
+    const { fakeShopos } = renderDialog(() => new Promise<{ bill: IBill }>(() => undefined));
 
     await userEvent.type(reasonField(), "Wrong item");
     await userEvent.click(confirmButton());

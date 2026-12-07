@@ -1,5 +1,5 @@
 import { insertCatalogueRow } from "../../../../tests/helpers/catalogueRows";
-import { createTestDb, type TestDb } from "../../../../tests/helpers/testDb";
+import { createTestDb, type ITestDb } from "../../../../tests/helpers/testDb";
 import { InventoryService } from "../InventoryService";
 import { MergeService } from "./MergeService";
 
@@ -7,7 +7,7 @@ import { MergeService } from "./MergeService";
  * Spec 002 T042, research D6 step 3: the merge log records the balance at each location, and a
  * transfer (one movement with both a from and a to location) counts at both of its ends.
  */
-const idOf = (testDb: TestDb, sqlText: string, value: string) =>
+const idOf = (testDb: ITestDb, sqlText: string, value: string) =>
   (testDb.sqlite.prepare(sqlText).get(value) as { id: string }).id;
 
 function shopWithTransfer() {
@@ -31,7 +31,7 @@ function shopWithTransfer() {
   return { testDb, survivor, merged, merges, shopFloor, godown };
 }
 
-const stockOf = (testDb: TestDb, variantId: string) =>
+const stockOf = (testDb: ITestDb, variantId: string) =>
   (
     testDb.sqlite.prepare("select stock_milli from item_variant where id = ?").get(variantId) as {
       stock_milli: number;

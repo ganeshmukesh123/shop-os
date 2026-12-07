@@ -15,14 +15,14 @@ import {
 } from "@shopos/core";
 import { z } from "zod";
 import { cmd, none } from "./command";
-import type { Handlers, Services } from "./handlers";
+import type { Handlers, IServices } from "./handlers";
 
 const familyIdInput = z.object({ id: z.string().min(1) });
 
 type CatalogueCommandName = Extract<keyof IFamilyCommandMap, `catalogue.${string}`>;
 
 /** catalogue.*: categories, brands and units. */
-function createCatalogueHandlers({ catalogue }: Services): Pick<Handlers, CatalogueCommandName> {
+function createCatalogueHandlers({ catalogue }: IServices): Pick<Handlers, CatalogueCommandName> {
   return {
     "catalogue.categories.list": cmd<"catalogue.categories.list">(none(), () =>
       catalogue.listCategories(),
@@ -39,7 +39,7 @@ function createCatalogueHandlers({ catalogue }: Services): Pick<Handlers, Catalo
 }
 
 /** catalogue.*, families.*, variants.* and items.search of spec 002 (contracts/ipc-commands.md). */
-export function createFamilyHandlers(services: Services): Pick<Handlers, keyof IFamilyCommandMap> {
+export function createFamilyHandlers(services: IServices): Pick<Handlers, keyof IFamilyCommandMap> {
   const { families, search } = services;
   return {
     ...createCatalogueHandlers(services),

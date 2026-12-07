@@ -1,5 +1,5 @@
 import userEvent from "@testing-library/user-event";
-import type { BackupStatus, ShopProfile } from "@shopos/core";
+import type { IBackupStatus, IShopProfile } from "@shopos/core";
 import {
   installFakeShopos,
   type FakeCommandHandlers,
@@ -11,7 +11,7 @@ import { BACKUP_SECTION_TEST_IDS } from "./components/BackupSection/constants";
 import { TOAST_TEST_IDS } from "../../../shared/components/Toast/constants";
 import { screen } from "../../../../../tests/helpers/testIdQueries";
 
-const PROFILE_WITH_FOLDER: ShopProfile = {
+const PROFILE_WITH_FOLDER: IShopProfile = {
   name: "Prabhat Hardware",
   address: "",
   phone: "",
@@ -25,12 +25,12 @@ const PROFILE_WITH_FOLDER: ShopProfile = {
   timeZone: "Asia/Kolkata",
 };
 
-const NO_BACKUP_YET: BackupStatus = { lastOkAt: null, lastError: null, folder: "/backups" };
+const NO_BACKUP_YET: IBackupStatus = { lastOkAt: null, lastError: null, folder: "/backups" };
 
 function renderSettings(
   handlers: FakeCommandHandlers = {},
-  profile: ShopProfile = PROFILE_WITH_FOLDER,
-  status: BackupStatus = NO_BACKUP_YET,
+  profile: IShopProfile = PROFILE_WITH_FOLDER,
+  status: IBackupStatus = NO_BACKUP_YET,
 ) {
   const fake = installFakeShopos({
     "settings.get": () => profile,

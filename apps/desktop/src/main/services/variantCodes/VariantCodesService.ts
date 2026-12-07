@@ -8,7 +8,7 @@ import {
   type VariantsSetSearchNamesInput,
 } from "@shopos/core";
 import type { DB, Handle } from "../../db/connection";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 import { BarcodeRepository } from "../../repositories/BarcodeRepository";
 import { ExceptionRepository } from "../../repositories/ExceptionRepository";
 import { FamilyRepository } from "../../repositories/FamilyRepository";
@@ -31,7 +31,7 @@ function requireEditable(families: FamilyRepository, variantId: string): void {
 export class VariantCodesService {
   constructor(
     private readonly db: DB,
-    private readonly ctx: Ctx,
+    private readonly ctx: ICtx,
     private readonly search?: IVariantCodesSearch,
   ) {}
 

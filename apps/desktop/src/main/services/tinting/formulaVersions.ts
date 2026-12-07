@@ -1,6 +1,6 @@
 import { CoreError, type ITintFormulaVersion } from "@shopos/core";
 import type { Handle } from "../../db/connection";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 import { FamilyRepository } from "../../repositories/FamilyRepository";
 import { TintRepository } from "../../repositories/TintRepository";
 
@@ -10,7 +10,7 @@ import { TintRepository } from "../../repositories/TintRepository";
  */
 export function listFormulaVersions(
   handle: Handle,
-  ctx: Ctx,
+  ctx: ICtx,
   shadeId: string,
 ): ITintFormulaVersion[] {
   const tints = new TintRepository(handle, ctx);

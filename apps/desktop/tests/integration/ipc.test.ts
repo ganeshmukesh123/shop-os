@@ -3,6 +3,7 @@ import { createHandlers, type Handlers } from "../../src/main/ipc/handlers";
 import { BackupService } from "../../src/main/services/BackupService";
 import { BillingService } from "../../src/main/services/BillingService";
 import { InventoryService } from "../../src/main/services/InventoryService";
+import { ItemListService } from "../../src/main/services/itemList";
 import { BarcodeService } from "../../src/main/services/barcode";
 import { DataIssueService } from "../../src/main/services/dataIssues";
 import { DuplicateService } from "../../src/main/services/duplicates";
@@ -27,6 +28,7 @@ beforeEach(() => {
   handlers = createHandlers(
     {
       inventory: new InventoryService(testDb.db, testDb.ctx),
+      itemList: new ItemListService(testDb.db, testDb.ctx),
       search: new SearchService(testDb.db, testDb.ctx),
       catalogue: new CatalogueService(testDb.db, testDb.ctx),
       families: new FamilyService(testDb.db, testDb.ctx),
@@ -78,6 +80,26 @@ describe("IPC handlers", () => {
     expect(list.ok && list.data.total).toBe(1);
   });
 
+  it("counts the tiles and lists a tile's rows (spec 021)", async () => {
+    await handlers["items.create"]({
+      name: "Pipe",
+      unit: "pcs",
+      pricePaise: 100,
+      openingQtyMilli: 0,
+    });
+
+    const counts = await handlers["items.counts"]({});
+    const page = await handlers["items.listRows"]({
+      tile: "allActive",
+      view: "flat",
+      limit: 10,
+      offset: 0,
+    });
+
+    expect(counts.ok && counts.data.allActive).toBe(1);
+    expect(page.ok && page.data.rows.map((row) => row.name)).toEqual(["Pipe"]);
+  });
+
   it("returns { ok: false, code } for domain errors, with duplicate details", async () => {
     await handlers["items.create"]({
       name: "Pipe",
@@ -103,6 +125,13 @@ describe("IPC handlers", () => {
       ok: false,
       code: "INVALID_FIELD",
     });
+    expect(await handlers["items.counts"]({ tile: "inactive" })).toMatchObject({
+      ok: false,
+      code: "INVALID_FIELD",
+    });
+    expect(
+      await handlers["items.listRows"]({ tile: "allActive", view: "flat", limit: 0, offset: 0 }),
+    ).toMatchObject({ ok: false, code: "INVALID_FIELD" });
     expect(
       await handlers["bills.save"]({
         clientBillId: crypto.randomUUID(),

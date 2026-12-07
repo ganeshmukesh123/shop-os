@@ -1,6 +1,6 @@
 import { CoreError, convertToBaseMilli, type BillLineInput } from "@shopos/core";
 import type { Handle } from "../../db/connection";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 import { ConversionRepository } from "../../repositories/FamilyRepository";
 
 /** A bill line in the item's own unit, with what the cashier typed kept beside it (spec 002 T034). */
@@ -18,7 +18,7 @@ export interface IBaseLine extends Omit<BillLineInput, "enteredUom"> {
  */
 export function toBaseLines(
   handle: Handle,
-  ctx: Ctx,
+  ctx: ICtx,
   lines: readonly BillLineInput[],
   baseUnitOf: (itemId: string) => string | undefined,
 ): IBaseLine[] {

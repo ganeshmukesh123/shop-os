@@ -8,16 +8,16 @@ import {
   financialYearOfBusinessDate,
   formatBillNumber,
   roundBillTotal,
-  type Bill,
-  type BillLine,
+  type IBill,
+  type IBillLine,
   type BillsCancelInput,
   type BillsListInput,
   type BillsSaveInput,
   type IRecordedNumberGap,
-  type Item,
+  type IItem,
 } from "@shopos/core";
 import type { DB } from "../../db/connection";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 import { BillCancelRepository } from "../../repositories/BillCancelRepository";
 import { BillRepository } from "../../repositories/BillRepository";
 import { BillSearchRepository } from "../../repositories/BillSearchRepository";
@@ -35,7 +35,7 @@ import { writeTintedLine } from "./tintedMovements";
 export class BillingService {
   constructor(
     private readonly db: DB,
-    private readonly ctx: Ctx,
+    private readonly ctx: ICtx,
   ) {}
 
   /**
@@ -45,7 +45,7 @@ export class BillingService {
   saveBill(
     raw: BillsSaveInput,
     now: Date = new Date(),
-  ): { bill: Bill; lines: BillLine[]; negativeStockItems: Item[] } {
+  ): { bill: IBill; lines: IBillLine[]; negativeStockItems: IItem[] } {
     const input = billsSaveInput.parse(raw);
     if (input.lines.length === 0)
       throw new CoreError("EMPTY_BILL", "A bill needs at least one line");
@@ -174,7 +174,7 @@ export class BillingService {
     });
   }
 
-  private itemsWithNegativeStock(items: ItemRepository, itemIds: string[]): Item[] {
+  private itemsWithNegativeStock(items: ItemRepository, itemIds: string[]): IItem[] {
     return [...new Set(itemIds)]
       .map((itemId) => items.get(itemId)!)
       .filter((item) => item.stockMilli < 0);
@@ -185,7 +185,7 @@ export class BillingService {
    * one equal and opposite `sale_cancel` movement per `sale` movement and give the stock back. The bill, its
    * lines and the original `sale` movements are never changed, and its number is never reused.
    */
-  cancelBill(raw: BillsCancelInput, now: Date = new Date()): { bill: Bill } {
+  cancelBill(raw: BillsCancelInput, now: Date = new Date()): { bill: IBill } {
     const input = billsCancelInput.parse(raw);
     const reason = input.reason.trim();
     if (!reason) throw new CoreError("REASON_REQUIRED", "Say why the bill is being cancelled");
@@ -225,7 +225,7 @@ export class BillingService {
   }
 
   /** Search the saved bills for the bill list (FR-016): newest first, one page at a time. */
-  listBills(input: BillsListInput): { bills: Bill[]; total: number } {
+  listBills(input: BillsListInput): { bills: IBill[]; total: number } {
     return new BillSearchRepository(this.db, this.ctx).list(input);
   }
 
@@ -234,7 +234,7 @@ export class BillingService {
     return new NumberGapRepository(this.db, this.ctx).list();
   }
 
-  getBill(id: string): { bill: Bill; lines: BillLine[] } {
+  getBill(id: string): { bill: IBill; lines: IBillLine[] } {
     const billWithLines = new BillRepository(this.db, this.ctx).get(id);
     if (!billWithLines) throw new CoreError("NOT_FOUND", "Bill not found");
     return billWithLines;

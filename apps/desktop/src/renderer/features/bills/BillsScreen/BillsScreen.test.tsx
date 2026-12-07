@@ -1,5 +1,5 @@
 import userEvent from "@testing-library/user-event";
-import type { Bill } from "@shopos/core";
+import type { IBill } from "@shopos/core";
 import {
   installFakeShopos,
   type FakeCommandHandlers,
@@ -23,7 +23,7 @@ const CANCELLED_BILL = buildBill({
   cancelReason: "Wrong item",
 });
 
-function renderBillsScreen(bills: Bill[], handlers: FakeCommandHandlers = {}) {
+function renderBillsScreen(bills: IBill[], handlers: FakeCommandHandlers = {}) {
   const fakeShopos = installFakeShopos({
     "bills.list": () => ({ bills, total: bills.length }),
     "bills.gaps": () => ({ gaps: [] }),
@@ -164,7 +164,7 @@ describe("BillsScreen search (spec US3 scenario 5)", () => {
   });
 
   it("says Loading, not 0 bills, until the list arrives", async () => {
-    let answerList: (listResult: { bills: Bill[]; total: number }) => void = () => undefined;
+    let answerList: (listResult: { bills: IBill[]; total: number }) => void = () => undefined;
     renderBillsScreen([], {
       "bills.list": () =>
         new Promise((resolveList) => {

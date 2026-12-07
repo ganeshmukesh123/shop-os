@@ -1,5 +1,5 @@
 import type Database from "better-sqlite3";
-import type { Ctx } from "../../src/main/db/seed";
+import type { ICtx } from "../../src/main/db/seed";
 
 const EPOCH_MS = 1_794_600_000_000; // a fixed instant in November 2026
 const ISO_TIME = "2026-11-15T09:30:00.000Z";
@@ -32,7 +32,7 @@ export interface ITargetBillIds {
   variantId: string;
 }
 
-function targetBase(ctx: Ctx, id: string): Record<string, ColumnValue> {
+function targetBase(ctx: ICtx, id: string): Record<string, ColumnValue> {
   return {
     id,
     business_id: ctx.businessId,
@@ -48,7 +48,7 @@ function targetBase(ctx: Ctx, id: string): Record<string, ColumnValue> {
  */
 export function insertTargetSeriesAndBill(
   sqlite: Database.Database,
-  ctx: Ctx,
+  ctx: ICtx,
   ids: Pick<ITargetBillIds, "billId" | "numberSeriesId"> = {
     billId: "bill-1",
     numberSeriesId: "series-1",
@@ -85,7 +85,7 @@ export function insertTargetSeriesAndBill(
 }
 
 /** One posted bill (2 pcs of Pipe at 120.00) with its line, cash tender, sale movement and series. */
-export function insertTargetBill(sqlite: Database.Database, ctx: Ctx): ITargetBillIds {
+export function insertTargetBill(sqlite: Database.Database, ctx: ICtx): ITargetBillIds {
   const ids: ITargetBillIds = {
     billId: "bill-1",
     lineId: "line-1",
@@ -149,7 +149,7 @@ export function insertTargetBill(sqlite: Database.Database, ctx: Ctx): ITargetBi
 /** A recorded gap in a bill-number series (research D21), once T083 lands. */
 export function insertTargetNumberGap(
   sqlite: Database.Database,
-  ctx: Ctx,
+  ctx: ICtx,
   numberSeriesId: string,
 ): string {
   insertRow(sqlite, "bill_number_gap", {
@@ -168,7 +168,7 @@ export function insertTargetNumberGap(
 // Shape at migration 0004 (the schema in the code on 2026-11-15): the "before" of the upgrade.
 // ---------------------------------------------------------------------------------------------
 
-function oldBase(ctx: Ctx, id: string): Record<string, ColumnValue> {
+function oldBase(ctx: ICtx, id: string): Record<string, ColumnValue> {
   return {
     id,
     business_id: ctx.businessId,
@@ -182,7 +182,7 @@ function oldBase(ctx: Ctx, id: string): Record<string, ColumnValue> {
  * Pipe: opening 10 pcs, then one saved bill of 2 pcs at 120.00 (total 240.00, stock 8 pcs).
  * Raw SQL on purpose: it must keep working whatever the services look like after the move.
  */
-export function insertBillAtMigration0004(sqlite: Database.Database, ctx: Ctx): void {
+export function insertBillAtMigration0004(sqlite: Database.Database, ctx: ICtx): void {
   insertRow(sqlite, "item", {
     ...oldBase(ctx, "item-1"),
     name: "Pipe",
@@ -238,7 +238,7 @@ export function insertBillAtMigration0004(sqlite: Database.Database, ctx: Ctx): 
 
 function insertOldMovement(
   sqlite: Database.Database,
-  ctx: Ctx,
+  ctx: ICtx,
   movement: { id: string; quantityMilli: number; reason: string; billId?: string },
 ): void {
   insertRow(sqlite, "stock_movement", {

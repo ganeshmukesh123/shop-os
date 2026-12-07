@@ -13,7 +13,7 @@ import {
   type ImportPreviewInput,
 } from "@shopos/core";
 import type { DB } from "../../db/connection";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 import { ImportRepository } from "../../repositories/ImportRepository";
 import { CatalogueService } from "../catalogue";
 import type { SearchService } from "../search";
@@ -49,7 +49,7 @@ export class ImportService {
 
   constructor(
     private readonly db: DB,
-    private readonly ctx: Ctx,
+    private readonly ctx: ICtx,
     options: IImportServiceOptions = {},
   ) {
     this.readFile = options.readFile ?? ((filePath) => fs.readFileSync(filePath));

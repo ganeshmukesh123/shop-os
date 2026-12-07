@@ -1,6 +1,6 @@
 import type { IMergeMove } from "@shopos/core";
 import type { Handle } from "../../db/connection";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 import { ItemRepository } from "../../repositories/ItemRepository";
 import { MergeRepository } from "../../repositories/MergeRepository";
 
@@ -11,7 +11,7 @@ import { MergeRepository } from "../../repositories/MergeRepository";
  */
 export function moveLoggedStock(
   handle: Handle,
-  ctx: Ctx,
+  ctx: ICtx,
   logged: { moves: readonly IMergeMove[]; docId: string },
   [fromId, toId]: readonly [string, string],
 ): void {

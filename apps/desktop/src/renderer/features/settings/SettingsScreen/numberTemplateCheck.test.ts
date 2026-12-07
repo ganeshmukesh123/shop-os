@@ -1,7 +1,7 @@
-import type { ShopProfile } from "@shopos/core";
+import type { IShopProfile } from "@shopos/core";
 import { checkNumberTemplate } from "./numberTemplateCheck";
 
-const PROFILE: ShopProfile = {
+const PROFILE: IShopProfile = {
   name: "Prabhat Hardware",
   address: "",
   phone: "",

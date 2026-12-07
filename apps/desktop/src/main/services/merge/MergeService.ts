@@ -7,13 +7,13 @@ import {
   type ItemsMergeListInput,
   type IMergeLog,
   type IVariant,
-  type Item,
+  type IItem,
   type ItemsMergeInput,
   type ItemsMergeReverseInput,
 } from "@shopos/core";
 import type { DB, Handle } from "../../db/connection";
 import { nowMs } from "../../db/ids";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 import { FamilyRepository } from "../../repositories/FamilyRepository";
 import { ItemRepository } from "../../repositories/ItemRepository";
 import { listMerges, MergeRepository } from "../../repositories/MergeRepository";
@@ -36,11 +36,11 @@ export type IMergeSearchRefresher = Pick<SearchService, "refreshAfterMerge" | "m
 export class MergeService {
   constructor(
     private readonly db: DB,
-    private readonly ctx: Ctx,
+    private readonly ctx: ICtx,
     private readonly search?: IMergeSearchRefresher,
   ) {}
 
-  merge(raw: ItemsMergeInput): { mergeLog: IMergeLog; survivor: Item } {
+  merge(raw: ItemsMergeInput): { mergeLog: IMergeLog; survivor: IItem } {
     const input = itemsMergeInput.parse(raw);
     const reason = input.reason.trim();
     if (reason === "") throw new CoreError("REASON_REQUIRED", "Say why these items are merged");

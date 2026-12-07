@@ -4,7 +4,7 @@ import { MergeService } from "../../src/main/services/merge";
 import { TintService } from "../../src/main/services/tinting";
 import { insertCatalogueRow } from "../helpers/catalogueRows";
 import { tintShop } from "../helpers/tintShop";
-import type { TestDb } from "../helpers/testDb";
+import type { ITestDb } from "../helpers/testDb";
 
 /**
  * Spec 002 T056 (FR-014, FR-015, contracts "Bills (changed)"): a tinted line is one base can and
@@ -50,10 +50,10 @@ function skyBlueShop() {
   return { ...shop, tints, shade, formula, billing, sellTinted };
 }
 
-const rows = (testDb: TestDb, sql: string, ...parameters: unknown[]) =>
+const rows = (testDb: ITestDb, sql: string, ...parameters: unknown[]) =>
   testDb.sqlite.prepare(sql).all(...parameters) as Record<string, unknown>[];
 
-const writesCount = (testDb: TestDb) =>
+const writesCount = (testDb: ITestDb) =>
   rows(
     testDb,
     "select (select count(*) from bill) + (select count(*) from stock_movement where movement_type = 'sale') as writes",

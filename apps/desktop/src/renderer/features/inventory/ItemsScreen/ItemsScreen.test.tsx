@@ -1,6 +1,6 @@
 import { waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { Item } from "@shopos/core";
+import type { IItem } from "@shopos/core";
 import {
   installFakeShopos,
   type FakeCommandHandlers,
@@ -20,7 +20,7 @@ import { screen, within } from "../../../../../tests/helpers/testIdQueries";
 
 const PIPE = buildItem();
 
-function renderItemsScreen(items: Item[], handlers: FakeCommandHandlers = {}) {
+function renderItemsScreen(items: IItem[], handlers: FakeCommandHandlers = {}) {
   const fakeShopos = installFakeShopos({
     "items.list": () => ({ items, total: items.length }),
     ...handlers,

@@ -10,13 +10,14 @@ import {
   openCheckedSqlite,
 } from "../db/startupSafety";
 import { registerIpc } from "../ipc";
-import type { Services } from "../ipc/handlers";
+import type { IServices } from "../ipc/handlers";
 import { BillRepository } from "../repositories/BillRepository";
 import { SettingsRepository } from "../repositories/SettingsRepository";
 import { BackupService } from "../services/BackupService";
 import { BillingService } from "../services/BillingService";
 import { electronRenderer } from "../services/electronRenderer";
 import { InventoryService } from "../services/InventoryService";
+import { ItemListService } from "../services/itemList";
 import { CatalogueService } from "../services/catalogue";
 import { FamilyService } from "../services/families";
 import { BarcodeService } from "../services/barcode";
@@ -58,7 +59,7 @@ export interface IStartAppDependencies {
   getFocusedWindow: () => BrowserWindow | undefined;
 }
 
-function buildServices(state: IAppState): Services {
+function buildServices(state: IAppState): IServices {
   const { db, sqlite } = state.connection!;
   const context = state.context!;
   state.backup = new BackupService(sqlite, db, context);
@@ -68,6 +69,7 @@ function buildServices(state: IAppState): Services {
   const search = new SearchService(db, context);
   return {
     inventory: new InventoryService(db, context),
+    itemList: new ItemListService(db, context),
     search,
     catalogue: new CatalogueService(db, context),
     families: new FamilyService(db, context, search),

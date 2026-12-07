@@ -2,7 +2,7 @@ import { and, desc, eq, inArray, isNotNull, or, sql } from "drizzle-orm";
 import type { Handle } from "../../db/connection";
 import { newId, nowMs } from "../../db/ids";
 import { bill, billLine } from "../../db/schema";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 import { billLineTint } from "../../db/tintSchema";
 
 /** One colorant of a tinted can as saved on the bill: per can, in thousandths of a ml. */
@@ -24,7 +24,7 @@ export interface ITintedSourceLine {
 export class BillTintRepository {
   constructor(
     private readonly databaseHandle: Handle,
-    private readonly ctx: Ctx,
+    private readonly ctx: ICtx,
   ) {}
 
   /** A tinted line of this shop's bills with its colorants, or null (missing, other shop, not tinted). */

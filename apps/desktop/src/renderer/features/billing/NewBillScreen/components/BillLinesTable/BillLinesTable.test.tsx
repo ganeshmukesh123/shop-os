@@ -1,12 +1,12 @@
 import userEvent from "@testing-library/user-event";
-import { evaluateDraft, type DraftLine } from "@shopos/core";
+import { evaluateDraft, type IDraftLine } from "@shopos/core";
 import { renderWithTheme } from "../../../../../../../tests/helpers/renderWithTheme";
 import { BillLinesTable } from "./BillLinesTable";
 import { BILL_LINES_TABLE_TEST_IDS } from "./constants";
 import { BILL_LINE_ROW_TEST_IDS } from "../../../BillLineRow/constants";
 import { screen } from "../../../../../../../tests/helpers/testIdQueries";
 
-function buildLine(lineKey: string, itemName: string, quantityText: string): DraftLine {
+function buildLine(lineKey: string, itemName: string, quantityText: string): IDraftLine {
   return {
     key: lineKey,
     itemId: `item-${lineKey}`,
@@ -20,7 +20,7 @@ function buildLine(lineKey: string, itemName: string, quantityText: string): Dra
   };
 }
 
-function renderTable(lines: DraftLine[]) {
+function renderTable(lines: IDraftLine[]) {
   const callbacks = {
     onLineChange: vi.fn(),
     onLineRemove: vi.fn(),

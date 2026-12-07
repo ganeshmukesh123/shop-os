@@ -62,12 +62,12 @@ export function mergeMovementPair(
   };
 }
 
-export interface MovementLike {
+export interface IMovementLike {
   itemId: string;
   quantityMilli: number;
 }
 
-export function foldMovements(movements: Iterable<MovementLike>): Map<string, number> {
+export function foldMovements(movements: Iterable<IMovementLike>): Map<string, number> {
   const out = new Map<string, number>();
   for (const movement of movements)
     out.set(movement.itemId, (out.get(movement.itemId) ?? 0) + movement.quantityMilli);
@@ -78,7 +78,7 @@ export function isNegative(stockMilli: number): boolean {
   return stockMilli < 0;
 }
 
-export interface InvariantBreak {
+export interface IInvariantBreak {
   itemId: string;
   cached: number;
   derived: number;
@@ -87,11 +87,11 @@ export interface InvariantBreak {
 /** Cached item stock must equal the sum of that item's movements. Returns the mismatches. */
 export function checkInvariant(
   cached: Map<string, number>,
-  movements: Iterable<MovementLike>,
-): InvariantBreak[] {
+  movements: Iterable<IMovementLike>,
+): IInvariantBreak[] {
   const derived = foldMovements(movements);
   const ids = new Set([...cached.keys(), ...derived.keys()]);
-  const breaks: InvariantBreak[] = [];
+  const breaks: IInvariantBreak[] = [];
   for (const itemId of ids) {
     const cachedMilli = cached.get(itemId) ?? 0;
     const derivedMilli = derived.get(itemId) ?? 0;

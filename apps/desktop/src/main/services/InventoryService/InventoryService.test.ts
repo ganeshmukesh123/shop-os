@@ -2,9 +2,9 @@ import { CoreError, checkInvariant } from "@shopos/core";
 import { InventoryService } from "./InventoryService";
 import { MergeService } from "../merge/MergeService";
 import { StockRepository } from "../../repositories/StockRepository";
-import { createTestDb, type TestDb } from "../../../../tests/helpers/testDb";
+import { createTestDb, type ITestDb } from "../../../../tests/helpers/testDb";
 
-let testDb: TestDb;
+let testDb: ITestDb;
 let inv: InventoryService;
 
 beforeEach(() => {

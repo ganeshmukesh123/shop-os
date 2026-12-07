@@ -1,6 +1,6 @@
 import type { ITintFormulaLine } from "@shopos/core";
 import type { Handle } from "../../db/connection";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 import { TintRepository } from "../../repositories/TintRepository";
 import type { IReadyShade } from "./shadeImport";
 
@@ -27,7 +27,7 @@ function isSameMix(first: readonly ITintFormulaLine[], second: readonly ITintFor
  * Match each shade on brand + shade code (OD-6): a new code is a new shade at version 1; an
  * existing code gets the next version for a can whose mix changed, and nothing for one that did not.
  */
-export function planShades(handle: Handle, ctx: Ctx, ready: readonly IReadyShade[]): IShadePlan[] {
+export function planShades(handle: Handle, ctx: ICtx, ready: readonly IReadyShade[]): IShadePlan[] {
   const tints = new TintRepository(handle, ctx);
   return ready.map((shadeReady) => {
     const existing = tints.findLibraryShade(shadeReady.brandId, shadeReady.shade.shadeCode);

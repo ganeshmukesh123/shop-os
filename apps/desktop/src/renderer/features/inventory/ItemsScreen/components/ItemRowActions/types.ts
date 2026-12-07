@@ -1,7 +1,7 @@
-import type { Item } from "@shopos/core";
+import type { IItem } from "@shopos/core";
 
 export interface IItemRowActionsProps {
-  item: Item;
+  item: IItem;
   onEdit: () => void;
   onAdjust: () => void;
   onUnits: () => void;

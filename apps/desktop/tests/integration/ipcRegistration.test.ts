@@ -6,6 +6,7 @@ import {
   MERGE_DISPATCH_CASES,
   TINT_DISPATCH_CASES,
 } from "../helpers/familyDispatchCases";
+import { ITEM_LIST_DISPATCH_CASES } from "../helpers/itemListDispatchCases";
 
 const electronMocks = vi.hoisted(() => ({ handle: vi.fn() }));
 vi.mock("electron", () => ({ ipcMain: { handle: electronMocks.handle } }));
@@ -150,6 +151,7 @@ const DISPATCH_CASES = {
     expected: { ok: true, data: { path: PICKED_PDF_PATH } },
   },
   ...FAMILY_DISPATCH_CASES,
+  ...ITEM_LIST_DISPATCH_CASES,
   ...MERGE_DISPATCH_CASES,
   ...TINT_DISPATCH_CASES,
   ...IMPORT_LABEL_DISPATCH_CASES,

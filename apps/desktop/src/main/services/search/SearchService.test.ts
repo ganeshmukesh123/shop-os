@@ -1,7 +1,7 @@
 import { rankSearchMatches } from "@shopos/core";
 import { InventoryService } from "../InventoryService";
 import { insertCatalogueRow } from "../../../../tests/helpers/catalogueRows";
-import { createTestDb, type TestDb } from "../../../../tests/helpers/testDb";
+import { createTestDb, type ITestDb } from "../../../../tests/helpers/testDb";
 import { SearchService } from "./SearchService";
 
 /**
@@ -19,7 +19,7 @@ function shopWithItems() {
 const ids = (search: SearchService, query: string) =>
   search.search(query).map((result) => result.id);
 
-function addSearchName(testDb: TestDb, variantId: string, name: string): void {
+function addSearchName(testDb: ITestDb, variantId: string, name: string): void {
   insertCatalogueRow(testDb.sqlite, "item_search_name", {
     variant_id: variantId,
     name,

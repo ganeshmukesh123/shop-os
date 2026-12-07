@@ -2,21 +2,21 @@ import { BillingService } from "../../src/main/services/BillingService";
 import { InventoryService } from "../../src/main/services/InventoryService";
 import { MergeService } from "../../src/main/services/merge";
 import { TintService } from "../../src/main/services/tinting";
-import { createTestDb, type TestDb } from "../helpers/testDb";
+import { createTestDb, type ITestDb } from "../helpers/testDb";
 import { tintShop } from "../helpers/tintShop";
 
 /**
  * Spec 002 T057 (contracts: "bills.cancel reverses every sale movement of the bill"): a tinted
  * bill's colorants go back too, so stock returns exactly; a 001 bill cancels as before.
  */
-const stockOf = (testDb: TestDb, variantId: string) =>
+const stockOf = (testDb: ITestDb, variantId: string) =>
   (
     testDb.sqlite.prepare("select stock_milli from item_variant where id = ?").get(variantId) as {
       stock_milli: number;
     }
   ).stock_milli;
 
-const movementsOf = (testDb: TestDb, billId: string) =>
+const movementsOf = (testDb: ITestDb, billId: string) =>
   testDb.sqlite
     .prepare(
       "select movement_type, variant_id, qty_base_milli from stock_movement where doc_id = ? order by movement_type, qty_base_milli",

@@ -1,17 +1,17 @@
 import { eq } from "drizzle-orm";
-import type { ReceiptWidth, SavedTheme, ShopProfile, ThemePreference } from "@shopos/core";
+import type { ReceiptWidth, SavedTheme, IShopProfile, ThemePreference } from "@shopos/core";
 import type { Handle } from "../../db/connection";
 import { nowMs } from "../../db/ids";
 import { shopProfile } from "../../db/schema";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 
 export class SettingsRepository {
   constructor(
     private readonly databaseHandle: Handle,
-    private readonly ctx: Ctx,
+    private readonly ctx: ICtx,
   ) {}
 
-  get(): ShopProfile {
+  get(): IShopProfile {
     const profileRow = this.databaseHandle
       .select()
       .from(shopProfile)
@@ -52,7 +52,7 @@ export class SettingsRepository {
     return { theme };
   }
 
-  update(newProfile: ShopProfile): ShopProfile {
+  update(newProfile: IShopProfile): IShopProfile {
     this.databaseHandle
       .update(shopProfile)
       .set({

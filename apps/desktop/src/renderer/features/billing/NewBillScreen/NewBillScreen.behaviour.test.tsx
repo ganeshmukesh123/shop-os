@@ -1,6 +1,6 @@
 import { searchRowOf } from "../../../../../tests/helpers/itemFixtures";
 import userEvent from "@testing-library/user-event";
-import type { Bill, Item } from "@shopos/core";
+import type { IBill, IItem } from "@shopos/core";
 import {
   installFakeShopos,
   type FakeCommandHandlers,
@@ -16,7 +16,7 @@ import { TOAST_TEST_IDS } from "../../../shared/components/Toast/constants";
 import { RECOVER_DRAFT_DIALOG_TEST_IDS } from "./components/RecoverDraftDialog/constants";
 import { screen } from "../../../../../tests/helpers/testIdQueries";
 
-const PIPE: Item = {
+const PIPE: IItem = {
   id: "item-1",
   name: "Pipe 20mm",
   unit: "pcs",
@@ -27,7 +27,7 @@ const PIPE: Item = {
   needsCorrection: false,
 };
 
-const SAVED_BILL: Bill = {
+const SAVED_BILL: IBill = {
   id: "bill-1",
   number: "C1/26-27/000001",
   seriesCode: "C1",

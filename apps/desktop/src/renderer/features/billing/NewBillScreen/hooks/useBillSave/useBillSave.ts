@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { DraftEvaluation } from "@shopos/core";
+import type { IDraftEvaluation } from "@shopos/core";
 import { call, messageOf } from "../../../../../shared/api/api";
 import { useToast } from "../../../../../shared/components/Toast";
 import { uiText } from "../../../../../shared/text/strings";
@@ -7,7 +7,7 @@ import type { IBillForm } from "../../../billForm";
 import type { IBillSave, ISavedBill } from "./types";
 
 /** The `bills.save` input for a valid bill; the clientBillId makes a retry safe. */
-function buildSaveInput(form: IBillForm, evaluation: DraftEvaluation) {
+function buildSaveInput(form: IBillForm, evaluation: IDraftEvaluation) {
   return {
     clientBillId: form.clientBillId,
     customerName: form.customerName.trim() || undefined,
@@ -53,7 +53,7 @@ function useSaveShortcut(save: () => Promise<void>): void {
 /** Saves the bill once (button or Ctrl/Cmd+S), shows why it could not, and remembers the result. */
 export function useBillSave(
   form: IBillForm,
-  evaluation: DraftEvaluation,
+  evaluation: IDraftEvaluation,
   onSaved: () => void,
 ): IBillSave {
   const toast = useToast();

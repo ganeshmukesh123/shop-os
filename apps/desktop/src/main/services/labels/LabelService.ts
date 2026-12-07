@@ -1,9 +1,9 @@
 import fs from "node:fs/promises";
 import { CoreError } from "@shopos/core";
 import type { DB } from "../../db/connection";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 import { FamilyRepository } from "../../repositories/FamilyRepository";
-import type { HtmlRenderer } from "../PrintService";
+import type { IHtmlRenderer } from "../PrintService";
 import { renderLabelsHtml, type ILabelItem, type LabelKind, type LabelLayout } from "./labelHtml";
 
 /** A label printer's roll is about this wide (OI-6 open: the shop's own printer may differ). */
@@ -25,8 +25,8 @@ const messageOf = (caughtError: unknown) =>
 export class LabelService {
   constructor(
     private readonly db: DB,
-    private readonly ctx: Ctx,
-    private readonly renderer: HtmlRenderer,
+    private readonly ctx: ICtx,
+    private readonly renderer: IHtmlRenderer,
   ) {}
 
   async exportPdf(request: ILabelRequest & { filePath: string }): Promise<{ filePath: string }> {

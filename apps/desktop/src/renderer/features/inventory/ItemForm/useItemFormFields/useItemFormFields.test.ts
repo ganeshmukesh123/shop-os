@@ -1,9 +1,9 @@
 import { act, renderHook } from "@testing-library/react";
-import type { Item } from "@shopos/core";
+import type { IItem } from "@shopos/core";
 import { CUSTOM_UNIT_OPTION } from "../constants";
 import { useItemFormFields } from "./useItemFormFields";
 
-const PIPE: Item = {
+const PIPE: IItem = {
   id: "item-1",
   name: "Pipe 20mm",
   unit: "pcs",

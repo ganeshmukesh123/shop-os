@@ -3,7 +3,7 @@ import { importFamilyKey, type FamilyKind, type IDuplicateCandidate } from "@sho
 import type { Handle } from "../../db/connection";
 import { brand } from "../../db/catalogueSchema";
 import { itemFamily, itemVariant } from "../../db/itemSchema";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 
 /** A base paint can the shop sells, with its family and the family's brand (if any). */
 export interface IBaseCan {
@@ -26,7 +26,7 @@ export interface IShopFamily {
 export class ImportRepository {
   constructor(
     private readonly databaseHandle: Handle,
-    private readonly ctx: Ctx,
+    private readonly ctx: ICtx,
   ) {}
 
   /** Every active, unmerged variant with its family: names, ids and attribute signatures. */

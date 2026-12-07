@@ -5,7 +5,7 @@ import {
   type ISearchResult,
 } from "@shopos/core";
 import type { DB } from "../../db/connection";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 import { rebuildItemSalesStats } from "../../repositories/SalesStatRepository";
 import { SearchSourceRepository } from "../../repositories/SearchSourceRepository";
 import { SettingsRepository } from "../../repositories/SettingsRepository";
@@ -30,7 +30,7 @@ export class SearchService {
 
   constructor(
     private readonly databaseHandle: DB,
-    private readonly ctx: Ctx,
+    private readonly ctx: ICtx,
     options: { now?: () => Date } = {},
   ) {
     this.now = options.now ?? (() => new Date());

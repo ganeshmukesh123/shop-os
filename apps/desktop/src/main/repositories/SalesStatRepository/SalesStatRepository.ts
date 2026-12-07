@@ -2,7 +2,7 @@ import { and, countDistinct, eq, gte, inArray, max, sql, sum } from "drizzle-orm
 import type { DB, Handle } from "../../db/connection";
 import { newId, nowMs } from "../../db/ids";
 import { bill, billLine } from "../../db/schema";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 import { itemSalesStat } from "../../db/variantDetailSchema";
 import { INSERT_BATCH_ROWS } from "./constants";
 
@@ -22,7 +22,7 @@ export interface ISoldLine {
 export class SalesStatRepository {
   constructor(
     private readonly databaseHandle: Handle,
-    private readonly ctx: Ctx,
+    private readonly ctx: ICtx,
   ) {}
 
   /** Add one saved bill: each item's quantity, one bill per item however many lines it has. */
@@ -104,6 +104,6 @@ export class SalesStatRepository {
 }
 
 /** Rebuild the whole projection from bill lines, in one transaction (at start, and on demand). */
-export function rebuildItemSalesStats(db: DB, ctx: Ctx, now: Date = new Date()): void {
+export function rebuildItemSalesStats(db: DB, ctx: ICtx, now: Date = new Date()): void {
   db.transaction((transaction) => new SalesStatRepository(transaction, ctx).recompute(now));
 }

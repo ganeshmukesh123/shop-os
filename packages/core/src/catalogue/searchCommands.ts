@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { SearchTier } from "../search/rankSearchMatches";
-import type { Item } from "../types";
+import type { IItem } from "../types";
 import type { IGridTab } from "./variantGrid";
 import type { FamilyKind } from "./variantDraft";
 
@@ -27,12 +27,12 @@ export interface IItemSearchRow {
   /** A family's is its lowest variant price, shown as "from" */
   pricePaise: number;
   /** The variant as the bill needs it; null for a family row */
-  item: Item | null;
+  item: IItem | null;
 }
 
 /** A family laid out for the bill (research D15), with its variants as billable items. */
 export interface IFamilyGrid {
   axisKeys: string[];
   tabs: IGridTab[];
-  items: Item[];
+  items: IItem[];
 }

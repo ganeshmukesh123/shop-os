@@ -1,4 +1,4 @@
-import type { ShopProfile } from "@shopos/core";
+import type { IShopProfile } from "@shopos/core";
 
 export interface IRestoreBackupDialogProps {
   isOpen: boolean;
@@ -22,6 +22,9 @@ export interface IRestoreBackupDialogProps {
 }
 
 /** The part of the shop profile the example bill number needs. */
-export type RestoreExampleProfile = Pick<ShopProfile, "seriesCode" | "numberTemplate" | "timeZone">;
+export type RestoreExampleProfile = Pick<
+  IShopProfile,
+  "seriesCode" | "numberTemplate" | "timeZone"
+>;
 
 export type ToastFunction = (kind: "success" | "error", text: string) => void;

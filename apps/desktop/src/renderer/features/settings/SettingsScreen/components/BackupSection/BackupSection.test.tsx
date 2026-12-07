@@ -1,12 +1,12 @@
 import userEvent from "@testing-library/user-event";
-import type { BackupStatus } from "@shopos/core";
+import type { IBackupStatus } from "@shopos/core";
 import { renderWithTheme } from "../../../../../../../tests/helpers/renderWithTheme";
 import { BackupSection } from "./BackupSection";
 import type { IBackupSectionProps } from "./BackupSection.types";
 import { BACKUP_SECTION_TEST_IDS } from "./constants";
 import { screen } from "../../../../../../../tests/helpers/testIdQueries";
 
-const NO_BACKUP_YET: BackupStatus = { lastOkAt: null, lastError: null, folder: "/backups" };
+const NO_BACKUP_YET: IBackupStatus = { lastOkAt: null, lastError: null, folder: "/backups" };
 
 function renderSection(overrides: Partial<IBackupSectionProps> = {}) {
   const handlers = { onChooseFolder: vi.fn(), onBackUpNow: vi.fn(), onRestore: vi.fn() };

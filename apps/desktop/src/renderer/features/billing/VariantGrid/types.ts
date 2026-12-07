@@ -1,9 +1,9 @@
-import type { Item } from "@shopos/core";
+import type { IItem } from "@shopos/core";
 
 export interface IVariantGridProps {
   familyId: string;
   /** The family's name, for the dialog title */
   title: string;
-  onPick: (item: Item) => void;
+  onPick: (item: IItem) => void;
   onClose: () => void;
 }

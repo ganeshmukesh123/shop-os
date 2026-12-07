@@ -2,7 +2,7 @@ import { rebuildItemSalesStats } from "../../src/main/repositories/SalesStatRepo
 import { BillingService } from "../../src/main/services/BillingService";
 import { InventoryService } from "../../src/main/services/InventoryService";
 import { buildHandlersFixture } from "../helpers/handlersFixture";
-import { createTestDb, type TestDb } from "../helpers/testDb";
+import { createTestDb, type ITestDb } from "../helpers/testDb";
 
 /**
  * Spec 002 T048 (data-model item_sales_stat): the 90-day sales projection is updated inside the
@@ -38,7 +38,7 @@ function shop() {
   return { testDb, create, billing, sell };
 }
 
-const statsOf = (testDb: TestDb) =>
+const statsOf = (testDb: ITestDb) =>
   testDb.sqlite
     .prepare(
       "select variant_id, sold_qty_90d_milli, bill_count_90d, last_sold_at from item_sales_stat order by variant_id",

@@ -1,10 +1,10 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
-import type { Item } from "@shopos/core";
+import type { IItem } from "@shopos/core";
 import { installFakeShopos } from "../../../../../../tests/helpers/fakeShopos";
 import { useItems } from "./useItems";
 import type { IItemFilter } from "./types";
 
-const PIPE: Item = {
+const PIPE: IItem = {
   id: "item-1",
   name: "Pipe 20mm",
   unit: "pcs",
@@ -55,7 +55,7 @@ describe("useItems", () => {
   });
 
   it("ignores an answer that arrives after the filter has changed", async () => {
-    type Answer = { items: Item[]; total: number };
+    type Answer = { items: IItem[]; total: number };
     const answers = new Map<string, (answer: Answer) => void>();
     installFakeShopos({
       "items.list": (input) =>

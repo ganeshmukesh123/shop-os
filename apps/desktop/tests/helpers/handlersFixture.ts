@@ -1,12 +1,13 @@
 import {
   createHandlers,
   type Handlers,
-  type Services,
-  type Shell,
+  type IServices,
+  type IShell,
 } from "../../src/main/ipc/handlers";
 import { BackupService } from "../../src/main/services/BackupService";
 import { BillingService } from "../../src/main/services/BillingService";
 import { InventoryService } from "../../src/main/services/InventoryService";
+import { ItemListService } from "../../src/main/services/itemList";
 import { BarcodeService } from "../../src/main/services/barcode";
 import { DataIssueService } from "../../src/main/services/dataIssues";
 import { DuplicateService } from "../../src/main/services/duplicates";
@@ -19,12 +20,12 @@ import { LabelService } from "../../src/main/services/labels";
 import { SearchService } from "../../src/main/services/search";
 import { CatalogueService } from "../../src/main/services/catalogue";
 import { FamilyService } from "../../src/main/services/families";
-import { PrintService, type HtmlRenderer } from "../../src/main/services/PrintService";
+import { PrintService, type IHtmlRenderer } from "../../src/main/services/PrintService";
 import type { IRestoreNumberingPlan } from "../../src/main/services/RestoreNumbering";
 import { SettingsService } from "../../src/main/services/SettingsService";
 import { BillRepository } from "../../src/main/repositories/BillRepository";
 import { SettingsRepository } from "../../src/main/repositories/SettingsRepository";
-import { createTestDb, type TestDb } from "./testDb";
+import { createTestDb, type ITestDb } from "./testDb";
 
 export interface IShellCalls {
   pickedPdfNames: string[];
@@ -35,13 +36,13 @@ export interface IShellCalls {
 
 export interface IHandlersFixture {
   handlers: Handlers;
-  services: Services;
-  testDb: TestDb;
+  services: IServices;
+  testDb: ITestDb;
   shellCalls: IShellCalls;
 }
 
 export interface IFixtureOptions {
-  htmlRenderer?: HtmlRenderer;
+  htmlRenderer?: IHtmlRenderer;
   pickedFolder?: string | null;
   pickedBackupFile?: string | null;
   pickedPdfPath?: string | null;
@@ -54,13 +55,14 @@ const FAKE_PDF_BYTES = Buffer.from("%PDF-fake");
 export function buildHandlersFixture(options: IFixtureOptions = {}): IHandlersFixture {
   const testDb = createTestDb();
   const shellCalls: IShellCalls = { pickedPdfNames: [], restoredFiles: [], restoredPlans: [] };
-  const htmlRenderer: HtmlRenderer = options.htmlRenderer ?? {
+  const htmlRenderer: IHtmlRenderer = options.htmlRenderer ?? {
     print: async () => ({ success: true }),
     toPdf: async () => FAKE_PDF_BYTES,
   };
   const search = new SearchService(testDb.db, testDb.ctx);
-  const services: Services = {
+  const services: IServices = {
     inventory: new InventoryService(testDb.db, testDb.ctx),
+    itemList: new ItemListService(testDb.db, testDb.ctx),
     search,
     catalogue: new CatalogueService(testDb.db, testDb.ctx),
     families: new FamilyService(testDb.db, testDb.ctx, search),
@@ -82,7 +84,7 @@ export function buildHandlersFixture(options: IFixtureOptions = {}): IHandlersFi
     ),
     backup: new BackupService(testDb.sqlite, testDb.db, testDb.ctx),
   };
-  const shell: Shell = {
+  const shell: IShell = {
     pickFolder: async () => options.pickedFolder ?? null,
     pickBackupFile: async () => options.pickedBackupFile ?? null,
     pickImportFile: async () => options.pickedImportFile ?? null,

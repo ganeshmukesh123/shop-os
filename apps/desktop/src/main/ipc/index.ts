@@ -1,6 +1,6 @@
 import { ipcMain } from "electron";
 import { COMMAND_NAMES } from "@shopos/core";
-import { createHandlers, type Services, type Shell } from "./handlers";
+import { createHandlers, type IServices, type IShell } from "./handlers";
 import { REFUSED_COMMAND_MESSAGE } from "./senderPolicy/constants";
 import { isTrustedSender, summarizeSender } from "./senderPolicy/senderPolicy";
 import type { ISenderEvent } from "./senderPolicy/types";
@@ -29,8 +29,8 @@ function logRefusedSender(event: ISenderEvent, logRefusal: (message: string) => 
  * for the main frame showing one of the trusted pages (security checklist item 17, FR-001).
  */
 export function registerIpc(
-  services: Services,
-  shell: Shell,
+  services: IServices,
+  shell: IShell,
   trustedPageUrls: readonly string[],
   logRefusal: (message: string) => void = console.warn,
 ): void {

@@ -3,7 +3,7 @@ import { CoreError, type IBrand, type IUnit } from "@shopos/core";
 import { brand, category, uom } from "../../db/catalogueSchema";
 import type { Handle } from "../../db/connection";
 import { newId, nowMs } from "../../db/ids";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 
 export type CategoryRow = typeof category.$inferSelect;
 
@@ -32,7 +32,7 @@ function asDuplicateName<TResult>(write: () => TResult, message: string): TResul
 export class CatalogueRepository {
   constructor(
     private readonly databaseHandle: Handle,
-    private readonly ctx: Ctx,
+    private readonly ctx: ICtx,
   ) {}
 
   listUnits(): IUnit[] {

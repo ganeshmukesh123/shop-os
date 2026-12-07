@@ -177,7 +177,7 @@ wraps calls in `try/catch` (or `.catch`) and usually shows a toast.
 | 6 | REPO | `startupSafety.ts:79` `needsPreMigrationBackup` | True when the file has tables **and** the newest migration in `drizzle/meta/_journal.json` is newer than the newest row in `__drizzle_migrations` |
 | 7 | REPO | `startupSafety.ts:102` `backupBeforeMigrating` | If 6 is true: `sqlite.backup()` to `pre-migration-backups/shopos-pre-migrate-YYYYMMDD-HHMMSS.sqlite`, keep newest 5 |
 | 8 | REPO | `main/db/connection.ts:36` `migrateConnection` | Foreign keys off, Drizzle migrations in one transaction, `foreign_key_check` before COMMIT (`migrateValidated.ts:33`), foreign keys on |
-| 9 | REPO | `main/db/seed.ts:19` `ensureSeed` | First run, in one transaction: profile row, "Shop floor" location, the catalogue's system rows (`catalogueSeed.ts:45`: attributes, units, price tiers) and the lookup rows (`lookupSeed.ts:58`: movement types, the "Tinted returns" location). Returns `Ctx` |
+| 9 | REPO | `main/db/seed.ts:19` `ensureSeed` | First run, in one transaction: profile row, "Shop floor" location, the catalogue's system rows (`catalogueSeed.ts:45`: attributes, units, price tiers) and the lookup rows (`lookupSeed.ts:58`: movement types, the "Tinted returns" location). Returns `ICtx` |
 | 9a | SVC | `startApp.ts:106` → `main/app/demoData/seedDemoShop.ts` | Dev only: when `seedsDemoData` (`appConfig.ts:45`: dev server **and** `SHOPOS_DEMO_DATA=1`), a database with no items is filled through the services: catalogue, families, items, codes, stock, tints, 8 bills, 1 draft. It runs before step 10, so the search index includes it |
 | 10 | SVC | `startApp.ts:61` `buildServices` | `rebuildItemSalesStats` (90-day sales for search ranking), then `SearchService` builds its in-memory index (W28). Then the 001 services and the 002 ones: catalogue, families, barcodes, data issues, duplicates, merges, variant codes, tints, imports, history, labels |
 | 11 | OS | `main/app/securityHeaders.ts:13` | Content-Security-Policy on every response |
@@ -799,7 +799,7 @@ same button reads **Back to bills** (`BillView.tsx:45`).
 | # | Tag | Code | What happens |
 |---|---|---|---|
 | 1 | UI | `features/settings/SettingsScreen/useSettingsScreen.ts:14-20` | `refresh`: IPC `settings.get` then `backup.status`; a failure → error toast |
-| 2 | REPO | `SettingsService.ts:26` → `SettingsRepository.ts:14` | The one `shop_profile` row → `ShopProfile` |
+| 2 | REPO | `SettingsService.ts:26` → `SettingsRepository.ts:14` | The one `shop_profile` row → `IShopProfile` |
 | 3 | UI | `SettingsScreen.tsx:20` | Until loaded: "Loading…" |
 | 4 | UI | `useSettingsScreen.ts:22` `change(patch)` | Every edit changes local state only |
 | 5 | CORE | `SettingsScreen.tsx:22` → `numberTemplateCheck.ts` → `validateNumberTemplate` | Live preview on every render (`ShopProfileFields`): "Preview: **C1/26-27/000001**" or the reason |

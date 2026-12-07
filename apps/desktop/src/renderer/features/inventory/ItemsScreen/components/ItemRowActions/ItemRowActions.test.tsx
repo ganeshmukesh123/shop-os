@@ -1,6 +1,6 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { Item } from "@shopos/core";
+import type { IItem } from "@shopos/core";
 import { buildItem } from "../../../../../../../tests/helpers/itemFixtures";
 import { renderWithTheme } from "../../../../../../../tests/helpers/renderWithTheme";
 import { chooseRowAction } from "../../../../../../../tests/helpers/rowActions";
@@ -14,7 +14,7 @@ const APX2 = buildItem({ id: "apx2", name: "APX2 1 L", familyId: "family-apex" }
 
 const MENU_ENTRIES = ["Edit", "Units", "Names and codes", "History", "Merge", "Deactivate"];
 
-function renderActions(item: Item) {
+function renderActions(item: IItem) {
   const handlers: Omit<IItemRowActionsProps, "item"> = {
     onEdit: vi.fn(),
     onAdjust: vi.fn(),

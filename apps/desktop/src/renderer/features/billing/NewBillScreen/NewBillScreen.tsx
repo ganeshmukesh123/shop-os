@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Flex, Heading } from "@radix-ui/themes";
-import type { IItemSearchRow, Item } from "@shopos/core";
+import type { IItemSearchRow, IItem } from "@shopos/core";
 import { LAYOUT } from "../../../shared/constants/layout";
 import { uiText } from "../../../shared/text/strings";
 import { call } from "../../../shared/api/api";
@@ -60,7 +60,7 @@ export function NewBillScreen() {
   }, [saved, ready]);
 
   const addItemAndClearSearch = useCallback(
-    (item: Item) => {
+    (item: IItem) => {
       addItem(item);
       clearSearch();
     },

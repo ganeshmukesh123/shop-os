@@ -29,7 +29,7 @@ export type ReceiptWidth = (typeof RECEIPT_WIDTHS)[number];
 export type PrintTarget = "receipt" | "a4" | "a5";
 
 // ---------- entities ----------
-export interface Item {
+export interface IItem {
   id: string;
   name: string;
   unit: string;
@@ -42,7 +42,7 @@ export interface Item {
   familyId?: string;
 }
 
-export interface StockMovement {
+export interface IStockMovement {
   id: string;
   itemId: string;
   quantityMilli: number;
@@ -52,7 +52,7 @@ export interface StockMovement {
   occurredAt: string;
 }
 
-export interface Bill {
+export interface IBill {
   id: string;
   number: string;
   seriesCode: string;
@@ -72,7 +72,7 @@ export interface Bill {
   cancelledAt: string | null;
 }
 
-export interface BillLine {
+export interface IBillLine {
   id: string;
   billId: string;
   lineNo: number;
@@ -87,7 +87,7 @@ export interface BillLine {
   tint?: { colorants: { name: string; qtyMilli: number }[] };
 }
 
-export interface ShopProfile {
+export interface IShopProfile {
   name: string;
   address: string;
   phone: string;
@@ -274,7 +274,7 @@ export interface IBackupRestoreResult extends IRestorePreview {
 export type Result<T> =
   { ok: true; data: T } | { ok: false; code: ErrorCode; message: string; details?: unknown };
 
-export interface BackupStatus {
+export interface IBackupStatus {
   lastOkAt: string | null;
   lastError: string | null;
   folder: string;

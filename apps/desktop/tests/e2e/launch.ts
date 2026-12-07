@@ -7,7 +7,7 @@ import { ITEMS_SCREEN_TEST_IDS } from "../../src/renderer/features/inventory/Ite
 import { ITEM_FORM_TEST_IDS } from "../../src/renderer/features/inventory/ItemForm/constants";
 import { ITEM_UNIT_FIELDS_TEST_IDS } from "../../src/renderer/features/inventory/ItemForm/components/ItemUnitFields/constants";
 
-export interface Launched {
+export interface ILaunched {
   app: ElectronApplication;
   page: Page;
   dataDir: string;
@@ -20,7 +20,7 @@ export interface Launched {
  */
 export async function launch(
   dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "shopos-e2e-")),
-): Promise<Launched> {
+): Promise<ILaunched> {
   // CI on Linux may need Chromium's sandbox switched off (open item O1 in specs/017.../research.md);
   // off by default so local runs keep the real sandbox.
   const sandboxArguments = process.env.SHOPOS_E2E_NO_SANDBOX === "1" ? ["--no-sandbox"] : [];

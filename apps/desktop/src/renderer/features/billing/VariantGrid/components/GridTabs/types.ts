@@ -1,7 +1,7 @@
-import type { IGridTab, Item } from "@shopos/core";
+import type { IGridTab, IItem } from "@shopos/core";
 
 export interface IGridTabsProps {
   tabs: readonly IGridTab[];
-  items: readonly Item[];
-  onPick: (item: Item) => void;
+  items: readonly IItem[];
+  onPick: (item: IItem) => void;
 }

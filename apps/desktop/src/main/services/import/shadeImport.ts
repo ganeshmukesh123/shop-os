@@ -5,7 +5,7 @@ import {
   type IImportError,
 } from "@shopos/core";
 import type { Handle } from "../../db/connection";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 import { ImportRepository } from "../../repositories/ImportRepository";
 import { TintRepository } from "../../repositories/TintRepository";
 import { PREVIEW_CHANGED_MESSAGE } from "./constants";
@@ -19,7 +19,7 @@ export type { IReadyShade } from "./shadeMatch";
  * colorants (shadeMatch), and one brand's code across products as one shade (owner decision 3A).
  * A shade the library already has is not an error: saving it adds only changed mixes (OD-6).
  */
-export function checkShadeFile(handle: Handle, ctx: Ctx, rows: readonly (readonly string[])[]) {
+export function checkShadeFile(handle: Handle, ctx: ICtx, rows: readonly (readonly string[])[]) {
   const catalogue = new ImportRepository(handle, ctx).tintCatalogue();
   const read = readShadeImportRows(rows, {
     knownColorants: [...catalogue.colorantIdByName.keys()],
@@ -58,7 +58,7 @@ function assertStillLive(imports: ImportRepository, ready: readonly IReadyShade[
  * again against the shop as it is now (OD-6), then save new shades under their base paint's brand
  * (owner decision C: never a new brand) and the new formula versions only.
  */
-export function saveShades(handle: Handle, ctx: Ctx, ready: readonly IReadyShade[]) {
+export function saveShades(handle: Handle, ctx: ICtx, ready: readonly IReadyShade[]) {
   assertStillLive(new ImportRepository(handle, ctx), ready);
   const tints = new TintRepository(handle, ctx);
   const totals = { shadesCreated: 0, formulasCreated: 0 };

@@ -1,5 +1,5 @@
 import userEvent from "@testing-library/user-event";
-import type { Item } from "@shopos/core";
+import type { IItem } from "@shopos/core";
 import {
   installFakeShopos,
   type FakeCommandHandlers,
@@ -12,7 +12,7 @@ import { TOAST_TEST_IDS } from "../../../shared/components/Toast/constants";
 import { ITEM_FORM_MESSAGES_TEST_IDS } from "./components/ItemFormMessages/constants";
 import { screen } from "../../../../../tests/helpers/testIdQueries";
 
-const PIPE: Item = {
+const PIPE: IItem = {
   id: "item-1",
   name: "Pipe 20mm",
   unit: "pcs",
@@ -25,7 +25,7 @@ const PIPE: Item = {
 
 const CREATED = { item: PIPE };
 
-function renderForm(handlers: FakeCommandHandlers = {}, item?: Item) {
+function renderForm(handlers: FakeCommandHandlers = {}, item?: IItem) {
   const fake = installFakeShopos(handlers);
   const onClose = vi.fn();
   const onDone = vi.fn();

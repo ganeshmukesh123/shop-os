@@ -1,6 +1,6 @@
 import { render } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ShopProfile } from "@shopos/core";
+import type { IShopProfile } from "@shopos/core";
 import { ToastProvider } from "../../../shared/components/Toast";
 import { SettingsScreen } from "./SettingsScreen";
 import { ThemeProvider } from "../../../shared/theme/ThemeProvider";
@@ -9,7 +9,7 @@ import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
 import { THEME_PICKER_TEST_IDS } from "../../../shared/theme/ThemePicker/constants";
 import { screen } from "../../../../../tests/helpers/testIdQueries";
 
-const SHOP_PROFILE: ShopProfile = {
+const SHOP_PROFILE: IShopProfile = {
   name: "Prabhat Hardware",
   address: "Main road",
   phone: "9800000000",

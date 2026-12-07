@@ -1,6 +1,6 @@
 import { CoreError, type IVariant, type NewVariantInput } from "@shopos/core";
 import type { Handle } from "../../db/connection";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 import { CatalogueRepository } from "../../repositories/CatalogueRepository";
 import { FamilyRepository } from "../../repositories/FamilyRepository";
 import { ItemRepository } from "../../repositories/ItemRepository";
@@ -16,7 +16,7 @@ export interface IFamilyForNaming extends IFamilyShape {
 }
 
 /** The category's inherited title template and the brand's name, for naming variants. */
-export function namingFor(handle: Handle, ctx: Ctx, family: IFamilyForNaming): IVariantNaming {
+export function namingFor(handle: Handle, ctx: ICtx, family: IFamilyForNaming): IVariantNaming {
   const catalogue = new CatalogueRepository(handle, ctx);
   const category = inTreeOrder(catalogue.listCategoryRows()).find(
     (candidate) => candidate.id === family.categoryId,
@@ -29,7 +29,7 @@ export function namingFor(handle: Handle, ctx: Ctx, family: IFamilyForNaming): I
   };
 }
 
-function assertUnits(handle: Handle, ctx: Ctx, unitCodes: readonly string[]): void {
+function assertUnits(handle: Handle, ctx: ICtx, unitCodes: readonly string[]): void {
   const catalogue = new CatalogueRepository(handle, ctx);
   const unknown = unitCodes.find((code) => !catalogue.hasUnit(code));
   if (unknown !== undefined) {
@@ -40,7 +40,7 @@ function assertUnits(handle: Handle, ctx: Ctx, unitCodes: readonly string[]): vo
 /** One opening movement per variant that starts with stock; none for zero (T028). */
 function writeOpeningStock(
   handle: Handle,
-  ctx: Ctx,
+  ctx: ICtx,
   variants: readonly IVariant[],
   openingQuantities: readonly number[],
 ): void {
@@ -57,7 +57,7 @@ function writeOpeningStock(
 /** Check, insert and stock the new variants of `familyId`; refuse the lot if one fails. Returns their ids. */
 export function insertVariants(
   handle: Handle,
-  ctx: Ctx,
+  ctx: ICtx,
   family: IFamilyForNaming & { id: string },
   newVariants: readonly NewVariantInput[],
 ): string[] {

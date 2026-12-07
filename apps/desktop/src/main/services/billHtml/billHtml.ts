@@ -3,10 +3,10 @@ import {
   formatRupees,
   tintMixText,
   formatSignedRupees,
-  type Bill,
-  type BillLine,
+  type IBill,
+  type IBillLine,
   type PrintTarget,
-  type ShopProfile,
+  type IShopProfile,
 } from "@shopos/core";
 
 const esc = (rawText: string): string =>
@@ -35,7 +35,7 @@ function formatLocal(iso: string): string {
 /** Page width/size per target. 58mm narrows the receipt; A4/A5 use paper sizes. */
 export function pageSpec(
   target: PrintTarget,
-  profile: ShopProfile,
+  profile: IShopProfile,
 ): { css: string; widthMm?: number; paper: "receipt" | "A4" | "A5" } {
   if (target === "a4")
     return { css: "@page { size: A4; margin: 12mm; } body { font-size: 13px; }", paper: "A4" };
@@ -54,7 +54,7 @@ export function pageSpec(
  * reprint is identical. No tax wording appears anywhere.
  */
 /** Under a tinted can: what was mixed per can, and that it cannot be returned (spec 002 T067). */
-function tintRow(billLine: BillLine): string {
+function tintRow(billLine: IBillLine): string {
   if (!billLine.tint) return "";
   const mix = esc(tintMixText(billLine.tint.colorants));
   return `
@@ -62,9 +62,9 @@ function tintRow(billLine: BillLine): string {
 }
 
 export function renderBillHtml(
-  bill: Bill,
-  lines: BillLine[],
-  profile: ShopProfile,
+  bill: IBill,
+  lines: IBillLine[],
+  profile: IShopProfile,
   target: PrintTarget,
 ): string {
   const spec = pageSpec(target, profile);

@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import userEvent from "@testing-library/user-event";
-import type { ShopProfile } from "@shopos/core";
+import type { IShopProfile } from "@shopos/core";
 import { renderWithTheme } from "../../../../../../../tests/helpers/renderWithTheme";
 import { BillSettingsFields } from "./BillSettingsFields";
 import { isBillSettingsValid } from "./billSettingsValidity";
@@ -20,7 +20,7 @@ const DEFAULT_SETTINGS: BillSettings = {
 /** Holds the settings the way the Settings screen does, and shows what the parent would save. */
 function Harness({ initial = DEFAULT_SETTINGS }: { initial?: BillSettings }) {
   const [settings, setSettings] = useState(initial);
-  const patchSettings = (patch: Partial<ShopProfile>) => setSettings({ ...settings, ...patch });
+  const patchSettings = (patch: Partial<IShopProfile>) => setSettings({ ...settings, ...patch });
   return (
     <>
       <BillSettingsFields settings={settings} onChange={patchSettings} />

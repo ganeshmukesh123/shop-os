@@ -1,10 +1,10 @@
-import { evaluateDraft, type DraftLine } from "../src/draftBill";
+import { evaluateDraft, type IDraftLine } from "../src/draftBill";
 
 /**
  * Spec 002 T039: a bill line typed in an alternate unit. 2 rolls of wire at 90 m a roll, at
  * ₹25.00 a metre, is 180 m and ₹4,500.00; the line shows "2 roll (180 m)".
  */
-const WIRE: DraftLine = {
+const WIRE: IDraftLine = {
   key: "line-1",
   itemId: "wire",
   name: "Copper Wire",
@@ -18,7 +18,7 @@ const WIRE: DraftLine = {
   enteredUom: "roll",
 };
 
-const evaluate = (line: DraftLine) =>
+const evaluate = (line: IDraftLine) =>
   evaluateDraft({ lines: [line], billDisc: "", billDiscMode: "rupees" });
 
 describe("evaluateDraft with an alternate unit (spec 002 T039)", () => {

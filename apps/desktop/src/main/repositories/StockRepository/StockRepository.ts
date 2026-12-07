@@ -1,10 +1,10 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 import { CoreError, movementLocations, signedQuantityMilli } from "@shopos/core";
-import type { MovementReason, StockMovement } from "@shopos/core";
+import type { MovementReason, IStockMovement } from "@shopos/core";
 import type { Handle } from "../../db/connection";
 import { isoOfMs, newId, nowMs } from "../../db/ids";
 import { location, stockMovement } from "../../db/schema";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 
 type Row = typeof stockMovement.$inferSelect;
 
@@ -14,7 +14,7 @@ const BILL_DOC_TYPE = "bill";
 const SIGNED_QUANTITY = sql`case when ${stockMovement.toLocationId} is not null then ${stockMovement.qtyBaseMilli} else -${stockMovement.qtyBaseMilli} end`;
 
 /** The screens and services still see a signed quantity; the table stores it as locations. */
-const toMovement = (movementRow: Row): StockMovement => ({
+const toMovement = (movementRow: Row): IStockMovement => ({
   id: movementRow.id,
   itemId: movementRow.variantId,
   quantityMilli: signedQuantityMilli(movementRow),
@@ -30,7 +30,7 @@ export class StockRepository {
 
   constructor(
     private readonly databaseHandle: Handle,
-    private readonly ctx: Ctx,
+    private readonly ctx: ICtx,
   ) {}
 
   /** This release has one location, the seeded "Shop floor" (feature 007 adds more). */
@@ -52,7 +52,7 @@ export class StockRepository {
     reason: MovementReason;
     note?: string | null;
     billId?: string | null;
-  }): StockMovement {
+  }): IStockMovement {
     const now = nowMs();
     const billId = newMovement.billId ?? null;
     const row = this.databaseHandle
@@ -87,7 +87,7 @@ export class StockRepository {
     );
   }
 
-  forItem(itemId: string): StockMovement[] {
+  forItem(itemId: string): IStockMovement[] {
     return this.databaseHandle
       .select()
       .from(stockMovement)
@@ -97,7 +97,7 @@ export class StockRepository {
       .map(toMovement);
   }
 
-  forBill(billId: string): StockMovement[] {
+  forBill(billId: string): IStockMovement[] {
     return this.databaseHandle
       .select()
       .from(stockMovement)
@@ -106,7 +106,7 @@ export class StockRepository {
       .map(toMovement);
   }
 
-  all(): StockMovement[] {
+  all(): IStockMovement[] {
     return this.databaseHandle.select().from(stockMovement).all().map(toMovement);
   }
 }

@@ -3,7 +3,7 @@ import type { ISearchEntry } from "@shopos/core";
 import type { Handle } from "../../db/connection";
 import { itemFamily, itemVariant } from "../../db/itemSchema";
 import { itemBarcode, itemSalesStat, itemSearchName } from "../../db/variantDetailSchema";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 
 interface ILiveVariant {
   variantId: string;
@@ -21,7 +21,7 @@ interface ILiveVariant {
 export class SearchSourceRepository {
   constructor(
     private readonly databaseHandle: Handle,
-    private readonly ctx: Ctx,
+    private readonly ctx: ICtx,
   ) {}
 
   /** The entries of the given families, or of every family when none are given. */

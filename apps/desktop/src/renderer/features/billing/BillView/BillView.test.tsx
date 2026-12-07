@@ -1,6 +1,6 @@
 import { waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { Bill, BillLine, Item } from "@shopos/core";
+import type { IBill, IBillLine, IItem } from "@shopos/core";
 import {
   installFakeShopos,
   type FakeCommandHandlers,
@@ -19,7 +19,7 @@ import { TOAST_TEST_IDS } from "../../../shared/components/Toast/constants";
 import { CLOCK_WARNINGS_TEST_IDS } from "../../../app/ClockWarnings/constants";
 import { screen, within } from "../../../../../tests/helpers/testIdQueries";
 
-const BILL: Bill = {
+const BILL: IBill = {
   id: "bill-1",
   number: "C1/26-27/000001",
   seriesCode: "C1",
@@ -37,7 +37,7 @@ const BILL: Bill = {
   cancelledAt: null,
 };
 
-const PIPE_LINE: BillLine = {
+const PIPE_LINE: IBillLine = {
   id: "line-1",
   billId: "bill-1",
   lineNo: 1,
@@ -50,7 +50,7 @@ const PIPE_LINE: BillLine = {
   amountPaise: 24000,
 };
 
-const NEGATIVE_ITEM: Item = {
+const NEGATIVE_ITEM: IItem = {
   id: "item-1",
   name: "Pipe 20mm",
   unit: "pcs",
@@ -67,7 +67,7 @@ const failure = (code: string, message: string) => () => {
 
 function renderBillView(
   handlers: FakeCommandHandlers = {},
-  overrides: { bill?: Bill; negativeStockItems?: Item[]; onCancel?: () => void } = {},
+  overrides: { bill?: IBill; negativeStockItems?: IItem[]; onCancel?: () => void } = {},
 ) {
   const fake = installFakeShopos(handlers);
   const onNew = vi.fn();
