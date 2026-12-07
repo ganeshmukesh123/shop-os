@@ -20,10 +20,10 @@ export function FamilyRowName({ row, isOpen, onToggle, toggleRef }: IFamilyRowNa
         aria-expanded={isOpen}
         onClick={onToggle}
       >
-        {isOpen ? OPEN_SYMBOL : CLOSED_SYMBOL}
+        <Text size="4">{isOpen ? OPEN_SYMBOL : CLOSED_SYMBOL}</Text>
       </IconButton>
       <Flex direction="column">
-        <Text data-testid={TEST_IDS.nameText} size="2" weight="medium" trim="start">
+        <Text data-testid={TEST_IDS.nameText} size="3" weight="bold" trim="start">
           {row.name}
         </Text>
         <Text data-testid={TEST_IDS.detailText} size="1" color="gray" trim="end">

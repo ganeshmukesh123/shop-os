@@ -3,6 +3,7 @@ import { Flex } from "@radix-ui/themes";
 import type { ItemTile } from "@shopos/core";
 import { useItemsView } from "../hooks/useItemsView";
 import { ItemListToolbar } from "./components/ItemListToolbar";
+import { ItemsKeyHints } from "./components/ItemsKeyHints";
 import { ItemsScreenHeader } from "./components/ItemsScreenHeader";
 import { ItemsScreenDialogs } from "./components/ItemsScreenDialogs";
 import { ItemsScreenList } from "./components/ItemsScreenList";
@@ -48,6 +49,7 @@ export function ItemsScreen() {
         listRef={listRef}
         onEditFamily={dialogs.openEditFamily}
       />
+      <ItemsKeyHints />
       <ItemsScreenDialogs dialogs={dialogs} onChanged={list.reload} />
     </Flex>
   );

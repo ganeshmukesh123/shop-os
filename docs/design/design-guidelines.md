@@ -115,7 +115,7 @@ The left navigation folds to a 64 px rail of symbols (Radix Icons) and back, by 
 | Toast | Radix `Toast` through the shared toast helper | Saved, copied; auto-hide; never the only record of an error |
 | Table | `Table` | Compact rows on the counter; sticky header for long lists |
 | A list of items | Two-line row in a `Table` (spec 021) | Line 1 the name; line 2 code · unit, then a status in words ("Needs correction: stock below zero", "Inactive"). Price without ₹ under a "Price (₹)" head; stock with its unit. 12 rows fit at 1,366 × 768 |
-| A family on Items | Family row, grid underneath (spec 021 US3) | ▸ (named "Open Apex Exterior Emulsion", `aria-expanded`), the name; line 2 "Family · 3 base paints × 2 sizes · 6 items", then "· 1 needs correction". Price as a range "320.00 – 1,420.00"; stock "30 pcs" or "mixed units". One family open at a time. The grid is the bill's layout: each cell price over stock, a `StatusBadge` word beside it ("Needs correction", "Inactive"), and a ⋯ menu with the item's actions. "By family" / "Flat list" is a `SegmentedControl` next to the search; each computer remembers it |
+| A family on Items | Family row, grid underneath (spec 021 US3) | ▸ (named "Open Apex Exterior Emulsion", `aria-expanded`), the name; line 2 "Family · 3 base paints × 2 sizes · 6 items", then "· 1 needs correction". Price as a range "320.00 – 1,420.00"; stock "30 pcs" or "mixed units". One family open at a time. The grid is the bill's layout, indented under its row, with the side attribute named in the corner ("Base paint"): each cell "₹320.00" (bold) over "6 pcs" (gray), a `StatusBadge` word beside it ("Needs correction", "Inactive"), and no ⋯ button; the menu key or a right-click opens the item's actions, and a gray line under the grid says so. Tiles are `surface` buttons, the chosen one with a thicker accent edge; "⚠ Needs correction" is orange. Names and stock are bold. A key bar (`Kbd`) under the list lists the screen's keys "By family" / "Flat list" is a `SegmentedControl` next to the search; each computer remembers it |
 | Status | `Badge` with a word | Never a coloured dot alone |
 
 ### 4.3 Screens and dialogs
@@ -164,7 +164,7 @@ Label first, a plain sentence second, one action last. Same wording and position
 | Arrow keys | Move in lists and the variant grid |
 | `↓` in the Items search | Into the list; a family the search found opens at the matched item |
 | `A` / `Enter` / `H` on an Items grid cell | Adjust stock / edit the item / its history |
-| Menu key on an Items grid cell | The item's ⋯ menu |
+| Menu key or right-click on an Items grid cell | The item's menu (Edit, Units, Names, History, Add variants, Merge, Deactivate) |
 | `Esc` in an Items grid | Back to the family's ▸ |
 
 One shortcut table is the source of truth; screens show a hint bar from it. Focus is always visible (Radix focus ring, step 8) in both themes. Tab order follows reading order.

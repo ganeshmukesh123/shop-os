@@ -48,6 +48,7 @@ export async function createFamilyOnScreen(page: Page, family: INewFamilyOnScree
   const openingFields = form
     .getByTestId(PREVIEW_ROW_TEST_IDS.input)
     .and(form.getByLabel(/^Opening stock \(pcs\) for /));
+  await priceFields.first().waitFor();
   for (const priceField of await priceFields.all()) {
     await priceField.fill(family.priceText);
   }

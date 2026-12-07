@@ -1,10 +1,10 @@
-import { useState, type KeyboardEvent } from "react";
+import { useState, type KeyboardEvent, type MouseEvent } from "react";
 import { ADJUST_KEY, HISTORY_KEY, MENU_KEY } from "../../../constants";
 import type { IItemActionHandlers } from "../../../../../../ItemActionsMenu";
 
 /**
  * A grid cell's keys (contracts/items-screen.md): A adjusts stock, H shows history, the menu key
- * opens the ⋯ menu. Enter is the button's own click (edit). With Ctrl, Cmd or Alt they do nothing.
+ * or a right-click opens the item's menu. Enter is the button's own click (edit). With Ctrl, Cmd or Alt they do nothing.
  */
 export function useCellKeys(handlers: IItemActionHandlers) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -22,5 +22,10 @@ export function useCellKeys(handlers: IItemActionHandlers) {
       action();
     }
   };
-  return { isMenuOpen, setIsMenuOpen, runKey };
+  /** A right-click opens the item's menu in place of the browser's own */
+  const openMenuOnRightClick = (mouseEvent: MouseEvent) => {
+    mouseEvent.preventDefault();
+    setIsMenuOpen(true);
+  };
+  return { isMenuOpen, setIsMenuOpen, runKey, openMenuOnRightClick };
 }

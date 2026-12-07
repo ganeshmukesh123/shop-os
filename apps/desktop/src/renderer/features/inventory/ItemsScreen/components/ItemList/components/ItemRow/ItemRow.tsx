@@ -18,7 +18,7 @@ export function ItemRow({ row, actions }: IItemRowProps) {
     >
       <Table.RowHeaderCell>
         <Flex direction="column">
-          <Text data-testid={TEST_IDS.nameText} size="2" weight="medium" trim="start">
+          <Text data-testid={TEST_IDS.nameText} size="3" weight="bold" trim="start">
             {row.name}
           </Text>
           <ItemRowDetail row={row} />
@@ -32,9 +32,9 @@ export function ItemRow({ row, actions }: IItemRowProps) {
       <Table.Cell justify="end">
         <Text
           data-testid={TEST_IDS.stockText}
-          size="2"
+          size="3"
+          weight="bold"
           color={isBelowZero ? "orange" : undefined}
-          weight={isBelowZero ? "medium" : undefined}
         >
           {`${formatQuantity(row.stockMilli)} ${row.unit}`}
         </Text>
