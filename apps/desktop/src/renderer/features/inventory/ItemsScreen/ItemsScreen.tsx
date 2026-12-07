@@ -1,6 +1,12 @@
 import { useState } from "react";
 import { Box, Flex, Table, Text, TextField } from "@radix-ui/themes";
-import { formatQuantity, formatRupees, type ItemTile } from "@shopos/core";
+import {
+  formatQuantity,
+  formatRupees,
+  ITEM_LIST_MAX_QUERY_LENGTH,
+  type ILikelyDuplicate,
+  type ItemTile,
+} from "@shopos/core";
 import { LAYOUT } from "../../../shared/constants/layout";
 import { StatusBadge } from "../../../shared/components/StatusBadge/StatusBadge";
 import { uiText } from "../../../shared/text/strings";
@@ -21,14 +27,15 @@ export function ItemsScreen() {
     query,
   });
   const dialogs = useItemsScreenDialogs();
+  // A likely duplicate is always an active item, so it is looked for among the active ones
+  const openExisting = (duplicate: ILikelyDuplicate) => {
+    setChosenTile("allActive");
+    setQuery(duplicate.displayName);
+  };
 
   return (
     <Flex direction="column" gap="3">
-      <ItemsScreenHeader
-        onAdd={dialogs.openAdd}
-        onChanged={reload}
-        onOpenExisting={(duplicate) => setQuery(duplicate.displayName)}
-      />
+      <ItemsScreenHeader onAdd={dialogs.openAdd} onChanged={reload} onOpenExisting={openExisting} />
       <ItemTiles counts={counts} chosenTile={chosenTile} onChoose={setChosenTile} />
       <Flex gap="4" align="center" wrap="wrap">
         <Box width={LAYOUT.searchFieldWidth}>
@@ -37,6 +44,7 @@ export function ItemsScreen() {
             size="3"
             placeholder={uiText.items.search}
             aria-label={uiText.items.search}
+            maxLength={ITEM_LIST_MAX_QUERY_LENGTH}
             value={query}
             onChange={(changeEvent) => setQuery(changeEvent.target.value)}
           />
