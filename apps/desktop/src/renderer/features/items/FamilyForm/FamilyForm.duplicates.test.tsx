@@ -4,12 +4,9 @@ import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { uiText } from "../../../shared/text/strings";
 import { FamilyForm } from "./FamilyForm";
-import { FAMILY_HEADER_FIELDS_TEST_IDS } from "./components/FamilyHeaderFields/constants";
-import { AXIS_PICKER_TEST_IDS } from "./components/AxisPicker/constants";
-import { FAMILY_FORM_TEST_IDS } from "./constants";
-import { PREVIEW_ROW_TEST_IDS } from "../VariantPreview/components/PreviewRow/constants";
 import { DUPLICATE_WARNING_TEST_IDS } from "./components/DuplicateWarning/constants";
 import { screen } from "../../../../../tests/helpers/testIdQueries";
+import { fillAndSave } from "../../../../../tests/helpers/familyFormSteps";
 
 /** Spec 002 T050 (FR-008, US2 scenario 4): likely duplicates are shown before the family is saved. */
 const UNITS: IUnit[] = [{ code: "pcs", label: "Pieces", dimension: "count", allowDecimal: false }];
@@ -52,41 +49,6 @@ function renderWithExisting(candidates = [EXISTING]) {
     />,
   );
   return { fake, onSaved, onOpenExisting };
-}
-
-async function fillAndSave() {
-  await userEvent.type(
-    screen.getByTestId(FAMILY_HEADER_FIELDS_TEST_IDS.familyNameInput),
-    "Pipe PVC",
-  );
-  await userEvent.click(
-    screen.getByTestIdWithRole(FAMILY_HEADER_FIELDS_TEST_IDS.select, {
-      role: "combobox",
-      name: uiText.family.unit,
-    }),
-  );
-  await userEvent.click(
-    await screen.findByTestIdWithRole(FAMILY_HEADER_FIELDS_TEST_IDS.option, {
-      role: "option",
-      name: "Pieces",
-    }),
-  );
-  await userEvent.click(
-    screen.getByTestIdWithRole(AXIS_PICKER_TEST_IDS.axisCheckbox, {
-      role: "checkbox",
-      name: /^Size$/,
-    }),
-  );
-  await userEvent.type(screen.getByTestId(AXIS_PICKER_TEST_IDS.valuesInput), "1 in");
-  await userEvent.click(screen.getByTestId(FAMILY_FORM_TEST_IDS.showCombinationsButton));
-  await userEvent.type(
-    await screen.findByTestIdWithRole(PREVIEW_ROW_TEST_IDS.input, {
-      role: "textbox",
-      name: "Price (₹) for 1 in",
-    }),
-    "120",
-  );
-  await userEvent.click(screen.getByTestId(FAMILY_FORM_TEST_IDS.saveFamilyButton));
 }
 
 const created = (fake: ReturnType<typeof renderWithExisting>["fake"]) =>
