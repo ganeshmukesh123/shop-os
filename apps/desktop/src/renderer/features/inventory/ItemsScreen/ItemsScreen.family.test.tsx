@@ -1,5 +1,6 @@
 import userEvent from "@testing-library/user-event";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
+import { itemListFakes } from "../../../../../tests/helpers/itemListFakes";
 import { buildItem } from "../../../../../tests/helpers/itemFixtures";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { ToastProvider } from "../../../shared/components/Toast";
@@ -17,7 +18,7 @@ const WIRE = buildItem({ id: "wire", name: "Copper Wire", unit: "metre", familyI
 
 function renderScreen() {
   installFakeShopos({
-    "items.list": () => ({ items: [WIRE], total: 1 }),
+    ...itemListFakes([WIRE], true),
     "catalogue.units.list": () => ({ units: [] }),
     "catalogue.categories.list": () => ({ categories: [] }),
     "catalogue.brands.list": () => ({ brands: [] }),

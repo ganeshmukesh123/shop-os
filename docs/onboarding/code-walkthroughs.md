@@ -146,6 +146,7 @@ seven groups into one map, one handler per contract command:
 | Group | File | Commands |
 |---|---|---|
 | Items (001) | `handlers.ts:108` | `items.list/create/update`, `stock.adjust` |
+| Items list (021) | `itemListHandlers.ts` | `items.counts`, `items.listRows` |
 | Bills | `handlers.ts` `createBillHandlers` | `bills.*` |
 | System | `systemHandlers.ts` | `backup.*`, `settings.get/update/clockCheck`, `system.pick*` |
 | Families (002) | `familyHandlers.ts` | `catalogue.*`, `families.*`, `variants.update/setActive/setConversions`, `items.search` |
@@ -249,23 +250,32 @@ Ctrl/Cmd + 1 (Items), 2 (New bill), 3 (Settings), 4 (Bills), 5 (Tinting).
 
 ## W3. List, search and filter items
 
-**Trigger:** open Items; type in "Search items by name"; tick "Show inactive"
-or "Needs correction".
+**Trigger:** open Items; choose a tile ("All active items", "Needs correction",
+"Families", "Inactive"); type in "Search items by name" (spec 021 US1).
+
+```
+ItemTiles --choose--> chosenTile --+
+search box ---------> query -------+--> useItemRows --> items.listRows
+                                                   +--> useItemCounts --> items.counts
+items.listRows {tile:"inactive", view:"flat", limit:200, offset:0}
+  -> { rows:[Tube Light 40W], total:1 }    the "Inactive 1" tile agrees
+```
 
 | # | Tag | Code | What happens |
 |---|---|---|---|
-| 1 | UI | `ui/features/inventory/ItemsScreen/ItemsScreen.tsx:23-26` | `query`, `includeInactive`, `needsCorrection` in state → `useItems(filter)` |
-| 2 | UI | `inventory/hooks/useItems/useItems.ts:12` | Effect on any filter change or `tick`: IPC `items.list {query, includeInactive, needsCorrection, limit:200, offset:0}` |
-| 3 | IPC | `main/ipc/handlers.ts:110` | Zod `itemsListInput` (query ≤120, limit 1..1000) |
-| 4 | SVC | `main/services/InventoryService/InventoryService.ts:116` | `listItems` |
-| 5 | REPO | `main/repositories/ItemRepository/ItemRepository.ts:164` `list` | Builds `WHERE`: active only unless asked; `stock_milli < 0` for needs-correction; `LIKE %term%` with `%`/`_` escaped, `COLLATE NOCASE` |
-| 6 | REPO | same | `count(*)` for `total`, then rows ordered: names **starting** with the term first, then A to Z; `limit 200` |
-| 7 | REPO | `ItemRepository.ts:15` `toItem` | Row → `Item`, `needsCorrection = stockMilli < 0` |
-| 8 | UI | `useItems.ts:22` | Only if this is still the latest request (`live`): set `items`, `total` |
-| 9 | UI | `ItemsScreen.tsx:102-126` | Table: name, unit, ₹ price, stock, "Negative stock: needs correction" / "Inactive" badges, and the row's actions (`ItemsScreen/components/ItemRowActions/ItemRowActions.tsx:27-56`): an **Adjust stock** button, and a **⋯** menu (Radix `DropdownMenu`, labelled "More actions for {item}") with Edit, Units (W32), Names and codes (W31), History (W41), Add variants (W27; only on a row that has a family, but its dialog can save only for a family with attributes), Merge (W33), then Deactivate or Reactivate. The menu's entries are built by `buildMenuEntries` (`:7-20`) |
+| 1 | UI | `ui/features/inventory/ItemsScreen/ItemsScreen.tsx:25` | `chosenTile` (starts at "All active items") and `query` in state → `useItemRows({ tile, query })` and `useItemCounts()` |
+| 2 | UI | `ItemsScreen/components/ItemTiles/ItemTiles.tsx` | Four tile buttons with their counts; the chosen one is `solid` and `aria-pressed="true"`; a count shows "–" until it loads |
+| 3 | UI | `inventory/hooks/useItemRows/useItemRows.ts` | Effect on tile, query or `tick`: IPC `items.listRows {tile, view:"flat", query, limit:200, offset:0}` |
+| 4 | IPC | `main/ipc/itemListHandlers.ts:11` | Zod `itemsListRowsInput` (tile and view from fixed lists, query ≤80, limit 1..500) |
+| 5 | SVC | `main/services/itemList/ItemListService.ts` | `listRows` → repository |
+| 6 | REPO | `main/repositories/ItemListRepository/ItemListRepository.ts:63` `listItemRows` | `WHERE` from `tileCondition` (`:76`): the tile's rule (research D10; merged-away items are in no tile) and, with a query, `LIKE %term%` with `%`/`_` escaped, `COLLATE NOCASE`; ordered A to Z; `count(*)` of the whole tile for `total` |
+| 7 | REPO | same, `countTiles` (`:53`) | `items.counts`: active, active below zero, families with two or more active items, inactive |
+| 8 | UI | `ItemsScreen/listedItems/listedItems.ts` | Item rows → `Item`, the shape the row actions and dialogs take |
+| 9 | UI | `ItemsScreen.tsx:31` `reload` | After any change on the screen (edit, adjust, deactivate, merge, import), the list **and** the counts reload (FR-003) |
+| 10 | UI | `ItemsScreen.tsx:94` | Table: name, unit, ₹ price, stock, "Negative stock: needs correction" / "Inactive" badges, and the row's actions (`ItemsScreen/components/ItemRowActions/ItemRowActions.tsx:27-56`): an **Adjust stock** button, and a **⋯** menu (Radix `DropdownMenu`, labelled "More actions for {item}") with Edit, Units (W32), Names and codes (W31), History (W41), Add variants (W27; only on a row that has a family, but its dialog can save only for a family with attributes), Merge (W33), then Deactivate or Reactivate. The menu's entries are built by `buildMenuEntries` (`:7-20`) |
+| 11 | UI | `ItemsScreen.tsx` empty text | No rows: "No items match." with a search, else the tile's own sentence ("No item needs correction.") |
 
-Example: typing `mcb` returns "MCB 16A", "MCB 32A" (start with "mcb") before
-"Havells MCB box" (contains it).
+Example: typing `mcb` returns "MCB 16A", "Havells MCB box" and "MCB 32A", A to Z.
 
 This list is the **Items screen's** search: SQL `LIKE` over variant names,
 one row per variant. The **bill** search is different: the in-memory index

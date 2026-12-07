@@ -1,6 +1,7 @@
 import userEvent from "@testing-library/user-event";
 import type { IFamilyDetail, IVariant } from "@shopos/core";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
+import { itemListFakes } from "../../../../../tests/helpers/itemListFakes";
 import { buildItem } from "../../../../../tests/helpers/itemFixtures";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { buildVariant } from "../../../../../tests/helpers/variantFixtures";
@@ -33,7 +34,7 @@ const detailOf = (familyId: string, name: string): IFamilyDetail =>
 function renderScreen() {
   let finishSave = () => {};
   installFakeShopos({
-    "items.list": () => ({ items: [PIPE, ELBOW], total: 2 }),
+    ...itemListFakes([PIPE, ELBOW], true),
     "families.get": (input) =>
       input.id === "family-pipe"
         ? {

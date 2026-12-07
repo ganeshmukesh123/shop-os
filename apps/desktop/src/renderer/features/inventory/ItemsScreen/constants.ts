@@ -3,8 +3,6 @@ export const ITEMS_SCREEN_TEST_IDS = {
   titleHeading: "items-screen-title-heading",
   addButton: "items-screen-add-button",
   searchInput: "items-screen-search-input",
-  showInactiveCheckbox: "items-screen-show-inactive-checkbox",
-  needsCorrectionCheckbox: "items-screen-needs-correction-checkbox",
   countText: "items-screen-count-text",
   itemRow: "items-screen-item-row",
   nameRowHeader: "items-screen-name-row-header",

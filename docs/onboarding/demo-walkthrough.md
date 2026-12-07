@@ -111,8 +111,8 @@ try **Print**, **Save PDF** and **New bill**.
 
 | Try              | Do                                                  | Expect                                      |
 | ---------------- | --------------------------------------------------- | ------------------------------------------- |
-| Needs correction | tick the box                                        | Putty Knife, at -1                          |
-| Inactive         | tick **Show inactive**                              | Tube Light 40W; **⋯** → **Reactivate**      |
+| Needs correction | the **Needs correction** tile                       | Putty Knife, at -1; the side menu agrees    |
+| Inactive         | the **Inactive** tile                               | Tube Light 40W; **⋯** → **Reactivate**      |
 | Add item         | **Add item**: `Hose Clamp`, pcs, ₹25, opening 50    | appears in the list                         |
 | Duplicate name   | **Add item** named `Primer 1L`                      | refused; the existing item is shown         |
 | Edit             | **⋯** → **Edit** on Teflon Tape, ₹18                | new bills use ₹18; old bills keep ₹15       |

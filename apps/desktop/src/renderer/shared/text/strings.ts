@@ -3,6 +3,7 @@ import { billBarcodeText, billTintText } from "./billBarcodeText";
 import { billRepeatText } from "./billRepeatText";
 import { billTintPickerText } from "./billTintPickerText";
 import { familyText } from "./familyText";
+import { itemListText } from "./itemListText";
 import { dataIssuesText } from "./dataIssuesText";
 import { mergeLogText } from "./mergeLogText";
 import { mergeText } from "./mergeText";
@@ -19,6 +20,7 @@ export const uiText = {
   /** Stands in for the name in the folded side menu (spec 019). */
   appShortName: "SO",
   family: familyText,
+  itemList: itemListText,
   merge: mergeText,
   mergeLog: mergeLogText,
   dataIssues: dataIssuesText,
