@@ -89,6 +89,7 @@ Bill C1/26-27/000123
 | [W41](#w41-an-items-history) | An item's history | Items |
 | [W42](#w42-data-issues) | Data issues | Items |
 | [W43](#w43-save-a-whole-family-edit-familiessaveedit) | Save a whole family edit (`families.saveEdit`) | Items |
+| [W44](#w44-edit-family-on-the-items-screen) | Edit family on the Items screen | Items |
 
 ---
 
@@ -1622,7 +1623,7 @@ W31 (`ExceptionRepository.ts:24` `openOnce`).
 
 ## W43. Save a whole family edit (`families.saveEdit`)
 
-**Trigger:** the Edit family dialog's **Save** (spec 021 PR 5; until then, only tests call it).
+**Trigger:** **Save changes** in the Edit family dialog (W44).
 One command saves the family's details, its items' prices, HSN and active flags, and its new
 items with their opening stock, in **one** transaction. Any refusal saves nothing.
 
@@ -1655,3 +1656,40 @@ families.saveEdit --> Zod (strict) --> FamilyService.saveEdit
 
 Saved bills keep their lines and rates: a new price applies to bills saved afterwards
 (constitution I; `FamilyService.saveEdit.test.ts`).
+
+## W44. Edit family on the Items screen
+
+**Trigger:** **Edit family** on a family row (By family view). The dialog reads the family afresh,
+holds what is typed without touching the database, counts the changes in its footer, and sends
+them all with `families.saveEdit` (W43). Nothing is written until **Save changes**.
+
+Example: Apex Exterior Emulsion. APX1 4 L from ₹1,420.00 to ₹1,450.00, APX2 4 L unticked,
+`10 L` added; the footer reads "1 price changed · 1 deactivated · 2 new".
+
+```
+Edit family --> families.get --> form (typed text, in React state)
+                                   |  each key: summaryOf -> footer words
+                                   |  Show combinations -> families.previewVariants
+Save changes --> readForm: a mistyped row? mark it, send nothing
+             --> buildSaveEditInput (only what changed) --> families.saveEdit (W43)
+                   ok:      close, reload rows, tile counts and the open grid
+                   refused: mark the row, keep the typing, read the stock again
+Esc or Close with changes --> "Discard your changes to Apex Exterior Emulsion?"
+```
+
+| # | Tag | Code | What happens |
+|---|---|---|---|
+| 1 | UI | `FamilyRow.tsx:36` | **Edit family** calls `onEditFamily`; `useItemsScreenDialogs.ts:21` keeps the family id; `ItemsScreenDialogs.tsx:34` mounts the dialog |
+| 2 | HOOK | `useEditFamilyLoad.ts:21` | `families.get` on every opening, so prices and stock are current; `formFromDetail` (`editFamilyDraft.ts:36`) turns it into text fields |
+| 3 | UI | `FamilyDetailsFields/`, `FamilyAttributeValues/`, `FamilyItemsTable/` | Name, category, brand to change; kind and unit as words with why (`lockReasonOf`, `:183`); paint fields as saved; saved values as badges; stock read-only |
+| 4 | PURE | `editFamilyUpdates.ts:10` to `:45` | Each key gives a new form (`setItem`, `setNewRow`, `setNewValues`); nothing is written |
+| 5 | HOOK | `useShowCombinations.ts:28` | `families.previewVariants` with saved and typed values; `withCombinations` (`editFamilyUpdates.ts:45`) keeps only the ones the family lacks, as rows marked "new" |
+| 6 | CORE | `editFamilyDraft.ts:104` `summaryOf` | core's `diffFamilyEdit` + `describeEditSummary`; `summaryText` (`editFamilySummary.ts:12`) gives the words. Save is off until `isFormChanged` (`:119`) |
+| 7 | HOOK | `useEditFamilySave.ts:40` | `readForm` (`editFamilyDraft.ts:85`): a mistyped price, opening stock or HSN names its row and field, and nothing is sent |
+| 8 | IPC | `useEditFamilySave.ts:25` | `buildSaveEditInput` (`editFamilyDraft.ts:150`) sends only the details and items that differ; then W43 |
+| 9 | HOOK | `useEditFamilySave.ts:32`, `refusalProblems.ts:17` | A refusal with `{ rowKey, field }` (W43 steps 6 and 7) marks that row; any other (a name in use) is the footer's message. The typing stays, and the stock is read again (`withCurrentStock`) in case someone sold meanwhile |
+| 10 | UI | `EditFamilyDialog.tsx:28`, `useDiscardGuard.ts:9` | Esc or **Close** with changes asks first (FR-020); with none, closes at once |
+
+Tests: `editFamilyDraft.test.ts`, `useEditFamily.test.ts`, the three parts' and the dialog's
+tests, and `tests/renderer/integration/editFamily.test.tsx` (the screen against real handlers and
+SQLite: quickstart 9 and 11).

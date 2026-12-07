@@ -11,6 +11,12 @@ import { FAMILY_HEADER_FIELDS_TEST_IDS } from "../../src/renderer/features/items
 import { GRID_CELL_TEST_IDS } from "../../src/renderer/features/billing/VariantGrid/components/GridCell/constants";
 import { GRID_TABLE_TEST_IDS } from "../../src/renderer/features/billing/VariantGrid/components/GridTable/constants";
 import { PREVIEW_ROW_TEST_IDS } from "../../src/renderer/features/items/VariantPreview/components/PreviewRow/constants";
+import { FAMILY_GRID_TEST_IDS } from "../../src/renderer/features/inventory/ItemsScreen/components/ItemList/components/FamilyGrid/constants";
+import { FAMILY_ROW_TEST_IDS } from "../../src/renderer/features/inventory/ItemsScreen/components/ItemList/components/FamilyRow/constants";
+import { FAMILY_ATTRIBUTE_VALUES_TEST_IDS } from "../../src/renderer/features/items/EditFamilyDialog/components/FamilyAttributeValues/constants";
+import { FAMILY_ITEMS_TABLE_TEST_IDS } from "../../src/renderer/features/items/EditFamilyDialog/components/FamilyItemsTable/constants";
+import { EDIT_FAMILY_DIALOG_TEST_IDS } from "../../src/renderer/features/items/EditFamilyDialog/constants";
+import { createFamilyOnScreen } from "./familyOnScreen";
 
 /**
  * Spec 002 quickstart scenario 1, steps 1 to 3 (T040): create "PVC Pipe Supreme" with 3 sizes x
@@ -24,6 +30,7 @@ const KEPT = SIZES.flatMap((size) => CLASSES.map((pipeClass) => `${size} ${pipeC
   (combination) => combination !== "1 in 4 kg",
 );
 const SC_001_LIMIT_MS = 2 * 60 * 1000;
+const SC_003_LIMIT_MS = 2 * 60 * 1000;
 
 test("families: create a family of 5 variants and bill one from its grid", async () => {
   const { app, page } = await launch();
@@ -168,5 +175,64 @@ test("the Items screen opens in the view it was left in, after a restart", async
     await expect(flatListOption(second.page)).toHaveAttribute("aria-checked", "true");
   } finally {
     await forceQuit(second.app);
+  }
+});
+
+/**
+ * Spec 021 T054 (US4, SC-003): Edit family changes 3 prices and adds one new size, and the grid
+ * shows the new size. Timed from Edit family to the saved form; this measures the screens' own
+ * speed, not a person typing (SC-003 asks under 2 minutes by hand).
+ */
+test("Edit family: 3 prices and a new size in one save, then the grid shows it", async () => {
+  const { app, page } = await launch();
+  try {
+    await createFamilyOnScreen(page, {
+      name: "PVC Pipe Supreme",
+      axes: [
+        ["Size", ["0.5 in", "0.75 in", "1 in"]],
+        ["Class", ["4 kg"]],
+      ],
+      priceText: "120",
+      openingText: "10",
+    });
+    const started = Date.now();
+    await page.getByTestId(FAMILY_ROW_TEST_IDS.editFamilyButton).click();
+    const dialog = page.getByTestId(EDIT_FAMILY_DIALOG_TEST_IDS.dialog);
+    for (const size of ["0.5 in", "0.75 in", "1 in"]) {
+      await dialog
+        .getByTestId(FAMILY_ITEMS_TABLE_TEST_IDS.priceInput)
+        .and(dialog.getByLabel(`Price of PVC Pipe Supreme ${size} 4 kg`))
+        .fill("130");
+    }
+    await dialog
+      .getByTestId(FAMILY_ATTRIBUTE_VALUES_TEST_IDS.newValueInput)
+      .and(dialog.getByLabel("Add Size values"))
+      .fill("1.25 in");
+    await dialog.getByTestId(FAMILY_ATTRIBUTE_VALUES_TEST_IDS.showCombinationsButton).click();
+    await dialog
+      .getByTestId(FAMILY_ITEMS_TABLE_TEST_IDS.priceInput)
+      .and(dialog.getByLabel("Price of 1.25 in 4 kg"))
+      .fill("150");
+    await dialog
+      .getByTestId(FAMILY_ITEMS_TABLE_TEST_IDS.openingInput)
+      .and(dialog.getByLabel("Opening stock of 1.25 in 4 kg"))
+      .fill("2");
+    await expect(dialog.getByTestId(EDIT_FAMILY_DIALOG_TEST_IDS.summaryText)).toHaveText(
+      "3 prices changed · 1 new",
+    );
+    await dialog.getByTestId(EDIT_FAMILY_DIALOG_TEST_IDS.saveButton).click();
+    await expect(dialog).toBeHidden();
+    const editMs = Date.now() - started;
+    console.log(`SC-003: 3 prices and a new size saved in ${editMs} ms`);
+    expect(editMs).toBeLessThan(SC_003_LIMIT_MS);
+
+    await page.getByTestId(FAMILY_ROW_TEST_IDS.toggleButton).click();
+    await expect(
+      page
+        .getByTestId(FAMILY_GRID_TEST_IDS.cellButton)
+        .and(page.getByRole("button", { name: /^1\.25 in 4 kg: 150\.00, 2 pcs$/ })),
+    ).toBeVisible();
+  } finally {
+    await forceQuit(app);
   }
 });

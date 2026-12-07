@@ -7,6 +7,8 @@ export interface IItemsScreenDialogsState {
   form: { item?: IItem } | null;
   adjusting: IItem | null;
   rowDialog: IItemRowDialog | null;
+  /** The family Edit family is open for (spec 021 US4) */
+  editingFamilyId: string | null;
 }
 
 export interface IItemsScreenDialogs extends IItemsScreenDialogsState {
@@ -14,6 +16,8 @@ export interface IItemsScreenDialogs extends IItemsScreenDialogsState {
   openEdit: (item: IItem) => void;
   openAdjust: (item: IItem) => void;
   openRowDialog: (rowDialog: IItemRowDialog) => void;
+  openEditFamily: (familyId: string) => void;
+  closeEditFamily: () => void;
   closeForm: () => void;
   closeAdjust: () => void;
   /** Closes the row dialog; with `onlyIf`, only when that dialog is still the open one */

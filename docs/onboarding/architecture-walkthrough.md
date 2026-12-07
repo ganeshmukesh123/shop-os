@@ -1066,7 +1066,8 @@ renderer/
 |   |   |-- NewFamilyDialog/, FamilyForm/, VariantPreview/
 |   |   |-- AddVariantsForm/, UnitsDialog/, UnitConversions/
 |   |   |-- ItemNamesPanel/, MergeDialog/, MergeLog/
-|   |   `-- ItemHistory/, DataIssues/
+|   |   |-- ItemHistory/, DataIssues/
+|   |   `-- EditFamilyDialog/     a whole family in one form     (021)
 |   |-- tinting/                  Tinting screen                 (002)
 |   |   |-- TintingScreen/        two tabs:
 |   |   |-- TintCharges/          charge per pack size
@@ -1723,7 +1724,8 @@ Before building anything, check it is in the current feature's spec
 |---|---|
 | Restore on a damaged DB at start-up | swaps the file only; no number-gap step |
 | Save a brand or category (`catalogue.brands.save`, `.categories.save`) | commands done and tested; **no screen** (the New family form only lists them) |
-| Edit a family or variant (`families.update`, `variants.update`), deactivate a variant (`variants.setActive`) | commands done and tested; **no screen**: the Items screen edits through `items.update` (W5, W6) |
+| Edit a family or variant (`families.update`, `variants.update`), deactivate a variant (`variants.setActive`) | commands done and tested; **no screen** of their own: the Items screen edits one item through `items.update` (W5, W6) and a whole family through `families.saveEdit` (Edit family, W43, W44) |
+| Paint and safety fields in Edit family | shown as saved, not changeable: `families.saveEdit` carries no item paint fields (spec 021 T048) |
 | New formula version (`tint.formula.saveVersion`) | command done and tested; **no screen**; the Shade library only shows versions |
 | Price tiers (`price_tier`, `item_price`) | tables and seeded tiers; nothing reads them, bills use the variant's own price |
 | Batches (`item_batch`) | table; only a merge moves batches |

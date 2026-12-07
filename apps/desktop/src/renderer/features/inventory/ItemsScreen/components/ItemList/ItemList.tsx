@@ -12,7 +12,7 @@ const COLUMNS = uiText.itemList.columns;
  * family, a family is one row whose grid opens under it (US3).
  */
 export function ItemList(props: IItemListProps) {
-  const { rows, renderActions, openFamilyId, onToggleFamily, renderGrid } = props;
+  const { rows, renderActions, openFamilyId, onToggleFamily, onEditFamily, renderGrid } = props;
   return (
     <Table.Root
       ref={props.listRef}
@@ -37,6 +37,7 @@ export function ItemList(props: IItemListProps) {
               row={row}
               isOpen={row.familyId === openFamilyId}
               onToggle={() => onToggleFamily(row.familyId)}
+              onEditFamily={() => onEditFamily(row.familyId)}
             >
               {renderGrid(row)}
             </FamilyRow>

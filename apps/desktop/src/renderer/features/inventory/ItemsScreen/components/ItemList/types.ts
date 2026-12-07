@@ -7,6 +7,7 @@ export interface IItemListProps {
   renderActions: (row: IItemListItemRow) => ReactNode;
   openFamilyId: string | null;
   onToggleFamily: (familyId: string) => void;
+  onEditFamily: (familyId: string) => void;
   /** The grid under an open family row */
   renderGrid: (row: IItemListFamilyRow) => ReactNode;
   listRef?: Ref<HTMLTableElement>;
