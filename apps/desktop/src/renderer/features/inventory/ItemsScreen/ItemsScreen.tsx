@@ -2,7 +2,14 @@ import { useState } from "react";
 import { Box, Button, Flex, Heading, Table, Text, TextField } from "@radix-ui/themes";
 import { LAYOUT } from "../../../shared/constants/layout";
 import { StatusBadge } from "../../../shared/components/StatusBadge/StatusBadge";
-import { formatQuantity, formatRupees, type IItem, type ItemTile } from "@shopos/core";
+import {
+  formatQuantity,
+  formatRupees,
+  ITEM_LIST_MAX_QUERY_LENGTH,
+  type IItem,
+  type ILikelyDuplicate,
+  type ItemTile,
+} from "@shopos/core";
 import { AdjustStockDialog } from "../AdjustStockDialog";
 import { useToast } from "../../../shared/components/Toast";
 import { fillText } from "../../../shared/text/fillText";
@@ -36,6 +43,12 @@ export function ItemsScreen() {
   const [adjusting, setAdjusting] = useState<IItem | null>(null);
   const [rowDialog, setRowDialog] = useState<IItemRowDialog | null>(null);
 
+  // A likely duplicate is always an active item, so it is looked for among the active ones
+  const openExisting = (duplicate: ILikelyDuplicate) => {
+    setChosenTile("allActive");
+    setQuery(duplicate.displayName);
+  };
+
   async function toggleActive(it: IItem) {
     try {
       await call("items.update", { id: it.id, active: !it.active });
@@ -56,7 +69,7 @@ export function ItemsScreen() {
             onImported={() => reload()}
             onReversed={() => reload()}
             onFamilySaved={() => reload()}
-            onOpenExisting={(duplicate) => setQuery(duplicate.displayName)}
+            onOpenExisting={openExisting}
           />
           <Button data-testid={TEST_IDS.addButton} size="3" onClick={() => setForm({})}>
             {uiText.items.add}
@@ -71,6 +84,7 @@ export function ItemsScreen() {
             size="3"
             placeholder={uiText.items.search}
             aria-label={uiText.items.search}
+            maxLength={ITEM_LIST_MAX_QUERY_LENGTH}
             value={query}
             onChange={(changeEvent) => setQuery(changeEvent.target.value)}
           />
