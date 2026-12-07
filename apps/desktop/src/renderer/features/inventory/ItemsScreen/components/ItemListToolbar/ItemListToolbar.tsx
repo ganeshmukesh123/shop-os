@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { Box, Flex, Text, TextField } from "@radix-ui/themes";
+import { ITEM_LIST_MAX_QUERY_LENGTH } from "@shopos/core";
 import { LAYOUT } from "../../../../../shared/constants/layout";
 import { uiText } from "../../../../../shared/text/strings";
 import { ItemViewSwitch } from "./components/ItemViewSwitch";
@@ -25,6 +26,7 @@ export function ItemListToolbar(props: IItemListToolbarProps) {
           size="2"
           placeholder={TEXT.search}
           aria-label={TEXT.searchLabel}
+          maxLength={ITEM_LIST_MAX_QUERY_LENGTH}
           value={query}
           onChange={(changeEvent) => onQueryChange(changeEvent.target.value)}
           onKeyDown={(keyboardEvent) => {
