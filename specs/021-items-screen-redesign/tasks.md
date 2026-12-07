@@ -138,10 +138,11 @@ None blocks all stories: each new command is added in the PR that first needs it
 
 ## Phase 8: Polish and cross-cutting (with PR 5)
 
-- [ ] T056 [P] Remove what nothing uses any more: the checkbox words in `uiText` and any `useItems` path only the old Items screen used (search with `grep` first; `useItems` stays if labels, merge or the side menu still use it)
-- [ ] T057 [P] Check every new part in Light and Dark and in greyscale: tiles, rows, family row, grid cells, the dialog (SC-006); no status by colour alone; screenshots in PR 5
-- [ ] T058 Run all quickstart scenarios 1 to 13 in the built demo app at 1,366 × 768 and 1,024 px wide, side menu expanded and collapsed; record results in `quickstart.md`
-- [ ] T059 Run `pnpm lint` (no new warnings), `pnpm typecheck`, `pnpm test:coverage` (new code at least 90%), `pnpm build && pnpm test:e2e`, `pnpm pr:size`; set spec 021 to "Built" in `specs/README.md`
+- [X] T056 [P] Remove what nothing uses any more: the checkbox words in `uiText` and any `useItems` path only the old Items screen used (search with `grep` first; `useItems` stays if labels, merge or the side menu still use it)
+- [X] T057 [P] Check every new part in Light and Dark and in greyscale: tiles, rows, family row, grid cells, the dialog (SC-006); no status by colour alone; screenshots in PR 5
+- [X] T058 Run all quickstart scenarios 1 to 13 in the built demo app at 1,366 × 768 and 1,024 px wide, side menu expanded and collapsed; record results in `quickstart.md`
+- [X] T059 Run `pnpm lint` (no new warnings), `pnpm typecheck`, `pnpm test:coverage` (new code at least 90%), `pnpm build && pnpm test:e2e`, `pnpm pr:size`; set spec 021 to "Built" in `specs/README.md`
+  - Done 2026-12-07: T056 removed `useItems` (no user left; the checkbox words were already gone). T057 and T058: results in `quickstart.md`. T059: `pnpm lint` 0 errors; typecheck clean; `pnpm test` core 439, desktop 1,717; e2e 16 passed, 1 skipped; coverage of the 217 source files this spec changed is 98.5% of lines (core 99.0%, desktop 97.3% overall). Below 90% on their own, with untested error or empty branches: `NamedSelect`, `VariantGrid`, `useItemActionHandlers`, `BarcodeChooser`, `UnitsDialog`, `ListedRowDialog`, `MergeDialog`, `NewItemRow`, `ItemNamesPanel`, `FamilyForm`, `ExistingItemRow`, `useEditFamily`, `useShowCombinations`, `saveEditFixture`, `itemListCommands`, `AddVariantsForm`, `ItemsScreen` (and `familyEditTypes.ts`, types only). SC-002 amended by the owner (8 rows; research O1)
 
 ---
 
