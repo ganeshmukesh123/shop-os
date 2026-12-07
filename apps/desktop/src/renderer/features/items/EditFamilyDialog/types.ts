@@ -9,6 +9,8 @@ export interface IEditItemRow {
   priceText: string;
   hsnText: string;
   isActive: boolean;
+  /** Saved active: unticking it then reads "will be inactive" */
+  wasActive: boolean;
   /** Read-only: stock changes only through Adjust stock (FR-015) */
   stockMilli: number;
   unit: string;
