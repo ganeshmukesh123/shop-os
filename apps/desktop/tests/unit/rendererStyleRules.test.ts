@@ -10,6 +10,9 @@ const RENDERER_FOLDER = path.resolve(
 const INLINE_STYLE = /\bstyle\s*=\s*\{/;
 const HARD_CODED_COLOUR = /(["'`(\s:])#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/;
 const PIXEL_FONT_SIZE = /font-size:\s*(?:\d+\.?\d*|\.\d+)px/;
+const DIALOG_CONTENT = /<(?:Alert)?Dialog\.Content\b/;
+/** A question and two buttons, with nothing between them to scroll. */
+const DIALOGS_WITH_NO_BODY = ["DiscardChangesDialog.tsx"];
 
 function sourceFilesIn(folder: string): string[] {
   return fs.readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
@@ -68,4 +71,15 @@ describe("the style rule detectors", () => {
       expect(PIXEL_FONT_SIZE.test(source) || INLINE_STYLE.test(source)).toBe(false);
     },
   );
+
+  it("scrolls every dialog's body inside the dialog, with its title and buttons in place", () => {
+    const isDialogWithBody = (file: string) =>
+      /(?<!\.test)\.tsx$/.test(file) &&
+      DIALOGS_WITH_NO_BODY.every((name) => file.endsWith(name) === false);
+    const dialogs = filesMatching(DIALOG_CONTENT, isDialogWithBody);
+    const scrolling = filesMatching(/DialogScrollBody/, isDialogWithBody);
+
+    expect(dialogs.length).toBeGreaterThan(15);
+    expect(dialogs.filter((dialog) => scrolling.includes(dialog) === false)).toEqual([]);
+  });
 });

@@ -33,55 +33,48 @@ export function FamilyForm(props: IFamilyFormProps) {
         <Dialog.Description size="2" mb="3">
           {text.requiredNote}
         </Dialog.Description>
-        <DialogScrollBody>
-          <Flex direction="column" gap="4">
-            <FamilyHeaderFields {...form} categories={categories} brands={brands} units={units} />
-            <PaintFields
-              kind={form.kind}
-              paint={form.paint}
-              units={units}
-              onChange={form.setPaint}
-            />
-            <AxisPicker
-              axisKeys={form.axisKeys}
-              axisValuesText={form.axisValuesText}
-              axisLimitReason={form.axisLimitReason}
-              onToggle={form.toggleAxis}
-              onValuesChange={form.setAxisValuesText}
-            />
-            <Flex>
-              <Button
-                data-testid={TEST_IDS.showCombinationsButton}
-                size="3"
-                variant="soft"
-                onClick={() => void form.preview()}
-              >
-                {text.preview}
-              </Button>
-            </Flex>
-            <VariantPreview
-              rows={form.rows}
-              unit={form.unit}
-              onToggle={form.toggleRow}
-              onPrice={form.setRowPrice}
-              onOpening={form.setRowOpening}
-              onHsn={form.setRowHsn}
-            />
-            {form.errors.length > 0 && (
-              <StatusMessage testId={TEST_IDS.errorMessage} role="danger" label={text.errorLabel}>
-                {form.errors.join(" ")}
-              </StatusMessage>
-            )}
-            {form.duplicates.length > 0 && (
-              <DuplicateWarning
-                duplicates={form.duplicates}
-                onSaveAnyway={form.saveAnyway}
-                onOpenExisting={onOpenExisting}
-              />
-            )}
+        <DialogScrollBody gap="4">
+          <FamilyHeaderFields {...form} categories={categories} brands={brands} units={units} />
+          <PaintFields kind={form.kind} paint={form.paint} units={units} onChange={form.setPaint} />
+          <AxisPicker
+            axisKeys={form.axisKeys}
+            axisValuesText={form.axisValuesText}
+            axisLimitReason={form.axisLimitReason}
+            onToggle={form.toggleAxis}
+            onValuesChange={form.setAxisValuesText}
+          />
+          <Flex>
+            <Button
+              data-testid={TEST_IDS.showCombinationsButton}
+              size="3"
+              variant="soft"
+              onClick={() => void form.preview()}
+            >
+              {text.preview}
+            </Button>
           </Flex>
+          <VariantPreview
+            rows={form.rows}
+            unit={form.unit}
+            onToggle={form.toggleRow}
+            onPrice={form.setRowPrice}
+            onOpening={form.setRowOpening}
+            onHsn={form.setRowHsn}
+          />
+          {form.errors.length > 0 && (
+            <StatusMessage testId={TEST_IDS.errorMessage} role="danger" label={text.errorLabel}>
+              {form.errors.join(" ")}
+            </StatusMessage>
+          )}
+          {form.duplicates.length > 0 && (
+            <DuplicateWarning
+              duplicates={form.duplicates}
+              onSaveAnyway={form.saveAnyway}
+              onOpenExisting={onOpenExisting}
+            />
+          )}
         </DialogScrollBody>
-        <Flex gap="3" justify="end" pt="4">
+        <Flex gap="3" justify="end">
           <Button size="3" variant="soft" color="gray" onClick={onClose}>
             {uiText.common.close}
           </Button>

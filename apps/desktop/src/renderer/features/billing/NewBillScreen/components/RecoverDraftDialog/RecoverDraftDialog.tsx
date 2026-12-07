@@ -1,4 +1,8 @@
-import { Box, Button, Dialog, Flex } from "@radix-ui/themes";
+import {
+  DIALOG_FIXED_ENDS_CLASS,
+  DialogScrollBody,
+} from "../../../../../shared/components/DialogScrollBody";
+import { Button, Dialog, Flex } from "@radix-ui/themes";
 import { StatusMessage } from "../../../../../shared/components/StatusMessage/StatusMessage";
 import { fillText } from "../../../../../shared/text/fillText";
 import { uiText } from "../../../../../shared/text/strings";
@@ -10,18 +14,22 @@ export function RecoverDraftDialog({ draftForm, onDiscard, onContinue }: IRecove
   const lineCount = draftForm.draft.lines.length;
   return (
     <Dialog.Root open>
-      <Dialog.Content data-testid={TEST_IDS.dialog} maxWidth="440px">
+      <Dialog.Content
+        className={DIALOG_FIXED_ENDS_CLASS}
+        data-testid={TEST_IDS.dialog}
+        maxWidth="440px"
+      >
         <Dialog.Title data-testid={TEST_IDS.titleHeading}>{uiText.bill.recoverTitle}</Dialog.Title>
         <Dialog.Description>{uiText.bill.recoverBody}</Dialog.Description>
-        <Box mt="3">
+        <DialogScrollBody>
           <StatusMessage testId={TEST_IDS.draftMessage} role="neutral" label={uiText.status.draft}>
             {fillText(lineCount === 1 ? uiText.bill.draftLineOne : uiText.bill.draftLineOther, {
               count: lineCount,
             })}{" "}
             {draftForm.draft.lines.map((draftLine) => draftLine.name).join(", ")}
           </StatusMessage>
-        </Box>
-        <Flex gap="3" mt="4" justify="end">
+        </DialogScrollBody>
+        <Flex gap="3" justify="end">
           <Button
             data-testid={TEST_IDS.discardButton}
             variant="soft"

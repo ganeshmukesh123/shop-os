@@ -1,3 +1,7 @@
+import {
+  DIALOG_FIXED_ENDS_CLASS,
+  DialogScrollBody,
+} from "../../../../../shared/components/DialogScrollBody";
 import { AlertDialog, Button, Flex, Text, TextField } from "@radix-ui/themes";
 import { LAYOUT } from "../../../../../shared/constants/layout";
 import { StatusMessage } from "../../../../../shared/components/StatusMessage/StatusMessage";
@@ -37,68 +41,78 @@ export function RestoreBackupDialog({
       open={isOpen}
       onOpenChange={(isNowOpen) => !isNowOpen && !isBusy && onCancel()}
     >
-      <AlertDialog.Content data-testid={TEST_IDS.dialog} maxWidth={LAYOUT.restoreDialogWidth}>
+      <AlertDialog.Content
+        className={DIALOG_FIXED_ENDS_CLASS}
+        data-testid={TEST_IDS.dialog}
+        maxWidth={LAYOUT.restoreDialogWidth}
+      >
         <AlertDialog.Title data-testid={TEST_IDS.titleHeading}>{text.title}</AlertDialog.Title>
         <AlertDialog.Description data-testid={TEST_IDS.warningText} size="2">
           {text.warning}
         </AlertDialog.Description>
-        <Text as="div" size="2" mt="3">
-          {text.file}: <b data-testid={TEST_IDS.fileNameText}>{backupFileName}</b>
-        </Text>
-        <Flex direction="column" gap="2" mt="3">
-          <Text as="div" size="2" weight="bold">
-            <label htmlFor="restore-last-bill">{text.lastBill}</label>
+        <DialogScrollBody>
+          <Text as="div" size="2" mt="3">
+            {text.file}: <b data-testid={TEST_IDS.fileNameText}>{backupFileName}</b>
           </Text>
-          <Flex gap="2">
-            <TextField.Root
-              data-testid={TEST_IDS.lastBillInput}
-              id="restore-last-bill"
-              aria-describedby="restore-last-bill-help"
-              size="3"
-              maxLength={LAST_BILL_MAX_LENGTH}
-              placeholder={example}
-              disabled={isBusy}
-              value={typedNumber}
-              onChange={(changeEvent) => onTypedNumberChange(changeEvent.target.value)}
-            />
-            <Button
-              data-testid={TEST_IDS.checkBillNumbersButton}
-              size="3"
-              variant="soft"
-              disabled={isBusy}
-              onClick={() => void onCheck()}
+          <Flex direction="column" gap="2" mt="3">
+            <Text as="div" size="2" weight="bold">
+              <label htmlFor="restore-last-bill">{text.lastBill}</label>
+            </Text>
+            <Flex gap="2">
+              <TextField.Root
+                data-testid={TEST_IDS.lastBillInput}
+                id="restore-last-bill"
+                aria-describedby="restore-last-bill-help"
+                size="3"
+                maxLength={LAST_BILL_MAX_LENGTH}
+                placeholder={example}
+                disabled={isBusy}
+                value={typedNumber}
+                onChange={(changeEvent) => onTypedNumberChange(changeEvent.target.value)}
+              />
+              <Button
+                data-testid={TEST_IDS.checkBillNumbersButton}
+                size="3"
+                variant="soft"
+                disabled={isBusy}
+                onClick={() => void onCheck()}
+              >
+                {isChecking ? text.checking : text.check}
+              </Button>
+            </Flex>
+            <Text
+              data-testid={TEST_IDS.helpText}
+              as="div"
+              id="restore-last-bill-help"
+              size="1"
+              color="gray"
             >
-              {isChecking ? text.checking : text.check}
-            </Button>
+              {fillText(text.lastBillHelp, { example })}
+            </Text>
+            <Text data-testid={TEST_IDS.skipNoteText} as="div" size="1" color="gray">
+              {text.cannotSay}
+            </Text>
           </Flex>
-          <Text
-            data-testid={TEST_IDS.helpText}
-            as="div"
-            id="restore-last-bill-help"
-            size="1"
-            color="gray"
-          >
-            {fillText(text.lastBillHelp, { example })}
-          </Text>
-          <Text data-testid={TEST_IDS.skipNoteText} as="div" size="1" color="gray">
-            {text.cannotSay}
-          </Text>
-        </Flex>
-        {isPlanShown && (
-          <Flex mt="3">
-            <StatusMessage testId={TEST_IDS.planMessage} role="warning" label={text.planLabel}>
-              {planText}
-            </StatusMessage>
-          </Flex>
-        )}
-        {errorMessage && (
-          <Flex mt="3">
-            <StatusMessage testId={TEST_IDS.errorMessage} role="danger" label={uiText.status.error}>
-              {errorMessage}
-            </StatusMessage>
-          </Flex>
-        )}
-        <Flex gap="3" mt="4" justify="end">
+          {isPlanShown && (
+            <Flex mt="3">
+              <StatusMessage testId={TEST_IDS.planMessage} role="warning" label={text.planLabel}>
+                {planText}
+              </StatusMessage>
+            </Flex>
+          )}
+          {errorMessage && (
+            <Flex mt="3">
+              <StatusMessage
+                testId={TEST_IDS.errorMessage}
+                role="danger"
+                label={uiText.status.error}
+              >
+                {errorMessage}
+              </StatusMessage>
+            </Flex>
+          )}
+        </DialogScrollBody>
+        <Flex gap="3" justify="end">
           <AlertDialog.Cancel>
             <Button
               data-testid={TEST_IDS.cancelButton}

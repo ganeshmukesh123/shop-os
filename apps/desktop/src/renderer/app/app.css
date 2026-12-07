@@ -154,7 +154,7 @@
   position: relative;
 }
 
-/* A long dialog (Edit family, New family, Add variants): the title and the buttons stay in place
+/* Every dialog (owner, 2026-12-07): the title and the buttons stay in place
    and only the body between them scrolls. The body runs to the dialog's edges so its scroll bar
    sits at the edge, with a line above and below to show where it ends. */
 .shopos-dialog-fixed-ends {
@@ -171,4 +171,14 @@
   margin-inline: calc(-1 * var(--dialog-content-padding));
   padding: var(--space-3) var(--dialog-content-padding);
   border-block: 1px solid var(--gray-a5);
+}
+
+/* The buttons under the body keep a gap from its line, whichever dialog they belong to. */
+.shopos-dialog-body:not(:last-child) {
+  margin-bottom: var(--space-4);
+}
+
+/* A dialog with no buttons (History, Merge log) ends at its body: no line under it. */
+.shopos-dialog-body:last-child {
+  border-bottom: none;
 }

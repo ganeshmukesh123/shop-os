@@ -1,3 +1,7 @@
+import {
+  DIALOG_FIXED_ENDS_CLASS,
+  DialogScrollBody,
+} from "../../../shared/components/DialogScrollBody";
 import { Button, Dialog, Flex } from "@radix-ui/themes";
 import { uiText } from "../../../shared/text/strings";
 import { MergePreview } from "./components/MergePreview";
@@ -16,12 +20,12 @@ export function MergeDialog({ item, onClose, onMerged }: IMergeDialogProps) {
   const text = uiText.merge;
   return (
     <Dialog.Root open onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <Dialog.Content maxWidth="560px">
+      <Dialog.Content className={DIALOG_FIXED_ENDS_CLASS} maxWidth="560px">
         <Dialog.Title>{text.title.replace("{item}", item.name)}</Dialog.Title>
         <Dialog.Description size="2" mb="3">
           {text.description}
         </Dialog.Description>
-        <Flex direction="column" gap="4">
+        <DialogScrollBody gap="4">
           <SurvivorPicker
             query={form.query}
             matches={form.matches}
@@ -31,19 +35,19 @@ export function MergeDialog({ item, onClose, onMerged }: IMergeDialogProps) {
           />
           {form.survivor && <MergePreview merged={item} survivor={form.survivor} />}
           <ReasonField reason={form.reason} error={form.error} onReason={form.setReason} />
-          <Flex gap="3" justify="end">
-            <Button size="3" variant="soft" color="gray" onClick={onClose}>
-              {uiText.common.close}
-            </Button>
-            <Button
-              data-testid={TEST_IDS.mergeButton}
-              size="3"
-              loading={form.isBusy}
-              onClick={() => void form.merge()}
-            >
-              {text.merge}
-            </Button>
-          </Flex>
+        </DialogScrollBody>
+        <Flex gap="3" justify="end">
+          <Button size="3" variant="soft" color="gray" onClick={onClose}>
+            {uiText.common.close}
+          </Button>
+          <Button
+            data-testid={TEST_IDS.mergeButton}
+            size="3"
+            loading={form.isBusy}
+            onClick={() => void form.merge()}
+          >
+            {text.merge}
+          </Button>
         </Flex>
       </Dialog.Content>
     </Dialog.Root>

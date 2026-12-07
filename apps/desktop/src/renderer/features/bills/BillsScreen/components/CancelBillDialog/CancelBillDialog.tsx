@@ -1,4 +1,8 @@
-import { AlertDialog, Flex } from "@radix-ui/themes";
+import {
+  DIALOG_FIXED_ENDS_CLASS,
+  DialogScrollBody,
+} from "../../../../../shared/components/DialogScrollBody";
+import { AlertDialog } from "@radix-ui/themes";
 import { LAYOUT } from "../../../../../shared/constants/layout";
 import { StatusMessage } from "../../../../../shared/components/StatusMessage/StatusMessage";
 import { fillText } from "../../../../../shared/text/fillText";
@@ -21,6 +25,7 @@ export function CancelBillDialog({ bill, onClose, onCancelled }: ICancelBillDial
   return (
     <AlertDialog.Root open onOpenChange={(isNowOpen) => !isNowOpen && !isBusy && onClose()}>
       <AlertDialog.Content
+        className={DIALOG_FIXED_ENDS_CLASS}
         data-testid={TEST_IDS.dialog}
         maxWidth={LAYOUT.cancelDialogWidth}
         onCloseAutoFocus={returnFocus}
@@ -29,14 +34,14 @@ export function CancelBillDialog({ bill, onClose, onCancelled }: ICancelBillDial
         <AlertDialog.Description data-testid={TEST_IDS.effectText} size="2">
           {text.effect}
         </AlertDialog.Description>
-        <CancelReasonField reason={reason} onChange={setReason} isDisabled={isBusy} />
-        {errorMessage && (
-          <Flex mt="3">
+        <DialogScrollBody gap="3">
+          <CancelReasonField reason={reason} onChange={setReason} isDisabled={isBusy} />
+          {errorMessage && (
             <StatusMessage testId={TEST_IDS.errorMessage} role="danger" label={uiText.status.error}>
               {errorMessage}
             </StatusMessage>
-          </Flex>
-        )}
+          )}
+        </DialogScrollBody>
         <CancelDialogButtons
           isBusy={isBusy}
           canCancel={canCancel}
