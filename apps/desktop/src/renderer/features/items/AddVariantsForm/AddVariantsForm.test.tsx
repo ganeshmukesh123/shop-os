@@ -1,4 +1,5 @@
 import userEvent from "@testing-library/user-event";
+import { DIALOG_SCROLL_BODY_TEST_IDS } from "../../../shared/components/DialogScrollBody/constants";
 import type { FamiliesAddVariantsInput, IFamilyDetail, IVariant } from "@shopos/core";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
@@ -178,5 +179,14 @@ describe("AddVariantsForm (spec 002 T099)", () => {
         uiText.family.addVariants.noneNew,
       ),
     ).toBeNull();
+  });
+
+  it("scrolls only its body: the title and Close stay in place", async () => {
+    renderForm(detailOf(["size"], PIPES));
+    await valuesBox();
+
+    const body = screen.getByTestId(DIALOG_SCROLL_BODY_TEST_IDS.body);
+    expect(body.contains(await valuesBox())).toBe(true);
+    expect(body.contains(screen.getByTestId(ADD_VARIANTS_FORM_TEST_IDS.closeButton))).toBe(false);
   });
 });

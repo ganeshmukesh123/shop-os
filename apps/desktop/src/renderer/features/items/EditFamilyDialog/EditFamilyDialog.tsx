@@ -1,4 +1,8 @@
 import { Dialog } from "@radix-ui/themes";
+import {
+  DIALOG_FIXED_ENDS_CLASS,
+  DialogScrollBody,
+} from "../../../shared/components/DialogScrollBody";
 import { fillText } from "../../../shared/text/fillText";
 import { uiText } from "../../../shared/text/strings";
 import { useCatalogueLists } from "../hooks/useCatalogueLists";
@@ -26,12 +30,18 @@ export function EditFamilyDialog({ familyId, onClose, onSaved }: IEditFamilyDial
   return (
     <>
       <Dialog.Root open onOpenChange={(isOpen) => isOpen || guard.requestClose()}>
-        <Dialog.Content data-testid={TEST_IDS.dialog} maxWidth={DIALOG_MAX_WIDTH}>
+        <Dialog.Content
+          data-testid={TEST_IDS.dialog}
+          maxWidth={DIALOG_MAX_WIDTH}
+          className={DIALOG_FIXED_ENDS_CLASS}
+        >
           <Dialog.Title>{fillText(TEXT.title, { name: familyName })}</Dialog.Title>
           <Dialog.Description size="2" mb="3">
             {TEXT.description}
           </Dialog.Description>
-          <EditFamilyBody detail={detail} form={form} edit={edit} lists={lists} />
+          <DialogScrollBody>
+            <EditFamilyBody detail={detail} form={form} edit={edit} lists={lists} />
+          </DialogScrollBody>
           <EditFamilyFooter
             summaryText={summaryText(edit.summary)}
             errorText={edit.errorText}

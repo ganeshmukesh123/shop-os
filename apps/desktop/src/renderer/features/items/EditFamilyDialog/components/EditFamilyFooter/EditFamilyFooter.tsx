@@ -9,7 +9,7 @@ const TEXT = uiText.editFamily;
 /** The change summary, a refused save's message, then Close and Save changes. */
 export function EditFamilyFooter(props: IEditFamilyFooterProps) {
   return (
-    <Flex direction="column" gap="3" mt="4">
+    <Flex direction="column" gap="3" pt="4">
       {props.errorText !== null && (
         <StatusMessage
           testId={TEST_IDS.errorMessage}
