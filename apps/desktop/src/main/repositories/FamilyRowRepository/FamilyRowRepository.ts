@@ -8,7 +8,7 @@ import type {
 } from "@shopos/core";
 import type { Handle } from "../../db/connection";
 import { itemFamily, itemVariant } from "../../db/schema";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 import { ItemListRepository, toItemListRow } from "../ItemListRepository";
 import { MIN_FAMILY_ROW_ITEMS } from "../ItemListRepository/constants";
 import { countAxisValues, toFamilyRow, type IFamilyAggregate } from "./familyRowParts";
@@ -38,7 +38,7 @@ export class FamilyRowRepository {
 
   constructor(
     private readonly databaseHandle: Handle,
-    private readonly ctx: Ctx,
+    private readonly ctx: ICtx,
   ) {
     this.items = new ItemListRepository(databaseHandle, ctx);
   }

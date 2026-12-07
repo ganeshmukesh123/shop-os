@@ -1,12 +1,12 @@
 import type { IItemListFamilyRow, NewVariantInput } from "@shopos/core";
-import { createTestDb, type TestDb } from "../../../../tests/helpers/testDb";
+import { createTestDb, type ITestDb } from "../../../../tests/helpers/testDb";
 import { FamilyService } from "../../services/families";
 import { InventoryService } from "../../services/InventoryService";
 import { SearchService } from "../../services/search";
 import { FamilyRowRepository } from "./FamilyRowRepository";
 
 /** Spec 021 T024: the By family view folds a family of 2 or more items into one row (D1). */
-let testDb: TestDb;
+let testDb: ITestDb;
 let inventory: InventoryService;
 
 beforeEach(() => {
