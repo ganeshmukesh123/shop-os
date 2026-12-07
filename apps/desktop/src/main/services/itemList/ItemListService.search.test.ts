@@ -1,4 +1,4 @@
-import { createTestDb, type TestDb } from "../../../../tests/helpers/testDb";
+import { createTestDb, type ITestDb } from "../../../../tests/helpers/testDb";
 import { InventoryService } from "../InventoryService";
 import { FamilyService } from "../families";
 import { SearchService } from "../search";
@@ -6,7 +6,7 @@ import { VariantCodesService } from "../variantCodes";
 import { ItemListService } from "./ItemListService";
 
 /** Spec 021 T019: the Items list searches through the bill's search index (research D2). */
-let testDb: TestDb;
+let testDb: ITestDb;
 let inventory: InventoryService;
 
 beforeEach(() => {
