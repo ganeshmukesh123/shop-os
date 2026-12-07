@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
-import type { IItemListItemRow } from "@shopos/core";
+import type { IItemListItemRow, IItemListPage } from "@shopos/core";
 import { installFakeShopos } from "../../../../../../tests/helpers/fakeShopos";
 import { useItemRows } from "./useItemRows";
 
@@ -16,6 +16,19 @@ const ANCHOR_SWITCH: IItemListItemRow = {
   needsCorrection: false,
   familyId: "family-anchor",
 };
+
+const TUBE_LIGHT: IItemListItemRow = { ...ANCHOR_SWITCH, id: "item-tube", name: "Tube Light 40W" };
+
+/** One answer per call, held back until the test settles it. */
+function heldAnswers() {
+  const pending: { resolve: (answer: IItemListPage) => void; reject: (failure: Error) => void }[] =
+    [];
+  const answer = () =>
+    new Promise<IItemListPage>((resolve, reject) => {
+      pending.push({ resolve, reject });
+    });
+  return { pending, answer };
+}
 
 const sentInputs = (calls: { commandName: string; input: unknown }[]) =>
   calls.filter((sent) => sent.commandName === "items.listRows").map((sent) => sent.input);
@@ -68,5 +81,53 @@ describe("useItemRows (spec 021 T014)", () => {
 
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.rows).toEqual([]);
+  });
+
+  it("ignores an older answer that arrives after the newer one", async () => {
+    const held = heldAnswers();
+    installFakeShopos({ "items.listRows": held.answer });
+    const { result, rerender } = renderHook((filter) => useItemRows(filter), {
+      initialProps: { tile: "allActive" as const, query: "" },
+    });
+    await waitFor(() => expect(held.pending).toHaveLength(1));
+
+    rerender({ tile: "allActive", query: "tube" });
+    await waitFor(() => expect(held.pending).toHaveLength(2));
+    await act(async () => held.pending[1]!.resolve({ rows: [TUBE_LIGHT], total: 1 }));
+    await act(async () => held.pending[0]!.resolve({ rows: [ANCHOR_SWITCH], total: 41 }));
+
+    expect(result.current.rows).toEqual([TUBE_LIGHT]);
+    expect(result.current.total).toBe(1);
+    expect(result.current.loading).toBe(false);
+  });
+
+  it("ignores an older failure that arrives after the newer answer", async () => {
+    const held = heldAnswers();
+    installFakeShopos({ "items.listRows": held.answer });
+    const { result } = renderHook(() => useItemRows({ tile: "allActive", query: "" }));
+    await waitFor(() => expect(held.pending).toHaveLength(1));
+
+    act(() => result.current.reload());
+    await waitFor(() => expect(held.pending).toHaveLength(2));
+    await act(async () => held.pending[1]!.resolve({ rows: [TUBE_LIGHT], total: 1 }));
+    await act(async () => held.pending[0]!.reject(new Error("Database busy")));
+
+    expect(result.current.rows).toEqual([TUBE_LIGHT]);
+    expect(result.current.total).toBe(1);
+  });
+
+  it("clears the total with the rows when a later request fails", async () => {
+    const held = heldAnswers();
+    installFakeShopos({ "items.listRows": held.answer });
+    const { result } = renderHook(() => useItemRows({ tile: "allActive", query: "" }));
+    await waitFor(() => expect(held.pending).toHaveLength(1));
+    await act(async () => held.pending[0]!.resolve({ rows: [ANCHOR_SWITCH], total: 41 }));
+
+    act(() => result.current.reload());
+    await waitFor(() => expect(held.pending).toHaveLength(2));
+    await act(async () => held.pending[1]!.reject(new Error("Database busy")));
+
+    expect(result.current.rows).toEqual([]);
+    expect(result.current.total).toBe(0);
   });
 });
