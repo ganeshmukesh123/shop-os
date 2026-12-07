@@ -1,39 +1,27 @@
-import { useRef } from "react";
 import { Box, Flex, Text, TextField } from "@radix-ui/themes";
 import { LAYOUT } from "../../../../../shared/constants/layout";
 import { uiText } from "../../../../../shared/text/strings";
 import { ItemViewSwitch } from "./components/ItemViewSwitch";
 import { countText as describeCount } from "./countText";
 import { ITEM_LIST_TOOLBAR_TEST_IDS as TEST_IDS } from "./constants";
-import { useSlashToFocus } from "./hooks/useSlashToFocus";
 import type { IItemListToolbarProps } from "./types";
 
 const TEXT = uiText.itemList;
 
-/** The Items search ("/" jumps to it, FR-007) and the By family / Flat list switch (FR-010). */
+/** The Items search (FR-007) and the By family / Flat list switch (FR-010). */
 export function ItemListToolbar(props: IItemListToolbarProps) {
   const { query, onQueryChange, total, itemTotal, view, onViewChange } = props;
-  const searchRef = useRef<HTMLInputElement>(null);
-  useSlashToFocus(searchRef);
   const countText = describeCount(total, itemTotal);
   return (
     <Flex gap="4" align="center" wrap="wrap">
       <Box width={LAYOUT.searchFieldWidth}>
         <TextField.Root
-          ref={searchRef}
           data-testid={TEST_IDS.searchInput}
           size="2"
           placeholder={TEXT.search}
           aria-label={TEXT.searchLabel}
           value={query}
           onChange={(changeEvent) => onQueryChange(changeEvent.target.value)}
-          onKeyDown={(keyboardEvent) => {
-            const isArrowDown = keyboardEvent.key === "ArrowDown";
-            if (isArrowDown) {
-              keyboardEvent.preventDefault();
-              props.onMoveIntoList();
-            }
-          }}
         />
       </Box>
       <Text data-testid={TEST_IDS.countText} size="2" color="gray">

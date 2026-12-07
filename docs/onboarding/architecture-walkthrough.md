@@ -748,14 +748,17 @@ storage under `shopos.itemsView` (`byFamily` or `flat`; anything else, or a
 storage that cannot be read, is By family), by `useItemsView`. A family row's
 ▸ opens its grid (`FamilyGrid`, from `families.grid` through the shared
 `useFamilyGrid`), one family at a time (`useOpenFamily`). Each cell runs the
-same item actions as a row (`useItemActionHandlers`). After a save the list
-and the open grid read again (`refreshKey`), the grid stays open and the
-dialog gives the focus back to the cell (`useReturnFocus`, FR-012).
+same item actions as a row (`useItemActionHandlers`). A click on a cell
+edits the item; a right-click opens its menu, Adjust stock first
+(`useCellMenu`, `ItemActionsMenu` with `isTriggerHidden`). After a save the
+list and the open grid read again (`refreshKey`) and the grid stays open
+(FR-012). The Items screen has no single-key shortcuts for now.
 
 ```
-search "apex" --> ↓ --> openAt(Apex, matchedVariantId APX1 1 L)
-  grid: APX1 [1 L*][4 L]     ↓ → A  -> Adjust stock: APX2 4 L
-        APX2 [1 L ][4 L]     (4 keys after "apex", SC-004)
+▾ Apex Exterior Emulsion
+  Base paint   1 L        4 L
+  APX2      ₹345.00   ₹1,290.00  --right-click--> Adjust stock
+             6 pcs      4 pcs                      Edit · Units · …
 ```
 
 ---

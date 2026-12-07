@@ -7,22 +7,17 @@ import { ItemListToolbar } from "./ItemListToolbar";
 function renderToolbar(total = 2, itemTotal = total) {
   const onQueryChange = vi.fn();
   const onViewChange = vi.fn();
-  const onMoveIntoList = vi.fn();
   renderWithTheme(
-    <>
-      <input aria-label="Another field" />
-      <ItemListToolbar
-        query=""
-        onQueryChange={onQueryChange}
-        total={total}
-        itemTotal={itemTotal}
-        view="byFamily"
-        onViewChange={onViewChange}
-        onMoveIntoList={onMoveIntoList}
-      />
-    </>,
+    <ItemListToolbar
+      query=""
+      onQueryChange={onQueryChange}
+      total={total}
+      itemTotal={itemTotal}
+      view="byFamily"
+      onViewChange={onViewChange}
+    />,
   );
-  return { onQueryChange, onViewChange, onMoveIntoList };
+  return { onQueryChange, onViewChange };
 }
 
 const searchInput = () => screen.getByTestId(ITEM_LIST_TOOLBAR_TEST_IDS.searchInput);
@@ -33,34 +28,8 @@ describe("ItemListToolbar (spec 021 FR-007)", () => {
 
     await userEvent.type(searchInput(), "n");
 
-    expect(searchInput().getAttribute("placeholder")).toBe("Search name, code or alias ( / )");
+    expect(searchInput().getAttribute("placeholder")).toBe("Search name, code or alias");
     expect(onQueryChange).toHaveBeenCalledWith("n");
-  });
-
-  it("moves the focus to the search on / when no field has it", async () => {
-    renderToolbar();
-
-    await userEvent.keyboard("/");
-
-    expect(document.activeElement).toBe(searchInput());
-  });
-
-  it("leaves / as text while another field has the focus", async () => {
-    renderToolbar();
-    const otherField = screen.getByRole("textbox", { name: "Another field" });
-
-    await userEvent.type(otherField, "1/2");
-
-    expect(document.activeElement).toBe(otherField);
-    expect((otherField as HTMLInputElement).value).toBe("1/2");
-  });
-
-  it("ignores Ctrl+/", async () => {
-    renderToolbar();
-
-    await userEvent.keyboard("{Control>}/{/Control}");
-
-    expect(document.activeElement).not.toBe(searchInput());
   });
 
   it("counts the rows, one or many", () => {
@@ -104,14 +73,5 @@ describe("ItemListToolbar (spec 021 FR-007)", () => {
         .getAttribute("aria-checked"),
     ).toBe("true");
     expect(onViewChange).toHaveBeenCalledWith("flat");
-  });
-
-  it("moves into the list on ↓ from the search (SC-004)", async () => {
-    const { onMoveIntoList } = renderToolbar();
-    searchInput().focus();
-
-    await userEvent.keyboard("{ArrowDown}");
-
-    expect(onMoveIntoList).toHaveBeenCalled();
   });
 });

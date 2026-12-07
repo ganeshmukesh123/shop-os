@@ -8,6 +8,7 @@ import { openScreen } from "./inventoryHarness";
 import { ADJUST_STOCK_DIALOG_TEST_IDS } from "../../../src/renderer/features/inventory/AdjustStockDialog/constants";
 import { FAMILY_GRID_TEST_IDS } from "../../../src/renderer/features/inventory/ItemsScreen/components/ItemList/components/FamilyGrid/constants";
 import { FAMILY_ROW_TEST_IDS } from "../../../src/renderer/features/inventory/ItemsScreen/components/ItemList/components/FamilyRow/constants";
+import { ITEM_ROW_ACTIONS_TEST_IDS } from "../../../src/renderer/features/inventory/ItemsScreen/components/ItemRowActions/constants";
 import { ITEM_ROW_TEST_IDS } from "../../../src/renderer/features/inventory/ItemsScreen/components/ItemList/components/ItemRow/constants";
 import { ITEM_LIST_TOOLBAR_TEST_IDS } from "../../../src/renderer/features/inventory/ItemsScreen/components/ItemListToolbar/constants";
 import { screen } from "../../helpers/testIdQueries";
@@ -36,44 +37,30 @@ async function createPvcPipe(realShopos: IRealShopos) {
   return created.data.variants;
 }
 
-/** Apex Exterior Emulsion: APX1 and APX2 bases, in 1 L and 4 L. */
-async function createApex(realShopos: IRealShopos) {
-  const pack = (base: string, size: string) => ({
-    ...pipeSize("", ""),
-    axes: { base_type: base, pack_size: size },
-  });
-  const created = await realShopos.fixture.handlers["families.create"]({
-    family: {
-      name: "Apex Exterior Emulsion",
-      kind: "general",
-      spec: {},
-      axisKeys: ["base_type", "pack_size"],
-    },
-    variants: [pack("APX1", "1 L"), pack("APX1", "4 L"), pack("APX2", "1 L"), pack("APX2", "4 L")],
-  });
-  if (!created.ok) throw new Error(created.message);
-}
-
 const gridCell = (name: RegExp) =>
   screen.findByTestIdWithRole(FAMILY_GRID_TEST_IDS.cellButton, { role: "button", name });
 
 describe("Family rows against the database (spec 021 US3)", () => {
-  it("adjusts a cell's item from the grid and comes back to that cell, still open", async () => {
+  it("adjusts a cell's item from its right-click menu, and the grid stays open", async () => {
     const realShopos = installRealShopos();
     const [, halfInch6kg] = await createPvcPipe(realShopos);
     renderShopApp();
     await openScreen("Items");
 
     await userEvent.click(await screen.findByTestId(FAMILY_ROW_TEST_IDS.toggleButton));
-    await gridCell(/^0\.5 in 4 kg/);
-    await userEvent.keyboard("{ArrowRight}a");
+    await userEvent.pointer({ keys: "[MouseRight]", target: await gridCell(/^0\.5 in 6 kg/) });
+    await userEvent.click(
+      await screen.findByTestIdWithRole(ITEM_ROW_ACTIONS_TEST_IDS.menuItem, {
+        role: "menuitem",
+        name: "Adjust stock",
+      }),
+    );
     await userEvent.click(await screen.findByRole("radio", { name: "Add to stock" }));
     await userEvent.type(screen.getByTestId(ADJUST_STOCK_DIALOG_TEST_IDS.quantityInput), "5");
     await userEvent.type(screen.getByTestId(ADJUST_STOCK_DIALOG_TEST_IDS.noteInput), "Counted");
     await userEvent.click(screen.getByTestId(ADJUST_STOCK_DIALOG_TEST_IDS.saveButton));
 
-    const adjustedCell = await gridCell(/^0\.5 in 6 kg: 120\.00, 15 pcs$/);
-    await waitFor(() => expect(document.activeElement).toBe(adjustedCell));
+    expect(await gridCell(/^0\.5 in 6 kg: 120\.00, 15 pcs$/)).toBeTruthy();
     expect(
       realShopos.countRows(
         "stock_movement",
@@ -108,25 +95,5 @@ describe("Family rows against the database (spec 021 US3)", () => {
     );
     expect(screen.queryByTestId(FAMILY_ROW_TEST_IDS.row)).toBeNull();
     expect(screen.getByTestId(ITEM_LIST_TOOLBAR_TEST_IDS.countText).textContent).toBe("3 items");
-  });
-
-  it("reaches Adjust stock on APX2 4 L in 4 keys after typing apex (SC-004)", async () => {
-    const realShopos = installRealShopos();
-    await createApex(realShopos);
-    renderShopApp();
-    await openScreen("Items");
-    await screen.findByTestId(FAMILY_ROW_TEST_IDS.row);
-    screen.getByTestId(ITEM_LIST_TOOLBAR_TEST_IDS.searchInput).focus();
-
-    await userEvent.keyboard("apex");
-    await waitFor(() => expect(screen.getByTestId(FAMILY_ROW_TEST_IDS.row)).toBeTruthy());
-    const keysAfterApex = ["{ArrowDown}", "{ArrowDown}", "{ArrowRight}", "a"];
-    await userEvent.keyboard(keysAfterApex[0]!);
-    await gridCell(/^APX1 1 L/);
-    await userEvent.keyboard(keysAfterApex.slice(1).join(""));
-
-    const dialog = await screen.findByTestId(ADJUST_STOCK_DIALOG_TEST_IDS.dialog);
-    expect(dialog.textContent).toMatch(/APX2.*4 L/);
-    expect(keysAfterApex.length).toBeLessThanOrEqual(6);
   });
 });

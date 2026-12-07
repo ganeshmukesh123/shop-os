@@ -92,16 +92,6 @@ describe("FamilyRow (spec 021 US3)", () => {
     expect(screen.getByRole("button", { name: "Close Apex Exterior Emulsion" })).toBeTruthy();
   });
 
-  it("returns the focus to its button on Esc inside the grid (FR-012)", async () => {
-    renderRow(APEX, true);
-    screen.getByText("the grid").setAttribute("tabindex", "0");
-    screen.getByText("the grid").focus();
-
-    await userEvent.keyboard("{Escape}");
-
-    expect(document.activeElement).toBe(screen.getByTestId(FAMILY_ROW_TEST_IDS.toggleButton));
-  });
-
   it("opens Edit family for its family (spec 021 T052)", async () => {
     const { onEditFamily } = renderRow(APEX);
 

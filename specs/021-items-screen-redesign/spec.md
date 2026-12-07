@@ -36,7 +36,7 @@ After, the screen opens with counts that are also filters, each row says more in
 ```
 Items                                   [More v] [+ Add item]
 [All active 214] [Needs correction 3] [Families 18] [Inactive 7]
-[Search name, code or alias ( / )]   (By family) ( Flat list )
+[Search name, code or alias]   (By family) ( Flat list )
 +---------------------------------------------------------+
 | Item                          Price (₹)     Stock       |
 | Anchor switch 6A                 35.00    205 pcs  [..] |
@@ -93,13 +93,13 @@ In the "By family" view a family is one row with its name, its shape ("3 base pa
 
 **Why this priority**: Families are where the flat list hurts most (a paint family of 6 packs is 6 near-identical rows), and the grid is the same picture the counter already uses on the bill, so staff learn it once.
 
-**Independent Test**: In the demo shop, the PVC Pipe and House Wire families each show as one row; opening one shows its grid as the bill's variant grid lays it out; arrow keys move between cells and A opens Adjust stock for the cell's item.
+**Independent Test**: In the demo shop, the PVC Pipe and House Wire families each show as one row; opening one shows its grid as the bill's variant grid lays it out; a right-click on a cell opens Adjust stock for the cell's item.
 
 **Acceptance Scenarios**:
 
 1. **Given** Apex Exterior Emulsion with 3 base paints × 2 sizes, prices ₹320 to ₹1,420 and 30 pcs in all, **When** "By family" is chosen, **Then** it is one closed row reading "Apex Exterior Emulsion", "Family · 3 base paints × 2 sizes · 6 items", "320.00 – 1,420.00" and "30 pcs".
 2. **Given** that row, **When** the owner opens it (click or Enter), **Then** a grid shows APX1, APX2, APX99 down the side and 1 L, 4 L across, each cell with its price and stock, and closing it folds it back.
-3. **Given** the grid has the focus on APX2 1 L, **When** the owner presses → then A, **Then** the focus moves to APX2 4 L and Adjust stock opens for "APX2 4 L"; Enter opens its edit form; H opens its history; the menu key or a right-click opens its other actions (the cell has no ⋯ button, design board 2).
+3. **Given** the grid is open, **When** the owner clicks APX2 4 L, **Then** its edit form opens; a right-click on it opens its menu, Adjust stock first, then Edit, Units, Names and codes, History, Add variants, Merge and Deactivate (the cell has no ⋯ button, design board 2; no single-key shortcuts (owner, 2026-12-07: no Items shortcuts for now; keys come back with their own spec)).
 4. **Given** "Flat list" is chosen, **When** the list shows, **Then** every item is its own two-line row as in User Story 2, families included.
 5. **Given** a family with one attribute (Apex Pastel, 2 sizes), **When** it is opened, **Then** the grid has one row.
 
@@ -125,7 +125,7 @@ From a family's row the owner opens "Edit family" and, in one form, renames it, 
 ### Edge Cases
 
 - **A family with more than two attributes** (House Wire: size × colour × pack) opens with the extra attribute as tabs above the grid, as the bill's variant grid does.
-- **A grid cell with no item** (a combination never made or deleted) shows as empty and is skipped by the arrow keys.
+- **A grid cell with no item** (a combination never made or deleted) shows "None".
 - **An inactive item in a family** is left out of the grid, the price range and the stock total unless "Inactive" is chosen; then it shows with the word "Inactive".
 - **An item below zero inside a family**: its cell shows the stock with the warning word, and the family row's second line says "1 needs correction", so a folded family never hides a problem.
 - **A merged-away item** never appears in any tile, row or grid (as today).
@@ -152,14 +152,14 @@ From a family's row the owner opens "Edit family" and, in one form, renames it, 
 
 - **FR-005**: Each item row MUST show two lines: the item's name; then its item code, its unit and, when it applies, the words "Needs correction: stock below zero" or "Inactive". Price and stock MUST be in their own right-aligned columns, the stock with its unit (FR-ITM-003, NFR-011).
 - **FR-006**: The row's actions MUST stay as built in spec 002: "Adjust stock" and the ⋯ menu for an item; "Edit family" and a ⋯ menu for a family row.
-- **FR-007**: The search box MUST match an item's name, item code or any of its search names, and MUST be focused by "/" when no field has the focus (FR-ITM-006, FR-ITM-007).
+- **FR-007**: The search box MUST match an item's name, item code or any of its search names, (FR-ITM-006, FR-ITM-007). ~~Focused by "/"~~: removed (owner, 2026-12-07: no Items shortcuts for now; keys come back with their own spec).
 
 **Family view (US3)**
 
 - **FR-008**: The screen MUST offer two views, "By family" and "Flat list"; "By family" is the default. The choice MUST be remembered on this computer.
 - **FR-009**: In "By family", each family with two or more items MUST be one row showing its name, its attributes and item count ("3 base paints × 2 sizes · 6 items"), its lowest to highest price and its total stock, counting only the items in the chosen tile. A family with one item MUST show as an ordinary item row.
 - **FR-010**: Opening a family row MUST show its items as a grid with one attribute down the side and one across the top (extra attributes as tabs), each cell showing that item's price and stock, laid out as the bill's variant grid lays it out (FR-BIL-002).
-- **FR-011**: In the grid the arrow keys MUST move between cells with an item, and on the chosen cell: A MUST open Adjust stock, Enter MUST open the item's edit form, H MUST open its history, and the item's menu (menu key or right-click; no ⋯ button in the cell) MUST offer the rest of its actions (FR-BIL-003). Every cell action MUST also be reachable by mouse.
+- **FR-011**: A click (or Enter) on a grid cell MUST open the item's edit form, and a right-click MUST open the item's menu: Adjust stock, then the rest of its actions (FR-BIL-003). The cell has no ⋯ button and no single-key shortcuts (owner, 2026-12-07: no Items shortcuts for now; keys come back with their own spec).
 - **FR-012**: Opening and folding a family MUST NOT move the keyboard focus out of the list or lose the search text; the open families MUST stay open after an action on one of their items.
 
 **Edit family (US4)**
@@ -195,7 +195,7 @@ No new kind of shop record is added; prices, items and stock movements are writt
 - **SC-001**: From opening Items, the owner reaches the list of items needing a correction in 1 click or 2 keystrokes, against 1 checkbox today, and sees the count without choosing anything.
 - **SC-002**: With the demo shop on a 1,366 × 768 screen and the side menu expanded, at least 25% more items or families are visible without scrolling than today.
 - **SC-003**: The owner changes the price of 3 items in one paint family and adds one new size to it in under 2 minutes, with one Save, against one dialog per item today.
-- **SC-004**: Starting in the search box, the owner adjusts the stock of APX2 4 L in no more than 6 keystrokes after typing "apex".
+- **SC-004**: ~~Starting in the search box, the owner adjusts the stock of APX2 4 L in no more than 6 keystrokes after typing "apex".~~ Deferred (owner, 2026-12-07: no Items shortcuts for now; keys come back with their own spec).
 - **SC-005**: After any Edit family save, every bill saved before it shows the same lines, prices and totals as before (checked on the demo shop's saved bills), and every stock total equals the sum of its movements.
 - **SC-006**: Every tile, row, cell and form state reads correctly in light and dark, and no status is shown by colour alone (checked on each screen state by eye and by the test for words).
 

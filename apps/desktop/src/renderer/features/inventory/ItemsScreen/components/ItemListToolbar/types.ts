@@ -9,6 +9,4 @@ export interface IItemListToolbarProps {
   itemTotal: number;
   view: ItemListView;
   onViewChange: (view: ItemListView) => void;
-  /** ↓ in the search: into the list, at the item the search matched (SC-004) */
-  onMoveIntoList: () => void;
 }

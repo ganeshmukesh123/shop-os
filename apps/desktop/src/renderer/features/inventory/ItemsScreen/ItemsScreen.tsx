@@ -3,7 +3,6 @@ import { Flex } from "@radix-ui/themes";
 import type { ItemTile } from "@shopos/core";
 import { useItemsView } from "../hooks/useItemsView";
 import { ItemListToolbar } from "./components/ItemListToolbar";
-import { ItemsKeyHints } from "./components/ItemsKeyHints";
 import { ItemsScreenHeader } from "./components/ItemsScreenHeader";
 import { ItemsScreenDialogs } from "./components/ItemsScreenDialogs";
 import { ItemsScreenList } from "./components/ItemsScreenList";
@@ -11,7 +10,6 @@ import { ItemTiles } from "./components/ItemTiles";
 import { useItemActionHandlers } from "./hooks/useItemActionHandlers";
 import { useItemsList } from "./hooks/useItemsList";
 import { useItemsScreenDialogs } from "./hooks/useItemsScreenDialogs";
-import { useMoveIntoList } from "./hooks/useMoveIntoList";
 import { useOpenFamily } from "./hooks/useOpenFamily";
 
 /** The Items screen (spec 021): tiles, the search, the view switch, rows, family grids, dialogs. */
@@ -23,7 +21,6 @@ export function ItemsScreen() {
   const dialogs = useItemsScreenDialogs();
   const handlersFor = useItemActionHandlers(dialogs, list.reload);
   const openFamily = useOpenFamily();
-  const { listRef, moveIntoList } = useMoveIntoList(list.rows, openFamily.openAt);
 
   return (
     <Flex direction="column" gap="3">
@@ -40,16 +37,13 @@ export function ItemsScreen() {
         itemTotal={list.itemTotal}
         view={view}
         onViewChange={chooseView}
-        onMoveIntoList={moveIntoList}
       />
       <ItemsScreenList
         list={list}
         handlersFor={handlersFor}
         openFamily={openFamily}
-        listRef={listRef}
         onEditFamily={dialogs.openEditFamily}
       />
-      <ItemsKeyHints />
       <ItemsScreenDialogs dialogs={dialogs} onChanged={list.reload} />
     </Flex>
   );

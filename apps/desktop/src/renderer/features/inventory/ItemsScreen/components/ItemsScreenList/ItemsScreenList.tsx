@@ -8,11 +8,10 @@ import type { IItemsScreenListProps } from "./types";
 
 /** The list, each item row's actions, each open family's grid, then the empty text (US2, US3). */
 export function ItemsScreenList(props: IItemsScreenListProps) {
-  const { list, handlersFor, openFamily, listRef } = props;
+  const { list, handlersFor, openFamily } = props;
   return (
     <>
       <ItemList
-        listRef={listRef}
         rows={list.rows}
         renderActions={(row) => {
           const item = toListedItem(row);
@@ -23,11 +22,9 @@ export function ItemsScreenList(props: IItemsScreenListProps) {
         onEditFamily={props.onEditFamily}
         renderGrid={(row) => (
           <FamilyGrid
-            // A new search match opens the grid again, focused on that item
-            key={`${row.familyId}:${openFamily.focusVariantId ?? ""}`}
+            key={row.familyId}
             familyId={row.familyId}
             refreshKey={list.refreshKey}
-            focusVariantId={openFamily.focusVariantId}
             handlersFor={handlersFor}
           />
         )}
