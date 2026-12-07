@@ -1,4 +1,5 @@
 import {
+  countItemsInRows,
   itemsCountsInput,
   itemsListRowsInput,
   type IItemCounts,
@@ -47,11 +48,16 @@ export class ItemListService {
     if (hasQuery) {
       const matches = this.matchesFor(page.query ?? "", tile);
       const rows = isFolded ? this.folded(matches, tile) : matches;
-      return { rows: rows.slice(offset, offset + limit), total: rows.length };
+      const itemTotal = countItemsInRows(rows);
+      return { rows: rows.slice(offset, offset + limit), total: rows.length, itemTotal };
     }
-    return isFolded
-      ? new FamilyRowRepository(this.db, this.ctx).listFamilyRows(page)
-      : new ItemListRepository(this.db, this.ctx).listItemRows(page);
+    const items = new ItemListRepository(this.db, this.ctx);
+    if (isFolded) {
+      const familyPage = new FamilyRowRepository(this.db, this.ctx).listFamilyRows(page);
+      return { ...familyPage, itemTotal: items.countTile(tile) };
+    }
+    const itemPage = items.listItemRows(page);
+    return { ...itemPage, itemTotal: itemPage.total };
   }
 
   /**

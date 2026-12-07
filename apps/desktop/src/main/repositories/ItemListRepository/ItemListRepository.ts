@@ -1,5 +1,5 @@
 import { and, asc, eq, gte, inArray, isNull, lt, sql, type SQL } from "drizzle-orm";
-import type { IItemCounts, IItemListItemRow, IItemListPage, ItemTile } from "@shopos/core";
+import type { IItemCounts, IItemListItemRow, IItemListRowPage, ItemTile } from "@shopos/core";
 import type { Handle } from "../../db/connection";
 import { itemVariant } from "../../db/schema";
 import type { ICtx } from "../../db/seed";
@@ -60,7 +60,7 @@ export class ItemListRepository {
   }
 
   /** One page of the tile's items, by name ignoring case; total counts the whole tile. */
-  listItemRows({ tile, query, limit, offset }: ITilePage): IItemListPage {
+  listItemRows({ tile, query, limit, offset }: ITilePage): IItemListRowPage {
     const condition = and(this.conditionFor(tile), nameContains(query));
     const rows = this.databaseHandle
       .select()
@@ -100,6 +100,11 @@ export class ItemListRepository {
       const variantRow = rowById.get(id);
       return variantRow ? [toItemListRow(variantRow)] : [];
     });
+  }
+
+  /** Items in the tile: what its family rows and lone item rows hold between them. */
+  countTile(tile: ItemTile): number {
+    return this.countItems(this.conditionFor(tile));
   }
 
   /** The tile's WHERE, so the family rows use the same rule as the counts (research D10). */

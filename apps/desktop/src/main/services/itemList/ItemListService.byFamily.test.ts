@@ -92,4 +92,12 @@ describe("ItemListService views (spec 021 US3)", () => {
       "family: Apex Exterior Emulsion",
     ]);
   });
+
+  it("counts the items inside the rows: 3 items in 2 rows By family", () => {
+    buildShop();
+
+    expect(listRows("byFamily")).toMatchObject({ total: 2, itemTotal: 3 });
+    expect(listRows("flat")).toMatchObject({ total: 3, itemTotal: 3 });
+    expect(listRows("byFamily", "allActive", "apex")).toMatchObject({ total: 1, itemTotal: 2 });
+  });
 });

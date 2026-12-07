@@ -11,6 +11,7 @@ import type { IItemRowsFilter } from "./types";
 export function useItemRows(filter: IItemRowsFilter) {
   const [rows, setRows] = useState<IItemListRow[]>([]);
   const [total, setTotal] = useState(0);
+  const [itemTotal, setItemTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [tick, setTick] = useState(0);
   useEffect(() => {
@@ -28,6 +29,7 @@ export function useItemRows(filter: IItemRowsFilter) {
         if (isCurrent) {
           setRows(page.rows);
           setTotal(page.total);
+          setItemTotal(page.itemTotal);
         }
       })
       .catch(() => isCurrent && setRows([]))
@@ -37,5 +39,5 @@ export function useItemRows(filter: IItemRowsFilter) {
     };
   }, [filter.tile, filter.query, filter.view, tick]);
   const reload = useCallback(() => setTick((previousTick) => previousTick + 1), []);
-  return { rows, total, loading, reload, refreshKey: tick };
+  return { rows, total, itemTotal, loading, reload, refreshKey: tick };
 }

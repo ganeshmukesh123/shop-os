@@ -4,7 +4,7 @@ import { screen } from "../../../../../../../tests/helpers/testIdQueries";
 import { ITEM_LIST_TOOLBAR_TEST_IDS } from "./constants";
 import { ItemListToolbar } from "./ItemListToolbar";
 
-function renderToolbar(total = 2) {
+function renderToolbar(total = 2, itemTotal = total) {
   const onQueryChange = vi.fn();
   const onViewChange = vi.fn();
   const onMoveIntoList = vi.fn();
@@ -15,6 +15,7 @@ function renderToolbar(total = 2) {
         query=""
         onQueryChange={onQueryChange}
         total={total}
+        itemTotal={itemTotal}
         view="byFamily"
         onViewChange={onViewChange}
         onMoveIntoList={onMoveIntoList}
@@ -66,6 +67,22 @@ describe("ItemListToolbar (spec 021 FR-007)", () => {
     renderToolbar(1);
 
     expect(screen.getByTestId(ITEM_LIST_TOOLBAR_TEST_IDS.countText).textContent).toBe("1 item");
+  });
+
+  it("says how many items the rows hold when a family row holds several", () => {
+    renderToolbar(2, 5);
+
+    expect(screen.getByTestId(ITEM_LIST_TOOLBAR_TEST_IDS.countText).textContent).toBe(
+      "5 items in 2 rows",
+    );
+  });
+
+  it("says 1 row when the list is one family row", () => {
+    renderToolbar(1, 4);
+
+    expect(screen.getByTestId(ITEM_LIST_TOOLBAR_TEST_IDS.countText).textContent).toBe(
+      "4 items in 1 row",
+    );
   });
 
   it("switches between By family and Flat list (spec 021 T030)", async () => {

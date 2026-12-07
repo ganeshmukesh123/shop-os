@@ -23,7 +23,7 @@ const sentInputs = (calls: { commandName: string; input: unknown }[]) =>
 describe("useItemRows (spec 021 T014)", () => {
   it("loads the first page of the chosen tile", async () => {
     const fake = installFakeShopos({
-      "items.listRows": () => ({ rows: [ANCHOR_SWITCH], total: 41 }),
+      "items.listRows": () => ({ rows: [ANCHOR_SWITCH], total: 41, itemTotal: 44 }),
     });
 
     const { result } = renderHook(() => useItemRows({ tile: "inactive", query: "", view: "flat" }));
@@ -32,13 +32,16 @@ describe("useItemRows (spec 021 T014)", () => {
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.rows).toEqual([ANCHOR_SWITCH]);
     expect(result.current.total).toBe(41);
+    expect(result.current.itemTotal).toBe(44);
     expect(sentInputs(fake.calls)).toEqual([
       { tile: "inactive", view: "flat", limit: 200, offset: 0 },
     ]);
   });
 
   it("sends the search text when there is one", async () => {
-    const fake = installFakeShopos({ "items.listRows": () => ({ rows: [], total: 0 }) });
+    const fake = installFakeShopos({
+      "items.listRows": () => ({ rows: [], total: 0, itemTotal: 0 }),
+    });
 
     renderHook(() => useItemRows({ tile: "allActive", query: "tap", view: "byFamily" }));
 
@@ -48,7 +51,9 @@ describe("useItemRows (spec 021 T014)", () => {
   });
 
   it("asks again on reload", async () => {
-    const fake = installFakeShopos({ "items.listRows": () => ({ rows: [], total: 0 }) });
+    const fake = installFakeShopos({
+      "items.listRows": () => ({ rows: [], total: 0, itemTotal: 0 }),
+    });
     const { result } = renderHook(() =>
       useItemRows({ tile: "allActive", query: "", view: "flat" }),
     );

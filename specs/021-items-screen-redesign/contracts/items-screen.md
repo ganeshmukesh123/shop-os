@@ -7,7 +7,7 @@ What the screen promises: what each part shows, its keys, the words it uses, and
 | Part | Shows | Keys | Test ids (constant) |
 |---|---|---|---|
 | `ItemTiles` | 4 tiles: "All active items", "Needs correction", "Families", "Inactive", each with its count; the chosen one pressed (`aria-pressed="true"`) | Tab between tiles, Enter or Space chooses | `ITEM_TILES_TEST_IDS.tileButton` (one id, picked by its words) |
-| `ItemListToolbar` | search box "Search name, code or alias", the view switch "By family" / "Flat list" | `/` focuses search when no field has focus | `searchInput`, `viewOption` |
+| `ItemListToolbar` | search box "Search name, code or alias", the view switch "By family" / "Flat list", and the count: "3 items" when each row is one item, "5 items in 2 rows" when a family row holds several (owner's choice, 2026-12-07) | `/` focuses search when no field has focus | `searchInput`, `viewOption`, `countText` |
 | `ItemRow` | line 1 name; line 2 "ANC-6A · pcs" and, when it applies, "Needs correction: stock below zero" or "Inactive"; price; stock with unit; Adjust stock; ⋯ | as today | `row`, `nameText`, `detailText`, `priceText`, `stockText` |
 | `FamilyRow` | ▸/▾, name; "Family · 3 base paints × 2 sizes · 6 items" (+ "1 needs correction" when any); "320 – 1,420"; "30 pcs" or "mixed units"; Edit family; ⋯ | Enter or the ▸ button opens or folds | `row`, `toggleButton`, `editFamilyButton` |
 | `FamilyGrid` | rows × columns (tabs for a third attribute), each cell price over stock, "Inactive" or "Needs correction" word on such a cell | arrows move (empty cells skipped); **A** Adjust stock, **Enter** edit, **H** history, ⋯ or the menu key the other actions; Esc returns to the family row | `cellButton`, `tab` |

@@ -73,11 +73,21 @@ export interface IItemListFamilyRow {
 
 export type IItemListRow = IItemListItemRow | IItemListFamilyRow;
 
-export interface IItemListPage {
+/** A page of rows as a repository reads it. */
+export interface IItemListRowPage {
   rows: IItemListRow[];
   /** Rows in the whole tile, not items */
   total: number;
 }
+
+export interface IItemListPage extends IItemListRowPage {
+  /** Items those rows hold: a family row counts its items ("5 items in 2 rows") */
+  itemTotal: number;
+}
+
+/** Items the rows hold: one for an item row, its item count for a family row. */
+export const countItemsInRows = (rows: readonly IItemListRow[]): number =>
+  rows.reduce((itemSum, row) => itemSum + (row.kind === "family" ? row.itemCount : 1), 0);
 
 /** The commands of spec 021 (contracts/ipc-commands.md): name -> [input, data]. */
 export interface IItemListCommandMap {
