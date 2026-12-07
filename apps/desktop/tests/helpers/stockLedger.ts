@@ -1,5 +1,5 @@
 import { cleanup } from "@testing-library/react";
-import { checkInvariant, signedQuantityMilli, type InvariantBreak } from "@shopos/core";
+import { checkInvariant, signedQuantityMilli, type IInvariantBreak } from "@shopos/core";
 import { takeInstalledShopos, type IRealShopos } from "./realShopos";
 
 /** One stock movement as the ledger means it: plus for stock in, minus for stock out. */
@@ -45,7 +45,7 @@ export function readSignedMovements(realShopos: IRealShopos): ISignedMovement[] 
 }
 
 /** Items whose cached stock differs from the sum of their movements (constitution: stock is the sum). */
-export function findLedgerBreaks(realShopos: IRealShopos): InvariantBreak[] {
+export function findLedgerBreaks(realShopos: IRealShopos): IInvariantBreak[] {
   const cachedRows = realShopos.fixture.testDb.sqlite
     .prepare("select id as itemId, stock_milli as stockMilli from item_variant")
     .all() as { itemId: string; stockMilli: number }[];

@@ -1,5 +1,5 @@
 import { Table } from "@radix-ui/themes";
-import type { Item } from "@shopos/core";
+import type { IItem } from "@shopos/core";
 import { moveFocusInGrid } from "../../gridKeys";
 import { GridCell } from "../GridCell";
 import type { IGridTableProps } from "./types";
@@ -7,7 +7,7 @@ import { GRID_TABLE_TEST_IDS as TEST_IDS } from "./constants";
 
 /** One tab of the grid: axis 1 down the side, axis 2 across the top (research D15). */
 export function GridTable({ tab, items, onPick }: IGridTableProps) {
-  const itemById = new Map<string, Item>(items.map((item) => [item.id, item]));
+  const itemById = new Map<string, IItem>(items.map((item) => [item.id, item]));
   return (
     <Table.Root size="2" onKeyDown={moveFocusInGrid}>
       <Table.Header>

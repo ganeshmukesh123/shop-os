@@ -1,5 +1,5 @@
 import { NumberGapRepository } from "../../src/main/repositories/NumberGapRepository";
-import { createTestDb, type TestDb } from "../helpers/testDb";
+import { createTestDb, type ITestDb } from "../helpers/testDb";
 import { buildHandlersFixture } from "../helpers/handlersFixture";
 
 const TEMPLATE = "{series}/{fy}/{seq}";
@@ -7,7 +7,7 @@ const TEMPLATE = "{series}/{fy}/{seq}";
 const FIRST_RESTORE_MS = Date.UTC(2026, 10, 15, 10, 0);
 const SECOND_RESTORE_MS = Date.UTC(2026, 10, 16, 10, 0);
 
-let testDb: TestDb;
+let testDb: ITestDb;
 let gaps: NumberGapRepository;
 
 beforeEach(() => {

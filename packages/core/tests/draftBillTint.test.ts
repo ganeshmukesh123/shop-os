@@ -1,7 +1,7 @@
-import { evaluateDraft, type DraftLine } from "../src/draftBill";
+import { evaluateDraft, type IDraftLine } from "../src/draftBill";
 
 /** Spec 002 T064: a tinted can on the bill being made is sent with its tint to bills.save. */
-const SKY_BLUE_CAN: DraftLine = {
+const SKY_BLUE_CAN: IDraftLine = {
   key: "line-1",
   itemId: "royale-pastel-4l",
   name: "Royale Pastel 4 L",

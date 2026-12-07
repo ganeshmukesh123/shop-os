@@ -1,7 +1,7 @@
-import type { Bill } from "@shopos/core";
+import type { IBill } from "@shopos/core";
 
 export interface IUseBillsResult {
-  bills: Bill[];
+  bills: IBill[];
   /** Every bill that matches the filter, not only the ones in `bills`. */
   total: number;
   loading: boolean;

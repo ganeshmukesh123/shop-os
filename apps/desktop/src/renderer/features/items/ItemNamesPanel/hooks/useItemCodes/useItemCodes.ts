@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { IBarcode, IBarcodeShare, IFamilyDetail, ISearchName, Item } from "@shopos/core";
+import type { IBarcode, IBarcodeShare, IFamilyDetail, ISearchName, IItem } from "@shopos/core";
 import { call, messageOf } from "../../../../../shared/api/api";
 
 type IEditedName = Pick<ISearchName, "name" | "language" | "kind">;
@@ -21,7 +21,7 @@ function listsOfItem(detail: IFamilyDetail, itemId: string) {
  * so nothing is editable or saved until this item's lists have loaded, and editing is off while a
  * save runs (PRD FR-ITM-006: an empty list sent early would wipe the item's names and codes).
  */
-export function useItemCodes(item: Item, onSaved: () => void) {
+export function useItemCodes(item: IItem, onSaved: () => void) {
   const [names, setNames] = useState<IEditedName[]>([]);
   const [codes, setCodes] = useState<IEditedCode[]>([]);
   const [loadedItemId, setLoadedItemId] = useState<string | null>(null);

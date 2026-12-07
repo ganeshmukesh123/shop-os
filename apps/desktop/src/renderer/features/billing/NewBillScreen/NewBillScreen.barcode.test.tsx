@@ -1,5 +1,5 @@
 import userEvent from "@testing-library/user-event";
-import type { Item } from "@shopos/core";
+import type { IItem } from "@shopos/core";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
 import { buildItem, searchRowOf } from "../../../../../tests/helpers/itemFixtures";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
@@ -16,7 +16,7 @@ const ELBOW = buildItem({ id: "elbow", name: "Elbow 1 inch", pricePaise: 4_500 }
 const GREY = buildItem({ id: "elbow-grey", name: "Elbow 1 inch grey", pricePaise: 5_000 });
 const CODE = "8901234567890";
 
-function renderBill(onCode: Item[], searchRows: Item[] = []) {
+function renderBill(onCode: IItem[], searchRows: IItem[] = []) {
   const fake = installFakeShopos({
     "bills.draft.load": () => ({ payload: null }),
     "bills.draft.save": () => ({}),

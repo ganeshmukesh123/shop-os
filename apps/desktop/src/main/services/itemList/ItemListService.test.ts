@@ -1,9 +1,9 @@
-import { createTestDb, type TestDb } from "../../../../tests/helpers/testDb";
+import { createTestDb, type ITestDb } from "../../../../tests/helpers/testDb";
 import { InventoryService } from "../InventoryService";
 import { ItemListService } from "./ItemListService";
 
 /** Spec 021 T004 and T012: the service behind items.counts and items.listRows. */
-let testDb: TestDb;
+let testDb: ITestDb;
 let itemList: ItemListService;
 let inventory: InventoryService;
 

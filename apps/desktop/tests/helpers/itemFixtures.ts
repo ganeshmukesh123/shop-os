@@ -1,7 +1,7 @@
-import type { IItemSearchRow, Item } from "@shopos/core";
+import type { IItemSearchRow, IItem } from "@shopos/core";
 
 /** Elbow 1 inch: sold below zero stock and then deactivated, so it needs a word for each state. */
-export const NEGATIVE_INACTIVE_ITEM: Item = {
+export const NEGATIVE_INACTIVE_ITEM: IItem = {
   id: "item-1",
   name: "Elbow 1 inch",
   unit: "pcs",
@@ -13,7 +13,7 @@ export const NEGATIVE_INACTIVE_ITEM: Item = {
 };
 
 /** PVC pipe: 10 pcs in stock at ₹120, active. Override only what a test is about. */
-export function buildItem(overrides: Partial<Item> = {}): Item {
+export function buildItem(overrides: Partial<IItem> = {}): IItem {
   return {
     id: "item-pipe",
     name: "PVC pipe",
@@ -28,7 +28,7 @@ export function buildItem(overrides: Partial<Item> = {}): Item {
 }
 
 /** An item as a variant row of items.search (spec 002 T038), as the bill search receives it. */
-export function searchRowOf(item: Item): IItemSearchRow {
+export function searchRowOf(item: IItem): IItemSearchRow {
   return {
     kind: "variant",
     id: item.id,

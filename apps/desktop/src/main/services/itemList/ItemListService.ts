@@ -7,14 +7,14 @@ import {
   type ItemsListRowsInput,
 } from "@shopos/core";
 import type { DB } from "../../db/connection";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 import { ItemListRepository } from "../../repositories/ItemListRepository";
 
 /** items.counts and items.listRows: the Items screen's tiles and list (spec 021, research D1). */
 export class ItemListService {
   constructor(
     private readonly db: DB,
-    private readonly ctx: Ctx,
+    private readonly ctx: ICtx,
   ) {}
 
   counts(raw: ItemsCountsInput): IItemCounts {

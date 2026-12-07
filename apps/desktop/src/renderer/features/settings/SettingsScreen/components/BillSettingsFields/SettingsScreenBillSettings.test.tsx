@@ -1,5 +1,5 @@
 import userEvent from "@testing-library/user-event";
-import type { ShopProfile } from "@shopos/core";
+import type { IShopProfile } from "@shopos/core";
 import { installFakeShopos } from "../../../../../../../tests/helpers/fakeShopos";
 import { renderWithTheme } from "../../../../../../../tests/helpers/renderWithTheme";
 import { SettingsScreen } from "../../SettingsScreen";
@@ -9,7 +9,7 @@ import { SETTINGS_SCREEN_TEST_IDS } from "../../constants";
 import { SHOP_PROFILE_FIELDS_TEST_IDS } from "../ShopProfileFields/constants";
 import { screen } from "../../../../../../../tests/helpers/testIdQueries";
 
-const SHOP_PROFILE: ShopProfile = {
+const SHOP_PROFILE: IShopProfile = {
   name: "Prabhat Hardware",
   address: "Main road",
   phone: "9800000000",
@@ -38,7 +38,7 @@ function renderSettings() {
 }
 
 const savedProfile = (calls: { commandName: string; input: unknown }[]) =>
-  calls.find((call) => call.commandName === "settings.update")?.input as ShopProfile;
+  calls.find((call) => call.commandName === "settings.update")?.input as IShopProfile;
 
 describe("the Settings screen's bill settings (task T080)", () => {
   it("shows the title, rounding, time zone and paper the shop has", async () => {

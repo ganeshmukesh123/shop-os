@@ -22,7 +22,7 @@ import {
   type TintShadesSearchInput,
 } from "@shopos/core";
 import type { DB } from "../../db/connection";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 import { FamilyRepository } from "../../repositories/FamilyRepository";
 import { TintChargeRepository, TintRepository } from "../../repositories/TintRepository";
 import { customShadeLabels, requireTintable } from "./tintChecks";
@@ -40,7 +40,7 @@ const customShadeCode = (count: number) => `C-${String(count + 1).padStart(4, "0
 export class TintService {
   constructor(
     private readonly db: DB,
-    private readonly ctx: Ctx,
+    private readonly ctx: ICtx,
   ) {}
 
   searchShades(raw: TintShadesSearchInput): { shades: ITintShade[] } {

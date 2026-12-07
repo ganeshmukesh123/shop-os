@@ -2,8 +2,8 @@ import userEvent from "@testing-library/user-event";
 import {
   evaluateDraft,
   type IRoundedBillTotal,
-  type DraftBill,
-  type DraftLine,
+  type IDraftBill,
+  type IDraftLine,
 } from "@shopos/core";
 import { renderWithTheme } from "../../../../../../../tests/helpers/renderWithTheme";
 import { emptyForm, type IBillForm } from "../../../billForm";
@@ -12,7 +12,7 @@ import { BILL_SUMMARY_PANEL_TEST_IDS } from "./constants";
 import { ROUND_OFF_LINE_TEST_IDS } from "../../../RoundOffLine/constants";
 import { screen } from "../../../../../../../tests/helpers/testIdQueries";
 
-const PIPE_LINE: DraftLine = {
+const PIPE_LINE: IDraftLine = {
   key: "line-1",
   itemId: "item-1",
   name: "Pipe 20mm",
@@ -24,7 +24,7 @@ const PIPE_LINE: DraftLine = {
   discMode: "rupees",
 };
 
-function buildForm(draftPatch: Partial<DraftBill> = {}): IBillForm {
+function buildForm(draftPatch: Partial<IDraftBill> = {}): IBillForm {
   const startingForm = emptyForm();
   return {
     ...startingForm,

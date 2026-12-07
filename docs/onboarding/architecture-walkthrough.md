@@ -368,21 +368,21 @@ assertNotBeforeBackupYear("25-26", "26-27")  -> INVALID_FIELD
 
 ### 4.9 `types.ts`, `commands.ts`, `errors.ts`: the contract
 
-- **Entities** (`Item`, `Bill`, `BillLine`, `StockMovement`, `ShopProfile`) are
+- **Entities** (`Item`, `Bill`, `BillLine`, `IStockMovement`, `IShopProfile`) are
   what screens see. They use friendly names (`number`, `pricePaise`); the
   database uses other names (`bill_no`, `selling_price_paise`). Repositories
   translate.
 - **Zod schemas** (`billsSaveInput`, `itemsCreateInput`, ...) validate every
   command input in the main process.
 - **`Result<T>`** = `{ ok: true, data }` or `{ ok: false, code, message, details? }`.
-- **`CommandMap`** in `commands.ts` maps each command name to `[input, output]`.
+- **`ICommandMap`** in `commands.ts` maps each command name to `[input, output]`.
   `COMMAND_NAMES` is the runtime list; `ShopOsApi` is the typed
   `window.shopos` object. Add a command here first (see section 15).
 - **`ErrorCode`** is the closed list of failure codes; `CoreError(code, msg)`
   is what rules throw.
 - Feature 002 keeps its commands in their own maps (`catalogue/familyCommandMap.ts`,
   `catalogue/mergeCommandMap.ts`, `tinting/tintCommandMap.ts`,
-  `import/importLabelCommandMap.ts`), joined into `CommandMap`.
+  `import/importLabelCommandMap.ts`), joined into `ICommandMap`.
 
 ### 4.10 Feature 002 folders: families, search, tinting, import
 
@@ -566,7 +566,7 @@ Change the schema like this: edit `schema.ts`, then
 moves) goes into a migration file too. CI's `check:migrations` fails if
 `schema.ts` and the SQL disagree.
 
-### 5.4 Seed and `Ctx`
+### 5.4 Seed and `ICtx`
 
 On first run `ensureSeed` creates, in one transaction, the `shop_profile` row
 (new `businessId`, `shopId`, `deviceId`; name "My Shop", series C1, 80 mm
@@ -580,7 +580,7 @@ feature 002 got the same rows from migrations 0016 (attributes, units), 0018
 interface Ctx { businessId: string; shopId: string; deviceId: string }
 ```
 
-Every repository takes `Ctx` in its constructor and stamps these ids on each
+Every repository takes `ICtx` in its constructor and stamps these ids on each
 row it inserts. This is why the data is ready for many shops later.
 
 ---
@@ -752,7 +752,7 @@ main/services/                (one folder per service, tests beside it)
 | `restoreWithNumbering` | on a prepared copy: series + gap + counter | `planNumberGap`, `parseBillNumber`, `assertNotBeforeBackupYear`, `assertNotAfterCurrentYear` |
 
 `PrintService` takes its dependencies as small interfaces (`Pick<BillRepository,
-"get">`, `HtmlRenderer`), so tests pass fakes and never open a real window.
+"get">`, `IHtmlRenderer`), so tests pass fakes and never open a real window.
 
 ### 7.1 The bill search index (`SearchService`)
 
@@ -846,10 +846,10 @@ Handlers **never throw** across IPC. `toFailure` maps:
 | `ZodError` | `{ ok:false, code:"INVALID_FIELD", message: "issue; issue" }` |
 | anything else | logged; `{ ok:false, code:"INTERNAL", "Something went wrong. Nothing was lost; please try again." }` |
 
-### 8.3 The `Shell` interface
+### 8.3 The `IShell` interface
 
 Some commands need things only Electron can do: native dialogs and restart.
-Handlers receive these as an injected `Shell` (`pickFolder`, `pickBackupFile`,
+Handlers receive these as an injected `IShell` (`pickFolder`, `pickBackupFile`,
 `pickPdfPath`, `pickImportFile`, `scheduleRestore`) built by `app/shell.ts`.
 Tests pass a fake.
 
@@ -913,7 +913,7 @@ holds each group):
 
 The written contracts are `specs/001-shop-os-mvp/contracts/ipc-commands.md`
 and `specs/002-items-variants-tinting/contracts/ipc-commands.md`;
-`CommandMap` in core is their typed form.
+`ICommandMap` in core is their typed form.
 
 ---
 
@@ -966,7 +966,7 @@ IPC from elsewhere  -> "Command refused"
 print window        -> also javascript: false
 ```
 
-`IAppState` holds the open connection, `Ctx`, the `BackupService`, the backup
+`IAppState` holds the open connection, `ICtx`, the `BackupService`, the backup
 timer and `isQuitting`. It is the only mutable state in the main process.
 
 ---

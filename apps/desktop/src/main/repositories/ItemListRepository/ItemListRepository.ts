@@ -2,7 +2,7 @@ import { and, asc, eq, gte, inArray, isNull, lt, sql, type SQL } from "drizzle-o
 import type { IItemCounts, IItemListItemRow, IItemListPage, ItemTile } from "@shopos/core";
 import type { Handle } from "../../db/connection";
 import { itemVariant } from "../../db/schema";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 import { escapeLike } from "../ItemRepository";
 import { MIN_FAMILY_ROW_ITEMS } from "./constants";
 
@@ -47,7 +47,7 @@ function toItemListRow(variantRow: VariantRow): IItemListItemRow {
 export class ItemListRepository {
   constructor(
     private readonly databaseHandle: Handle,
-    private readonly ctx: Ctx,
+    private readonly ctx: ICtx,
   ) {}
 
   countTiles(): IItemCounts {

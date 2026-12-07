@@ -5,7 +5,7 @@ import {
   type TintResolveInput,
 } from "@shopos/core";
 import type { Handle } from "../../db/connection";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 import { FamilyRepository } from "../../repositories/FamilyRepository";
 import { TintRepository } from "../../repositories/TintRepository";
 import { finalSurvivorOf } from "../barcode";
@@ -72,7 +72,7 @@ function formulasOnCans(
  * tint.resolve (spec 002 T060, FR-014): the base can for the chosen pack, the shade's current
  * formula, the colorant amounts with their stock, and the price and cost of one can.
  */
-export function resolveTint(handle: Handle, ctx: Ctx, input: TintResolveInput): ITintResolved {
+export function resolveTint(handle: Handle, ctx: ICtx, input: TintResolveInput): ITintResolved {
   const families = new FamilyRepository(handle, ctx);
   const tints = new TintRepository(handle, ctx);
   const { id: formulaId } = formulaFor(families, tints, input);

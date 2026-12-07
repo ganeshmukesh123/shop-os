@@ -1,6 +1,6 @@
 import { searchRowOf } from "../../../../../tests/helpers/itemFixtures";
 import userEvent from "@testing-library/user-event";
-import type { Item } from "@shopos/core";
+import type { IItem } from "@shopos/core";
 import { ToastProvider } from "../../../shared/components/Toast";
 import { NewBillScreen } from "./NewBillScreen";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
@@ -9,7 +9,7 @@ import { BILL_SEARCH_BOX_TEST_IDS } from "./components/BillSearchBox/constants";
 import { BILL_LINE_ROW_TEST_IDS } from "../BillLineRow/constants";
 import { screen } from "../../../../../tests/helpers/testIdQueries";
 
-const PIPE: Item = {
+const PIPE: IItem = {
   id: "item-1",
   name: "Pipe 20mm",
   unit: "pcs",
@@ -20,7 +20,7 @@ const PIPE: Item = {
   needsCorrection: false,
 };
 
-const ELBOW: Item = { ...PIPE, id: "item-2", name: "Pipe elbow", pricePaise: 4500 };
+const ELBOW: IItem = { ...PIPE, id: "item-2", name: "Pipe elbow", pricePaise: 4500 };
 
 function renderBillScreen() {
   installFakeShopos({

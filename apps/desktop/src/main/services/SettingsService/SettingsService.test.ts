@@ -1,7 +1,7 @@
 import { SettingsService } from "./SettingsService";
-import { createTestDb, type TestDb } from "../../../../tests/helpers/testDb";
+import { createTestDb, type ITestDb } from "../../../../tests/helpers/testDb";
 
-let testDb: TestDb;
+let testDb: ITestDb;
 beforeEach(() => {
   testDb = createTestDb();
 });

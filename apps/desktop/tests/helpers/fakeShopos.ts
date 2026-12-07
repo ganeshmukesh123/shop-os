@@ -1,9 +1,9 @@
-import type { CommandMap, CommandName } from "@shopos/core/commands";
+import type { ICommandMap, CommandName } from "@shopos/core/commands";
 import { buildShopOsApi } from "../../src/preload/bridge";
 
 /** What a test supplies for a command: the data, given the input the screen sent. */
 export type FakeCommandHandlers = {
-  [K in CommandName]?: (input: CommandMap[K][0]) => CommandMap[K][1] | Promise<CommandMap[K][1]>;
+  [K in CommandName]?: (input: ICommandMap[K][0]) => ICommandMap[K][1] | Promise<ICommandMap[K][1]>;
 };
 
 export interface IFakeShopos {

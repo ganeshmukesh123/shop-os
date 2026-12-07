@@ -1,5 +1,5 @@
 import userEvent from "@testing-library/user-event";
-import type { BackupStatus, ShopProfile } from "@shopos/core";
+import type { IBackupStatus, IShopProfile } from "@shopos/core";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { ToastProvider } from "../../../shared/components/Toast";
@@ -11,7 +11,7 @@ import { SHOP_PROFILE_FIELDS_TEST_IDS } from "./components/ShopProfileFields/con
 import { TOAST_TEST_IDS } from "../../../shared/components/Toast/constants";
 import { screen } from "../../../../../tests/helpers/testIdQueries";
 
-const SHOP_PROFILE: ShopProfile = {
+const SHOP_PROFILE: IShopProfile = {
   name: "Prabhat Hardware",
   address: "Main road",
   phone: "9800000000",
@@ -25,9 +25,9 @@ const SHOP_PROFILE: ShopProfile = {
   timeZone: "Asia/Kolkata",
 };
 
-const NO_BACKUP_YET: BackupStatus = { lastOkAt: null, lastError: null, folder: "/backups" };
+const NO_BACKUP_YET: IBackupStatus = { lastOkAt: null, lastError: null, folder: "/backups" };
 
-function renderSettings(profile: ShopProfile = SHOP_PROFILE) {
+function renderSettings(profile: IShopProfile = SHOP_PROFILE) {
   const fake = installFakeShopos({
     "settings.get": () => profile,
     "settings.update": (savedProfile) => savedProfile,

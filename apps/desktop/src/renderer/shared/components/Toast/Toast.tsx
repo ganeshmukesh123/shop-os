@@ -12,7 +12,7 @@ const TOAST_STATUS: Record<Kind, { role: StatusRole; label: string }> = {
   error: { role: "danger", label: uiText.status.error },
   success: { role: "success", label: uiText.status.done },
 };
-interface Msg {
+interface IMsg {
   id: number;
   kind: Kind;
   text: string;
@@ -22,7 +22,7 @@ export const useToast = () => useContext(Ctx);
 
 /** Global toast host. Kind is always spelled out in text ("Error:"), never colour alone. */
 export function ToastProvider({ children }: { children: ReactNode }) {
-  const [msgs, setMsgs] = useState<Msg[]>([]);
+  const [msgs, setMsgs] = useState<IMsg[]>([]);
   const push = useCallback((kind: Kind, text: string) => {
     setMsgs((previousMessages) => [
       ...previousMessages,

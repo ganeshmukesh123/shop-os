@@ -1,9 +1,9 @@
-import type { Bill, BillLine, Item } from "@shopos/core";
+import type { IBill, IBillLine, IItem } from "@shopos/core";
 
 export interface IBillViewProps {
-  bill: Bill;
-  lines: BillLine[];
-  negativeStockItems: Item[];
+  bill: IBill;
+  lines: IBillLine[];
+  negativeStockItems: IItem[];
   /** Right after saving: the last button starts a new bill. */
   onNew?: () => void;
   /** Opened from the Bills screen: the last button goes back to the list. */

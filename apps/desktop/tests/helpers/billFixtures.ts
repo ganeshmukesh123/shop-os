@@ -1,7 +1,7 @@
-import type { Bill, BillLine } from "@shopos/core";
+import type { IBill, IBillLine } from "@shopos/core";
 
 /** Bill C1/26-27/000001: 2 pipes at ₹120 paid by UPI for Ramesh, saved. Override only what a test is about. */
-export function buildBill(overrides: Partial<Bill> = {}): Bill {
+export function buildBill(overrides: Partial<IBill> = {}): IBill {
   return {
     id: "bill-1",
     number: "C1/26-27/000001",
@@ -23,7 +23,7 @@ export function buildBill(overrides: Partial<Bill> = {}): Bill {
 }
 
 /** The one line of the bill above: 2 pcs of Pipe 20mm at ₹120. */
-export function buildBillLine(overrides: Partial<BillLine> = {}): BillLine {
+export function buildBillLine(overrides: Partial<IBillLine> = {}): IBillLine {
   return {
     id: "line-1",
     billId: "bill-1",

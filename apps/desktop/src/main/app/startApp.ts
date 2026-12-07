@@ -10,7 +10,7 @@ import {
   openCheckedSqlite,
 } from "../db/startupSafety";
 import { registerIpc } from "../ipc";
-import type { Services } from "../ipc/handlers";
+import type { IServices } from "../ipc/handlers";
 import { BillRepository } from "../repositories/BillRepository";
 import { SettingsRepository } from "../repositories/SettingsRepository";
 import { BackupService } from "../services/BackupService";
@@ -59,7 +59,7 @@ export interface IStartAppDependencies {
   getFocusedWindow: () => BrowserWindow | undefined;
 }
 
-function buildServices(state: IAppState): Services {
+function buildServices(state: IAppState): IServices {
   const { db, sqlite } = state.connection!;
   const context = state.context!;
   state.backup = new BackupService(sqlite, db, context);

@@ -4,7 +4,7 @@ import type { IMergeListRow } from "@shopos/core";
 import type { Handle } from "../../db/connection";
 import { itemVariant } from "../../db/itemSchema";
 import { itemMergeLog } from "../../db/mergeLogSchema";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 import { toMergeLog } from "./mergeLogRows";
 
 const survivorVariant = alias(itemVariant, "survivor_variant");
@@ -14,7 +14,7 @@ const reverseRow = alias(itemMergeLog, "reverse_row");
 /** A page of merges (action merge), newest first, with both names and whether each was reversed. */
 export function listMerges(
   handle: Handle,
-  ctx: Ctx,
+  ctx: ICtx,
   page: { limit: number; offset: number },
 ): { merges: IMergeListRow[]; total: number } {
   const isMerge = and(eq(itemMergeLog.shopId, ctx.shopId), eq(itemMergeLog.action, "merge"));

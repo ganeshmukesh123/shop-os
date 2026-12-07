@@ -2,7 +2,7 @@ import { and, asc, eq, notInArray } from "drizzle-orm";
 import type { IBarcode } from "@shopos/core";
 import type { Handle } from "../../db/connection";
 import { newId, nowMs } from "../../db/ids";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 import { itemBarcode } from "../../db/variantDetailSchema";
 
 export type INewBarcode = Pick<IBarcode, "code" | "source">;
@@ -11,7 +11,7 @@ export type INewBarcode = Pick<IBarcode, "code" | "source">;
 export class BarcodeRepository {
   constructor(
     private readonly databaseHandle: Handle,
-    private readonly ctx: Ctx,
+    private readonly ctx: ICtx,
   ) {}
 
   /** The variants holding this exact code, merged ones included (the caller follows merges). */

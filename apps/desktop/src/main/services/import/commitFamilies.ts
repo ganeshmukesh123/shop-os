@@ -1,6 +1,6 @@
 import { CoreError, buildAxisSignature, importFamilyKey, type IImportFamily } from "@shopos/core";
 import type { DB, Handle } from "../../db/connection";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 import { ImportRepository } from "../../repositories/ImportRepository";
 import { CatalogueService } from "../catalogue";
 import { FamilyService } from "../families";
@@ -65,7 +65,7 @@ function shopFamilyIdOf(family: IImportFamily, existing: ExistingItems): string 
  */
 export function commitFamilies(
   handle: Handle,
-  ctx: Ctx,
+  ctx: ICtx,
   families: readonly IImportFamily[],
 ): { familiesCreated: number; variantsCreated: number } {
   // FamilyService opens its own transactions; on this handle they nest as savepoints

@@ -8,13 +8,13 @@ import {
 import type { Handle } from "../../db/connection";
 import { isoOfMs, newId } from "../../db/ids";
 import { billNumberGap, numberSeries } from "../../db/schema";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 
 /** Writes the numbers a restore lost. Gap rows are insert-only; the database triggers forbid edits. */
 export class NumberGapRepository {
   constructor(
     private readonly databaseHandle: Handle,
-    private readonly ctx: Ctx,
+    private readonly ctx: ICtx,
   ) {}
 
   private base(nowMs: number) {

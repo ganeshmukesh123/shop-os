@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from "react";
-import type { IRestorePreview, ShopProfile } from "@shopos/core";
+import type { IRestorePreview, IShopProfile } from "@shopos/core";
 import { call, messageOf } from "../../../../../shared/api/api";
 import type { IRestoreBackupDialogProps, ToastFunction } from "./RestoreBackupDialog.types";
 import { restoreExampleNumber, restorePlanMessage, restoreStartedMessage } from "./restoreMessages";
@@ -31,7 +31,7 @@ const restoreSource = (filePath: string, lastIssuedBillNo: string) => ({
  * refused restore asks for a new check, so the owner never confirms something they did not see.
  */
 export function useRestoreBackup(
-  profile: ShopProfile | null,
+  profile: IShopProfile | null,
   toast: ToastFunction,
 ): IUseRestoreBackup {
   const [pendingFile, setPendingFile] = useState<string | null>(null);

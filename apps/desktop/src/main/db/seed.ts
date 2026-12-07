@@ -6,7 +6,7 @@ import { location, shopProfile } from "./schema";
 
 export const SHOP_FLOOR_NAME = "Shop floor";
 
-export interface Ctx {
+export interface ICtx {
   businessId: string;
   shopId: string;
   deviceId: string;
@@ -16,7 +16,7 @@ export interface Ctx {
  * First run: create the single business, single shop and a default shop profile.
  * The profile row also persists the device id. Returns the context used by repositories.
  */
-export function ensureSeed(db: DB): Ctx {
+export function ensureSeed(db: DB): ICtx {
   const existing = db.select().from(shopProfile).get();
   if (existing) {
     return {
@@ -25,13 +25,13 @@ export function ensureSeed(db: DB): Ctx {
       deviceId: existing.deviceId,
     };
   }
-  const ctx: Ctx = { businessId: newId(), shopId: newId(), deviceId: newId() };
+  const ctx: ICtx = { businessId: newId(), shopId: newId(), deviceId: newId() };
   // One transaction: a half-seeded shop (profile without a shop floor) would block every stock write.
   db.transaction((tx) => insertFirstRunRows(tx, ctx));
   return ctx;
 }
 
-function insertFirstRunRows(tx: Handle, ctx: Ctx): void {
+function insertFirstRunRows(tx: Handle, ctx: ICtx): void {
   const now = nowMs();
   tx.insert(shopProfile)
     .values({
@@ -64,7 +64,7 @@ function insertFirstRunRows(tx: Handle, ctx: Ctx): void {
   insertLookupSeed(tx, ctx);
 }
 
-export function loadCtx(db: DB): Ctx {
+export function loadCtx(db: DB): ICtx {
   const row = db.select().from(shopProfile).get();
   if (!row) return ensureSeed(db);
   return { businessId: row.businessId, shopId: row.shopId, deviceId: row.deviceId };

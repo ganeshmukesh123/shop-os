@@ -1,8 +1,8 @@
-import type { Item } from "@shopos/core";
+import type { IItem } from "@shopos/core";
 
 export interface IMergeDialogProps {
   /** The duplicate: it is merged away into the item the owner keeps */
-  item: Item;
+  item: IItem;
   onClose: () => void;
-  onMerged: (survivor: Item) => void;
+  onMerged: (survivor: IItem) => void;
 }

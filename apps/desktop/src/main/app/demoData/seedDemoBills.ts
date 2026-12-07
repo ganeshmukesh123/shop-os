@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { BillLineInput, DraftLine } from "@shopos/core";
+import type { BillLineInput, IDraftLine } from "@shopos/core";
 import { MILLISECONDS_PER_HOUR } from "./constants";
 import {
   DEMO_BILLS,
@@ -55,7 +55,7 @@ function saveDemoBill(context: IBillContext, demoBill: IDemoBill, seedTime: Date
 function toDraftLine(
   itemIds: DemoItemIds,
   draftLine: (typeof DEMO_DRAFT_LINES)[number],
-): DraftLine {
+): IDraftLine {
   return {
     key: randomUUID(),
     itemId: idOf(itemIds, draftLine.itemName),

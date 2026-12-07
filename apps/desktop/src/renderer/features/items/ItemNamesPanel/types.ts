@@ -1,6 +1,6 @@
-import type { Item } from "@shopos/core";
+import type { IItem } from "@shopos/core";
 
 export interface IItemNamesPanelProps {
-  item: Item;
+  item: IItem;
   onClose: () => void;
 }

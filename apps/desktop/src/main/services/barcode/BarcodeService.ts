@@ -1,6 +1,6 @@
-import { CoreError, type Item } from "@shopos/core";
+import { CoreError, type IItem } from "@shopos/core";
 import type { DB, Handle } from "../../db/connection";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 import { BarcodeRepository } from "../../repositories/BarcodeRepository";
 import { ExceptionRepository } from "../../repositories/ExceptionRepository";
 import { FamilyRepository } from "../../repositories/FamilyRepository";
@@ -30,10 +30,10 @@ export function finalSurvivorOf(families: FamilyRepository, variantId: string, d
 export class BarcodeService {
   constructor(
     private readonly db: DB,
-    private readonly ctx: Ctx,
+    private readonly ctx: ICtx,
   ) {}
 
-  lookup(rawCode: string): { variants: Item[] } {
+  lookup(rawCode: string): { variants: IItem[] } {
     const code = rawCode.trim();
     if (code === "") return { variants: [] };
     return this.db.transaction((transaction) => ({
@@ -41,7 +41,7 @@ export class BarcodeService {
     }));
   }
 
-  private findAndReport(handle: Handle, code: string): Item[] {
+  private findAndReport(handle: Handle, code: string): IItem[] {
     const families = new FamilyRepository(handle, this.ctx);
     const survivorIds = [
       ...new Set(

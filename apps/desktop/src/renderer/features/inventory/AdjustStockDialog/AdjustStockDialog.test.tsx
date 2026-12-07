@@ -1,6 +1,6 @@
 import { waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { Item } from "@shopos/core";
+import type { IItem } from "@shopos/core";
 import {
   installFakeShopos,
   type FakeCommandHandlers,
@@ -12,7 +12,7 @@ import { AdjustStockDialog } from "./AdjustStockDialog";
 import { ADJUST_STOCK_DIALOG_TEST_IDS } from "./constants";
 import { screen } from "../../../../../tests/helpers/testIdQueries";
 
-function renderAdjustDialog(item: Item, handlers: FakeCommandHandlers = {}) {
+function renderAdjustDialog(item: IItem, handlers: FakeCommandHandlers = {}) {
   const fakeShopos = installFakeShopos(handlers);
   const outcomes: string[] = [];
   renderWithTheme(

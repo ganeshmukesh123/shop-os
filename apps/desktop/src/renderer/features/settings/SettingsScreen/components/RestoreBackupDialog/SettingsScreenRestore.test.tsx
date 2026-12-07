@@ -1,5 +1,5 @@
 import userEvent from "@testing-library/user-event";
-import type { ShopProfile } from "@shopos/core";
+import type { IShopProfile } from "@shopos/core";
 import { installFakeShopos } from "../../../../../../../tests/helpers/fakeShopos";
 import { renderWithTheme } from "../../../../../../../tests/helpers/renderWithTheme";
 import { SettingsScreen } from "../../SettingsScreen";
@@ -9,7 +9,7 @@ import { RESTORE_BACKUP_DIALOG_TEST_IDS } from "./constants";
 import { TOAST_TEST_IDS } from "../../../../../shared/components/Toast/constants";
 import { screen } from "../../../../../../../tests/helpers/testIdQueries";
 
-const SHOP_PROFILE: ShopProfile = {
+const SHOP_PROFILE: IShopProfile = {
   name: "Prabhat Hardware",
   address: "",
   phone: "",

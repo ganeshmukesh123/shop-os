@@ -1,5 +1,5 @@
 import { CoreError } from "@shopos/core";
-import { createTestDb, type TestDb } from "../../../../tests/helpers/testDb";
+import { createTestDb, type ITestDb } from "../../../../tests/helpers/testDb";
 import { SearchService } from "../search";
 import { ImportService } from "./ImportService";
 
@@ -24,7 +24,7 @@ function importShop(files: Record<string, string>) {
   return { testDb, imports: new ImportService(testDb.db, testDb.ctx, { readFile }) };
 }
 
-const countOf = (testDb: TestDb, table: string) =>
+const countOf = (testDb: ITestDb, table: string) =>
   (testDb.sqlite.prepare(`select count(*) as rowCount from ${table}`).get() as { rowCount: number })
     .rowCount;
 
@@ -171,7 +171,7 @@ const THINNER_CSV = [
 const commitFile = (imports: ImportService, filePath: string) =>
   imports.commitItems({ previewId: imports.previewItems({ filePath }).previewId });
 
-const variantsOfFamilies = (testDb: TestDb, familyName: string) =>
+const variantsOfFamilies = (testDb: ITestDb, familyName: string) =>
   testDb.sqlite
     .prepare(
       `select brand.name as brandName, count(item_variant.id) as variantCount

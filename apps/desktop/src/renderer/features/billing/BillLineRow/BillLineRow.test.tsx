@@ -1,12 +1,12 @@
 import userEvent from "@testing-library/user-event";
 import { Table } from "@radix-ui/themes";
-import type { DraftLine, DraftLineResult } from "@shopos/core";
+import type { IDraftLine, IDraftLineResult } from "@shopos/core";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { BillLineRow } from "./BillLineRow";
 import { BILL_LINE_ROW_TEST_IDS } from "./constants";
 import { screen } from "../../../../../tests/helpers/testIdQueries";
 
-const BILL_LINE: DraftLine = {
+const BILL_LINE: IDraftLine = {
   key: "line-1",
   itemId: "item-2",
   name: "Pipe",
@@ -18,7 +18,7 @@ const BILL_LINE: DraftLine = {
   discMode: "rupees",
 };
 
-function renderRow(result: DraftLineResult = { amountPaise: 24000, error: null }) {
+function renderRow(result: IDraftLineResult = { amountPaise: 24000, error: null }) {
   const onChange = vi.fn();
   const onRemove = vi.fn();
   const onEnterQty = vi.fn();

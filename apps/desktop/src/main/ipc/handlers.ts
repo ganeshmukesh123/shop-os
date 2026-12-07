@@ -11,7 +11,7 @@ import {
   itemsUpdateInput,
   settingsSetThemeInput,
   stockAdjustInput,
-  type CommandMap,
+  type ICommandMap,
   type IFamilyCommandMap,
   type IItemListCommandMap,
   type IMergeCommandMap,
@@ -54,7 +54,7 @@ import { createSystemHandlers, type SystemCommandName } from "./systemHandlers";
 // Kept here so callers that import toFailure from handlers still work.
 export { toFailure } from "./command";
 
-export interface Services {
+export interface IServices {
   inventory: InventoryService;
   /** Spec 021: the Items screen's tiles and paged rows */
   itemList: ItemListService;
@@ -83,7 +83,7 @@ export interface Services {
 }
 
 /** Things only the Electron shell can do (dialogs, restart). Injected so handlers stay testable. */
-export interface Shell {
+export interface IShell {
   pickFolder(): Promise<string | null>;
   pickBackupFile(): Promise<string | null>;
   pickPdfPath(defaultName: string): Promise<string | null>;
@@ -94,7 +94,7 @@ export interface Shell {
 }
 
 export type Handlers = {
-  [K in CommandName]: (input: unknown) => Promise<Result<CommandMap[K][1]>>;
+  [K in CommandName]: (input: unknown) => Promise<Result<ICommandMap[K][1]>>;
 };
 
 type ItemCommandName = "items.list" | "items.create" | "items.update" | "stock.adjust";
@@ -111,7 +111,7 @@ type BillCommandName = Exclude<
   | keyof IImportLabelCommandMap
 >;
 
-function createItemHandlers(services: Services): Pick<Handlers, ItemCommandName> {
+function createItemHandlers(services: IServices): Pick<Handlers, ItemCommandName> {
   return {
     "items.list": cmd<"items.list">(itemsListInput, (commandInput) =>
       services.inventory.listItems(commandInput),
@@ -128,7 +128,7 @@ function createItemHandlers(services: Services): Pick<Handlers, ItemCommandName>
   };
 }
 
-function createBillHandlers(services: Services): Pick<Handlers, BillCommandName> {
+function createBillHandlers(services: IServices): Pick<Handlers, BillCommandName> {
   return {
     "bills.draft.save": cmd<"bills.draft.save">(
       draftSaveInput,
@@ -167,7 +167,7 @@ function createBillHandlers(services: Services): Pick<Handlers, BillCommandName>
 }
 
 /** One handler per command in contracts/ipc-commands.md. */
-export function createHandlers(services: Services, shell: Shell): Handlers {
+export function createHandlers(services: IServices, shell: IShell): Handlers {
   return {
     ...createItemHandlers(services),
     ...createBillHandlers(services),

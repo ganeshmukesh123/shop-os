@@ -1,4 +1,4 @@
-import type { BillLine } from "@shopos/core";
+import type { IBillLine } from "@shopos/core";
 import { renderWithTheme } from "../../../../../../../tests/helpers/renderWithTheme";
 import { uiText } from "../../../../../shared/text/strings";
 import { BillLinesTable } from "./BillLinesTable";
@@ -6,7 +6,7 @@ import { TINTED_NOTE_TEST_IDS } from "./components/TintedNote/constants";
 import { screen } from "../../../../../../../tests/helpers/testIdQueries";
 
 /** Spec 002 T067: a tinted can shows its colorants and that it cannot be returned, in words. */
-const TINTED: BillLine = {
+const TINTED: IBillLine = {
   id: "line-1",
   billId: "bill-1",
   lineNo: 1,

@@ -1,9 +1,9 @@
 import { and, asc, eq, lt, sql, type SQL } from "drizzle-orm";
-import type { Item, ItemsListInput } from "@shopos/core";
+import type { IItem, ItemsListInput } from "@shopos/core";
 import type { Handle } from "../../db/connection";
 import { newId, nowMs } from "../../db/ids";
 import { itemFamily, itemVariant } from "../../db/schema";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 
 type Row = typeof itemVariant.$inferSelect;
 
@@ -12,7 +12,7 @@ const ITEM_CODE_NUMBER_START = ITEM_CODE_PREFIX.length + 1; // SQL substr is 1-b
 const ITEM_CODE_DIGITS = 4;
 
 /** The screens and services still speak `Item`; an item is one family with one variant (D18). */
-export function toItem(variantRow: Row): Item {
+export function toItem(variantRow: Row): IItem {
   return {
     id: variantRow.id,
     name: variantRow.displayName,
@@ -56,7 +56,7 @@ export const escapeLike = (rawText: string) =>
 export class ItemRepository {
   constructor(
     private readonly databaseHandle: Handle,
-    private readonly ctx: Ctx,
+    private readonly ctx: ICtx,
   ) {}
 
   /** The next free code for this business: ITM-0001, ITM-0002, ... */
@@ -80,7 +80,7 @@ export class ItemRepository {
     unit: string;
     allowsDecimal: boolean;
     pricePaise: number;
-  }): Item {
+  }): IItem {
     const now = nowMs();
     const stamp = {
       businessId: this.ctx.businessId,
@@ -112,7 +112,7 @@ export class ItemRepository {
     return toItem(row);
   }
 
-  update(id: string, patch: IItemPatch): Item | null {
+  update(id: string, patch: IItemPatch): IItem | null {
     const updatedAt = nowMs();
     const row = this.databaseHandle
       .update(itemVariant)
@@ -133,13 +133,13 @@ export class ItemRepository {
       .run();
   }
 
-  get(id: string): Item | null {
+  get(id: string): IItem | null {
     const row = this.databaseHandle.select().from(itemVariant).where(eq(itemVariant.id, id)).get();
     return row ? toItem(row) : null;
   }
 
   /** Active items whose trimmed name matches case-insensitively. */
-  findActiveByName(name: string, excludeId?: string): Item[] {
+  findActiveByName(name: string, excludeId?: string): IItem[] {
     const conds: SQL[] = [
       sql`${itemVariant.displayName} = ${name} COLLATE NOCASE`,
       eq(itemVariant.isActive, 1),
@@ -162,7 +162,7 @@ export class ItemRepository {
       .run();
   }
 
-  list(listInput: ItemsListInput): { items: Item[]; total: number } {
+  list(listInput: ItemsListInput): { items: IItem[]; total: number } {
     const conds: SQL[] = [];
     if (!listInput.includeInactive) conds.push(eq(itemVariant.isActive, 1));
     if (listInput.needsCorrection) conds.push(lt(itemVariant.stockMilli, 0));

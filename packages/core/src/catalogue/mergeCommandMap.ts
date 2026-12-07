@@ -14,7 +14,7 @@ import type {
   IMergeListRow,
   ItemsMergeListInput,
 } from "./issueCommands";
-import type { Item } from "../types";
+import type { IItem } from "../types";
 import type {
   IMergeLog,
   ItemsCheckDuplicatesInput,
@@ -25,9 +25,9 @@ import type {
 
 /** The US2 commands of spec 002 (contracts/ipc-commands.md): lookup, duplicates, merges, issues, codes. */
 export interface IMergeCommandMap {
-  "items.lookupBarcode": [ItemsLookupBarcodeInput, { variants: Item[] }];
+  "items.lookupBarcode": [ItemsLookupBarcodeInput, { variants: IItem[] }];
   "items.checkDuplicates": [ItemsCheckDuplicatesInput, { candidates: ILikelyDuplicate[] }];
-  "items.merge": [ItemsMergeInput, { mergeLog: IMergeLog; survivor: Item }];
+  "items.merge": [ItemsMergeInput, { mergeLog: IMergeLog; survivor: IItem }];
   "items.merge.reverse": [ItemsMergeReverseInput, { reverseLog: IMergeLog }];
   "items.merge.list": [ItemsMergeListInput, { merges: IMergeListRow[]; total: number }];
   "exceptions.list": [ExceptionsListInput, { events: IExceptionEvent[] }];

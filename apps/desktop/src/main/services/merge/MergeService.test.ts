@@ -1,6 +1,6 @@
 import { CoreError } from "@shopos/core";
 import { insertCatalogueRow } from "../../../../tests/helpers/catalogueRows";
-import { createTestDb, type TestDb } from "../../../../tests/helpers/testDb";
+import { createTestDb, type ITestDb } from "../../../../tests/helpers/testDb";
 import { BillingService } from "../BillingService";
 import { InventoryService } from "../InventoryService";
 import { SearchService } from "../search";
@@ -26,14 +26,14 @@ function shop() {
   return { testDb, create, survivor, merged, merges, refreshed };
 }
 
-const stockOf = (testDb: TestDb, variantId: string) =>
+const stockOf = (testDb: ITestDb, variantId: string) =>
   (
     testDb.sqlite.prepare("select stock_milli from item_variant where id = ?").get(variantId) as {
       stock_milli: number;
     }
   ).stock_milli;
 
-const mergeMovements = (testDb: TestDb) =>
+const mergeMovements = (testDb: ITestDb) =>
   testDb.sqlite
     .prepare(
       `select movement_type, variant_id, qty_base_milli, from_location_id, to_location_id, doc_type, doc_id
@@ -41,7 +41,7 @@ const mergeMovements = (testDb: TestDb) =>
     )
     .all() as Record<string, unknown>[];
 
-const locationOf = (testDb: TestDb, kind: string) =>
+const locationOf = (testDb: ITestDb, kind: string) =>
   (testDb.sqlite.prepare("select id from location where kind = ?").get(kind) as { id: string }).id;
 
 function codeOf(action: () => unknown): string | undefined {

@@ -1,5 +1,5 @@
 import type { NewVariantInput } from "@shopos/core";
-import { createTestDb, type TestDb } from "../../../../tests/helpers/testDb";
+import { createTestDb, type ITestDb } from "../../../../tests/helpers/testDb";
 import { FamilyService } from "../../services/families";
 import { InventoryService } from "../../services/InventoryService";
 import { MergeService } from "../../services/merge";
@@ -7,7 +7,7 @@ import { SearchService } from "../../services/search";
 import { ItemListRepository } from "./ItemListRepository";
 
 /** Spec 021 T001 and T009: the four tile counts and the paged rows of each tile (research D10). */
-let testDb: TestDb;
+let testDb: ITestDb;
 let inventory: InventoryService;
 
 beforeEach(() => {

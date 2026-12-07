@@ -1,6 +1,6 @@
-import type { Item } from "@shopos/core";
+import type { IItem } from "@shopos/core";
 
 export interface IChosenItemsProps {
-  items: readonly Item[];
+  items: readonly IItem[];
   onRemove: (itemId: string) => void;
 }

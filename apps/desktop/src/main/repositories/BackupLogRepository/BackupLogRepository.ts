@@ -2,7 +2,7 @@ import { desc, eq } from "drizzle-orm";
 import type { Handle } from "../../db/connection";
 import { newId, nowMs } from "../../db/ids";
 import { backupLog } from "../../db/schema";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 
 export interface IBackupLogEntry {
   path: string;
@@ -18,7 +18,7 @@ type BackupLogRow = typeof backupLog.$inferSelect;
 export class BackupLogRepository {
   constructor(
     private readonly databaseHandle: Handle,
-    private readonly ctx: Ctx,
+    private readonly ctx: ICtx,
   ) {}
 
   append(entry: IBackupLogEntry): void {

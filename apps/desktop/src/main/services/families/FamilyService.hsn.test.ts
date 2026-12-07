@@ -1,4 +1,4 @@
-import { createTestDb, type TestDb } from "../../../../tests/helpers/testDb";
+import { createTestDb, type ITestDb } from "../../../../tests/helpers/testDb";
 import { ImportService } from "../import";
 import { FamilyService } from "./FamilyService";
 
@@ -24,7 +24,7 @@ function pipeShop() {
   return { testDb, families, family, variants };
 }
 
-const storedHsn = (testDb: TestDb, variantId: string) =>
+const storedHsn = (testDb: ITestDb, variantId: string) =>
   (
     testDb.sqlite.prepare("select hsn_code from item_variant where id = ?").get(variantId) as {
       hsn_code: string | null;

@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
-import type { Item } from "@shopos/core";
+import type { IItem } from "@shopos/core";
 import { call } from "../../../../shared/api/api";
 import type { IItemFilter } from "./types";
 
 /** Item list with filters; reload() after any change. */
 export function useItems(filter: IItemFilter, limit = 200) {
-  const [items, setItems] = useState<Item[]>([]);
+  const [items, setItems] = useState<IItem[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [tick, setTick] = useState(0);

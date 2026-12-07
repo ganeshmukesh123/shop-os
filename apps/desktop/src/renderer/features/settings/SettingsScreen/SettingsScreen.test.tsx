@@ -1,5 +1,5 @@
 import { screen } from "@testing-library/react";
-import type { ShopProfile } from "@shopos/core";
+import type { IShopProfile } from "@shopos/core";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { ToastProvider } from "../../../shared/components/Toast";
@@ -7,7 +7,7 @@ import { SettingsScreen } from "./SettingsScreen";
 import { BACKUP_SECTION_TEST_IDS } from "./components/BackupSection/constants";
 import { SHOP_PROFILE_FIELDS_TEST_IDS } from "./components/ShopProfileFields/constants";
 
-const SHOP_PROFILE: ShopProfile = {
+const SHOP_PROFILE: IShopProfile = {
   name: "Prabhat Hardware",
   address: "",
   phone: "",

@@ -1,6 +1,6 @@
 import { CoreError } from "@shopos/core";
 import { insertCatalogueRow } from "../../../../tests/helpers/catalogueRows";
-import { createTestDb, type TestDb } from "../../../../tests/helpers/testDb";
+import { createTestDb, type ITestDb } from "../../../../tests/helpers/testDb";
 import { InventoryService } from "../InventoryService";
 import { MergeService, REVERSAL_WINDOW_MS } from "./MergeService";
 
@@ -33,14 +33,14 @@ function mergedShop() {
   return { testDb, create, survivor, merged, merges, mergeLog, ownBarcode, batch };
 }
 
-const stockOf = (testDb: TestDb, variantId: string) =>
+const stockOf = (testDb: ITestDb, variantId: string) =>
   (
     testDb.sqlite.prepare("select stock_milli from item_variant where id = ?").get(variantId) as {
       stock_milli: number;
     }
   ).stock_milli;
 
-const ownerOf = (testDb: TestDb, table: string, rowId: string) =>
+const ownerOf = (testDb: ITestDb, table: string, rowId: string) =>
   (
     testDb.sqlite.prepare(`select variant_id from ${table} where id = ?`).get(rowId) as {
       variant_id: string;

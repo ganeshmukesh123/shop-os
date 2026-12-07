@@ -3,7 +3,7 @@ import { BarcodeService } from "../../src/main/services/barcode";
 import { InventoryService } from "../../src/main/services/InventoryService";
 import { MergeService } from "../../src/main/services/merge";
 import { insertCatalogueRow } from "../helpers/catalogueRows";
-import { createTestDb, type TestDb } from "../helpers/testDb";
+import { createTestDb, type ITestDb } from "../helpers/testDb";
 
 /**
  * Spec 002 T043 (research D7, data-model survivor rule): a code on two variants returns both and
@@ -34,7 +34,7 @@ function shopWithMergeChain(linkCount: number, code: string) {
   return { barcodes, terminalId };
 }
 
-const openIssues = (testDb: TestDb) =>
+const openIssues = (testDb: ITestDb) =>
   testDb.sqlite
     .prepare("select kind, detail, subject_ids from exception_event where status = 'open'")
     .all() as { kind: string; detail: string; subject_ids: string }[];

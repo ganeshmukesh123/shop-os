@@ -1,10 +1,10 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 import { CoreError, localIsoOf } from "@shopos/core";
-import type { Bill, BillLine, PaymentMode } from "@shopos/core";
+import type { IBill, IBillLine, PaymentMode } from "@shopos/core";
 import type { Handle } from "../../db/connection";
 import { isoOfMs, newId, nowMs } from "../../db/ids";
 import { bill, billLine, billTender, draftBill, numberSeries } from "../../db/schema";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 import { colorantsOfLines, withTint } from "./billLineTints";
 import type { INewBill, INewLine } from "./BillRepository.types";
 
@@ -12,7 +12,7 @@ import type { INewBill, INewLine } from "./BillRepository.types";
  * The payment mode is not on the bill row: it is the label on the bill's tender (D18). The time is
  * shown in the zone the bill was saved in, so a reprint matches even after the shop changes its zone.
  */
-export const toBill = (billRow: typeof bill.$inferSelect, paymentMode: PaymentMode): Bill => ({
+export const toBill = (billRow: typeof bill.$inferSelect, paymentMode: PaymentMode): IBill => ({
   id: billRow.id,
   number: billRow.billNo,
   seriesCode: billRow.counterCode,
@@ -25,12 +25,12 @@ export const toBill = (billRow: typeof bill.$inferSelect, paymentMode: PaymentMo
   billDiscountPaise: billRow.billDiscountPaise,
   roundOffPaise: billRow.roundOffPaise,
   grandTotalPaise: billRow.totalPaise,
-  status: billRow.status as Bill["status"],
+  status: billRow.status as IBill["status"],
   cancelReason: billRow.cancelReason,
   cancelledAt: billRow.cancelledAt === null ? null : isoOfMs(billRow.cancelledAt),
 });
 
-const toLine = (lineRow: typeof billLine.$inferSelect): BillLine => ({
+const toLine = (lineRow: typeof billLine.$inferSelect): IBillLine => ({
   id: lineRow.id,
   billId: lineRow.billId,
   lineNo: lineRow.lineNo,
@@ -47,7 +47,7 @@ const toLine = (lineRow: typeof billLine.$inferSelect): BillLine => ({
 export class BillRepository {
   constructor(
     private readonly databaseHandle: Handle,
-    private readonly ctx: Ctx,
+    private readonly ctx: ICtx,
   ) {}
 
   private base() {
@@ -87,7 +87,7 @@ export class BillRepository {
    * The domain names (number, seriesCode, ...) are stored as bill_no, counter_code, ... (D18).
    * The payment mode is written as the bill's one tender, in the same transaction as the bill.
    */
-  insertBill(newBill: INewBill): Bill {
+  insertBill(newBill: INewBill): IBill {
     const billRow = this.databaseHandle
       .insert(bill)
       .values({
@@ -125,7 +125,7 @@ export class BillRepository {
     return toBill(billRow, newBill.paymentMode);
   }
 
-  insertLines(billId: string, lines: INewLine[]): BillLine[] {
+  insertLines(billId: string, lines: INewLine[]): IBillLine[] {
     return lines.map((newLine) =>
       toLine(
         this.databaseHandle
@@ -155,7 +155,7 @@ export class BillRepository {
   }
 
   /** The bill already saved for this idempotency key, if any (so a retried save returns the first bill). */
-  findByClientBillId(clientBillId: string): { bill: Bill; lines: BillLine[] } | null {
+  findByClientBillId(clientBillId: string): { bill: IBill; lines: IBillLine[] } | null {
     const existingRow = this.databaseHandle
       .select({ id: bill.id })
       .from(bill)
@@ -174,7 +174,7 @@ export class BillRepository {
     return tenderRow.mode as PaymentMode;
   }
 
-  get(id: string): { bill: Bill; lines: BillLine[] } | null {
+  get(id: string): { bill: IBill; lines: IBillLine[] } | null {
     const billRow = this.databaseHandle.select().from(bill).where(eq(bill.id, id)).get();
     if (!billRow) return null;
     const lines = this.databaseHandle

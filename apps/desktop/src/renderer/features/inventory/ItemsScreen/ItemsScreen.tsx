@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Box, Button, Checkbox, Flex, Heading, Table, Text, TextField } from "@radix-ui/themes";
 import { LAYOUT } from "../../../shared/constants/layout";
 import { StatusBadge } from "../../../shared/components/StatusBadge/StatusBadge";
-import { formatQuantity, formatRupees, type Item } from "@shopos/core";
+import { formatQuantity, formatRupees, type IItem } from "@shopos/core";
 import { AdjustStockDialog } from "../AdjustStockDialog";
 import { useToast } from "../../../shared/components/Toast";
 import { fillText } from "../../../shared/text/fillText";
@@ -21,11 +21,11 @@ export function ItemsScreen() {
   const [includeInactive, setIncludeInactive] = useState(false);
   const [needsCorrection, setNeedsCorrection] = useState(false);
   const { items, total, loading, reload } = useItems({ query, includeInactive, needsCorrection });
-  const [form, setForm] = useState<{ item?: Item } | null>(null);
-  const [adjusting, setAdjusting] = useState<Item | null>(null);
+  const [form, setForm] = useState<{ item?: IItem } | null>(null);
+  const [adjusting, setAdjusting] = useState<IItem | null>(null);
   const [rowDialog, setRowDialog] = useState<IItemRowDialog | null>(null);
 
-  async function toggleActive(it: Item) {
+  async function toggleActive(it: IItem) {
     try {
       await call("items.update", { id: it.id, active: !it.active });
       reload();

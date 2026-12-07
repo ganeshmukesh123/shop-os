@@ -1,14 +1,14 @@
 import { CoreError } from "./errors";
 import { assertPaise, mulQtyRate, percentOfPaise, subPaise } from "./money";
 
-export interface LineInput {
+export interface ILineInput {
   quantityMilli: number;
   ratePaise: number;
   lineDiscountPaise: number;
 }
 
 /** Line amount = quantity x rate (rounded half up) minus line discount. */
-export function computeLine(line: LineInput): number {
+export function computeLine(line: ILineInput): number {
   if (!Number.isSafeInteger(line.quantityMilli) || line.quantityMilli <= 0) {
     throw new CoreError("INVALID_QUANTITY", "quantity must be greater than zero");
   }
@@ -25,14 +25,17 @@ export function computeLine(line: LineInput): number {
   return subPaise(gross, line.lineDiscountPaise);
 }
 
-export interface BillTotals {
+export interface IBillTotals {
   lineAmounts: number[];
   linesTotalPaise: number;
   billDiscountPaise: number;
   grandTotalPaise: number;
 }
 
-export function computeBill(input: { lines: LineInput[]; billDiscountPaise: number }): BillTotals {
+export function computeBill(input: {
+  lines: ILineInput[];
+  billDiscountPaise: number;
+}): IBillTotals {
   if (input.lines.length === 0) throw new CoreError("EMPTY_BILL", "a bill needs at least one line");
   const lineAmounts = input.lines.map(computeLine);
   const linesTotalPaise = lineAmounts.reduce(

@@ -5,6 +5,8 @@ export default tseslint.config(
   {
     ignores: [
       "**/node_modules/**",
+      // Agent worktrees are other checkouts of this repo (git-excluded); linting them counts every file again
+      ".claude/**",
       "**/dist/**",
       "**/out/**",
       "**/release/**",
@@ -21,9 +23,9 @@ export default tseslint.config(
       "id-length": ["error", { min: 2, properties: "always" }],
       // Constitution principle VIII: interfaces are IPascalCase, types and enums (and enum members) are PascalCase.
       // Constants (UPPER_SNAKE_CASE), small pure components and file placement are review checks.
-      // Warnings for now: existing code predates the convention.
+      // An error: every interface was renamed to the I prefix (PR #311), so a new one cannot slip in.
       "@typescript-eslint/naming-convention": [
-        "warn",
+        "error",
         {
           selector: "interface",
           format: ["PascalCase"],

@@ -1,9 +1,9 @@
 import { act, renderHook } from "@testing-library/react";
-import type { ShopProfile } from "@shopos/core";
+import type { IShopProfile } from "@shopos/core";
 import { installFakeShopos } from "../../../../../../../tests/helpers/fakeShopos";
 import { useRestoreBackup } from "./useRestoreBackup";
 
-const PROFILE: ShopProfile = {
+const PROFILE: IShopProfile = {
   name: "Prabhat Hardware",
   address: "",
   phone: "",

@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
-import type { Item } from "@shopos/core";
+import type { IItem } from "@shopos/core";
 import { call, messageOf } from "../../../../../shared/api/api";
 import { COLORANT_SEARCH_LIMIT } from "../../constants";
 
 /** Items matching what is typed, to add as colorants; main refuses any that is not (NOT_A_COLORANT). */
 export function useColorantSearch() {
   const [query, setQuery] = useState("");
-  const [matches, setMatches] = useState<Item[]>([]);
+  const [matches, setMatches] = useState<IItem[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   // Only the latest query's answer or failure is kept, as useItemSearch

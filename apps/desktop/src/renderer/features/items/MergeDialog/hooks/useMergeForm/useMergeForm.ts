@@ -1,11 +1,11 @@
 import { useState } from "react";
-import type { Item } from "@shopos/core";
+import type { IItem } from "@shopos/core";
 import { call, messageOf } from "../../../../../shared/api/api";
 import { uiText } from "../../../../../shared/text/strings";
 import { useSurvivorSearch } from "../useSurvivorSearch";
 
 /** What the owner still has to give before merging, or null. */
-function missingField(survivor: Item | null, reason: string): string | null {
+function missingField(survivor: IItem | null, reason: string): string | null {
   if (!survivor) return uiText.merge.survivorRequired;
   return reason.trim() === "" ? uiText.merge.reasonRequired : null;
 }
@@ -14,7 +14,7 @@ function missingField(survivor: Item | null, reason: string): string | null {
  * The merge form (spec 002 T051): find the item to keep among other active items in the same
  * unit, require a reason, then items.merge. Main checks the same rules again.
  */
-export function useMergeForm(item: Item, onMerged: (survivor: Item) => void) {
+export function useMergeForm(item: IItem, onMerged: (survivor: IItem) => void) {
   const search = useSurvivorSearch(item);
   const [survivorId, setSurvivorId] = useState("");
   const [reason, setReason] = useState("");

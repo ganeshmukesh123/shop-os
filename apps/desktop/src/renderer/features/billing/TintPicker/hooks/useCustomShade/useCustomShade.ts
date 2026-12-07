@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { parseQuantity, type ITintShade, type Item } from "@shopos/core";
+import { parseQuantity, type ITintShade, type IItem } from "@shopos/core";
 import { call, messageOf } from "../../../../../shared/api/api";
 import { uiText } from "../../../../../shared/text/strings";
 import { useColorantSearch } from "../useColorantSearch";
@@ -65,7 +65,7 @@ export function useCustomShade(
     return undefined;
   };
 
-  const addColorant = (item: Item) =>
+  const addColorant = (item: IItem) =>
     change({ colorants: [...draft.colorants, { item, amountText: "" }] });
   const removeColorant = (itemId: string) =>
     change({ colorants: draft.colorants.filter((colorant) => colorant.item.id !== itemId) });

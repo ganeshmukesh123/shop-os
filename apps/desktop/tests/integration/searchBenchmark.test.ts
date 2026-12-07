@@ -1,5 +1,5 @@
 import { SearchService } from "../../src/main/services/search";
-import { createTestDb, type TestDb } from "../helpers/testDb";
+import { createTestDb, type ITestDb } from "../helpers/testDb";
 
 /**
  * Spec 002 T025, open item OI-2 (research D4): the in-memory index against the 0.2 s search budget
@@ -80,7 +80,7 @@ const QUERIES = [
   "xyzzy",
 ];
 
-function seedFiftyThousandVariants(testDb: TestDb): void {
+function seedFiftyThousandVariants(testDb: ITestDb): void {
   const { businessId, shopId } = testDb.ctx;
   const { sqlite } = testDb;
   const insertFamily = sqlite.prepare(

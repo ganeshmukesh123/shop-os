@@ -1,9 +1,9 @@
 import { act, renderHook } from "@testing-library/react";
-import type { Item } from "@shopos/core";
+import type { IItem } from "@shopos/core";
 import { useBillForm } from "./useBillForm";
 
 /** Spec 002 T064: a tinted can is its own line, at the price the tinting desk worked out. */
-const PASTEL_4L: Item = {
+const PASTEL_4L: IItem = {
   id: "royale-pastel-4l",
   name: "Royale Pastel 4 L",
   unit: "pcs",

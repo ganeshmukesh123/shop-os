@@ -1,5 +1,5 @@
 import userEvent from "@testing-library/user-event";
-import type { Item } from "@shopos/core";
+import type { IItem } from "@shopos/core";
 import { searchRowOf } from "../../../../../../../tests/helpers/itemFixtures";
 import { renderWithTheme } from "../../../../../../../tests/helpers/renderWithTheme";
 import { BillSearchBox } from "./BillSearchBox";
@@ -7,7 +7,7 @@ import type { IBillSearchBoxProps } from "./types";
 import { BILL_SEARCH_BOX_TEST_IDS } from "./constants";
 import { screen } from "../../../../../../../tests/helpers/testIdQueries";
 
-const PIPE: Item = {
+const PIPE: IItem = {
   id: "item-1",
   name: "Pipe 20mm",
   unit: "pcs",
@@ -18,7 +18,7 @@ const PIPE: Item = {
   needsCorrection: false,
 };
 
-const ELBOW: Item = {
+const ELBOW: IItem = {
   ...PIPE,
   id: "item-2",
   name: "Pipe elbow",

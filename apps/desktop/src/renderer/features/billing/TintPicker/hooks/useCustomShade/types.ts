@@ -1,7 +1,7 @@
-import type { Item } from "@shopos/core";
+import type { IItem } from "@shopos/core";
 
 export interface IDraftColorant {
-  item: Item;
+  item: IItem;
   /** As typed, in ml ("12.5") */
   amountText: string;
 }

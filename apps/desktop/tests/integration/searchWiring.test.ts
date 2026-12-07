@@ -1,4 +1,4 @@
-import type { Item } from "@shopos/core";
+import type { IItem } from "@shopos/core";
 import { SearchService } from "../../src/main/services/search";
 import { buildHandlersFixture } from "../helpers/handlersFixture";
 
@@ -9,7 +9,7 @@ import { buildHandlersFixture } from "../helpers/handlersFixture";
 async function createThroughCommand(
   fixture: ReturnType<typeof buildHandlersFixture>,
   name: string,
-): Promise<Item> {
+): Promise<IItem> {
   const result = await fixture.handlers["items.create"]({
     name,
     unit: "pcs",

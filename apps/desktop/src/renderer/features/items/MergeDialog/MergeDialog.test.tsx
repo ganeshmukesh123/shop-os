@@ -1,5 +1,5 @@
 import userEvent from "@testing-library/user-event";
-import type { Item, ItemsMergeInput } from "@shopos/core";
+import type { IItem, ItemsMergeInput } from "@shopos/core";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
 import { buildItem } from "../../../../../tests/helpers/itemFixtures";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
@@ -12,9 +12,9 @@ import { REASON_FIELD_TEST_IDS } from "./components/ReasonField/constants";
 import { screen } from "../../../../../tests/helpers/testIdQueries";
 
 /** Spec 002 T051 (FR-008, research D6): merge a duplicate into the item to keep. */
-const DUPLICATE: Item = buildItem({ id: "pipe-b", name: "Pipe PVC one inch", stockMilli: 4_000 });
-const KEEP: Item = buildItem({ id: "pipe-a", name: "PVC Pipe 1 inch", stockMilli: 10_000 });
-const WIRE: Item = buildItem({ id: "wire", name: "Pipe wire", unit: "metre", stockMilli: 90_000 });
+const DUPLICATE: IItem = buildItem({ id: "pipe-b", name: "Pipe PVC one inch", stockMilli: 4_000 });
+const KEEP: IItem = buildItem({ id: "pipe-a", name: "PVC Pipe 1 inch", stockMilli: 10_000 });
+const WIRE: IItem = buildItem({ id: "wire", name: "Pipe wire", unit: "metre", stockMilli: 90_000 });
 
 function renderMergeDialog() {
   const fake = installFakeShopos({

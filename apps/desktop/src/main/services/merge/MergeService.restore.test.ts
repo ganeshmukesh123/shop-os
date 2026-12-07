@@ -1,5 +1,5 @@
 import { insertCatalogueRow } from "../../../../tests/helpers/catalogueRows";
-import { createTestDb, type TestDb } from "../../../../tests/helpers/testDb";
+import { createTestDb, type ITestDb } from "../../../../tests/helpers/testDb";
 import { InventoryService } from "../InventoryService";
 import { MergeService } from "./MergeService";
 
@@ -41,18 +41,18 @@ function shopWithCodes(isMergedActive = true) {
 const reverse = (merges: MergeService, mergeLogId: string) =>
   merges.reverse({ mergeLogId, reason: "Not the same pipe" });
 
-const namesOf = (testDb: TestDb, variantId: string) =>
+const namesOf = (testDb: ITestDb, variantId: string) =>
   testDb.sqlite
     .prepare("select name, language, kind from item_search_name where variant_id = ? order by name")
     .all(variantId);
 
-const barcodesOf = (testDb: TestDb, variantId: string) =>
+const barcodesOf = (testDb: ITestDb, variantId: string) =>
   testDb.sqlite
     .prepare("select code, source from item_barcode where variant_id = ? order by code")
     .all(variantId);
 
 /** What a save of A's lists does: delete every row, insert the new list under new ids. */
-function replaceSurvivorCodes(testDb: TestDb, survivorId: string) {
+function replaceSurvivorCodes(testDb: ITestDb, survivorId: string) {
   testDb.sqlite.prepare("delete from item_search_name where variant_id = ?").run(survivorId);
   testDb.sqlite.prepare("delete from item_barcode where variant_id = ?").run(survivorId);
   const nameRow = { variant_id: survivorId, language: "en", kind: "alias" };

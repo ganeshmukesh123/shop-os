@@ -1,10 +1,10 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
-import type { Item } from "@shopos/core";
+import type { IItem } from "@shopos/core";
 import { installFakeShopos } from "../../../../../../../tests/helpers/fakeShopos";
 import { searchRowOf } from "../../../../../../../tests/helpers/itemFixtures";
 import { useItemSearch } from "./useItemSearch";
 
-const PIPE: Item = {
+const PIPE: IItem = {
   id: "item-1",
   name: "Pipe 20mm",
   unit: "pcs",
@@ -15,7 +15,7 @@ const PIPE: Item = {
   needsCorrection: false,
 };
 
-const ELBOW: Item = { ...PIPE, id: "item-2", name: "Pipe elbow" };
+const ELBOW: IItem = { ...PIPE, id: "item-2", name: "Pipe elbow" };
 
 const listCalls = (fake: ReturnType<typeof installFakeShopos>) =>
   fake.calls.filter((fakeCall) => fakeCall.commandName === "items.search");
@@ -48,8 +48,8 @@ describe("useItemSearch", () => {
   });
 
   it("keeps only the answer to the latest query when an earlier one arrives late", async () => {
-    let releaseSlowAnswer: (items: Item[]) => void = () => {};
-    const slowAnswer = new Promise<Item[]>((resolve) => (releaseSlowAnswer = resolve));
+    let releaseSlowAnswer: (items: IItem[]) => void = () => {};
+    const slowAnswer = new Promise<IItem[]>((resolve) => (releaseSlowAnswer = resolve));
     installFakeShopos({
       "items.search": async (searchInput) =>
         searchInput.query === "pi"

@@ -4,7 +4,7 @@ import type { Handle } from "../../db/connection";
 import { itemVariant } from "../../db/itemSchema";
 import { itemMergeLog } from "../../db/mergeLogSchema";
 import { bill } from "../../db/schema";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 import { stockMovement } from "../../db/stockSchema";
 
 const KIND_BY_MOVEMENT: Record<string, ItemHistoryKind> = {
@@ -24,7 +24,7 @@ function kindOf(movementType: string, mergeAction: string | null): ItemHistoryKi
 export class HistoryRepository {
   constructor(
     private readonly databaseHandle: Handle,
-    private readonly ctx: Ctx,
+    private readonly ctx: ICtx,
   ) {}
 
   /** Variants that were merged into another one, with what they point at. */

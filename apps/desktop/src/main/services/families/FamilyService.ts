@@ -24,7 +24,7 @@ import {
   type VariantsUpdateInput,
 } from "@shopos/core";
 import type { DB } from "../../db/connection";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 import { CatalogueRepository } from "../../repositories/CatalogueRepository";
 import { BarcodeRepository } from "../../repositories/BarcodeRepository";
 import { ConversionRepository, FamilyRepository } from "../../repositories/FamilyRepository";
@@ -48,7 +48,7 @@ const notFound = (what: string) => new CoreError("NOT_FOUND", `That ${what} is n
 export class FamilyService {
   constructor(
     private readonly db: DB,
-    private readonly ctx: Ctx,
+    private readonly ctx: ICtx,
     private readonly search?: ISearchRefresher,
   ) {}
 

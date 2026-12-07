@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import userEvent from "@testing-library/user-event";
-import type { ShopProfile } from "@shopos/core";
+import type { IShopProfile } from "@shopos/core";
 import { renderWithTheme } from "../../../../../../../tests/helpers/renderWithTheme";
 import type { NumberTemplateCheck } from "../../numberTemplateCheck";
 import { ShopProfileFields } from "./ShopProfileFields";
@@ -9,7 +9,7 @@ import { PROFILE_TEXT_FIELD_TEST_IDS } from "../ProfileTextField/constants";
 import { SHOP_PROFILE_FIELDS_TEST_IDS } from "./constants";
 import { screen } from "../../../../../../../tests/helpers/testIdQueries";
 
-const PROFILE: ShopProfile = {
+const PROFILE: IShopProfile = {
   name: "Prabhat Hardware",
   address: "",
   phone: "",

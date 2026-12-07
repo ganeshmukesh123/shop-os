@@ -5,14 +5,14 @@ import {
   type IExceptionEvent,
 } from "@shopos/core";
 import type { DB, Handle } from "../../db/connection";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 import { ExceptionRepository } from "../../repositories/ExceptionRepository";
 import { FamilyRepository } from "../../repositories/FamilyRepository";
 
 /** The issue with its items' names; an item no longer there shows as an empty name. */
 function withNames(
   handle: Handle,
-  ctx: Ctx,
+  ctx: ICtx,
   event: Omit<IExceptionEvent, "subjectNames">,
 ): IExceptionEvent {
   const families = new FamilyRepository(handle, ctx);
@@ -26,7 +26,7 @@ function withNames(
 export class DataIssueService {
   constructor(
     private readonly db: DB,
-    private readonly ctx: Ctx,
+    private readonly ctx: ICtx,
   ) {}
 
   list(filter: ExceptionsListInput): { events: IExceptionEvent[] } {

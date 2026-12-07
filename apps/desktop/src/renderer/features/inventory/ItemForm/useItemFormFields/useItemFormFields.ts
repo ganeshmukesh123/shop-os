@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { defaultAllowsDecimal, paiseToInput, UNITS, type Item } from "@shopos/core";
+import { defaultAllowsDecimal, paiseToInput, UNITS, type IItem } from "@shopos/core";
 import { CUSTOM_UNIT_OPTION } from "../constants";
 import type { IItemFormFields } from "./types";
 
 /** What is typed into the item form: new and empty, or filled from the item being edited. */
-export function useItemFormFields(item?: Item): IItemFormFields {
+export function useItemFormFields(item?: IItem): IItemFormFields {
   const startUnit = item?.unit ?? "pcs";
   const isBuiltinUnit = (UNITS as readonly string[]).includes(startUnit);
   const [name, setName] = useState(item?.name ?? "");

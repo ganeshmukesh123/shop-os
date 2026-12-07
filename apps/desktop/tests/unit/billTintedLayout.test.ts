@@ -1,11 +1,11 @@
-import type { Bill, BillLine, ShopProfile } from "@shopos/core";
+import type { IBill, IBillLine, IShopProfile } from "@shopos/core";
 import { renderBillHtml } from "../../src/main/services/billHtml";
 
 /**
  * Spec 002 T067 (001 contracts/bill-layout.md "Tinted line"): a tinted can prints its colorants
  * under its own line and says it cannot be returned; an ordinary line prints as before.
  */
-const PROFILE: ShopProfile = {
+const PROFILE: IShopProfile = {
   name: "Test Hardware",
   address: "1 Market Road",
   phone: "9000000000",
@@ -18,7 +18,7 @@ const PROFILE: ShopProfile = {
   roundBillTotal: true,
   timeZone: "Asia/Kolkata",
 };
-const BILL: Bill = {
+const BILL: IBill = {
   id: "bill-1",
   number: "C1/26-27/000007",
   seriesCode: "C1",
@@ -35,7 +35,7 @@ const BILL: Bill = {
   cancelReason: null,
   cancelledAt: null,
 };
-const ORDINARY: BillLine = {
+const ORDINARY: IBillLine = {
   id: "line-1",
   billId: "bill-1",
   lineNo: 1,
@@ -47,7 +47,7 @@ const ORDINARY: BillLine = {
   lineDiscountPaise: 0,
   amountPaise: 151_000,
 };
-const TINTED: BillLine = {
+const TINTED: IBillLine = {
   ...ORDINARY,
   tint: {
     colorants: [

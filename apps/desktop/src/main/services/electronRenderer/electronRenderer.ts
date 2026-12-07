@@ -1,5 +1,5 @@
 import { BrowserWindow, type BrowserWindowConstructorOptions } from "electron";
-import type { HtmlRenderer } from "../PrintService";
+import type { IHtmlRenderer } from "../PrintService";
 
 const MILLIMETRES_PER_INCH = 25.4;
 const DEFAULT_RECEIPT_WIDTH_MILLIMETRES = 80;
@@ -37,7 +37,7 @@ async function withWindow<Result>(
 }
 
 /** Prints bill HTML through the operating system dialog, or turns it into a PDF. */
-export function createElectronRenderer(createWindow: CreateOffscreenWindow): HtmlRenderer {
+export function createElectronRenderer(createWindow: CreateOffscreenWindow): IHtmlRenderer {
   return {
     print: (html) =>
       withWindow(

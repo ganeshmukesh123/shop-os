@@ -5,10 +5,10 @@ import { BillRepository } from "../../repositories/BillRepository";
 import { SettingsRepository } from "../../repositories/SettingsRepository";
 import { BillingService } from "../BillingService";
 import { InventoryService } from "../InventoryService";
-import { PrintService, type HtmlRenderer } from "./PrintService";
-import { createTestDb, type TestDb } from "../../../../tests/helpers/testDb";
+import { PrintService, type IHtmlRenderer } from "./PrintService";
+import { createTestDb, type ITestDb } from "../../../../tests/helpers/testDb";
 
-let testDb: TestDb;
+let testDb: ITestDb;
 let billId: string;
 beforeEach(() => {
   testDb = createTestDb();
@@ -26,13 +26,13 @@ beforeEach(() => {
   }).bill.id;
 });
 
-const svc = (htmlRenderer: HtmlRenderer) =>
+const svc = (htmlRenderer: IHtmlRenderer) =>
   new PrintService(
     new BillRepository(testDb.db, testDb.ctx),
     new SettingsRepository(testDb.db, testDb.ctx),
     htmlRenderer,
   );
-const okRenderer: HtmlRenderer = {
+const okRenderer: IHtmlRenderer = {
   print: async () => ({ success: true }),
   toPdf: async () => Buffer.from("%PDF-fake"),
 };
@@ -53,14 +53,14 @@ describe("PrintService", () => {
 
   it("a print failure returns PRINT_FAILED and leaves the bill untouched", async () => {
     const before = counts();
-    const bad: HtmlRenderer = {
+    const bad: IHtmlRenderer = {
       ...okRenderer,
       print: async () => {
         throw new Error("no printer");
       },
     };
     await expect(svc(bad).print(billId, "receipt")).rejects.toMatchObject({ code: "PRINT_FAILED" });
-    const reasoned: HtmlRenderer = {
+    const reasoned: IHtmlRenderer = {
       ...okRenderer,
       print: async () => ({ success: false, reason: "offline" }),
     };
@@ -72,7 +72,7 @@ describe("PrintService", () => {
   });
 
   it("cancelling the print dialog is not an error", async () => {
-    const cancelled: HtmlRenderer = {
+    const cancelled: IHtmlRenderer = {
       ...okRenderer,
       print: async () => ({ success: false, reason: "cancelled" }),
     };

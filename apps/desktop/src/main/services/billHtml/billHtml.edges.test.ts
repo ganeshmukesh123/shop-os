@@ -1,7 +1,7 @@
-import type { Bill, ShopProfile } from "@shopos/core";
+import type { IBill, IShopProfile } from "@shopos/core";
 import { renderBillHtml } from "./billHtml";
 
-const PROFILE: ShopProfile = {
+const PROFILE: IShopProfile = {
   name: "Prabhat Hardware",
   address: "",
   phone: "",
@@ -15,7 +15,7 @@ const PROFILE: ShopProfile = {
   timeZone: "Asia/Kolkata",
 };
 
-const buildBill = (overrides: Partial<Bill> = {}): Bill => ({
+const buildBill = (overrides: Partial<IBill> = {}): IBill => ({
   id: "b1",
   number: "C1/26-27/000001",
   seriesCode: "C1",
@@ -41,7 +41,7 @@ describe("bill HTML edge cases", () => {
   });
 
   it("shows an unknown payment mode as escaped text instead of failing", () => {
-    const unknownMode = "<b>cheque</b>" as unknown as Bill["paymentMode"];
+    const unknownMode = "<b>cheque</b>" as unknown as IBill["paymentMode"];
     const html = renderBillHtml(buildBill({ paymentMode: unknownMode }), [], PROFILE, "receipt");
     expect(html).toContain("Payment: &lt;b&gt;cheque&lt;/b&gt;");
   });

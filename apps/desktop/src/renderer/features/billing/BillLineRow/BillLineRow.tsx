@@ -1,22 +1,22 @@
 import { forwardRef } from "react";
 import { Box, Button, Flex, SegmentedControl, Table, Text, TextField } from "@radix-ui/themes";
-import { formatRupees, type DraftLine, type DraftLineResult } from "@shopos/core";
+import { formatRupees, type IDraftLine, type IDraftLineResult } from "@shopos/core";
 import { LAYOUT } from "../../../shared/constants/layout";
 import { StatusMessage } from "../../../shared/components/StatusMessage/StatusMessage";
 import { uiText } from "../../../shared/text/strings";
 import { LineUnitCell } from "./components/LineUnitCell";
 import { BILL_LINE_ROW_TEST_IDS as TEST_IDS } from "./constants";
 
-interface Props {
-  line: DraftLine;
-  result: DraftLineResult;
-  onChange: (patch: Partial<DraftLine>) => void;
+interface IProps {
+  line: IDraftLine;
+  result: IDraftLineResult;
+  onChange: (patch: Partial<IDraftLine>) => void;
   onRemove: () => void;
   onEnterQty: () => void;
 }
 
 /** One editable bill line. Errors are shown as text under the row, never by colour alone. */
-export const BillLineRow = forwardRef<HTMLInputElement, Props>(function BillLineRow(
+export const BillLineRow = forwardRef<HTMLInputElement, IProps>(function BillLineRow(
   { line, result, onChange, onRemove, onEnterQty },
   qtyRef,
 ) {

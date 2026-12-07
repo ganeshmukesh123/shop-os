@@ -7,12 +7,12 @@ export type DB = BetterSQLite3Database<typeof schema>;
 /** A database handle or an open transaction; repositories accept either. */
 export type Handle = DB | Parameters<Parameters<DB["transaction"]>[0]>[0];
 
-export interface Connection {
+export interface IConnection {
   sqlite: Database.Database;
   db: DB;
 }
 
-export interface OpenOptions {
+export interface IOpenOptions {
   /** Folder holding the generated SQL migrations. */
   migrationsFolder: string;
   /**
@@ -33,14 +33,17 @@ export function applyConnectionPragmas(sqlite: Database.Database): void {
 }
 
 /** Run pending migrations on an open SQLite handle and wrap it for Drizzle. */
-export function migrateConnection(sqlite: Database.Database, migrationsFolder: string): Connection {
+export function migrateConnection(
+  sqlite: Database.Database,
+  migrationsFolder: string,
+): IConnection {
   const db = drizzle(sqlite, { schema });
   migrateWithForeignKeysOff(sqlite, migrationsFolder);
   return { sqlite, db };
 }
 
 /** Open (or create) the database, set WAL + foreign keys, and run pending migrations. */
-export function openDatabase(file: string, opts: OpenOptions): Connection {
+export function openDatabase(file: string, opts: IOpenOptions): IConnection {
   const sqlite = new Database(file);
   try {
     applyConnectionPragmas(sqlite);

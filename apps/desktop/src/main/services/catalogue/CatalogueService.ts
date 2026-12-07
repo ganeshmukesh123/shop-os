@@ -9,7 +9,7 @@ import {
   type IUnit,
 } from "@shopos/core";
 import type { Handle } from "../../db/connection";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 import { CatalogueRepository, type CategoryRow } from "../../repositories/CatalogueRepository";
 import { MAX_CATEGORY_DEPTH, inTreeOrder, pathTo, toCategory } from "./categoryTree";
 
@@ -17,7 +17,7 @@ import { MAX_CATEGORY_DEPTH, inTreeOrder, pathTo, toCategory } from "./categoryT
 export class CatalogueService {
   private readonly repository: CatalogueRepository;
 
-  constructor(databaseHandle: Handle, ctx: Ctx) {
+  constructor(databaseHandle: Handle, ctx: ICtx) {
     this.repository = new CatalogueRepository(databaseHandle, ctx);
   }
 
