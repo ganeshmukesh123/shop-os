@@ -11,7 +11,7 @@ import {
   type NewVariantInput,
 } from "@shopos/core";
 import type { Handle } from "../../db/connection";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 import { FamilyRepository } from "../../repositories/FamilyRepository";
 import { insertVariants } from "./familyWrites";
 import { checkNewItems, checkReactivations } from "./saveEditChecks";
@@ -91,7 +91,7 @@ interface IEditPlan {
   template: IVariant;
 }
 
-function writeDiff(handle: Handle, ctx: Ctx, { family, diff, template }: IEditPlan): void {
+function writeDiff(handle: Handle, ctx: ICtx, { family, diff, template }: IEditPlan): void {
   const families = new FamilyRepository(handle, ctx);
   if (diff.familyChanged) {
     families.updateFamily(family.id, diff.familyChanges);
@@ -123,7 +123,7 @@ function writeDiff(handle: Handle, ctx: Ctx, { family, diff, template }: IEditPl
  */
 export function saveFamilyEdit(
   handle: Handle,
-  ctx: Ctx,
+  ctx: ICtx,
   input: ParsedFamiliesSaveEditInput,
   assertFreeName: (name: string) => void,
 ): boolean {
