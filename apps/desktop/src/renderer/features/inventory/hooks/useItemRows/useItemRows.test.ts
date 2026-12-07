@@ -87,11 +87,11 @@ describe("useItemRows (spec 021 T014)", () => {
     const held = heldAnswers();
     installFakeShopos({ "items.listRows": held.answer });
     const { result, rerender } = renderHook((filter) => useItemRows(filter), {
-      initialProps: { tile: "allActive" as const, query: "" },
+      initialProps: { tile: "allActive" as const, query: "", view: "flat" as const },
     });
     await waitFor(() => expect(held.pending).toHaveLength(1));
 
-    rerender({ tile: "allActive", query: "tube" });
+    rerender({ tile: "allActive", query: "tube", view: "flat" });
     await waitFor(() => expect(held.pending).toHaveLength(2));
     await act(async () => held.pending[1]!.resolve({ rows: [TUBE_LIGHT], total: 1 }));
     await act(async () => held.pending[0]!.resolve({ rows: [ANCHOR_SWITCH], total: 41 }));
@@ -104,7 +104,9 @@ describe("useItemRows (spec 021 T014)", () => {
   it("ignores an older failure that arrives after the newer answer", async () => {
     const held = heldAnswers();
     installFakeShopos({ "items.listRows": held.answer });
-    const { result } = renderHook(() => useItemRows({ tile: "allActive", query: "" }));
+    const { result } = renderHook(() =>
+      useItemRows({ tile: "allActive", query: "", view: "flat" }),
+    );
     await waitFor(() => expect(held.pending).toHaveLength(1));
 
     act(() => result.current.reload());
@@ -119,7 +121,9 @@ describe("useItemRows (spec 021 T014)", () => {
   it("clears the total with the rows when a later request fails", async () => {
     const held = heldAnswers();
     installFakeShopos({ "items.listRows": held.answer });
-    const { result } = renderHook(() => useItemRows({ tile: "allActive", query: "" }));
+    const { result } = renderHook(() =>
+      useItemRows({ tile: "allActive", query: "", view: "flat" }),
+    );
     await waitFor(() => expect(held.pending).toHaveLength(1));
     await act(async () => held.pending[0]!.resolve({ rows: [ANCHOR_SWITCH], total: 41 }));
 
