@@ -33,10 +33,11 @@ export function useItemRows(filter: IItemRowsFilter) {
         }
       })
       .catch(() => {
-        // Rows and total describe one answer, so a failure empties both
+        // Rows and totals describe one answer, so a failure empties them all
         if (isCurrent) {
           setRows([]);
           setTotal(0);
+          setItemTotal(0);
         }
       })
       .finally(() => isCurrent && setLoading(false));
