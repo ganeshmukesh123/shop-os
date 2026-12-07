@@ -30,7 +30,13 @@ export function useItemRows(filter: IItemRowsFilter) {
           setTotal(page.total);
         }
       })
-      .catch(() => isCurrent && setRows([]))
+      .catch(() => {
+        // Rows and total describe one answer, so a failure empties both
+        if (isCurrent) {
+          setRows([]);
+          setTotal(0);
+        }
+      })
       .finally(() => isCurrent && setLoading(false));
     return () => {
       isCurrent = false;
