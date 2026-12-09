@@ -304,7 +304,7 @@ The header also holds the 002 buttons (`ItemsScreen/components/ItemsScreenHeader
 | Typed `%` or `_` | escaped, matched literally | items containing `%` |
 | A search matching 40,000 items | ids only in memory; one page of rows read | "40,000 items", 200 rows |
 | Search with another tile chosen | the index's matches, kept only if in the tile | "putty" + Needs correction: 1 row |
-| Request fails | `useItems` has `.finally` but no `.catch`: the rejection is unhandled and the old list stays | old list, no message (known gap) |
+| Request fails | `useItemRows` catches it and empties the rows; no error is shown | the empty text, no message (known gap) |
 
 ---
 

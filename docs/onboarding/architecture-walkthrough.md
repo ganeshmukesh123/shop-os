@@ -1103,7 +1103,7 @@ renderer/
 |   |   |-- ItemForm/             add/edit dialog: useItemFormFields,
 |   |   |                         useItemFormSave, validateItemForm
 |   |   |-- AdjustStockDialog/
-|   |   `-- hooks/useItems/
+|   |   `-- hooks/             useItemRows, useItemCounts, useItemsView
 |   `-- settings/
 |       `-- SettingsScreen/       shop, numbering, backup, theme
 |           `-- components/
@@ -1963,7 +1963,7 @@ layer.
 | Splitting screens into components | [React: Thinking in React](https://react.dev/learn/thinking-in-react) | official |
 | Pure components | [React: Keeping Components Pure](https://react.dev/learn/keeping-components-pure) | official |
 | Effects (search, autosave) | [React: You Might Not Need an Effect](https://react.dev/learn/you-might-not-need-an-effect) | official |
-| Custom hooks (`useItems`) | [React: Reusing Logic with Custom Hooks](https://react.dev/learn/reusing-logic-with-custom-hooks) | official |
+| Custom hooks (`useItemRows`) | [React: Reusing Logic with Custom Hooks](https://react.dev/learn/reusing-logic-with-custom-hooks) | official |
 | Radix Themes | [Radix Themes: Getting started](https://www.radix-ui.com/themes/docs/overview/getting-started) | official |
 | Light and dark mode | [Radix Themes: Dark mode](https://www.radix-ui.com/themes/docs/theme/dark-mode) | official |
 | Radix Primitives | [Radix Primitives: Introduction](https://www.radix-ui.com/primitives/docs/overview/introduction) | official |

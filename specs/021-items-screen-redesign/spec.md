@@ -193,7 +193,7 @@ No new kind of shop record is added; prices, items and stock movements are writt
 ### Measurable Outcomes
 
 - **SC-001**: From opening Items, the owner reaches the list of items needing a correction in 1 click or 2 keystrokes, against 1 checkbox today, and sees the count without choosing anything.
-- **SC-002**: With the demo shop on a 1,366 × 768 screen and the side menu expanded, at least 25% more items or families are visible without scrolling than today.
+- **SC-002**: ~~With the demo shop on a 1,366 × 768 screen and the side menu expanded, at least 25% more items or families are visible without scrolling than today.~~ Amended by the owner, 2026-12-07: the design's row spacing (room above and below each row, #333) is kept over density. Rows are 62 px and 8 items or families are visible on 1,366 × 768 (9 before; 12 with the 44 px rows of PR 2). Research O1.
 - **SC-003**: The owner changes the price of 3 items in one paint family and adds one new size to it in under 2 minutes, with one Save, against one dialog per item today.
 - **SC-004**: ~~Starting in the search box, the owner adjusts the stock of APX2 4 L in no more than 6 keystrokes after typing "apex".~~ Deferred (owner, 2026-12-07: no Items shortcuts for now; keys come back with their own spec).
 - **SC-005**: After any Edit family save, every bill saved before it shows the same lines, prices and totals as before (checked on the demo shop's saved bills), and every stock total equals the sum of its movements.
