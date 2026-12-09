@@ -27,7 +27,7 @@ const rowName = sql<string>`case when count(*) >= ${MIN_FAMILY_ROW_ITEMS} then $
 /**
  * "Families" is the active items of families with 2 or more of them (research D10). Here that is
  * the "All active items" rule kept to groups of 2 or more, which avoids grouping every item again
- * in each query (research O2: 229 ms down to under 200 ms with 50,000 items).
+ * in each query (its timing is research O2).
  */
 const groupTileOf = (tile: ItemTile): ItemTile => (tile === "families" ? "allActive" : tile);
 const onlyManyItems = (tile: ItemTile): SQL | undefined =>
@@ -39,7 +39,7 @@ export class FamilyRowRepository {
 
   constructor(
     private readonly databaseHandle: Handle,
-    private readonly ctx: ICtx,
+    ctx: ICtx,
   ) {
     this.items = new ItemListRepository(databaseHandle, ctx);
   }
