@@ -21,6 +21,7 @@
     "predev": "node scripts/ensure-electron-sqlite.mjs",
     "pretest": "node scripts/ensure-electron-sqlite.mjs",
     "test:watch": "node scripts/vitest-electron.mjs",
+    "bench:items": "node scripts/vitest-electron.mjs run --config scripts/bench.vitest.config.ts",
     "pretest:e2e": "node scripts/ensure-electron-sqlite.mjs",
     "pretest:coverage": "node scripts/ensure-electron-sqlite.mjs",
     "test:coverage": "node scripts/vitest-electron.mjs run --coverage"

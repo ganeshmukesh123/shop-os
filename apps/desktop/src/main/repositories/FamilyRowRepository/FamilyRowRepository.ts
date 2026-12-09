@@ -12,6 +12,7 @@ import type { ICtx } from "../../db/seed";
 import { ItemListRepository, toItemListRow } from "../ItemListRepository";
 import { MIN_FAMILY_ROW_ITEMS } from "../ItemListRepository/constants";
 import { countAxisValues, toFamilyRow, type IFamilyAggregate } from "./familyRowParts";
+import { FAMILY_IDS_PER_QUERY } from "./constants";
 
 export interface IFamilyRowsPage {
   tile: ItemTile;
@@ -74,10 +75,17 @@ export class FamilyRowRepository {
 
   /** The family rows of these families, for those with 2 or more items in the tile. */
   familyRowsFor(familyIds: readonly string[], tile: ItemTile): Map<string, IItemListFamilyRow> {
-    const hasFamilies = familyIds.length > 0;
-    if (!hasFamilies) {
-      return new Map();
-    }
+    const chunkCount = Math.ceil(familyIds.length / FAMILY_IDS_PER_QUERY);
+    const chunks = Array.from({ length: chunkCount }, (unusedSlot, chunkIndex) =>
+      familyIds.slice(chunkIndex * FAMILY_IDS_PER_QUERY, (chunkIndex + 1) * FAMILY_IDS_PER_QUERY),
+    );
+    return new Map(chunks.flatMap((chunk) => [...this.familyRowsOfChunk(chunk, tile)]));
+  }
+
+  private familyRowsOfChunk(
+    familyIds: readonly string[],
+    tile: ItemTile,
+  ): Map<string, IItemListFamilyRow> {
     const condition = and(
       this.items.conditionFor(groupTileOf(tile)),
       inArray(itemVariant.familyId, [...familyIds]),
