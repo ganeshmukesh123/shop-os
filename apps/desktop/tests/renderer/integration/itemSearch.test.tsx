@@ -6,7 +6,7 @@ import { renderShopApp } from "./billingHarness";
 import { itemRow, openScreen } from "./inventoryHarness";
 import { ITEM_ROW_TEST_IDS } from "../../../src/renderer/features/inventory/ItemsScreen/components/ItemList/components/ItemRow/constants";
 import { ITEM_LIST_TOOLBAR_TEST_IDS } from "../../../src/renderer/features/inventory/ItemsScreen/components/ItemListToolbar/constants";
-import { screen } from "../../helpers/testIdQueries";
+import { screen, within } from "../../helpers/testIdQueries";
 
 /** Spec 021 T022: the Items search goes through the bill's search index (US2, FR-007). */
 const BIB_TAP = {
@@ -57,11 +57,10 @@ describe("Items search against the database (spec 021 US2)", () => {
     await createItemDirectly(realShopos, TEFLON_TAPE);
     renderShopApp();
     await openScreen("Items");
-    await itemRow("Teflon Tape");
-    const tapeCode = screen
-      .getAllByTestId(ITEM_ROW_TEST_IDS.detailText)
-      .at(-1)
-      ?.textContent?.split(" · ")
+    const tapeRow = await itemRow("Teflon Tape");
+    const tapeCode = within(tapeRow)
+      .getByTestId(ITEM_ROW_TEST_IDS.detailText)
+      .textContent?.split(" · ")
       .at(0);
 
     await searchItems(tapeCode ?? "");
