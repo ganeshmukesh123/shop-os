@@ -124,6 +124,7 @@ The left navigation folds to a 64 px rail of symbols (Radix Icons) and back, by 
 - Dialogs trap focus, close with Esc, and name their action ("Cancel bill", not "OK").
 - Long forms are split into labelled groups; short forms are single column.
 - No horizontal page scroll; only tables may scroll sideways inside their own container.
+- **Edit many at once** (spec 021 Edit family): a form that changes many rows shows, under each changed value, what it was ("was ₹1,420.00", grey); a word for a row that will change state ("will be inactive"), never colour alone; new rows marked with a "new" badge; a footer summary of the changes ("1 price changed · 1 deactivated · 2 new", or "No changes yet"), with the main action off until something changed; and Esc or Close with changes asks "Discard your changes to {name}?" with **Keep editing** and a red **Discard changes**. A refused save names its row and field beside the field, and keeps what was typed.
 
 ## 5. Counter behaviour
 

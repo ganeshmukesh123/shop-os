@@ -105,7 +105,7 @@ try **Print**, **Save PDF** and **New bill**.
 4. Open 000002, **Cancel bill**, give a reason. The stock comes back, the bill
    stays in the list and its number is not used again.
 
-### 4. Items and stock (W3 to W7, W26, W27, W31 to W34, W40 to W42)
+### 4. Items and stock (W3 to W7, W26, W27, W31 to W34, W40 to W44)
 
 `Ctrl/Cmd+1`.
 
@@ -126,6 +126,8 @@ try **Print**, **Save PDF** and **New bill**.
 | After a save     | **A** on a cell, add 5, **Save**                    | PVC Pipe still open, focus on that cell     |
 | Search to a cell | type `apex`, then **↓**                             | the family opens at the item found          |
 | Flat list        | **Flat list** next to the search; restart the app   | one row per item; still Flat list           |
+| Edit family      | **Edit family** on Apex: a price, untick one, `10 L` | footer counts it; **Save changes**; grid shows 10 L |
+| Discard question | in Edit family change a price, press **Esc**        | asks "Discard your changes to …?"           |
 | Add variants     | **⋯** → **Add variants** on a PVC Pipe cell         | add a new size                              |
 | New family       | **More** → **New family**                           | axes, preview, opening stock                |
 | Data issues      | **More** → **Data issues**                          | one open "Shared barcode"                   |

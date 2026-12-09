@@ -8,9 +8,9 @@ import { useEscapeToToggle } from "./useEscapeToToggle";
 
 /**
  * A family of 2 or more items as one row (spec 021 US3): ▸ opens its grid underneath, Esc in the
- * grid comes back to ▸ (FR-012). Edit family arrives with its dialog (PR 5).
+ * grid comes back to ▸ (FR-012). Edit family opens the family's form (US4).
  */
-export function FamilyRow({ row, isOpen, onToggle, children }: IFamilyRowProps) {
+export function FamilyRow({ row, isOpen, onToggle, onEditFamily, children }: IFamilyRowProps) {
   const { toggleRef, returnOnEscape } = useEscapeToToggle();
   return (
     <>
@@ -29,7 +29,12 @@ export function FamilyRow({ row, isOpen, onToggle, children }: IFamilyRowProps) 
           </Text>
         </Table.Cell>
         <Table.Cell justify="end">
-          <Button data-testid={TEST_IDS.editFamilyButton} size="2" variant="soft" disabled>
+          <Button
+            data-testid={TEST_IDS.editFamilyButton}
+            size="2"
+            variant="soft"
+            onClick={onEditFamily}
+          >
             {uiText.familyRow.editFamily}
           </Button>
         </Table.Cell>

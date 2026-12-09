@@ -17,4 +17,5 @@ export interface IItemsScreenListProps {
     toggleFamily: (familyId: string) => void;
   };
   listRef: Ref<HTMLTableElement>;
+  onEditFamily: (familyId: string) => void;
 }

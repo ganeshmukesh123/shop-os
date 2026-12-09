@@ -37,6 +37,7 @@ const APEX: IItemListFamilyRow = {
 const NO_FAMILY_PROPS = {
   openFamilyId: null,
   onToggleFamily: () => undefined,
+  onEditFamily: () => undefined,
   renderGrid: () => null,
 };
 
@@ -69,22 +70,26 @@ describe("ItemList (spec 021 US2)", () => {
 
   it("draws a family as one row, and its grid under it while open (US3)", async () => {
     const onToggleFamily = vi.fn();
+    const onEditFamily = vi.fn();
     renderWithTheme(
       <ItemList
         rows={[row("1", "Anchor switch 6A"), APEX]}
         renderActions={() => null}
         openFamilyId="family-apex"
         onToggleFamily={onToggleFamily}
+        onEditFamily={onEditFamily}
         renderGrid={(familyRow) => <span>{`grid of ${familyRow.name}`}</span>}
       />,
     );
 
     await userEvent.click(screen.getByTestId(FAMILY_ROW_TEST_IDS.toggleButton));
+    await userEvent.click(screen.getByTestId(FAMILY_ROW_TEST_IDS.editFamilyButton));
 
     expect(screen.getByTestId(FAMILY_ROW_TEST_IDS.nameText).textContent).toBe(
       "Apex Exterior Emulsion",
     );
     expect(screen.getByText("grid of Apex Exterior Emulsion")).toBeTruthy();
     expect(onToggleFamily).toHaveBeenCalledWith("family-apex");
+    expect(onEditFamily).toHaveBeenCalledWith("family-apex");
   });
 });

@@ -1,11 +1,12 @@
 import { AdjustStockDialog } from "../../../AdjustStockDialog";
+import { EditFamilyDialog } from "../../../../items/EditFamilyDialog";
 import { ItemForm } from "../../../ItemForm";
 import { ListedRowDialog } from "./components/ListedRowDialog";
 import type { IItemsScreenDialogsProps } from "./types";
 
-/** The dialogs the Items screen opens: the item form, adjust stock and the row dialogs. */
+/** The Items screen's dialogs: the item form, adjust stock, the row dialogs and Edit family. */
 export function ItemsScreenDialogs({ dialogs, onChanged }: IItemsScreenDialogsProps) {
-  const { form, adjusting, rowDialog } = dialogs;
+  const { form, adjusting, rowDialog, editingFamilyId } = dialogs;
   const closeThenReload = (close: () => void) => () => {
     close();
     onChanged();
@@ -31,6 +32,13 @@ export function ItemsScreenDialogs({ dialogs, onChanged }: IItemsScreenDialogsPr
           item={adjusting}
           onClose={dialogs.closeAdjust}
           onDone={closeThenReload(dialogs.closeAdjust)}
+        />
+      )}
+      {editingFamilyId !== null && (
+        <EditFamilyDialog
+          familyId={editingFamilyId}
+          onClose={dialogs.closeEditFamily}
+          onSaved={closeThenReload(dialogs.closeEditFamily)}
         />
       )}
     </>

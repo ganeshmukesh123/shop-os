@@ -51,6 +51,7 @@ export function ItemsScreen() {
         handlersFor={handlersFor}
         openFamily={openFamily}
         listRef={listRef}
+        onEditFamily={dialogs.openEditFamily}
       />
       <ItemsScreenDialogs dialogs={dialogs} onChanged={list.reload} />
     </Flex>

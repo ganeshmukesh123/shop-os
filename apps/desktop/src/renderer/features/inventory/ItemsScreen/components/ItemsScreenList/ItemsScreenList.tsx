@@ -7,7 +7,8 @@ import { ITEMS_SCREEN_TEST_IDS as TEST_IDS } from "../../constants";
 import type { IItemsScreenListProps } from "./types";
 
 /** The list, each item row's actions, each open family's grid, then the empty text (US2, US3). */
-export function ItemsScreenList({ list, handlersFor, openFamily, listRef }: IItemsScreenListProps) {
+export function ItemsScreenList(props: IItemsScreenListProps) {
+  const { list, handlersFor, openFamily, listRef } = props;
   return (
     <>
       <ItemList
@@ -19,6 +20,7 @@ export function ItemsScreenList({ list, handlersFor, openFamily, listRef }: IIte
         }}
         openFamilyId={openFamily.openFamilyId}
         onToggleFamily={openFamily.toggleFamily}
+        onEditFamily={props.onEditFamily}
         renderGrid={(row) => (
           <FamilyGrid
             // A new search match opens the grid again, focused on that item
