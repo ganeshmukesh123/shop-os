@@ -1,15 +1,21 @@
-import type { IItemListFamilyRow, IItemListItemRow, IItemListRow } from "@shopos/core";
+import type { IItemListFamilyRow } from "@shopos/core";
+
+/** A search match: the item's id and its family's. */
+export interface IItemMatch {
+  id: string;
+  familyId: string;
+}
 
 /**
  * Search matches in rank order, with every match inside a listed family folded into that family's
  * row once, at its first match, which the grid opens at (spec 021 research D2, SC-004).
  */
-export function foldFamilyMatches(
-  matches: readonly IItemListItemRow[],
+export function foldFamilyMatches<TMatch extends IItemMatch>(
+  matches: readonly TMatch[],
   familyRows: ReadonlyMap<string, IItemListFamilyRow>,
-): IItemListRow[] {
+): (TMatch | IItemListFamilyRow)[] {
   const foldedFamilyIds = new Set<string>();
-  return matches.flatMap((match): IItemListRow[] => {
+  return matches.flatMap((match): (TMatch | IItemListFamilyRow)[] => {
     const familyRow = familyRows.get(match.familyId);
     const isFamilyAlreadyListed = foldedFamilyIds.has(match.familyId);
     if (familyRow === undefined) {
