@@ -1,6 +1,6 @@
 import { AdjustStockDialog } from "../../../AdjustStockDialog";
 import { ItemForm } from "../../../ItemForm";
-import { ListedRowDialog } from "./ListedRowDialog";
+import { ListedRowDialog } from "./components/ListedRowDialog";
 import type { IItemsScreenDialogsProps } from "./types";
 
 /** The dialogs the Items screen opens: the item form, adjust stock and the row dialogs. */
@@ -20,7 +20,11 @@ export function ItemsScreenDialogs({ dialogs, onChanged }: IItemsScreenDialogsPr
         />
       )}
       {rowDialog && (
-        <ListedRowDialog rowDialog={rowDialog} dialogs={dialogs} onChanged={onChanged} />
+        <ListedRowDialog
+          rowDialog={rowDialog}
+          onClose={dialogs.closeRowDialog}
+          onChanged={onChanged}
+        />
       )}
       {adjusting && (
         <AdjustStockDialog
