@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from "react";
+import type { ReactNode } from "react";
 import type { IItemListFamilyRow, IItemListItemRow, IItemListRow } from "@shopos/core";
 
 export interface IItemListProps {
@@ -10,5 +10,4 @@ export interface IItemListProps {
   onEditFamily: (familyId: string) => void;
   /** The grid under an open family row */
   renderGrid: (row: IItemListFamilyRow) => ReactNode;
-  listRef?: Ref<HTMLTableElement>;
 }

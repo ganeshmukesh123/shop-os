@@ -18,9 +18,9 @@ Check each scenario in **Light and Dark** (Settings → Theme) and with the side
 | 2 | US1 | Sell Putty Knife on New bill, then `Ctrl/Cmd+1` | "Needs correction" counts it; the side menu shows the same number |
 | 3 | US1 | Choose "Inactive", reactivate Tube Light 40W from ⋯ | it leaves the list; Inactive and All active items change at once |
 | 4 | US2 | Look at any item row | name, then code · unit; price and "N pcs" in their columns |
-| 5 | US2 | Press `/`, type an item code, then `nal` | found by code; "nal" finds Bib Tap Brass 15mm |
+| 5 | US2 | Click the search, type an item code, then `nal` | found by code; "nal" finds Bib Tap Brass 15mm |
 | 6 | US3 | By family: open the PVC Pipe family row | one row before; a grid after, laid out as the bill's |
-| 7 | US3 | In the grid press → then A | focus moves one cell; Adjust stock opens for that cell's item |
+| 7 | US3 | Right-click a grid cell, choose Adjust stock | Adjust stock opens for that cell's item (no single-key shortcuts (owner, 2026-12-07: no Items shortcuts for now; keys come back with their own spec)) |
 | 8 | US3 | Choose Flat list, quit, start again | opens on Flat list (kept per computer) |
 | 9 | US4 | Edit family on a paint family: change one price, untick one item, add a size with a price and opening 2 | summary "1 price changed · 1 deactivated · N new"; after Save, the grid shows all of it; History of the new item shows one opening movement of 2 |
 | 10 | US4 | Open a bill saved before scenario 9 | same lines, prices and total as before |

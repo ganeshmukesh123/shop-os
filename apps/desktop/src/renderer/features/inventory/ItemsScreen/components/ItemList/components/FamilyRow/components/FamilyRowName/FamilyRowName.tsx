@@ -7,29 +7,33 @@ import type { IFamilyRowNameProps } from "./types";
 
 const text = uiText.familyRow;
 
-/** ▸ or ▾, named "Open Apex Exterior Emulsion", then the family's name over its detail line. */
-export function FamilyRowName({ row, isOpen, onToggle, toggleRef }: IFamilyRowNameProps) {
+/**
+ * Laid out as an item's name: "▾ Apex Exterior Emulsion" on line 1, starting where item names
+ * start, and "Family · 3 base paints × 2 pack sizes · 5 items" under it (design board 2).
+ */
+export function FamilyRowName({ row, isOpen, onToggle }: IFamilyRowNameProps) {
   return (
-    <Flex gap="2" align="center">
-      <IconButton
-        ref={toggleRef}
-        data-testid={TEST_IDS.toggleButton}
-        size="2"
-        variant="ghost"
-        aria-label={fillText(isOpen ? text.close : text.open, { name: row.name })}
-        aria-expanded={isOpen}
-        onClick={onToggle}
-      >
-        <Text size="4">{isOpen ? OPEN_SYMBOL : CLOSED_SYMBOL}</Text>
-      </IconButton>
-      <Flex direction="column">
-        <Text data-testid={TEST_IDS.nameText} size="3" weight="bold" trim="start">
+    <Flex direction="column">
+      <Flex gap="1" align="center">
+        <IconButton
+          data-testid={TEST_IDS.toggleButton}
+          size="1"
+          variant="ghost"
+          color="gray"
+          highContrast
+          aria-label={fillText(isOpen ? text.close : text.open, { name: row.name })}
+          aria-expanded={isOpen}
+          onClick={onToggle}
+        >
+          {isOpen ? OPEN_SYMBOL : CLOSED_SYMBOL}
+        </IconButton>
+        <Text data-testid={TEST_IDS.nameText} size="3" weight="bold">
           {row.name}
         </Text>
-        <Text data-testid={TEST_IDS.detailText} size="1" color="gray" trim="end">
-          {familyDetailText(row)}
-        </Text>
       </Flex>
+      <Text data-testid={TEST_IDS.detailText} size="1" color="gray" trim="end">
+        {familyDetailText(row)}
+      </Text>
     </Flex>
   );
 }

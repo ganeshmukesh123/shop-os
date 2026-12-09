@@ -4,19 +4,17 @@ import { FamilyRowName } from "./components/FamilyRowName";
 import { FAMILY_ROW_TEST_IDS as TEST_IDS, GRID_COLUMN_SPAN } from "./constants";
 import { familyPriceText, familyStockText } from "./familyRowWords";
 import type { IFamilyRowProps } from "./types";
-import { useEscapeToToggle } from "./useEscapeToToggle";
 
 /**
- * A family of 2 or more items as one row (spec 021 US3): ▸ opens its grid underneath, Esc in the
- * grid comes back to ▸ (FR-012). Edit family opens the family's form (US4).
+ * A family of 2 or more items as one row (spec 021 US3), laid out as an item row: ▸ opens its
+ * grid underneath. Edit family opens the family's form (US4).
  */
 export function FamilyRow({ row, isOpen, onToggle, onEditFamily, children }: IFamilyRowProps) {
-  const { toggleRef, returnOnEscape } = useEscapeToToggle();
   return (
     <>
-      <Table.Row data-testid={TEST_IDS.row} className="shopos-family-row">
+      <Table.Row data-testid={TEST_IDS.row} className="shopos-family-row" align="center">
         <Table.RowHeaderCell>
-          <FamilyRowName row={row} isOpen={isOpen} onToggle={onToggle} toggleRef={toggleRef} />
+          <FamilyRowName row={row} isOpen={isOpen} onToggle={onToggle} />
         </Table.RowHeaderCell>
         <Table.Cell justify="end">
           <Text data-testid={TEST_IDS.priceText} size="2" color="gray">
@@ -41,9 +39,7 @@ export function FamilyRow({ row, isOpen, onToggle, onEditFamily, children }: IFa
       </Table.Row>
       {isOpen && (
         <Table.Row>
-          <Table.Cell colSpan={GRID_COLUMN_SPAN} onKeyDown={returnOnEscape}>
-            {children}
-          </Table.Cell>
+          <Table.Cell colSpan={GRID_COLUMN_SPAN}>{children}</Table.Cell>
         </Table.Row>
       )}
     </>

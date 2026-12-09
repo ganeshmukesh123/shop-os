@@ -253,8 +253,8 @@ Ctrl/Cmd + 1 (Items), 2 (New bill), 3 (Settings), 4 (Bills), 5 (Tinting).
 ## W3. List, search and filter items
 
 **Trigger:** open Items; choose a tile ("All active items", "Needs correction",
-"Families", "Inactive"); type in "Search name, code or alias ( / )", or press
-`/` to jump there (spec 021 US1, US2).
+"Families", "Inactive"); type in "Search name, code or alias" (spec 021 US1,
+US2).
 
 ```
 ItemTiles --choose--> chosenTile --+
@@ -276,7 +276,7 @@ items.listRows {tile:"inactive", view:"flat", limit:200, offset:0}
 | 8 | UI | `ItemsScreen/listedItems/listedItems.ts` | `itemRowsOf` keeps the item rows; `toListedItem` gives the `Item` the row actions and dialogs take |
 | 9 | UI | `useItemsList` `reload` | After any change on the screen (edit, adjust, deactivate, merge, import), the list **and** the counts reload (FR-003) |
 | 10 | UI | `ItemsScreen/components/ItemList/` (`ItemRow`, `ItemRowDetail`) | Table Item, Price (₹), Stock. Each row has two lines: the name; then "ITM-0009 · pcs", plus "Needs correction: stock below zero" (orange, and the stock in orange) or "Inactive" in words. Price "35.10" without ₹ (`formatPaiseNoSymbol`), stock "205 pcs". Then the row's actions (`ItemsScreen/components/ItemRowActions/ItemRowActions.tsx:27-56`, each handler built by `hooks/useItemActionHandlers`, which also saves Deactivate and Reactivate): an **Adjust stock** button, and a **⋯** menu (Radix `DropdownMenu`, labelled "More actions for {item}") with Edit, Units (W32), Names and codes (W31), History (W41), Add variants (W27; only on a row that has a family, but its dialog can save only for a family with attributes), Merge (W33), then Deactivate or Reactivate. The menu's entries are built by `buildMenuEntries` (`:7-20`) |
-| 11 | UI | `ItemListToolbar` | The search box and "29 items"; `useSlashToFocus` moves the focus there on `/` unless a field already has it |
+| 11 | UI | `ItemListToolbar` | The search box and "29 items in 27 rows" (no keyboard shortcuts on Items for now) |
 | 12 | UI | `ItemsScreen.tsx` empty text | No rows: "No items match." with a search, else the tile's own sentence ("No item needs correction.") |
 
 Example: typing `nal` finds "Bib Tap Brass 15mm" by its search name; typing

@@ -10,10 +10,15 @@ import type { IItemActionsMenuProps, IItemMenuEntry } from "./types";
 /** The ⋯ menu's entries in order; Add variants only for an item that belongs to a family. */
 function buildMenuEntries(props: IItemActionsMenuProps): IItemMenuEntry[] {
   const isInFamily = Boolean(props.item.familyId);
+  // A grid cell has no Adjust stock button beside it, so its menu starts with it
+  const adjustEntries = props.isTriggerHidden
+    ? [{ label: uiText.items.adjust, onSelect: props.onAdjust }]
+    : [];
   const addVariantsEntries = isInFamily
     ? [{ label: uiText.family.addVariants.open, onSelect: props.onAddVariants }]
     : [];
   return [
+    ...adjustEntries,
     { label: uiText.items.edit, onSelect: props.onEdit },
     { label: uiText.family.units.open, onSelect: props.onUnits },
     { label: uiText.names.open, onSelect: props.onNames },

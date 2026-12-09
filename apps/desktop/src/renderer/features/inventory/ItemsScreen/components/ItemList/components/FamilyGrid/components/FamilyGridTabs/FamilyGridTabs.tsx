@@ -5,9 +5,9 @@ import type { IFamilyGridTabsProps } from "./types";
 const tabName = (tabAxes: Record<string, string>) => Object.values(tabAxes).join(" ");
 
 /** With a third attribute, each of its values is a tab over the same grid (research D15). */
-export function FamilyGridTabs({ tabs, firstTabIndex, renderTable }: IFamilyGridTabsProps) {
+export function FamilyGridTabs({ tabs, renderTable }: IFamilyGridTabsProps) {
   return (
-    <Tabs.Root defaultValue={String(firstTabIndex)}>
+    <Tabs.Root defaultValue="0">
       <Tabs.List size="1">
         {tabs.map((tab, tabIndex) => (
           <Tabs.Trigger

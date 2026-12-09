@@ -13,8 +13,6 @@ export function FamilyGridSlot(props: IFamilyGridSlotProps) {
       cell={cell}
       item={item}
       place={props.place}
-      row={props.row}
-      column={props.column}
       isFocusedFirst={cell.variantId === props.firstFocusId}
       handlers={props.handlersFor(item)}
     />

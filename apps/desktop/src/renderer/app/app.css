@@ -39,8 +39,9 @@
 }
 
 /* Spec 021 FR-006: two-line rows, dense enough for 12 rows at 1366 x 768 (research O1) */
+/* Items list rows: room above and below each row, as the design's final board (spec 021). */
 .shopos-item-list {
-  --table-cell-padding: var(--space-1) var(--space-3);
+  --table-cell-padding: var(--space-3) var(--space-4);
   --table-cell-min-height: 0;
 }
 
@@ -136,6 +137,7 @@
 }
 
 .shopos-family-grid {
+  --table-cell-padding: var(--space-2) var(--space-4);
   width: fit-content;
   margin-inline-start: var(--space-6);
 }
@@ -150,10 +152,4 @@
 
 .shopos-grid-cell-slot {
   position: relative;
-}
-
-/* The Items screen's key bar under the list (design board 2). */
-.shopos-key-hints {
-  border-top: 1px solid var(--gray-a5);
-  padding-top: var(--space-2);
 }

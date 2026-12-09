@@ -15,7 +15,6 @@ export function ItemList(props: IItemListProps) {
   const { rows, renderActions, openFamilyId, onToggleFamily, onEditFamily, renderGrid } = props;
   return (
     <Table.Root
-      ref={props.listRef}
       data-testid={TEST_IDS.table}
       className="shopos-item-list"
       variant="surface"
