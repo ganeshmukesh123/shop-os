@@ -92,4 +92,29 @@ describe("ItemListService views (spec 021 US3)", () => {
       "family: Apex Exterior Emulsion",
     ]);
   });
+
+  it("folds a broad search By family without one SQL value per match", () => {
+    const { variants } = buildShop();
+    const unknownIds = Array.from({ length: 40_000 }, (unusedSlot, index) => `gone-${index}`);
+    const rankedIds = [...unknownIds, variants[0]!.id, variants[1]!.id];
+    const search = {
+      searchVariants: () =>
+        rankedIds.map((id) => ({
+          kind: "variant" as const,
+          id,
+          tier: "prefix" as const,
+          billCount90d: 0,
+        })),
+    };
+
+    const page = new ItemListService(testDb.db, testDb.ctx, search).listRows({
+      tile: "allActive",
+      view: "byFamily",
+      query: "a",
+      limit: 200,
+      offset: 0,
+    });
+
+    expect(rowNames(page)).toEqual(["family: Apex Exterior Emulsion", "item: Anchor switch 6A"]);
+  });
 });
