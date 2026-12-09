@@ -9,7 +9,9 @@ import { SearchService } from "../src/main/services/search";
  * 3,000 families must each take under 0.2 s (NFR-001). Run: pnpm --filter @shopos/desktop bench:items
  */
 const FAMILY_COUNT = Number(process.env.BENCH_FAMILIES ?? 3_000);
-const ITEMS_PER_FAMILY = Math.ceil(50_000 / 3_000);
+const ITEMS_PER_FAMILY = Number(process.env.BENCH_ITEMS_PER_FAMILY ?? 17);
+/** A By family page near the end: OFFSET makes SQLite group and sort every row before it */
+const DEEP_OFFSET = Math.max(0, FAMILY_COUNT - 200);
 const TARGET_MILLIS = 200;
 
 const pack = (familyNumber: number, packNumber: number): NewVariantInput => ({
@@ -59,6 +61,12 @@ function timeTheList(testDb: ReturnType<typeof createTestDb>) {
       itemList.listRows({ tile: "families", view: "byFamily", limit: 200, offset: 0 }),
     ),
     searchByFamily: timeMillis(firstPage("byFamily", "family 01")),
+    // "mm" is in every item's size, so every item and every family matches
+    broadSearchByFamily: timeMillis(firstPage("byFamily", "mm")),
+    broadSearchFlat: timeMillis(firstPage("flat", "mm")),
+    deepPageByFamily: timeMillis(() =>
+      itemList.listRows({ tile: "allActive", view: "byFamily", limit: 200, offset: DEEP_OFFSET }),
+    ),
   };
 }
 
