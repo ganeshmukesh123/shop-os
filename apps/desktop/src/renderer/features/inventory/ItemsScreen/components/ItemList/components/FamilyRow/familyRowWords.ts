@@ -12,12 +12,12 @@ const wordsFor = (axisKey: string) => text.axisWords[axisKey] ?? { one: axisKey,
 /** "Family · 3 base paints × 2 sizes · 6 items", then " · 1 needs correction" when any. */
 export function familyDetailText(row: IItemListFamilyRow): string {
   const axes = row.axes.map((axis) => ({ label: wordsFor(axis.key), valueCount: axis.valueCount }));
-  const { axesText, itemCount } = describeFamilyRow(axes, row.itemCount);
+  const axesText = describeFamilyRow(axes);
   const hasCorrections = row.needsCorrectionCount > 0;
   const parts = [
     text.familyWord,
     axesText,
-    fillText(text.itemCount, { count: String(itemCount) }),
+    fillText(text.itemCount, { count: String(row.itemCount) }),
     ...(hasCorrections
       ? [fillText(text.needsCorrection, { count: String(row.needsCorrectionCount) })]
       : []),

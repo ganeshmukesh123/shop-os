@@ -22,22 +22,20 @@ const countedWord = ({ label, valueCount }: IFamilyAxisCount): string =>
   `${valueCount} ${valueCount === 1 ? label.one : label.many}`;
 
 /**
- * A family row's attribute line (spec 021 data-model): [base paint 3, size 2] and 6 items give
- * "3 base paints × 2 sizes" and 6. The words come from the caller, so a translation changes them.
+ * A family row's attribute line (spec 021 data-model): [base paint 3, size 2] gives
+ * "3 base paints × 2 sizes". The words come from the caller, so a translation changes them.
  */
-export function describeFamilyRow(
-  axes: readonly IFamilyAxisCount[],
-  itemCount: number,
-): { axesText: string; itemCount: number } {
-  return { axesText: axes.map(countedWord).join(AXIS_SEPARATOR), itemCount };
+export function describeFamilyRow(axes: readonly IFamilyAxisCount[]): string {
+  return axes.map(countedWord).join(AXIS_SEPARATOR);
 }
 
 /**
- * The family's total stock in thousandths of its one unit: 10 pcs + 20 pcs = 30 pcs. Items in
+ * The family's total stock in thousandths of its one unit: 10 pcs + 20 pcs = 30 pcs. A unit can be
+ * typed by the shop, so "Pcs" and "pcs" are one unit, shown as the first item's. Items in
  * different units cannot be added, so mixed units (or no items) give null (research D9).
  */
 export function familyStockTotal(parts: readonly IUnitStock[]): IUnitStock | null {
-  const units = new Set(parts.map((part) => part.unit));
+  const units = new Set(parts.map((part) => part.unit.toLowerCase()));
   const hasOneUnit = units.size === 1;
   if (hasOneUnit) {
     const stockMilli = parts.reduce((total, part) => total + part.stockMilli, 0);
