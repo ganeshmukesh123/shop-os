@@ -92,6 +92,9 @@ describe("Family rows against the database (spec 021 US3)", () => {
     expect((await screen.findByTestId(FAMILY_ROW_TEST_IDS.detailText)).textContent).toBe(
       "Family · 2 sizes × 2 classes · 3 items",
     );
+    expect(screen.getByTestId(ITEM_LIST_TOOLBAR_TEST_IDS.countText).textContent).toBe(
+      "3 items in 1 row",
+    );
 
     await userEvent.click(
       screen.getByTestIdWithRole(ITEM_LIST_TOOLBAR_TEST_IDS.viewOption, {
@@ -104,6 +107,7 @@ describe("Family rows against the database (spec 021 US3)", () => {
       expect(screen.queryAllByTestId(ITEM_ROW_TEST_IDS.nameText)).toHaveLength(3),
     );
     expect(screen.queryByTestId(FAMILY_ROW_TEST_IDS.row)).toBeNull();
+    expect(screen.getByTestId(ITEM_LIST_TOOLBAR_TEST_IDS.countText).textContent).toBe("3 items");
   });
 
   it("reaches Adjust stock on APX2 4 L in 4 keys after typing apex (SC-004)", async () => {

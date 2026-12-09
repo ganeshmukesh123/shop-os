@@ -94,6 +94,14 @@ describe("ItemListService views (spec 021 US3)", () => {
     ]);
   });
 
+  it("counts the items inside the rows: 3 items in 2 rows By family", () => {
+    buildShop();
+
+    expect(listRows("byFamily")).toMatchObject({ total: 2, itemTotal: 3 });
+    expect(listRows("flat")).toMatchObject({ total: 3, itemTotal: 3 });
+    expect(listRows("byFamily", "allActive", "apex")).toMatchObject({ total: 1, itemTotal: 2 });
+  });
+
   it("folds a broad search By family without one SQL value per match", () => {
     const { variants } = buildShop();
     const unknownIds = Array.from({ length: 40_000 }, (unusedSlot, index) => `gone-${index}`);

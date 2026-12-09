@@ -2,9 +2,9 @@ import { useRef } from "react";
 import { Box, Flex, Text, TextField } from "@radix-ui/themes";
 import { ITEM_LIST_MAX_QUERY_LENGTH } from "@shopos/core";
 import { LAYOUT } from "../../../../../shared/constants/layout";
-import { fillText } from "../../../../../shared/text/fillText";
 import { uiText } from "../../../../../shared/text/strings";
 import { ItemViewSwitch } from "./components/ItemViewSwitch";
+import { countText as describeCount } from "./countText";
 import { ITEM_LIST_TOOLBAR_TEST_IDS as TEST_IDS } from "./constants";
 import { useSlashToFocus } from "./hooks/useSlashToFocus";
 import type { IItemListToolbarProps } from "./types";
@@ -13,10 +13,10 @@ const TEXT = uiText.itemList;
 
 /** The Items search ("/" jumps to it, FR-007) and the By family / Flat list switch (FR-010). */
 export function ItemListToolbar(props: IItemListToolbarProps) {
-  const { query, onQueryChange, total, view, onViewChange } = props;
+  const { query, onQueryChange, total, itemTotal, view, onViewChange } = props;
   const searchRef = useRef<HTMLInputElement>(null);
   useSlashToFocus(searchRef);
-  const countText = total === 1 ? TEXT.itemCountOne : fillText(TEXT.itemCount, { count: total });
+  const countText = describeCount(total, itemTotal);
   return (
     <Flex gap="4" align="center" wrap="wrap">
       <Box width={LAYOUT.searchFieldWidth}>

@@ -92,7 +92,7 @@ describe("ItemListService search (spec 021 US2, FR-007)", () => {
       offset: 0,
     });
 
-    expect(page).toEqual({ rows: [], total: 0 });
+    expect(page).toEqual({ rows: [], total: 0, itemTotal: 0 });
   });
 
   it("pages 40,000 matches without one SQL value per match (SQLite takes at most 32,766)", () => {

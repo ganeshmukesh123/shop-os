@@ -23,6 +23,9 @@ const asItemEntry = (match: IItemMatch): IListedMatch => ({
 });
 const isFamilyEntry = (listed: IListedMatch) => listed.isFamilyRow;
 const isItemEntry = (listed: IListedMatch) => listed.isFamilyRow === false;
+/** Items the listed rows hold: one for an item, its item count for a family row. */
+const countItemsListed = (listed: readonly IListedMatch[]): number =>
+  listed.reduce((itemCount, match) => itemCount + match.itemCount, 0);
 
 /** items.counts and items.listRows: the Items screen's tiles and list (spec 021, research D1, D2). */
 export class ItemListService {
@@ -49,9 +52,13 @@ export class ItemListService {
       return this.searchedPage({ query, tile, isFolded, limit, offset });
     }
     const page = { tile, limit, offset };
-    return isFolded
-      ? new FamilyRowRepository(this.db, this.ctx).listFamilyRows(page)
-      : new ItemListRepository(this.db, this.ctx).listItemRows(page);
+    const items = new ItemListRepository(this.db, this.ctx);
+    if (isFolded) {
+      const familyPage = new FamilyRowRepository(this.db, this.ctx).listFamilyRows(page);
+      return { ...familyPage, itemTotal: items.countTile(tile) };
+    }
+    const itemPage = items.listItemRows(page);
+    return { ...itemPage, itemTotal: itemPage.total };
   }
 
   /** The matches (folded by family when asked) as ids, then rows read for one page only. */
@@ -62,7 +69,8 @@ export class ItemListService {
     const listed = isFolded
       ? foldFamilyMatches(matches, countItemsByFamily(familyIdByItem))
       : matches.map(asItemEntry);
-    return { rows: this.rowsFor(listed.slice(offset, offset + limit), tile), total: listed.length };
+    const rows = this.rowsFor(listed.slice(offset, offset + limit), tile);
+    return { rows, total: listed.length, itemTotal: countItemsListed(listed) };
   }
 
   /**

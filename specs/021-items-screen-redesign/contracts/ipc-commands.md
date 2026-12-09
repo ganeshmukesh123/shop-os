@@ -5,7 +5,7 @@ Three new commands, added in the five places every command lives in (`shopos-ele
 | Command | Input | Result | Error codes |
 |---|---|---|---|
 | `items.counts` | `{}` | `{ allActive, needsCorrection, families, inactive }` (data-model ItemCounts) | none |
-| `items.listRows` | `{ tile: "allActive" or "needsCorrection" or "families" or "inactive", view: "byFamily" or "flat", query?, limit, offset }` | `{ rows[], total }`, each row an item row or a family row (data-model ItemListRow); `total` counts rows, not items | `INVALID_FIELD` (limit outside 1 to 500, query over 80 characters) |
+| `items.listRows` | `{ tile: "allActive" or "needsCorrection" or "families" or "inactive", view: "byFamily" or "flat", query?, limit, offset }` | `{ rows[], total, itemTotal }`, each row an item row or a family row (data-model ItemListRow); `total` counts rows, `itemTotal` the items those rows hold (a family row counts its items) | `INVALID_FIELD` (limit outside 1 to 500, query over 80 characters) |
 | `families.saveEdit` | `{ familyId, family{ name?, categoryId?, brandId?, spec? }, itemChanges[], newValues{}, newItems[] }` (data-model FamilyEditInput) | `{ family, variants[] }` after the commit | `NOT_FOUND`, `DUPLICATE_NAME`, `DUPLICATE_SIGNATURE`, `INVALID_FIELD` (a missing price: `field: "price"`), `INVALID_QUANTITY`, `MERGED`; each with `{ rowKey, field }` when it is about one row |
 
 ## Rules
@@ -39,7 +39,7 @@ items.listRows { tile: "allActive", view: "byFamily", limit: 200, offset: 0 }
        { kind: "family", name: "Apex Exterior Emulsion", itemCount: 6,
          minPricePaise: 32000, maxPricePaise: 142000, stockMilli: 30000,
          unit: "pcs", needsCorrectionCount: 0, ... } ],
-       total: 196 }
+       total: 196, itemTotal: 214 }
 
 families.saveEdit { familyId, family: {},
   itemChanges: [{ variantId: <APX2 1 L>, pricePaise: 36000 },

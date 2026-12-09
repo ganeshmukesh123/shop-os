@@ -41,6 +41,7 @@ export function ItemsScreen() {
         query={query}
         onQueryChange={setQuery}
         total={list.total}
+        itemTotal={list.itemTotal}
         view={view}
         onViewChange={chooseView}
         onMoveIntoList={moveIntoList}

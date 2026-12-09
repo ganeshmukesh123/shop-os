@@ -1,7 +1,7 @@
 import { and, asc, eq, gte, inArray, sql, type SQL } from "drizzle-orm";
 import type {
   IItemListFamilyRow,
-  IItemListPage,
+  IItemListRowPage,
   IItemListRow,
   ItemTile,
   IUnitStock,
@@ -45,7 +45,7 @@ export class FamilyRowRepository {
   }
 
   /** One page of rows by name; `total` counts rows (families and lone items), not items. */
-  listFamilyRows({ tile, limit, offset }: IFamilyRowsPage): IItemListPage {
+  listFamilyRows({ tile, limit, offset }: IFamilyRowsPage): IItemListRowPage {
     const condition = this.items.conditionFor(groupTileOf(tile));
     const groups = this.databaseHandle
       .select({ familyId: itemVariant.familyId, itemCount })
