@@ -7,22 +7,19 @@ const SIZE = { one: "size", many: "sizes" };
 describe("describeFamilyRow", () => {
   it("names each attribute with its count: 3 base paints × 2 sizes, 6 items", () => {
     expect(
-      describeFamilyRow(
-        [
-          { label: BASE_PAINT, valueCount: 3 },
-          { label: SIZE, valueCount: 2 },
-        ],
-        6,
-      ),
-    ).toEqual({ axesText: "3 base paints × 2 sizes", itemCount: 6 });
+      describeFamilyRow([
+        { label: BASE_PAINT, valueCount: 3 },
+        { label: SIZE, valueCount: 2 },
+      ]),
+    ).toBe("3 base paints × 2 sizes");
   });
 
   it("uses the word for one when an attribute has a single value", () => {
-    expect(describeFamilyRow([{ label: SIZE, valueCount: 1 }], 2).axesText).toBe("1 size");
+    expect(describeFamilyRow([{ label: SIZE, valueCount: 1 }])).toBe("1 size");
   });
 
   it("gives no attribute text for a family without attributes", () => {
-    expect(describeFamilyRow([], 2)).toEqual({ axesText: "", itemCount: 2 });
+    expect(describeFamilyRow([])).toBe("");
   });
 });
 
@@ -52,6 +49,15 @@ describe("familyStockTotal", () => {
         { stockMilli: 4_000, unit: "litre" },
       ]),
     ).toBeNull();
+  });
+
+  it("adds units that differ only in letter case: 10 Pcs + 20 pcs = 30 Pcs", () => {
+    expect(
+      familyStockTotal([
+        { stockMilli: 10_000, unit: "Pcs" },
+        { stockMilli: 20_000, unit: "pcs" },
+      ]),
+    ).toEqual({ stockMilli: 30_000, unit: "Pcs" });
   });
 
   it("gives no total for no items", () => {
