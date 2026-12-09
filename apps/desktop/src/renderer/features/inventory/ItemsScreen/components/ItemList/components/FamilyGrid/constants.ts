@@ -5,6 +5,8 @@ export const FAMILY_GRID_TEST_IDS = {
   noItemText: "family-grid-no-item-text",
   rowHeader: "family-grid-row-header",
   columnHeader: "family-grid-column-header",
+  cornerHeader: "family-grid-corner-header",
+  hintText: "family-grid-hint-text",
 } as const;
 
 /** Keys on a focused cell (contracts/items-screen.md FamilyGrid), lower case. */

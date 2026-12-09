@@ -25,7 +25,8 @@ function buildMenuEntries(props: IItemActionsMenuProps): IItemMenuEntry[] {
 
 /**
  * An item's ⋯ menu: Edit, Units, Names, History, Add variants, Merge, then Deactivate or
- * Reactivate (spec 002 T102). Used on an item row and on each cell of a family's grid (spec 021).
+ * Reactivate (spec 002 T102). Used on an item row, and with no ⋯ button on each cell of a family's
+ * grid, where the menu key or a right-click opens it (spec 021, design board 2).
  */
 export function ItemActionsMenu(props: IItemActionsMenuProps) {
   const { item } = props;
@@ -33,15 +34,19 @@ export function ItemActionsMenu(props: IItemActionsMenuProps) {
   return (
     <DropdownMenu.Root open={props.isOpen} onOpenChange={props.onOpenChange}>
       <DropdownMenu.Trigger>
-        <IconButton
-          data-testid={TEST_IDS.moreButton}
-          size="2"
-          variant="soft"
-          color="gray"
-          aria-label={moreActionsLabel}
-        >
-          {MORE_ACTIONS_SYMBOL}
-        </IconButton>
+        {props.isTriggerHidden ? (
+          <span className="shopos-menu-anchor" aria-hidden="true" />
+        ) : (
+          <IconButton
+            data-testid={TEST_IDS.moreButton}
+            size="2"
+            variant="soft"
+            color="gray"
+            aria-label={moreActionsLabel}
+          >
+            {MORE_ACTIONS_SYMBOL}
+          </IconButton>
+        )}
       </DropdownMenu.Trigger>
       <DropdownMenu.Content align="end">
         {buildMenuEntries(props).map((menuEntry) => (

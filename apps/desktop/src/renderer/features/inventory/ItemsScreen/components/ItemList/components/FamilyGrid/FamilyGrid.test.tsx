@@ -115,22 +115,36 @@ describe("FamilyGrid (spec 021 US3)", () => {
     expect(handlers.onHistory).toHaveBeenCalledTimes(1);
   });
 
-  it("offers every other action in the ⋯ menu, by mouse or by the menu key", async () => {
+  it("opens the other actions by the menu key or a right-click; cells have no ⋯ (design 2)", async () => {
     renderGrid();
-    await findCell(/^APX1 1 L/);
-    const moreButtons = screen.getAllByTestIdWithRole(ITEM_ROW_ACTIONS_TEST_IDS.moreButton, {
-      role: "button",
-    });
+    const firstCell = await findCell(/^APX1 1 L/);
 
+    expect(screen.queryAllByTestId(ITEM_ROW_ACTIONS_TEST_IDS.moreButton)).toHaveLength(0);
     await userEvent.keyboard("{ContextMenu}");
-
     expect(
       await screen.findByTestIdWithRole(ITEM_ROW_ACTIONS_TEST_IDS.menuItem, {
         role: "menuitem",
         name: "Deactivate",
       }),
     ).toBeTruthy();
-    expect(moreButtons).toHaveLength(4);
+    await userEvent.keyboard("{Escape}");
+    await userEvent.pointer({ keys: "[MouseRight]", target: firstCell });
+    expect(
+      await screen.findByTestIdWithRole(ITEM_ROW_ACTIONS_TEST_IDS.menuItem, {
+        role: "menuitem",
+        name: "History",
+      }),
+    ).toBeTruthy();
+  });
+
+  it("names the side attribute in the corner and says how the keys work", async () => {
+    renderGrid();
+    await findCell(/^APX1 1 L/);
+
+    expect(screen.getByTestId(TEST_IDS.cornerHeader).textContent).toBe("Base paint");
+    expect(screen.getByTestId(TEST_IDS.hintText).textContent).toBe(
+      "Each cell is one item. Arrow keys move, A adjusts stock, Enter edits, the menu key or a right-click for the rest.",
+    );
   });
 
   it("shows a tab for each value of a third attribute", async () => {

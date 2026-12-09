@@ -17,6 +17,8 @@ export interface IItemActionsMenuProps extends IItemActionHandlers {
   /** Set both to open the menu from outside, as the grid does on the context-menu key */
   isOpen?: boolean;
   onOpenChange?: (isOpen: boolean) => void;
+  /** No ⋯ button: the menu opens only from outside (a grid cell's menu key or right-click) */
+  isTriggerHidden?: boolean;
 }
 
 /** One entry of the ⋯ menu: its label and what choosing it does. */

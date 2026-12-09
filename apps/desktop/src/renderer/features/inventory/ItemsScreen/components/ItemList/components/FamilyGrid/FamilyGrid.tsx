@@ -1,10 +1,12 @@
-import { Text } from "@radix-ui/themes";
+import { Flex, Text } from "@radix-ui/themes";
 import type { IItem } from "@shopos/core";
 import { StatusMessage } from "../../../../../../../shared/components/StatusMessage";
 import { useFamilyGrid } from "../../../../../../../shared/grid/useFamilyGrid";
 import { uiText } from "../../../../../../../shared/text/strings";
+import { FamilyGridHint } from "./components/FamilyGridHint";
 import { FamilyGridTable } from "./components/FamilyGridTable";
 import { FamilyGridTabs } from "./components/FamilyGridTabs";
+import { axisTitle } from "./axisTitle";
 import { firstItemOf, tabIndexOf } from "./gridFocus";
 import type { IFamilyGridProps } from "./types";
 
@@ -29,13 +31,14 @@ export function FamilyGrid(props: IFamilyGridProps) {
   const renderTable = (tabIndex: number) => (
     <FamilyGridTable
       tab={grid.tabs[tabIndex]!}
+      rowAxisTitle={axisTitle(grid.axisKeys[0])}
       itemById={itemById}
       firstFocusId={firstFocusId}
       handlersFor={props.handlersFor}
     />
   );
   const hasTabs = grid.tabs.length > 1;
-  return hasTabs ? (
+  const tables = hasTabs ? (
     <FamilyGridTabs
       tabs={grid.tabs}
       firstTabIndex={tabIndexOf(grid, firstFocusId)}
@@ -43,5 +46,11 @@ export function FamilyGrid(props: IFamilyGridProps) {
     />
   ) : (
     renderTable(0)
+  );
+  return (
+    <Flex direction="column" gap="2">
+      {tables}
+      <FamilyGridHint />
+    </Flex>
   );
 }

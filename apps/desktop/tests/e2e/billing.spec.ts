@@ -118,7 +118,7 @@ test("billing: totals, stock, negative stock, draft recovery, exactly-once save"
       .click();
     await page
       .getByTestId(ITEM_TILES_TEST_IDS.tileButton)
-      .filter({ hasText: /^Needs correction/ })
+      .filter({ hasText: /Needs correction/ })
       .click();
     await expect(page.getByTestId(ITEM_ROW_TEST_IDS.row).filter({ hasText: /Glue/ })).toBeVisible();
     expect(fs.existsSync(path.join(dataDir, "shopos.sqlite"))).toBe(true);
