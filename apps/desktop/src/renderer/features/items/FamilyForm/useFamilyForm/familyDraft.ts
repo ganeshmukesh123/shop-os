@@ -9,7 +9,7 @@ import {
 import { uiText } from "../../../../shared/text/strings";
 
 /** 4, 6 or 8 digits, as core checks (spec 002 T089). */
-const HSN_PATTERN = /^(\d{4}|\d{6}|\d{8})$/;
+export const HSN_PATTERN = /^(\d{4}|\d{6}|\d{8})$/;
 import { paintErrors, paintVariantFields } from "./paintDraft";
 import type { IFamilyFormState, IPreviewRow } from "./types";
 
