@@ -8,3 +8,14 @@ export interface ISearchedPage {
   limit: number;
   offset: number;
 }
+
+/**
+ * One listed search result: an item (`itemCount` 1), or a family row at its first matching item
+ * `id`, holding `itemCount` of the tile's items.
+ */
+export interface IListedMatch {
+  id: string;
+  familyId: string;
+  isFamilyRow: boolean;
+  itemCount: number;
+}
