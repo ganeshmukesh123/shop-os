@@ -2,10 +2,9 @@ import {
   itemsCountsInput,
   itemsListRowsInput,
   type IItemCounts,
-  type IItemListItemRow,
+  type IItemListFamilyRow,
   type IItemListPage,
   type IItemListRow,
-  type ISearchResult,
   type ItemsCountsInput,
   type ItemsListRowsInput,
   type ItemTile,
@@ -13,20 +12,22 @@ import {
 import type { DB } from "../../db/connection";
 import type { ICtx } from "../../db/seed";
 import { FamilyRowRepository } from "../../repositories/FamilyRowRepository";
-import { ItemListRepository, type ITilePage } from "../../repositories/ItemListRepository";
-import { foldFamilyMatches } from "./foldFamilyMatches";
+import { ItemListRepository } from "../../repositories/ItemListRepository";
+import type { SearchService } from "../search";
+import { foldFamilyMatches, type IItemMatch } from "./foldFamilyMatches";
+import type { ISearchedPage } from "./types";
 
-/** The part of the search service this one uses: each matching variant, best first. */
-export interface IItemListSearch {
-  searchVariants(query: string): ISearchResult[];
-}
+type ListedMatch = IItemMatch | IItemListFamilyRow;
+
+const isFamilyRow = (listed: ListedMatch): listed is IItemListFamilyRow => "kind" in listed;
+const isItemMatch = (listed: ListedMatch): listed is IItemMatch => !("kind" in listed);
 
 /** items.counts and items.listRows: the Items screen's tiles and list (spec 021, research D1, D2). */
 export class ItemListService {
   constructor(
     private readonly db: DB,
     private readonly ctx: ICtx,
-    private readonly search?: IItemListSearch,
+    private readonly search: Pick<SearchService, "searchVariants">,
   ) {}
 
   counts(raw: ItemsCountsInput): IItemCounts {
@@ -36,42 +37,54 @@ export class ItemListService {
 
   /**
    * One page of the chosen tile. By family, a family of 2 or more items is one row. With a search,
-   * rows follow the search index's rank.
+   * the matches best first.
    */
   listRows(raw: ItemsListRowsInput): IItemListPage {
     const { tile, view, query, limit, offset } = itemsListRowsInput.parse(raw);
-    const page: ITilePage = { tile, query: query || undefined, limit, offset };
     // "Families" lists the families themselves, so it is folded in either view (T034)
     const isFolded = view === "byFamily" || tile === "families";
-    const hasQuery = page.query !== undefined;
-    if (hasQuery) {
-      const matches = this.matchesFor(page.query ?? "", tile);
-      const rows = isFolded ? this.folded(matches, tile) : matches;
-      return { rows: rows.slice(offset, offset + limit), total: rows.length };
+    if (query) {
+      return this.searchedPage({ query, tile, isFolded, limit, offset });
     }
+    const page = { tile, limit, offset };
     return isFolded
       ? new FamilyRowRepository(this.db, this.ctx).listFamilyRows(page)
       : new ItemListRepository(this.db, this.ctx).listItemRows(page);
   }
 
-  /**
-   * Every item of the tile that matches, best first. The index holds active items only, so
-   * "Inactive" matches names (research O3).
-   */
-  private matchesFor(query: string, tile: ItemTile): IItemListItemRow[] {
+  /** The matches (folded by family when asked), then rows read for one page only. */
+  private searchedPage({ query, tile, isFolded, limit, offset }: ISearchedPage): IItemListPage {
     const repository = new ItemListRepository(this.db, this.ctx);
-    const usesSearchIndex = tile !== "inactive" && this.search !== undefined;
-    if (usesSearchIndex) {
-      const results = this.search?.searchVariants(query) ?? [];
-      return repository.listItemRowsByIds(
-        results.map((result) => result.id),
-        tile,
-      );
-    }
-    return repository.itemRowsMatchingName(query, tile);
+    const matches = this.matchesInTile(repository, query, tile);
+    const listed: ListedMatch[] = isFolded ? this.folded(matches, tile) : matches;
+    const pageMatches = listed.slice(offset, offset + limit);
+    const itemIds = pageMatches.filter(isItemMatch).map((match) => match.id);
+    const itemRows = new Map(
+      repository.listItemRowsByIds(itemIds, tile).map((itemRow) => [itemRow.id, itemRow]),
+    );
+    const rows = pageMatches.flatMap((match): IItemListRow[] => {
+      const listedRow = isFamilyRow(match) ? match : itemRows.get(match.id);
+      return listedRow ? [listedRow] : [];
+    });
+    return { rows, total: listed.length };
   }
 
-  private folded(matches: readonly IItemListItemRow[], tile: ItemTile): IItemListRow[] {
+  /**
+   * The search index's matches in the tile, in its rank, then items whose name, code or search
+   * name contains the text (research D2, O3). Only ids are held, so a broad search never binds
+   * one SQL value per match. The index holds active items only, so Inactive is all text matches.
+   */
+  private matchesInTile(repository: ItemListRepository, query: string, tile: ItemTile) {
+    const familyIdByItem = repository.familyIdByItemInTile(tile);
+    const rankedIds = this.search.searchVariants(query).map((result) => result.id);
+    const matchingIds = new Set([...rankedIds, ...repository.findIdsContaining(query, tile)]);
+    return [...matchingIds].flatMap((id): IItemMatch[] => {
+      const familyId = familyIdByItem.get(id);
+      return familyId === undefined ? [] : [{ id, familyId }];
+    });
+  }
+
+  private folded(matches: readonly IItemMatch[], tile: ItemTile): ListedMatch[] {
     const familyIds = [...new Set(matches.map((match) => match.familyId))];
     const familyRows = new FamilyRowRepository(this.db, this.ctx).familyRowsFor(familyIds, tile);
     return foldFamilyMatches(matches, familyRows);
