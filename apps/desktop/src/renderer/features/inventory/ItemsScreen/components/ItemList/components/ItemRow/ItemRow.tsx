@@ -1,6 +1,6 @@
 import { Flex, Table, Text } from "@radix-ui/themes";
 import { formatPaiseNoSymbol, formatQuantity } from "@shopos/core";
-import { ItemRowDetail } from "./ItemRowDetail";
+import { ItemRowDetail } from "./components/ItemRowDetail";
 import { ITEM_ROW_TEST_IDS as TEST_IDS } from "./constants";
 import type { IItemRowProps } from "./types";
 
@@ -9,7 +9,6 @@ import type { IItemRowProps } from "./types";
  * the words for stock below zero or inactive. Price and stock sit in their own columns.
  */
 export function ItemRow({ row, actions }: IItemRowProps) {
-  const isBelowZero = row.stockMilli < 0;
   const isInactive = row.isActive === false;
   return (
     <Table.Row
@@ -34,7 +33,7 @@ export function ItemRow({ row, actions }: IItemRowProps) {
           data-testid={TEST_IDS.stockText}
           size="3"
           weight="bold"
-          color={isBelowZero ? "orange" : undefined}
+          color={row.needsCorrection ? "orange" : undefined}
         >
           {`${formatQuantity(row.stockMilli)} ${row.unit}`}
         </Text>
