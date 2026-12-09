@@ -25,13 +25,13 @@ function buildMenuEntries(props: IItemActionsMenuProps): IItemMenuEntry[] {
 
 /**
  * An item's ⋯ menu: Edit, Units, Names, History, Add variants, Merge, then Deactivate or
- * Reactivate (spec 002 T102). Shared by an item row and, next, each cell of a family's grid (spec 021).
+ * Reactivate (spec 002 T102). Used on an item row and on each cell of a family's grid (spec 021).
  */
 export function ItemActionsMenu(props: IItemActionsMenuProps) {
   const { item } = props;
   const moreActionsLabel = fillText(uiText.items.moreActions, { item: item.name });
   return (
-    <DropdownMenu.Root>
+    <DropdownMenu.Root open={props.isOpen} onOpenChange={props.onOpenChange}>
       <DropdownMenu.Trigger>
         <IconButton
           data-testid={TEST_IDS.moreButton}

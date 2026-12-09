@@ -14,6 +14,9 @@ export interface IItemActionHandlers {
 
 export interface IItemActionsMenuProps extends IItemActionHandlers {
   item: IItem;
+  /** Set both to open the menu from outside, as the grid does on the context-menu key */
+  isOpen?: boolean;
+  onOpenChange?: (isOpen: boolean) => void;
 }
 
 /** One entry of the ⋯ menu: its label and what choosing it does. */

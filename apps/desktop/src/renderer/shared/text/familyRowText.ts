@@ -1,4 +1,4 @@
-/** The Items screen's family row (spec 021 US3, contracts/items-screen.md). */
+/** The Items screen's family row and grid (spec 021 US3, contracts/items-screen.md). */
 export const familyRowText = {
   open: "Open {name}",
   close: "Close {name}",
@@ -8,6 +8,9 @@ export const familyRowText = {
   mixedUnits: "mixed units",
   priceRange: "{min} – {max}",
   editFamily: "Edit family",
+  noItem: "None",
+  needsCorrectionWord: "Needs correction",
+  cellLabel: "{item}: {price}, {stock}",
   /** Words for each attribute's count: "3 base paints × 2 sizes" */
   axisWords: {
     size: { one: "size", many: "sizes" },
