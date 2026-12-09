@@ -2,9 +2,10 @@ import type { IItemRowsFilter } from "../../../hooks/useItemRows/types";
 import { useItemCounts } from "../../../hooks/useItemCounts";
 import { useItemRows } from "../../../hooks/useItemRows";
 import { uiText } from "../../../../../shared/text/strings";
+import type { IItemsList } from "./types";
 
 /** The chosen tile's rows and the tile counts, reloaded together (spec 021 FR-003). */
-export function useItemsList(filter: IItemRowsFilter) {
+export function useItemsList(filter: IItemRowsFilter): IItemsList {
   const itemRows = useItemRows(filter);
   const { counts, reload: reloadCounts } = useItemCounts();
   return {

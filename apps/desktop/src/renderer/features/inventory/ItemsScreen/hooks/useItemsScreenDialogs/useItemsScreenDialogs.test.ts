@@ -1,0 +1,46 @@
+import { act, renderHook } from "@testing-library/react";
+import { buildItem } from "../../../../../../../tests/helpers/itemFixtures";
+import type { IItemRowDialog } from "../../components/ItemRowDialog";
+import { useItemsScreenDialogs } from "./useItemsScreenDialogs";
+
+/** Spec 002 T100: a save that returns late closes only the dialog that started it. */
+const PIPE_VARIANTS: IItemRowDialog = {
+  kind: "addVariants",
+  item: buildItem({ id: "pipe-1in", name: "PVC Pipe" }),
+};
+const ELBOW_VARIANTS: IItemRowDialog = {
+  kind: "addVariants",
+  item: buildItem({ id: "elbow-1in", name: "Elbow" }),
+};
+
+function renderWithElbowOpen() {
+  const { result } = renderHook(() => useItemsScreenDialogs());
+  act(() => result.current.openRowDialog(ELBOW_VARIANTS));
+  return result;
+}
+
+describe("useItemsScreenDialogs closeRowDialog", () => {
+  it("keeps Elbow's dialog open when PVC Pipe's late save asks to close its own", () => {
+    const result = renderWithElbowOpen();
+
+    act(() => result.current.closeRowDialog(PIPE_VARIANTS));
+
+    expect(result.current.rowDialog).toBe(ELBOW_VARIANTS);
+  });
+
+  it("closes the dialog when its own save asks", () => {
+    const result = renderWithElbowOpen();
+
+    act(() => result.current.closeRowDialog(ELBOW_VARIANTS));
+
+    expect(result.current.rowDialog).toBeNull();
+  });
+
+  it("closes whatever is open when asked with no dialog (Close button)", () => {
+    const result = renderWithElbowOpen();
+
+    act(() => result.current.closeRowDialog());
+
+    expect(result.current.rowDialog).toBeNull();
+  });
+});
