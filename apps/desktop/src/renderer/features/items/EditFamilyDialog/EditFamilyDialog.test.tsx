@@ -1,4 +1,5 @@
 import userEvent from "@testing-library/user-event";
+import { DIALOG_SCROLL_BODY_TEST_IDS } from "../../../shared/components/DialogScrollBody/constants";
 import { apexDetail } from "../../../../../tests/helpers/editFamilyFixtures";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
@@ -104,5 +105,16 @@ describe("EditFamilyDialog (spec 021 US4)", () => {
       "A family called Apex Ultima already exists",
     );
     expect(onSaved).not.toHaveBeenCalled();
+  });
+
+  it("scrolls only its body: the title and the footer stay in place", async () => {
+    await openDialog();
+
+    const body = screen.getByTestId(DIALOG_SCROLL_BODY_TEST_IDS.body);
+    expect(body.contains(screen.getAllByTestId(FAMILY_ITEMS_TABLE_TEST_IDS.priceInput)[0]!)).toBe(
+      true,
+    );
+    expect(body.contains(screen.getByTestId(TEST_IDS.saveButton))).toBe(false);
+    expect(body.contains(screen.getByRole("heading", { name: /Edit family/ }))).toBe(false);
   });
 });

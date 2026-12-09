@@ -1,4 +1,5 @@
 import userEvent from "@testing-library/user-event";
+import { DIALOG_SCROLL_BODY_TEST_IDS } from "../../../shared/components/DialogScrollBody/constants";
 import type { FamiliesCreateInput, IUnit } from "@shopos/core";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
@@ -119,5 +120,15 @@ describe("FamilyForm (spec 002 T036)", () => {
     expect(alert.textContent).toContain(uiText.family.errorLabel);
     expect(alert.textContent).toContain(uiText.family.nameRequired);
     expect(fake.calls.filter((sent) => sent.commandName === "families.create")).toEqual([]);
+  });
+
+  it("scrolls only its body: the title and Save family stay in place", () => {
+    renderFamilyForm();
+
+    const body = screen.getByTestId(DIALOG_SCROLL_BODY_TEST_IDS.body);
+    expect(body.contains(screen.getByTestId(FAMILY_FORM_TEST_IDS.showCombinationsButton))).toBe(
+      true,
+    );
+    expect(body.contains(screen.getByTestId(FAMILY_FORM_TEST_IDS.saveFamilyButton))).toBe(false);
   });
 });
