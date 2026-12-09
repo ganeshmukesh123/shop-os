@@ -745,7 +745,15 @@ tile allActive, 200 rows a page
 
 With a search, the ranked matching items are folded the same way
 (`foldFamilyMatches`): the family row appears once, at its best match, with
-`matchedVariantId` set so the grid can open on that item.
+`matchedVariantId` set so the grid can open on that item. The fold uses ids
+and each family's item count in the tile only; full family rows are read for
+the families on the page, so "mm" matching all 3,000 families reads 200.
+
+```
+matches (ids)  ->  fold by count  ->  slice page  ->  read page rows
+[apx2, anchor,     [Apex @apx2,       first 200     familyRowsFor(page
+ apx1, ...]         anchor, ...]                     families), items
+```
 
 Timing: `pnpm --filter @shopos/desktop bench:items` builds 51,000 items in
 3,000 families and times each call (target 0.2 s, NFR-001). It is kept out of
