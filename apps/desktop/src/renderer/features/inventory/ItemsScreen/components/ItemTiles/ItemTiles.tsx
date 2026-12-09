@@ -23,14 +23,16 @@ export function ItemTiles({ counts, chosenTile, onChoose }: IItemTilesProps) {
           <Button
             data-testid={TEST_IDS.tileButton}
             key={tile}
-            size="3"
+            size="2"
             variant={isChosen ? "solid" : "surface"}
             aria-pressed={isChosen}
             className="shopos-item-tile"
             onClick={() => onChoose(tile)}
           >
-            <Text size="2">{uiText.itemList.tiles[tile]}</Text>
-            <Text data-testid={TEST_IDS.countText} size="5" weight="bold">
+            <Text size="1" trim="start">
+              {uiText.itemList.tiles[tile]}
+            </Text>
+            <Text data-testid={TEST_IDS.countText} size="4" weight="bold" trim="end">
               {countText}
             </Text>
           </Button>

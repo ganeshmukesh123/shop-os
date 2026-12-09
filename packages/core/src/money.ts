@@ -128,6 +128,11 @@ export function formatRupees(paise: Paise): string {
   return `${neg ? "-" : ""}₹${groupIndian(String(rupees))}.${paiseText}`;
 }
 
+/** "1,00,000.00" for 10000000 paise: the amount under a "Price (₹)" heading (spec 021 US2). */
+export function formatPaiseNoSymbol(paise: Paise): string {
+  return formatRupees(paise).replace("₹", "");
+}
+
 /** A signed amount for the round-off line: 40 -> "+₹0.40", -49 -> "-₹0.49", 0 -> "₹0.00". */
 export function formatSignedRupees(paise: Paise): string {
   const sign = paise > 0 ? "+" : "";

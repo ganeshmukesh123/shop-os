@@ -8,7 +8,7 @@ import { BILL_HEADER_TEST_IDS } from "../../src/renderer/features/billing/BillVi
 import { BILL_LINE_ROW_TEST_IDS } from "../../src/renderer/features/billing/BillLineRow/constants";
 import { BILL_SEARCH_BOX_TEST_IDS } from "../../src/renderer/features/billing/NewBillScreen/components/BillSearchBox/constants";
 import { BILL_SUMMARY_PANEL_TEST_IDS } from "../../src/renderer/features/billing/NewBillScreen/components/BillSummaryPanel/constants";
-import { ITEMS_SCREEN_TEST_IDS } from "../../src/renderer/features/inventory/ItemsScreen/constants";
+import { ITEM_ROW_TEST_IDS } from "../../src/renderer/features/inventory/ItemsScreen/components/ItemList/components/ItemRow/constants";
 import { ITEM_TILES_TEST_IDS } from "../../src/renderer/features/inventory/ItemsScreen/components/ItemTiles/constants";
 import { RECOVER_DRAFT_DIALOG_TEST_IDS } from "../../src/renderer/features/billing/NewBillScreen/components/RecoverDraftDialog/constants";
 import { ROUND_OFF_LINE_TEST_IDS } from "../../src/renderer/features/billing/RoundOffLine/constants";
@@ -120,9 +120,7 @@ test("billing: totals, stock, negative stock, draft recovery, exactly-once save"
       .getByTestId(ITEM_TILES_TEST_IDS.tileButton)
       .filter({ hasText: /^Needs correction/ })
       .click();
-    await expect(
-      page.getByTestId(ITEMS_SCREEN_TEST_IDS.itemRow).filter({ hasText: /Glue/ }),
-    ).toBeVisible();
+    await expect(page.getByTestId(ITEM_ROW_TEST_IDS.row).filter({ hasText: /Glue/ })).toBeVisible();
     expect(fs.existsSync(path.join(dataDir, "shopos.sqlite"))).toBe(true);
   } finally {
     await app.close().catch(() => {});

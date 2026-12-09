@@ -17,5 +17,13 @@ export const itemListText = {
     inactive: "No inactive items.",
   },
   noMatch: "No items match.",
+  search: "Search name, code or alias ( / )",
+  searchLabel: "Search name, code or alias",
+  itemCount: "{count} items",
+  itemCountOne: "1 item",
+  columns: { item: "Item", price: "Price (₹)", stock: "Stock" },
+  detailSeparator: " · ",
+  needsCorrectionWords: "Needs correction: stock below zero",
+  inactiveWord: "Inactive",
   countUnknown: "–",
 };

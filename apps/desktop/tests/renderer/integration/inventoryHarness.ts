@@ -1,6 +1,7 @@
 import userEvent from "@testing-library/user-event";
 import { SIDE_MENU_TEST_IDS } from "../../../src/renderer/app/SideMenu/constants";
 import { ITEMS_SCREEN_TEST_IDS } from "../../../src/renderer/features/inventory/ItemsScreen/constants";
+import { ITEM_ROW_TEST_IDS } from "../../../src/renderer/features/inventory/ItemsScreen/components/ItemList/components/ItemRow/constants";
 import { ITEM_FORM_TEST_IDS } from "../../../src/renderer/features/inventory/ItemForm/constants";
 import { ITEM_UNIT_FIELDS_TEST_IDS } from "../../../src/renderer/features/inventory/ItemForm/components/ItemUnitFields/constants";
 import { ITEM_ROW_ACTIONS_TEST_IDS } from "../../../src/renderer/features/inventory/ItemsScreen/components/ItemRowActions/constants";
@@ -51,11 +52,8 @@ export async function addItemOnScreen(newItem: INewItem) {
 
 /** The table row of one item, once the real list has loaded it. */
 export async function itemRow(itemName: string): Promise<HTMLElement> {
-  const rowHeader = await screen.findByTestIdWithRole(ITEMS_SCREEN_TEST_IDS.nameRowHeader, {
-    role: "rowheader",
-    name: itemName,
-  });
-  return rowHeader.closest("tr")!;
+  const nameText = await screen.findByTestIdWithText(ITEM_ROW_TEST_IDS.nameText, itemName);
+  return nameText.closest("tr")!;
 }
 
 export async function adjustStockOnScreen(itemName: string, mode: "Add" | "Set", quantity: string) {
