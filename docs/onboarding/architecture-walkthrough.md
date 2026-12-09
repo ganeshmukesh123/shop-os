@@ -760,6 +760,24 @@ Timing: `pnpm --filter @shopos/desktop bench:items` builds 51,000 items in
 `pnpm test` (its own Vitest config, `scripts/bench.vitest.config.ts`) because
 timings vary by machine and would make CI flaky. Results: research O2.
 
+The **Families** tile always gets family rows, in either view: it lists the
+families themselves (`isFolded = view === "byFamily" || tile === "families"`).
+
+**On screen** (renderer, `ItemsScreen`). The view is kept in the page's local
+storage under `shopos.itemsView` (`byFamily` or `flat`; anything else, or a
+storage that cannot be read, is By family), by `useItemsView`. A family row's
+▸ opens its grid (`FamilyGrid`, from `families.grid` through the shared
+`useFamilyGrid`), one family at a time (`useOpenFamily`). Each cell runs the
+same item actions as a row (`useItemActionHandlers`). After a save the list
+and the open grid read again (`refreshKey`), the grid stays open and the
+dialog gives the focus back to the cell (`useReturnFocus`, FR-012).
+
+```
+search "apex" --> ↓ --> openAt(Apex, matchedVariantId APX1 1 L)
+  grid: APX1 [1 L*][4 L]     ↓ → A  -> Adjust stock: APX2 4 L
+        APX2 [1 L ][4 L]     (4 keys after "apex", SC-004)
+```
+
 ---
 
 ## 7. Module: services (`main/services`)

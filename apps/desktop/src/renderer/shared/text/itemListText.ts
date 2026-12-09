@@ -25,5 +25,7 @@ export const itemListText = {
   detailSeparator: " · ",
   needsCorrectionWords: "Needs correction: stock below zero",
   inactiveWord: "Inactive",
+  viewLabel: "Show items as",
+  views: { byFamily: "By family", flat: "Flat list" },
   countUnknown: "–",
 };

@@ -1,15 +1,21 @@
 import { Table } from "@radix-ui/themes";
 import { uiText } from "../../../../../shared/text/strings";
+import { FamilyRow } from "./components/FamilyRow";
 import { ItemRow } from "./components/ItemRow";
 import { ITEM_LIST_TEST_IDS as TEST_IDS } from "./constants";
 import type { IItemListProps } from "./types";
 
 const COLUMNS = uiText.itemList.columns;
 
-/** The Items table: Item, Price (₹), Stock and the row's actions (spec 021 FR-005, FR-006). */
-export function ItemList({ rows, renderActions }: IItemListProps) {
+/**
+ * The Items table: Item, Price (₹), Stock and the row's actions (spec 021 FR-005, FR-006). By
+ * family, a family is one row whose grid opens under it (US3).
+ */
+export function ItemList(props: IItemListProps) {
+  const { rows, renderActions, openFamilyId, onToggleFamily, renderGrid } = props;
   return (
     <Table.Root
+      ref={props.listRef}
       data-testid={TEST_IDS.table}
       className="shopos-item-list"
       variant="surface"
@@ -24,9 +30,20 @@ export function ItemList({ rows, renderActions }: IItemListProps) {
         </Table.Row>
       </Table.Header>
       <Table.Body>
-        {rows.map((row) => (
-          <ItemRow key={row.id} row={row} actions={renderActions(row)} />
-        ))}
+        {rows.map((row) =>
+          row.kind === "family" ? (
+            <FamilyRow
+              key={row.familyId}
+              row={row}
+              isOpen={row.familyId === openFamilyId}
+              onToggle={() => onToggleFamily(row.familyId)}
+            >
+              {renderGrid(row)}
+            </FamilyRow>
+          ) : (
+            <ItemRow key={row.id} row={row} actions={renderActions(row)} />
+          ),
+        )}
       </Table.Body>
     </Table.Root>
   );

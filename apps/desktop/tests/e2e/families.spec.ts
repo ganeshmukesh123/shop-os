@@ -1,7 +1,8 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { chooseItemsTool } from "./itemsTools";
 import { forceQuit, launch } from "./launch";
 import { SIDE_MENU_TEST_IDS } from "../../src/renderer/app/SideMenu/constants";
+import { ITEM_LIST_TOOLBAR_TEST_IDS } from "../../src/renderer/features/inventory/ItemsScreen/components/ItemListToolbar/constants";
 import { AXIS_PICKER_TEST_IDS } from "../../src/renderer/features/items/FamilyForm/components/AxisPicker/constants";
 import { BILL_LINE_ROW_TEST_IDS } from "../../src/renderer/features/billing/BillLineRow/constants";
 import { BILL_SEARCH_BOX_TEST_IDS } from "../../src/renderer/features/billing/NewBillScreen/components/BillSearchBox/constants";
@@ -136,5 +137,36 @@ test("families: create a family of 5 variants and bill one from its grid", async
     ).toBeVisible();
   } finally {
     await forceQuit(app);
+  }
+});
+
+/**
+ * Spec 021 T035 (US3, research D7): the Items view is remembered on this computer. Two launches
+ * on one data folder are a restart; local storage lives in that folder.
+ */
+test("the Items screen opens in the view it was left in, after a restart", async () => {
+  const flatListOption = (page: Page) =>
+    page
+      .getByTestId(ITEM_LIST_TOOLBAR_TEST_IDS.viewOption)
+      .and(page.getByRole("radio", { name: "Flat list" }));
+  const openItems = (page: Page) =>
+    page
+      .getByTestId(SIDE_MENU_TEST_IDS.entryButton)
+      .filter({ hasText: /^Items/ })
+      .click();
+
+  const first = await launch();
+  await openItems(first.page);
+  await expect(flatListOption(first.page)).toHaveAttribute("aria-checked", "false");
+  await flatListOption(first.page).click();
+  await expect(flatListOption(first.page)).toHaveAttribute("aria-checked", "true");
+  await first.app.close();
+
+  const second = await launch(first.dataDir);
+  try {
+    await openItems(second.page);
+    await expect(flatListOption(second.page)).toHaveAttribute("aria-checked", "true");
+  } finally {
+    await forceQuit(second.app);
   }
 });
