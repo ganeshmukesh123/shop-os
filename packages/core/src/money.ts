@@ -119,11 +119,6 @@ function groupIndian(intPart: string): string {
 }
 
 /** Format paise as rupees with Indian grouping, e.g. ₹1,00,000.00 */
-/** "1,00,000.00" for 10000000 paise: the amount under a "Price (₹)" heading (spec 021 US2). */
-export function formatPaiseNoSymbol(paise: Paise): string {
-  return formatRupees(paise).replace("₹", "");
-}
-
 export function formatRupees(paise: Paise): string {
   assertPaise(paise);
   const neg = paise < 0;
@@ -131,6 +126,11 @@ export function formatRupees(paise: Paise): string {
   const rupees = Math.floor(abs / 100);
   const paiseText = String(abs % 100).padStart(2, "0");
   return `${neg ? "-" : ""}₹${groupIndian(String(rupees))}.${paiseText}`;
+}
+
+/** "1,00,000.00" for 10000000 paise: the amount under a "Price (₹)" heading (spec 021 US2). */
+export function formatPaiseNoSymbol(paise: Paise): string {
+  return formatRupees(paise).replace("₹", "");
 }
 
 /** A signed amount for the round-off line: 40 -> "+₹0.40", -49 -> "-₹0.49", 0 -> "₹0.00". */
