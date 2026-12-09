@@ -45,7 +45,7 @@ Example, the design's shop: `{ allActive: 214, needsCorrection: 3, families: 18,
 |---|---|---|
 | `familyId` | id | |
 | `name` | text | Apex Exterior Emulsion |
-| `axes` | list of `{ key, label, valueCount }` | base paint 3, size 2 |
+| `axes` | list of `{ key, valueCount }`, in the family's grid order | base_type 3, size 2 (the screen gives each key its words from `uiText`, so Hindi can be added) |
 | `itemCount` | integer | 6 |
 | `minPricePaise`, `maxPricePaise` | integer | 32000, 142000 |
 | `stockMilli` | integer or null | 30000 (null when units are mixed, research D9) |
@@ -53,7 +53,7 @@ Example, the design's shop: `{ allActive: 214, needsCorrection: 3, families: 18,
 | `needsCorrectionCount` | integer | 0 |
 | `matchedVariantId` | id or null | with a search term, the item that matched, so the grid opens at it |
 
-The line "Family · 3 base paints × 2 sizes · 6 items" is made by core `describeFamilyRow(axes, itemCount)`, not stored.
+The line "Family · 3 base paints × 2 sizes · 6 items" is made by core `describeFamilyRow(axes, itemCount)`, not stored; each axis is passed with its words for one and many (`{ one: "base paint", many: "base paints" }`). The stock total comes from core `familyStockTotal` over the stock summed per unit: one unit gives a total, mixed units give none (research D9).
 
 ## Write model
 
