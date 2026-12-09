@@ -6,6 +6,7 @@ import {
   familiesAddVariantsInput,
   familiesCreateInput,
   familiesPreviewInput,
+  familiesSaveEditInput,
   familiesUpdateInput,
   variantsSetActiveInput,
   variantsSetConversionsInput,
@@ -66,6 +67,9 @@ export function createFamilyHandlers(services: IServices): Pick<Handlers, keyof 
       search.searchRows(input.query, input.limit),
     ),
     "families.grid": cmd<"families.grid">(familiesGridInput, (input) => families.grid(input)),
+    "families.saveEdit": cmd<"families.saveEdit">(familiesSaveEditInput, (input) =>
+      families.saveEdit(input),
+    ),
     "variants.setConversions": cmd<"variants.setConversions">(
       variantsSetConversionsInput,
       (input) => families.setConversions(input),

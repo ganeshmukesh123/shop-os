@@ -9,6 +9,7 @@ import type {
   VariantsSetConversionsInput,
   VariantsUpdateInput,
 } from "./familyCommands";
+import type { FamiliesSaveEditInput } from "./familyEditCommand";
 import type {
   IBrand,
   ICategory,
@@ -52,6 +53,8 @@ export interface IFamilyCommandMap {
   /** The bill search over the in-memory index (T038) and a family's grid */
   "items.search": [ItemsSearchInput, { results: IItemSearchRow[] }];
   "families.grid": [FamiliesGridInput, IFamilyGrid];
+  /** Spec 021 US4: a whole family's edit in one transaction */
+  "families.saveEdit": [FamiliesSaveEditInput, { family: IFamily; variants: IVariant[] }];
 }
 
 export const FAMILY_COMMAND_NAMES = [
@@ -70,4 +73,5 @@ export const FAMILY_COMMAND_NAMES = [
   "variants.setConversions",
   "items.search",
   "families.grid",
+  "families.saveEdit",
 ] as const satisfies readonly (keyof IFamilyCommandMap)[];

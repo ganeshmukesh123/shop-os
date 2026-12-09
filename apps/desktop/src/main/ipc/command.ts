@@ -17,6 +17,8 @@ export function toFailure(caughtError: unknown): Extract<Result<never>, { ok: fa
       ok: false,
       code: "INVALID_FIELD",
       message: caughtError.issues.map((validationIssue) => validationIssue.message).join("; "),
+      // The first issue's place (for example newItems.2.pricePaise), so a form can mark its row
+      details: { path: caughtError.issues[0]?.path.join(".") ?? "" },
     };
   }
   console.error("Unexpected error in command", caughtError);

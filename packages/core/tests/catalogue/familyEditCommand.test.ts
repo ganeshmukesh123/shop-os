@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { familiesSaveEditInput } from "../../src/catalogue/familyEditCommand";
+import { COMMAND_NAMES } from "../../src/commands";
 
 /** Spec 021 T038 (data-model FamilyEditInput): what families.saveEdit accepts. */
 const APEX_EDIT = {
@@ -74,5 +75,9 @@ describe("familiesSaveEditInput", () => {
         itemChanges: [{ variantId: "apx1-4", hsnCode: "32" }],
       }),
     ).toEqual(["itemChanges.0.hsnCode", "newValues.pack_size.0"]);
+  });
+
+  it("is a command of the contract", () => {
+    expect(COMMAND_NAMES).toContain("families.saveEdit");
   });
 });

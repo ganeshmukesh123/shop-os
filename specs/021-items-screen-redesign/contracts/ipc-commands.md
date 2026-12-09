@@ -23,6 +23,7 @@ Three new commands, added in the five places every command lives in (`shopos-ele
 - One transaction: the family, the item changes, then the new items with their opening movements. Any refusal rolls all of it back.
 - After the commit, the search index is refreshed for the family.
 - A new price applies to bills saved afterwards; saved bill lines keep their rate (constitution I).
+- A refusal from the input schema (for example a new item without a price) is `INVALID_FIELD` with `details.path`, the first issue's place (`newItems.2.pricePaise`).
 - `rowKey` is the item's id for an existing item, and the new combination's axis signature (for example `size=10 L|base=APX2`) for a new one.
 
 ## Examples
