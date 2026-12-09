@@ -1,15 +1,12 @@
 import type { IItem } from "@shopos/core";
 import { call, messageOf } from "../../../../../shared/api/api";
 import { useToast } from "../../../../../shared/components/Toast";
-import type { IItemRowActionsProps } from "../../components/ItemRowActions/types";
+import type { IItemActionHandlers } from "../../components/ItemActionsMenu";
 import type { IItemsScreenDialogs } from "../useItemsScreenDialogs";
-
-/** What each of an item's actions does: the row's props without the item */
-type IItemActionHandlers = Omit<IItemRowActionsProps, "item">;
 
 /**
  * What each action does for one item: open its dialog, or (Deactivate, Reactivate) save at once
- * and reload. A hook, so the row's ⋯ menu stays presentational (spec 021).
+ * and reload. Shared by the item row and the family grid's cells (spec 021 FR-011).
  */
 export function useItemActionHandlers(
   dialogs: IItemsScreenDialogs,
