@@ -3,9 +3,10 @@ import { useItemCounts } from "../../../hooks/useItemCounts";
 import { useItemRows } from "../../../hooks/useItemRows";
 import { uiText } from "../../../../../shared/text/strings";
 import { itemRowsOf } from "../../listedItems";
+import type { IItemsList } from "./types";
 
 /** The chosen tile's rows and the tile counts, reloaded together (spec 021 FR-003). */
-export function useItemsList({ tile, query }: IItemRowsFilter) {
+export function useItemsList({ tile, query }: IItemRowsFilter): IItemsList {
   const itemRows = useItemRows({ tile, query });
   const { counts, reload: reloadCounts } = useItemCounts();
   const rows = itemRowsOf(itemRows.rows);
