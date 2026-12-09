@@ -69,7 +69,7 @@ function buildServices(state: IAppState): IServices {
   const search = new SearchService(db, context);
   return {
     inventory: new InventoryService(db, context),
-    itemList: new ItemListService(db, context),
+    itemList: new ItemListService(db, context, search),
     search,
     catalogue: new CatalogueService(db, context),
     families: new FamilyService(db, context, search),

@@ -267,19 +267,25 @@ items.listRows {tile:"inactive", view:"flat", limit:200, offset:0}
 | 2 | UI | `ItemsScreen/components/ItemTiles/ItemTiles.tsx` | Four tile buttons with their counts; the chosen one is `solid` and `aria-pressed="true"`; a count shows "–" until it loads |
 | 3 | UI | `inventory/hooks/useItemRows/useItemRows.ts` | Effect on tile, query or `tick`: IPC `items.listRows {tile, view:"flat", query, limit:200, offset:0}` |
 | 4 | IPC | `main/ipc/itemListHandlers.ts:11` | Zod `itemsListRowsInput` (tile and view from fixed lists, query ≤80, limit 1..500) |
-| 5 | SVC | `main/services/itemList/ItemListService.ts` | `listRows` → repository |
-| 6 | REPO | `main/repositories/ItemListRepository/ItemListRepository.ts:63` `listItemRows` | `WHERE` from `tileCondition` (`:76`): the tile's rule (research D10; merged-away items are in no tile) and, with a query, `LIKE %term%` with `%`/`_` escaped, `COLLATE NOCASE`; ordered A to Z; `count(*)` of the whole tile for `total` |
+| 5 | SVC | `main/services/itemList/ItemListService.ts` `listRows` | No query: repository `listItemRows`. With a query, `matchingIdsInTile`: `SearchService.searchVariants(query)` (the bill's index and ranking: names, item codes, search names, typos; one row per matching item, each ranked by its own sales, core `rankPreparedVariantMatches`) kept if in `listTileIds(tile)`, then `findIdsContaining(query, tile)`; the page of ids → `listItemRowsByIds`; `total` is the count of ids |
+| 6 | REPO | `main/repositories/ItemListRepository/ItemListRepository.ts` | `listItemRows`: `WHERE` from `tileCondition` (research D10; merged-away items are in no tile), A to Z, `count(*)` for `total`. `findIdsContaining`: name, item code or a search name `LIKE %term%` with `%`/`_` escaped, `COLLATE NOCASE`, A to Z. `listItemRowsByIds`: one page's rows, in the order given |
 | 7 | REPO | same, `countTiles` (`:53`) | `items.counts`: active, active below zero, families with two or more active items, inactive |
 | 8 | UI | `ItemsScreen/listedItems/listedItems.ts` | Item rows → `Item`, the shape the row actions and dialogs take |
 | 9 | UI | `ItemsScreen.tsx:31` `reload` | After any change on the screen (edit, adjust, deactivate, merge, import), the list **and** the counts reload (FR-003) |
 | 10 | UI | `ItemsScreen.tsx:94` | Table: name, unit, ₹ price, stock, "Negative stock: needs correction" / "Inactive" badges, and the row's actions (`ItemsScreen/components/ItemRowActions/ItemRowActions.tsx:27-56`): an **Adjust stock** button, and a **⋯** menu (Radix `DropdownMenu`, labelled "More actions for {item}") with Edit, Units (W32), Names and codes (W31), History (W41), Add variants (W27; only on a row that has a family, but its dialog can save only for a family with attributes), Merge (W33), then Deactivate or Reactivate. The menu's entries are built by `buildMenuEntries` (`:7-20`) |
 | 11 | UI | `ItemsScreen.tsx` empty text | No rows: "No items match." with a search, else the tile's own sentence ("No item needs correction.") |
 
-Example: typing `mcb` returns "MCB 16A", "Havells MCB box" and "MCB 32A", A to Z.
+Example: typing `nal` finds "Bib Tap Brass 15mm" by its search name; typing
+`ITM-0009` finds that item; typing `putty` with "Needs correction" chosen
+lists only the putty items below zero.
 
-This list is the **Items screen's** search: SQL `LIKE` over variant names,
-one row per variant. The **bill** search is different: the in-memory index
-with codes, search names and typo matching, one row per family (W28).
+The Items search and the **bill** search (W28) use the same in-memory index,
+so a word that finds an item on a bill finds it here. The Items list then
+adds items whose name, code or search name merely contains the text ("mm"
+finds "PVC Pipe 12mm"). They differ in what they show: the bill folds a
+family into one row ranked by the family's sales, the Items list shows each
+item ranked by its own (until spec 021 PR 3 adds family rows). Inactive
+items are not in the index, so "Inactive" uses the contains step only.
 
 The header also holds the 002 buttons (`ItemsScreen.tsx:45-55`): Import
 (W38, W39), Labels (W40), Data issues (W42), Merge log (W34), New family
@@ -292,6 +298,8 @@ The header also holds the 002 buttons (`ItemsScreen.tsx:45-55`): Import
 | No match | same, with a query or filter | "No items match." |
 | More than 200 matches | only the first 200 rows; `total` is the true count | "350 items", 200 rows |
 | Typed `%` or `_` | escaped, matched literally | items containing `%` |
+| A search matching 40,000 items | ids only in memory; one page of rows read | "40,000 items", 200 rows |
+| Search with another tile chosen | the index's matches, kept only if in the tile | "putty" + Needs correction: 1 row |
 | Request fails | `useItems` has `.finally` but no `.catch`: the rejection is unhandled and the old list stays | old list, no message (known gap) |
 
 ---

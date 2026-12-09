@@ -1,6 +1,7 @@
 import {
   prepareSearchEntry,
   rankPreparedMatches,
+  rankPreparedVariantMatches,
   type IPreparedSearchEntry,
   type ISearchEntry,
   type ISearchResult,
@@ -42,6 +43,11 @@ export class SearchIndex {
 
   query(text: string): ISearchResult[] {
     return rankPreparedMatches(text, [...this.entriesByVariant.values()], this.billCounts);
+  }
+
+  /** The same ranking, one row per matching variant (the Items list, spec 021). */
+  queryVariants(text: string): ISearchResult[] {
+    return rankPreparedVariantMatches(text, [...this.entriesByVariant.values()], this.billCounts);
   }
 
   /** The entries as built, before normalising (for tests and diagnostics). */

@@ -700,6 +700,29 @@ A merged-away item is in no tile: it comes back only through the Merge log
 (W34). Paging is in SQL, so "Inactive" with 205 items gives 200 rows and
 `total: 205`.
 
+With a search, `ItemListService` builds the list of matching ids first and
+reads rows for one page only:
+
+1. The search index's ranked matches (`searchVariants`, section 7.1), kept
+   if they are in the tile (`listTileIds`, one query).
+2. Then items whose name, item code or a search name **contains** the text
+   (`findIdsContaining`, `LIKE`), A to Z, for what the index's word matching
+   misses ("mm" in "12mm", spec 001 FR-004). The index holds active items
+   only, so "Inactive" is all this step.
+3. `listItemRowsByIds(pageIds, tile)` reads the page's 200 rows at most.
+
+Only ids are held in memory, so a search matching 40,000 items never binds
+40,000 SQL values (SQLite's limit is 32,766).
+
+```
+"pipe" --> index: [PVC Pipe 12mm]  --> + contains: [Standpipe Clamp]
+       --> ids [pvc, standpipe] --> page --> 2 rows, total 2
+```
+
+Ranking differs from the bill in one way: the bill ranks a family row by the
+sales of all its items together, while the Items list ranks each item by its
+own sales (90-day bill count), since it shows items, not families.
+
 ---
 
 ## 7. Module: services (`main/services`)

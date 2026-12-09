@@ -54,11 +54,21 @@ export class SearchService {
   }
 
   search(query: string): ISearchResult[] {
+    this.prepareToQuery();
+    return this.index.query(query);
+  }
+
+  /** Every matching variant, best first, families not folded (spec 021 Items list). */
+  searchVariants(query: string): ISearchResult[] {
+    this.prepareToQuery();
+    return this.index.queryVariants(query);
+  }
+
+  private prepareToQuery(): void {
     if (this.needsRebuild) {
       this.rebuild();
     }
     this.refreshRankingIfNewDay();
-    return this.index.query(query);
   }
 
   /** items.search: the best `limit` results as rows the bill screen can show (T038). */
