@@ -289,7 +289,7 @@ family into one row ranked by the family's sales, the Items list shows each
 item ranked by its own (until spec 021 PR 3 adds family rows). Inactive
 items are not in the index, so "Inactive" uses the contains step only.
 
-The header also holds the 002 buttons (`ItemsScreen.tsx:45-55`): Import
+The header also holds the 002 buttons (`ItemsScreen/components/ItemsScreenHeader/ItemsScreenHeader.tsx:14-24`): Import
 (W38, W39), Labels (W40), Data issues (W42), Merge log (W34), New family
 (W26), Add item (W4).
 
