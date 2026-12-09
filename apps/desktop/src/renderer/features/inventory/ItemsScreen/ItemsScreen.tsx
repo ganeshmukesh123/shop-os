@@ -13,9 +13,11 @@ import { uiText } from "../../../shared/text/strings";
 import { ItemsScreenDialogs } from "./components/ItemsScreenDialogs";
 import { ItemsScreenHeader } from "./components/ItemsScreenHeader";
 import { ItemTiles } from "./components/ItemTiles";
-import { ListedItemActions } from "./components/ListedItemActions";
+import { ItemRowActions } from "./components/ItemRowActions";
+import { useItemActionHandlers } from "./hooks/useItemActionHandlers";
 import { useItemsList } from "./hooks/useItemsList";
 import { useItemsScreenDialogs } from "./hooks/useItemsScreenDialogs";
+import { toListedItem } from "./listedItems";
 import { ITEMS_SCREEN_TEST_IDS as TEST_IDS } from "./constants";
 
 /** The Items screen (spec 021): tiles, the search, the list and its dialogs. */
@@ -27,6 +29,7 @@ export function ItemsScreen() {
     query,
   });
   const dialogs = useItemsScreenDialogs();
+  const handlersFor = useItemActionHandlers(dialogs, reload);
   // A likely duplicate is always an active item, so it is looked for among the active ones
   const openExisting = (duplicate: ILikelyDuplicate) => {
     setChosenTile("allActive");
@@ -98,7 +101,7 @@ export function ItemsScreen() {
                 )}
               </Table.Cell>
               <Table.Cell>
-                <ListedItemActions row={row} dialogs={dialogs} onChanged={reload} />
+                <ItemRowActions item={toListedItem(row)} {...handlersFor(toListedItem(row))} />
               </Table.Cell>
             </Table.Row>
           ))}
