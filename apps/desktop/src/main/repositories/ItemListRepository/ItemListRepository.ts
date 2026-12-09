@@ -1,7 +1,8 @@
-import { and, asc, eq, gte, inArray, isNull, lt, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, lt, or, sql, type SQL } from "drizzle-orm";
+import type { AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 import type { IItemCounts, IItemListItemRow, IItemListPage, ItemTile } from "@shopos/core";
 import type { Handle } from "../../db/connection";
-import { itemVariant } from "../../db/schema";
+import { itemSearchName, itemVariant } from "../../db/schema";
 import type { ICtx } from "../../db/seed";
 import { escapeLike } from "../ItemRepository";
 import { MIN_FAMILY_ROW_ITEMS } from "./constants";
@@ -10,8 +11,6 @@ type VariantRow = typeof itemVariant.$inferSelect;
 
 export interface ITilePage {
   tile: ItemTile;
-  /** Name contains this, ignoring case (spec 021 PR 2 moves search to the search index) */
-  query?: string;
   limit: number;
   offset: number;
 }
@@ -19,10 +18,9 @@ export interface ITilePage {
 const isActiveItem = eq(itemVariant.isActive, 1);
 const isNotMerged = isNull(itemVariant.mergedIntoId);
 
-const nameContains = (query: string | undefined): SQL | undefined =>
-  query
-    ? sql`${itemVariant.displayName} LIKE ${"%" + escapeLike(query) + "%"} ESCAPE '\\' COLLATE NOCASE`
-    : undefined;
+/** Text contains the query, ignoring case; % and _ are taken literally. */
+const contains = (column: AnySQLiteColumn, query: string): SQL =>
+  sql`${column} LIKE ${"%" + escapeLike(query) + "%"} ESCAPE '\\' COLLATE NOCASE`;
 
 export function toItemListRow(variantRow: VariantRow): IItemListItemRow {
   return {
@@ -60,8 +58,8 @@ export class ItemListRepository {
   }
 
   /** One page of the tile's items, by name ignoring case; total counts the whole tile. */
-  listItemRows({ tile, query, limit, offset }: ITilePage): IItemListPage {
-    const condition = and(this.conditionFor(tile), nameContains(query));
+  listItemRows({ tile, limit, offset }: ITilePage): IItemListPage {
+    const condition = this.conditionFor(tile);
     const rows = this.databaseHandle
       .select()
       .from(itemVariant)
@@ -73,18 +71,45 @@ export class ItemListRepository {
     return { rows: rows.map(toItemListRow), total: this.countItems(condition) };
   }
 
-  /** Every row of the tile whose name contains the search, A to Z ("Inactive" searches this way). */
-  itemRowsMatchingName(query: string, tile: ItemTile): IItemListItemRow[] {
+  /** Every id in the tile; read as one query, so no value is bound per item. */
+  listTileIds(tile: ItemTile): string[] {
     return this.databaseHandle
-      .select()
+      .select({ id: itemVariant.id })
       .from(itemVariant)
-      .where(and(this.conditionFor(tile), nameContains(query)))
-      .orderBy(asc(sql`${itemVariant.displayName} COLLATE NOCASE`), asc(itemVariant.id))
+      .where(this.conditionFor(tile))
       .all()
-      .map(toItemListRow);
+      .map((idRow) => idRow.id);
   }
 
-  /** The tile's rows for these ids, in the order given (the search index's rank). */
+  /**
+   * Ids in the tile whose name, item code or a search name contains the query, by name
+   * (spec 001 FR-004 substring search; the index matches words, so "mm" needs this for "12mm").
+   */
+  findIdsContaining(query: string, tile: ItemTile): string[] {
+    const namedBySearchName = this.databaseHandle
+      .select({ variantId: itemSearchName.variantId })
+      .from(itemSearchName)
+      .where(
+        and(
+          eq(itemSearchName.businessId, this.ctx.businessId),
+          contains(itemSearchName.name, query),
+        ),
+      );
+    const matchesText = or(
+      contains(itemVariant.displayName, query),
+      contains(itemVariant.itemCode, query),
+      inArray(itemVariant.id, namedBySearchName),
+    );
+    return this.databaseHandle
+      .select({ id: itemVariant.id })
+      .from(itemVariant)
+      .where(and(this.conditionFor(tile), matchesText))
+      .orderBy(asc(sql`${itemVariant.displayName} COLLATE NOCASE`), asc(itemVariant.id))
+      .all()
+      .map((idRow) => idRow.id);
+  }
+
+  /** The tile's rows for these ids (one page at most), in the order given. */
   listItemRowsByIds(ids: readonly string[], tile: ItemTile): IItemListItemRow[] {
     const hasIds = ids.length > 0;
     if (!hasIds) {

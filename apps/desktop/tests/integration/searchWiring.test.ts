@@ -70,6 +70,18 @@ describe("the item commands keep search current (spec 002 T024)", () => {
     expect(rebuiltSearch.search("elbow").map((entry) => entry.id)).toEqual([elbow.id]);
   });
 
+  it("rebuilds on the next search after a failed refresh, without a restart", async () => {
+    const fixture = buildHandlersFixture();
+    vi.spyOn(fixture.services.search, "refreshVariant").mockImplementationOnce(() => {
+      throw new Error("Search source unavailable");
+    });
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    const elbow = await createThroughCommand(fixture, "Elbow 1 inch");
+
+    expect(foundIds(fixture, "elbow")).toEqual([elbow.id]);
+  });
+
   it("returns the updated item when the index refresh fails", async () => {
     const fixture = buildHandlersFixture();
     const elbow = await createThroughCommand(fixture, "Elbow 1 inch");
@@ -101,5 +113,34 @@ describe("the item commands keep search current (spec 002 T024)", () => {
 
     expect(duplicate.ok).toBe(false);
     expect(foundIds(fixture, "elbow")).toHaveLength(1);
+  });
+});
+
+const listedNames = async (
+  fixture: ReturnType<typeof buildHandlersFixture>,
+  query: string,
+  tile: "allActive" | "inactive",
+) => {
+  const result = await fixture.handlers["items.listRows"]({
+    tile,
+    view: "flat",
+    query,
+    limit: 200,
+    offset: 0,
+  });
+  if (!result.ok) throw new Error(result.message);
+  return result.data.rows.map((row) => row.name);
+};
+
+describe("the Items list search stays current (spec 021 FR-007)", () => {
+  it("lists an item created at the counter, then moves it to Inactive when deactivated", async () => {
+    const fixture = buildHandlersFixture();
+    const elbow = await createThroughCommand(fixture, "Elbow 1 inch");
+    expect(await listedNames(fixture, "elbow", "allActive")).toEqual(["Elbow 1 inch"]);
+
+    await fixture.handlers["items.update"]({ id: elbow.id, active: false });
+
+    expect(await listedNames(fixture, "elbow", "allActive")).toEqual([]);
+    expect(await listedNames(fixture, "elbow", "inactive")).toEqual(["Elbow 1 inch"]);
   });
 });
