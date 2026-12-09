@@ -1,10 +1,7 @@
 import { DropdownMenu, IconButton } from "@radix-ui/themes";
 import { fillText } from "../../../../../shared/text/fillText";
 import { uiText } from "../../../../../shared/text/strings";
-import {
-  ITEM_ROW_ACTIONS_TEST_IDS as TEST_IDS,
-  MORE_ACTIONS_SYMBOL,
-} from "../ItemRowActions/constants";
+import { ITEM_ACTIONS_MENU_TEST_IDS as TEST_IDS, MORE_ACTIONS_SYMBOL } from "./constants";
 import type { IItemActionsMenuProps, IItemMenuEntry } from "./types";
 
 /** The ⋯ menu's entries in order; Add variants only for an item that belongs to a family. */
