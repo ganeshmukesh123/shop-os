@@ -1,0 +1,46 @@
+import { Button, Table, Text } from "@radix-ui/themes";
+import { uiText } from "../../../../../../../shared/text/strings";
+import { FamilyRowName } from "./components/FamilyRowName";
+import { FAMILY_ROW_TEST_IDS as TEST_IDS, GRID_COLUMN_SPAN } from "./constants";
+import { familyPriceText, familyStockText } from "./familyRowWords";
+import type { IFamilyRowProps } from "./types";
+import { useEscapeToToggle } from "./useEscapeToToggle";
+
+/**
+ * A family of 2 or more items as one row (spec 021 US3): ▸ opens its grid underneath, Esc in the
+ * grid comes back to ▸ (FR-012). Edit family arrives with its dialog (PR 5).
+ */
+export function FamilyRow({ row, isOpen, onToggle, children }: IFamilyRowProps) {
+  const { toggleRef, returnOnEscape } = useEscapeToToggle();
+  return (
+    <>
+      <Table.Row data-testid={TEST_IDS.row}>
+        <Table.RowHeaderCell>
+          <FamilyRowName row={row} isOpen={isOpen} onToggle={onToggle} toggleRef={toggleRef} />
+        </Table.RowHeaderCell>
+        <Table.Cell justify="end">
+          <Text data-testid={TEST_IDS.priceText} size="2">
+            {familyPriceText(row)}
+          </Text>
+        </Table.Cell>
+        <Table.Cell justify="end">
+          <Text data-testid={TEST_IDS.stockText} size="2">
+            {familyStockText(row)}
+          </Text>
+        </Table.Cell>
+        <Table.Cell justify="end">
+          <Button data-testid={TEST_IDS.editFamilyButton} size="2" variant="soft" disabled>
+            {uiText.familyRow.editFamily}
+          </Button>
+        </Table.Cell>
+      </Table.Row>
+      {isOpen && (
+        <Table.Row>
+          <Table.Cell colSpan={GRID_COLUMN_SPAN} onKeyDown={returnOnEscape}>
+            {children}
+          </Table.Cell>
+        </Table.Row>
+      )}
+    </>
+  );
+}
