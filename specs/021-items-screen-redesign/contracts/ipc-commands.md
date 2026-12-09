@@ -2,18 +2,20 @@
 
 Three new commands, added in the five places every command lives in (`shopos-electron-ipc`): the Zod schema in core, the command map type, the handler, the preload allow-list and this contract. Every input is validated in main; money is integer paise and quantity integer thousandths. Existing commands are unchanged.
 
-| Command | Input | Result | Error codes |
-|---|---|---|---|
-| `items.counts` | `{}` | `{ allActive, needsCorrection, families, inactive }` (data-model ItemCounts) | none |
-| `items.listRows` | `{ tile: "allActive" or "needsCorrection" or "families" or "inactive", view: "byFamily" or "flat", query?, limit, offset }` | `{ rows[], total }`, each row an item row or a family row (data-model ItemListRow); `total` counts rows, not items | `INVALID_FIELD` (limit outside 1 to 500, query over 80 characters) |
-| `families.saveEdit` | `{ familyId, family{ name?, categoryId?, brandId?, spec? }, itemChanges[], newValues{}, newItems[] }` (data-model FamilyEditInput) | `{ family, variants[] }` after the commit | `NOT_FOUND`, `DUPLICATE_NAME`, `DUPLICATE_SIGNATURE`, `INVALID_FIELD` (a missing price: `field: "price"`), `INVALID_QUANTITY`, `MERGED`; each with `{ rowKey, field }` when it is about one row |
+| Command             | Input                                                                                                                              | Result                                                                                                             | Error codes                                                                                                                                                                                     |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `items.counts`      | `{}`                                                                                                                               | `{ allActive, needsCorrection, families, inactive }` (data-model ItemCounts)                                       | none                                                                                                                                                                                            |
+| `items.listRows`    | `{ tile: "allActive" or "needsCorrection" or "families" or "inactive", view: "byFamily" or "flat", query?, limit, offset }`        | `{ rows[], total }`, each row an item row or a family row (data-model ItemListRow); `total` counts rows, not items | `INVALID_FIELD` (limit outside 1 to 500, query over 80 characters)                                                                                                                              |
+| `families.saveEdit` | `{ familyId, family{ name?, categoryId?, brandId?, spec? }, itemChanges[], newValues{}, newItems[] }` (data-model FamilyEditInput) | `{ family, variants[] }` after the commit                                                                          | `NOT_FOUND`, `DUPLICATE_NAME`, `DUPLICATE_SIGNATURE`, `INVALID_FIELD` (a missing price: `field: "price"`), `INVALID_QUANTITY`, `MERGED`; each with `{ rowKey, field }` when it is about one row |
 
 ## Rules
 
 **`items.listRows`**
 
 - Without `query`, rows are ordered by name, ignoring case, as `items.list` is today.
-- With `query`, rows follow the search index's rank (research D2). An item match inside a family shows as that family's row, with `matchedVariantId` set. Inactive items are not in the index, so the "Inactive" tile searches names with `LIKE` (research O3). Until PR 3, every row is an item row.
+- With `query`, the rows are the search index's matches in its rank (research D2), then items whose name, item code or a search name contains the text, by name (research O3). Inactive items are not in the index, so the "Inactive" tile gets the second part only. `total` counts every match.
+  - **Now (PR 2):** every row is an item row: each matching item, ranked by its own sales.
+  - **From PR 3 (`view: "byFamily"`):** an item match inside a family shows as that family's row, with `matchedVariantId` set.
 - `view: "flat"` returns item rows only. `view: "byFamily"` folds families of 2 or more items in the tile into one family row each.
 - `tile: "families"` returns family rows only, whatever `view` is.
 

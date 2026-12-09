@@ -4,6 +4,7 @@ import { FamilyService } from "../../services/families";
 import { InventoryService } from "../../services/InventoryService";
 import { MergeService } from "../../services/merge";
 import { SearchService } from "../../services/search";
+import { VariantCodesService } from "../../services/variantCodes";
 import { ItemListRepository } from "./ItemListRepository";
 
 /** Spec 021 T001 and T009: the four tile counts and the paged rows of each tile (research D10). */
@@ -20,6 +21,13 @@ const repository = () => new ItemListRepository(testDb.db, testDb.ctx);
 function addItem(name: string, openingQtyMilli = 5_000) {
   return inventory.createItem({ name, unit: "pcs", pricePaise: 3_500, openingQtyMilli }).item;
 }
+
+const itemCodeOf = (itemId: string): string =>
+  (
+    testDb.sqlite.prepare("select item_code from item_variant where id = ?").get(itemId) as {
+      item_code: string;
+    }
+  ).item_code;
 
 const paintPack = (base: string): NewVariantInput => ({
   axes: { base_type: base, pack_size: "1 L" },
@@ -128,17 +136,6 @@ describe("ItemListRepository.listItemRows", () => {
     expect(puttyKnife?.kind === "item" && puttyKnife.itemCode).toMatch(/^ITM-/);
   });
 
-  it("searches names inside the tile, and takes % and _ literally", () => {
-    ["Teflon Tape", "Tape 50%", "Bib Tap"].forEach((name) => addItem(name));
-
-    const tapeRows = repository().listItemRows({ tile: "allActive", query: "TAPE", ...page });
-    const percentRows = repository().listItemRows({ tile: "allActive", query: "50%", ...page });
-
-    expect(tapeRows.rows.map((row) => row.name)).toEqual(["Tape 50%", "Teflon Tape"]);
-    expect(tapeRows.total).toBe(2);
-    expect(percentRows.rows.map((row) => row.name)).toEqual(["Tape 50%"]);
-  });
-
   it("pages the tile and counts the whole tile in total (analyze A1)", () => {
     ["Bolt", "Nut", "Washer"].forEach((name) => addItem(name));
 
@@ -159,5 +156,45 @@ describe("ItemListRepository rows by id (spec 021 T018)", () => {
     const rows = repository().listItemRowsByIds([tape.id, tubeLight.id, anchor.id], "allActive");
 
     expect(rows.map((row) => row.name)).toEqual(["Teflon Tape", "Anchor switch 6A"]);
+  });
+});
+
+describe("ItemListRepository text search (spec 021 FR-007, spec 001 FR-004)", () => {
+  it("finds text inside a name, ignoring case, and takes % and _ literally", () => {
+    ["Teflon Tape", "Tape 50%", "PVC Pipe 12mm", "Bib Tap"].forEach((name) => addItem(name));
+
+    const names = (query: string) =>
+      repository()
+        .findIdsContaining(query, "allActive")
+        .map((id) => repository().listItemRowsByIds([id], "allActive")[0]?.name);
+
+    expect(names("TAPE")).toEqual(["Tape 50%", "Teflon Tape"]);
+    expect(names("mm")).toEqual(["PVC Pipe 12mm"]);
+    expect(names("50%")).toEqual(["Tape 50%"]);
+    expect(names("_")).toEqual([]);
+  });
+
+  it("finds an item by part of its item code or a search name, in the tile only", () => {
+    const bibTap = addItem("Bib Tap Brass 15mm");
+    const tubeLight = addItem("Tube Light 40W");
+    inventory.updateItem({ id: bibTap.id, active: false });
+    new VariantCodesService(testDb.db, testDb.ctx).setSearchNames({
+      variantIds: [bibTap.id],
+      names: [{ name: "nal", language: "hinglish", kind: "alias" }],
+    });
+
+    expect(repository().findIdsContaining("NAL", "inactive")).toEqual([bibTap.id]);
+    expect(repository().findIdsContaining(itemCodeOf(bibTap.id), "inactive")).toEqual([bibTap.id]);
+    expect(repository().findIdsContaining("nal", "allActive")).toEqual([]);
+    expect(repository().findIdsContaining(itemCodeOf(tubeLight.id), "inactive")).toEqual([]);
+  });
+
+  it("lists every id in the tile, without binding one value per item", () => {
+    const anchor = addItem("Anchor switch 6A");
+    const tubeLight = addItem("Tube Light 40W");
+    inventory.updateItem({ id: tubeLight.id, active: false });
+
+    expect(repository().listTileIds("allActive")).toEqual([anchor.id]);
+    expect(repository().listTileIds("inactive")).toEqual([tubeLight.id]);
   });
 });

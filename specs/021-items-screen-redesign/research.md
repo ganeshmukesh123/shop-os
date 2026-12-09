@@ -4,16 +4,16 @@ Decisions made while planning, each with what was rejected, and the open items t
 
 ## What exists today
 
-| Need | Today | Where |
-|---|---|---|
-| Item list | `items.list`: flat, paged, filters `includeInactive` and `needsCorrection`; searches `display_name LIKE` only | `ItemRepository.list` |
-| Needs-correction count | `countNeedingCorrection()`: active and stock below zero | `ItemRepository` |
-| Search by name, code, alias, typos | In-memory `SearchIndex`, ranked by sales (spec 002 T038), used by `items.search` on the bill | `services/search/SearchService.ts` |
-| Family grid | `families.grid` returns core `buildVariantGrid`'s tabs, rows, columns and cells | `FamilyService.grid` |
-| Arrow keys in a grid | `moveFocusInGrid` skips empty cells (spec 002 research D15) | `renderer/features/billing/VariantGrid/gridKeys.ts` |
-| Edit a family | `families.update`, `families.addVariants`, `variants.update`, `variants.setActive`: **one transaction each** | `FamilyService` |
-| Opening stock for new items | `insertVariants` writes one `opening` movement per item with stock, inside the caller's transaction | `services/families/familyWrites.ts` |
-| Add values to an attribute | `AddVariantsForm` and its draft (`addVariantsDraft.ts`) | `renderer/features/items/AddVariantsForm/` |
+| Need                               | Today                                                                                                         | Where                                               |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Item list                          | `items.list`: flat, paged, filters `includeInactive` and `needsCorrection`; searches `display_name LIKE` only | `ItemRepository.list`                               |
+| Needs-correction count             | `countNeedingCorrection()`: active and stock below zero                                                       | `ItemRepository`                                    |
+| Search by name, code, alias, typos | In-memory `SearchIndex`, ranked by sales (spec 002 T038), used by `items.search` on the bill                  | `services/search/SearchService.ts`                  |
+| Family grid                        | `families.grid` returns core `buildVariantGrid`'s tabs, rows, columns and cells                               | `FamilyService.grid`                                |
+| Arrow keys in a grid               | `moveFocusInGrid` skips empty cells (spec 002 research D15)                                                   | `renderer/features/billing/VariantGrid/gridKeys.ts` |
+| Edit a family                      | `families.update`, `families.addVariants`, `variants.update`, `variants.setActive`: **one transaction each**  | `FamilyService`                                     |
+| Opening stock for new items        | `insertVariants` writes one `opening` movement per item with stock, inside the caller's transaction           | `services/families/familyWrites.ts`                 |
+| Add values to an attribute         | `AddVariantsForm` and its draft (`addVariantsDraft.ts`)                                                       | `renderer/features/items/AddVariantsForm/`          |
 
 ## Decisions
 
@@ -44,6 +44,7 @@ Decisions made while planning, each with what was rejected, and the open items t
   5. refreshes the search index after the commit.
 
   Any refusal throws, so the transaction rolls back and nothing is saved (spec FR-017). The refusal names its row: `{ code, rowKey, field }`.
+
 - **Why**: calling the four existing commands one after another from the screen could leave half an edit saved, for example new prices without the new size, and the owner would not know which part landed.
 - **Rejected**: a renderer "saga" with undo calls (undo of an opening movement would need an opposite movement and leaves records behind), and changing the four existing commands to accept a shared transaction from the screen (IPC has no transactions).
 
@@ -74,19 +75,19 @@ All items of a family share a base unit in every family made by the app today (t
 
 ### D10. Which items count where
 
-| Tile | Counts | Lists |
-|---|---|---|
-| All active items | active, not merged | the same items, families folded in By family |
-| Needs correction | active, stock below zero | those items (a family row shows only them) |
-| Families | families with 2 or more active items | family rows only |
-| Inactive | inactive, not merged | those items |
+| Tile             | Counts                               | Lists                                        |
+| ---------------- | ------------------------------------ | -------------------------------------------- |
+| All active items | active, not merged                   | the same items, families folded in By family |
+| Needs correction | active, stock below zero             | those items (a family row shows only them)   |
+| Families         | families with 2 or more active items | family rows only                             |
+| Inactive         | inactive, not merged                 | those items                                  |
 
 Merged-away items are inactive with `merged_into_id` set; they appear in no tile, as today.
 
 ## Open items
 
-| ID | Question | How it is closed |
-|---|---|---|
-| O1 | Today's rows on a 1,366 × 768 screen, the baseline for SC-002 | **Measured 2026-12-06, before PR 1:** 9 rows fully visible (built app, window content 1,366 × 768, side menu expanded, 60 one-line items; first row at 185 px). Target after PR 2: 12 or more (25% more) |
-| O2 | `items.listRows` and `items.counts` with 50,000 items and 3,000 families on an ordinary PC (NFR-001) | A timing test with generated data in PR 1 and PR 3; an index on `(family_id, is_active)` only if the time is over 0.2 s |
-| O3 | Does the search index return enough matches for a tile that filters most of them out (for example "Inactive" + "anc")? **Closed in PR 2:** `SearchService.search` returns every match (only the bill's `searchRows` cuts to a page), so the tile filter never runs short. Inactive items are not in the index at all, so "Inactive" + a query searches names with `LIKE` |
+| ID  | Question                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | How it is closed                                                                                                                                                                                         |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| O1  | Today's rows on a 1,366 × 768 screen, the baseline for SC-002                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | **Measured 2026-12-06, before PR 1:** 9 rows fully visible (built app, window content 1,366 × 768, side menu expanded, 60 one-line items; first row at 185 px). Target after PR 2: 12 or more (25% more) |
+| O2  | `items.listRows` and `items.counts` with 50,000 items and 3,000 families on an ordinary PC (NFR-001)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | A timing test with generated data in PR 1 and PR 3; an index on `(family_id, is_active)` only if the time is over 0.2 s                                                                                  |
+| O3  | Does the search index return enough matches for a tile that filters most of them out (for example "Inactive" + "anc")? **Closed in PR 2 (#313, after review):** `SearchService.searchVariants` returns every match, kept if in the tile (`listTileIds`), so the tile filter never runs short. Then `findIdsContaining` adds items whose name, item code or search name contains the text (spec 001 FR-004 substring search: "mm" finds "12mm"). Inactive items are not in the index, so "Inactive" is that step only, still by name, code and search name (FR-007). Only ids are held, and one page of rows is read: SQLite binds at most 32,766 values, and a binding per match failed with "too many SQL variables" at 40,001 items (review of #313) |
