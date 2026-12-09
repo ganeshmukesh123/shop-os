@@ -1,6 +1,6 @@
 import { Table } from "@radix-ui/themes";
 import type { IItem } from "@shopos/core";
-import { moveFocusInGrid } from "../../gridKeys";
+import { moveFocusInGrid } from "../../../../../shared/grid/moveFocusInGrid";
 import { GridCell } from "../GridCell";
 import type { IGridTableProps } from "./types";
 import { GRID_TABLE_TEST_IDS as TEST_IDS } from "./constants";
