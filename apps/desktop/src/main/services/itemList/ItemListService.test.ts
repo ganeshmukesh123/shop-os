@@ -1,5 +1,6 @@
 import { createTestDb, type ITestDb } from "../../../../tests/helpers/testDb";
 import { InventoryService } from "../InventoryService";
+import { SearchService } from "../search";
 import { ItemListService } from "./ItemListService";
 
 /** Spec 021 T004 and T012: the service behind items.counts and items.listRows. */
@@ -9,7 +10,7 @@ let inventory: InventoryService;
 
 beforeEach(() => {
   testDb = createTestDb();
-  itemList = new ItemListService(testDb.db, testDb.ctx);
+  itemList = new ItemListService(testDb.db, testDb.ctx, new SearchService(testDb.db, testDb.ctx));
   inventory = new InventoryService(testDb.db, testDb.ctx);
 });
 
