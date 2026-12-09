@@ -1,3 +1,7 @@
+import {
+  DIALOG_FIXED_ENDS_CLASS,
+  DialogScrollBody,
+} from "../../../shared/components/DialogScrollBody";
 import { Button, Dialog, Flex } from "@radix-ui/themes";
 import { uiText } from "../../../shared/text/strings";
 import { BarcodeList } from "./components/BarcodeList";
@@ -16,12 +20,12 @@ export function ItemNamesPanel({ item, onClose }: IItemNamesPanelProps) {
   );
   return (
     <Dialog.Root open onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <Dialog.Content maxWidth="560px">
+      <Dialog.Content className={DIALOG_FIXED_ENDS_CLASS} maxWidth="560px">
         <Dialog.Title>{text.title.replace("{item}", item.name)}</Dialog.Title>
         <Dialog.Description size="2" mb="3">
           {text.description}
         </Dialog.Description>
-        <Flex direction="column" gap="4">
+        <DialogScrollBody gap="4">
           <SearchNameList
             names={codes.names}
             isDisabled={!codes.isEditable}
@@ -33,19 +37,19 @@ export function ItemNamesPanel({ item, onClose }: IItemNamesPanelProps) {
             onChange={codes.setCodes}
           />
           <CodeMessages shared={shared} error={codes.error} />
-          <Flex gap="3" justify="end">
-            <Button size="3" variant="soft" color="gray" onClick={onClose}>
-              {uiText.common.close}
-            </Button>
-            <Button
-              data-testid={TEST_IDS.saveButton}
-              size="3"
-              disabled={!codes.isEditable}
-              onClick={() => void codes.save()}
-            >
-              {text.save}
-            </Button>
-          </Flex>
+        </DialogScrollBody>
+        <Flex gap="3" justify="end">
+          <Button size="3" variant="soft" color="gray" onClick={onClose}>
+            {uiText.common.close}
+          </Button>
+          <Button
+            data-testid={TEST_IDS.saveButton}
+            size="3"
+            disabled={!codes.isEditable}
+            onClick={() => void codes.save()}
+          >
+            {text.save}
+          </Button>
         </Flex>
       </Dialog.Content>
     </Dialog.Root>

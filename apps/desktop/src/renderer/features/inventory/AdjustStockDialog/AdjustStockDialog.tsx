@@ -1,3 +1,7 @@
+import {
+  DIALOG_FIXED_ENDS_CLASS,
+  DialogScrollBody,
+} from "../../../shared/components/DialogScrollBody";
 import { useState } from "react";
 import { Button, Dialog, Flex, RadioGroup, Text, TextArea, TextField } from "@radix-ui/themes";
 import { formatQuantity, parseQuantity, type IItem } from "@shopos/core";
@@ -50,14 +54,19 @@ export function AdjustStockDialog({
 
   return (
     <Dialog.Root open onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <Dialog.Content onCloseAutoFocus={returnFocus} data-testid={TEST_IDS.dialog} maxWidth="440px">
+      <Dialog.Content
+        className={DIALOG_FIXED_ENDS_CLASS}
+        onCloseAutoFocus={returnFocus}
+        data-testid={TEST_IDS.dialog}
+        maxWidth="440px"
+      >
         <Dialog.Title>
           {uiText.adjust.title}: {item.name}
         </Dialog.Title>
         <Dialog.Description data-testid={TEST_IDS.currentStockText} size="2" mb="3">
           Current stock: {formatQuantity(item.stockMilli)} {item.unit}
         </Dialog.Description>
-        <Flex direction="column" gap="3">
+        <DialogScrollBody gap="3">
           <RadioGroup.Root
             value={mode}
             onValueChange={(selectedMode) => setMode(selectedMode as "add" | "set")}
@@ -103,8 +112,8 @@ export function AdjustStockDialog({
               {error}
             </StatusMessage>
           )}
-        </Flex>
-        <Flex gap="3" mt="4" justify="end">
+        </DialogScrollBody>
+        <Flex gap="3" justify="end">
           <Button
             data-testid={TEST_IDS.cancelButton}
             variant="soft"

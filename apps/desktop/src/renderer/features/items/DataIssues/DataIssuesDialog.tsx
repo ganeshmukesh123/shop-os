@@ -1,3 +1,7 @@
+import {
+  DIALOG_FIXED_ENDS_CLASS,
+  DialogScrollBody,
+} from "../../../shared/components/DialogScrollBody";
 import { useState } from "react";
 import { Dialog, Tabs } from "@radix-ui/themes";
 import type { ExceptionStatus } from "@shopos/core";
@@ -18,29 +22,31 @@ export function DataIssuesDialog({ onClose }: IDataIssuesDialogProps) {
   const error = resolving.error ?? issues.error;
   return (
     <Dialog.Root open onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <Dialog.Content maxWidth="820px">
+      <Dialog.Content className={DIALOG_FIXED_ENDS_CLASS} maxWidth="820px">
         <Dialog.Title>{text.title}</Dialog.Title>
         <Dialog.Description size="2" mb="3">
           {text.description}
         </Dialog.Description>
-        {error && (
-          <StatusMessage role="danger" label={text.errorLabel}>
-            {error}
-          </StatusMessage>
-        )}
-        <Tabs.Root value={status} onValueChange={(value) => setStatus(value as ExceptionStatus)}>
-          <Tabs.List>
-            <Tabs.Trigger value="open">{text.openTab}</Tabs.Trigger>
-            <Tabs.Trigger data-testid={TEST_IDS.resolvedTab} value="resolved">
-              {text.resolvedTab}
-            </Tabs.Trigger>
-          </Tabs.List>
-        </Tabs.Root>
-        <IssueTable
-          events={issues.events}
-          resolving={resolving}
-          emptyText={status === "open" ? text.emptyOpen : text.emptyResolved}
-        />
+        <DialogScrollBody>
+          {error && (
+            <StatusMessage role="danger" label={text.errorLabel}>
+              {error}
+            </StatusMessage>
+          )}
+          <Tabs.Root value={status} onValueChange={(value) => setStatus(value as ExceptionStatus)}>
+            <Tabs.List>
+              <Tabs.Trigger value="open">{text.openTab}</Tabs.Trigger>
+              <Tabs.Trigger data-testid={TEST_IDS.resolvedTab} value="resolved">
+                {text.resolvedTab}
+              </Tabs.Trigger>
+            </Tabs.List>
+          </Tabs.Root>
+          <IssueTable
+            events={issues.events}
+            resolving={resolving}
+            emptyText={status === "open" ? text.emptyOpen : text.emptyResolved}
+          />
+        </DialogScrollBody>
       </Dialog.Content>
     </Dialog.Root>
   );

@@ -1,4 +1,8 @@
-import { Dialog, Flex } from "@radix-ui/themes";
+import {
+  DIALOG_FIXED_ENDS_CLASS,
+  DialogScrollBody,
+} from "../../../shared/components/DialogScrollBody";
+import { Dialog } from "@radix-ui/themes";
 import { StatusMessage } from "../../../shared/components/StatusMessage";
 import { uiText } from "../../../shared/text/strings";
 import { ChoiceList } from "./components/ChoiceList";
@@ -21,12 +25,12 @@ export function TintPicker(props: ITintPickerProps) {
   };
   return (
     <Dialog.Root open onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <Dialog.Content maxWidth="640px">
+      <Dialog.Content className={DIALOG_FIXED_ENDS_CLASS} maxWidth="640px">
         <Dialog.Title>{text.title.replace("{product}", title)}</Dialog.Title>
         <Dialog.Description size="2" mb="3">
           {text.description}
         </Dialog.Description>
-        <Flex direction="column" gap="4">
+        <DialogScrollBody gap="4">
           {desk.loadError && (
             <StatusMessage testId={TEST_IDS.errorMessage} role="danger" label={text.errorLabel}>
               {desk.loadError}
@@ -44,7 +48,7 @@ export function TintPicker(props: ITintPickerProps) {
             onChoose={(packId) => void desk.choose({ packId })}
           />
           <FormulaArea desk={desk} customerName={customerName} onAdd={add} />
-        </Flex>
+        </DialogScrollBody>
       </Dialog.Content>
     </Dialog.Root>
   );

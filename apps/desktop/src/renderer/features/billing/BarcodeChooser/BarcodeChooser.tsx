@@ -1,4 +1,8 @@
-import { Button, Dialog, Flex } from "@radix-ui/themes";
+import {
+  DIALOG_FIXED_ENDS_CLASS,
+  DialogScrollBody,
+} from "../../../shared/components/DialogScrollBody";
+import { Button, Dialog } from "@radix-ui/themes";
 import { formatRupees } from "@shopos/core";
 import { uiText } from "../../../shared/text/strings";
 import type { IBarcodeChooserProps } from "./types";
@@ -9,12 +13,16 @@ export function BarcodeChooser({ code, items, onChoose, onClose }: IBarcodeChoos
   const text = uiText.bill.barcode;
   return (
     <Dialog.Root open onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <Dialog.Content data-testid={TEST_IDS.dialog} maxWidth="480px">
+      <Dialog.Content
+        className={DIALOG_FIXED_ENDS_CLASS}
+        data-testid={TEST_IDS.dialog}
+        maxWidth="480px"
+      >
         <Dialog.Title>{text.title.replace("{code}", code)}</Dialog.Title>
         <Dialog.Description size="2" mb="3">
           {text.description}
         </Dialog.Description>
-        <Flex direction="column" gap="2">
+        <DialogScrollBody gap="2">
           {items.map((item, itemIndex) => (
             <Button
               data-testid={TEST_IDS.itemButton}
@@ -27,7 +35,7 @@ export function BarcodeChooser({ code, items, onChoose, onClose }: IBarcodeChoos
               {item.name}: {formatRupees(item.pricePaise)}
             </Button>
           ))}
-        </Flex>
+        </DialogScrollBody>
       </Dialog.Content>
     </Dialog.Root>
   );

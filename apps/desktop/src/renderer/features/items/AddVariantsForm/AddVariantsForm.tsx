@@ -33,41 +33,39 @@ export function AddVariantsForm({ familyId, onClose, onSaved }: IAddVariantsForm
         <Dialog.Description size="2" mb="3">
           {text.addVariants.description}
         </Dialog.Description>
-        <DialogScrollBody>
-          <Flex direction="column" gap="4">
-            {form.detail && (
-              <ValuesStep
-                axisKeys={form.axisKeys}
-                valuesText={form.valuesText}
-                onChange={form.setValues}
-                onPreview={() => void form.preview()}
-              />
-            )}
-            {form.isNoneNew && (
-              <StatusMessage
-                testId={TEST_IDS.noneNewMessage}
-                role="neutral"
-                label={text.addVariants.noneNewLabel}
-              >
-                {text.addVariants.noneNew}
-              </StatusMessage>
-            )}
-            <VariantPreview
-              rows={form.rows}
-              unit={unit}
-              onToggle={form.toggleRow}
-              onPrice={form.setRowPrice}
-              onOpening={form.setRowOpening}
-              onHsn={form.setRowHsn}
+        <DialogScrollBody gap="4">
+          {form.detail && (
+            <ValuesStep
+              axisKeys={form.axisKeys}
+              valuesText={form.valuesText}
+              onChange={form.setValues}
+              onPreview={() => void form.preview()}
             />
-            {form.errors.length > 0 && (
-              <StatusMessage testId={TEST_IDS.errorMessage} role="danger" label={text.errorLabel}>
-                {form.errors.join(" ")}
-              </StatusMessage>
-            )}
-          </Flex>
+          )}
+          {form.isNoneNew && (
+            <StatusMessage
+              testId={TEST_IDS.noneNewMessage}
+              role="neutral"
+              label={text.addVariants.noneNewLabel}
+            >
+              {text.addVariants.noneNew}
+            </StatusMessage>
+          )}
+          <VariantPreview
+            rows={form.rows}
+            unit={unit}
+            onToggle={form.toggleRow}
+            onPrice={form.setRowPrice}
+            onOpening={form.setRowOpening}
+            onHsn={form.setRowHsn}
+          />
+          {form.errors.length > 0 && (
+            <StatusMessage testId={TEST_IDS.errorMessage} role="danger" label={text.errorLabel}>
+              {form.errors.join(" ")}
+            </StatusMessage>
+          )}
         </DialogScrollBody>
-        <Flex gap="3" justify="end" pt="4">
+        <Flex gap="3" justify="end">
           <Button
             data-testid={TEST_IDS.closeButton}
             size="3"

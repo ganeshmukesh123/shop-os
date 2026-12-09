@@ -1,3 +1,7 @@
+import {
+  DIALOG_FIXED_ENDS_CLASS,
+  DialogScrollBody,
+} from "../../../shared/components/DialogScrollBody";
 import { Button, Dialog, Flex, Text, TextField } from "@radix-ui/themes";
 import { formatQuantity } from "@shopos/core";
 import { useReturnFocus } from "../../../shared/hooks/useReturnFocus";
@@ -18,74 +22,81 @@ export function ItemForm({ item, onClose, onDone }: IItemFormProps) {
 
   return (
     <Dialog.Root open onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <Dialog.Content onCloseAutoFocus={returnFocus} data-testid={TEST_IDS.dialog} maxWidth="520px">
+      <Dialog.Content
+        className={DIALOG_FIXED_ENDS_CLASS}
+        onCloseAutoFocus={returnFocus}
+        data-testid={TEST_IDS.dialog}
+        maxWidth="520px"
+      >
         <Dialog.Title>{isEditing ? uiText.form.editTitle : uiText.form.addTitle}</Dialog.Title>
         <Dialog.Description size="2" mb="3">
           Fields marked * are required.
         </Dialog.Description>
-        <Flex
-          direction="column"
-          gap="3"
-          onKeyDown={(keyboardEvent) => {
-            if (
-              keyboardEvent.key === "Enter" &&
-              (keyboardEvent.target as HTMLElement).tagName === "INPUT"
-            )
-              void save();
-          }}
-        >
-          <label>
-            <Text as="div" size="2" weight="bold" mb="1">
-              {uiText.form.name} *
-            </Text>
-            <TextField.Root
-              data-testid={TEST_IDS.itemNameInput}
-              size="3"
-              autoFocus
-              maxLength={120}
-              value={fields.name}
-              placeholder={uiText.placeholders.item.name}
-              onChange={(changeEvent) => fields.setName(changeEvent.target.value)}
-            />
-          </label>
-          <ItemUnitFields fields={fields} />
-          <label>
-            <Text as="div" size="2" weight="bold" mb="1">
-              {uiText.form.price} *
-            </Text>
-            <TextField.Root
-              data-testid={TEST_IDS.sellingPriceInput}
-              size="3"
-              inputMode="decimal"
-              value={fields.priceText}
-              placeholder={uiText.placeholders.item.price}
-              onChange={(changeEvent) => fields.setPriceText(changeEvent.target.value)}
-            />
-          </label>
-          {!isEditing && (
+        <DialogScrollBody>
+          <Flex
+            direction="column"
+            gap="3"
+            onKeyDown={(keyboardEvent) => {
+              if (
+                keyboardEvent.key === "Enter" &&
+                (keyboardEvent.target as HTMLElement).tagName === "INPUT"
+              )
+                void save();
+            }}
+          >
             <label>
               <Text as="div" size="2" weight="bold" mb="1">
-                {uiText.form.opening}
+                {uiText.form.name} *
               </Text>
               <TextField.Root
-                data-testid={TEST_IDS.openingQuantityInput}
+                data-testid={TEST_IDS.itemNameInput}
                 size="3"
-                inputMode="decimal"
-                value={fields.openingText}
-                onChange={(changeEvent) => fields.setOpeningText(changeEvent.target.value)}
-                placeholder="0"
+                autoFocus
+                maxLength={120}
+                value={fields.name}
+                placeholder={uiText.placeholders.item.name}
+                onChange={(changeEvent) => fields.setName(changeEvent.target.value)}
               />
             </label>
-          )}
-          {item && (
-            <Text data-testid={TEST_IDS.currentStockText} size="2" color="gray">
-              Current stock {formatQuantity(item.stockMilli)} {item.unit}. Use “
-              {uiText.items.adjust}” to change stock.
-            </Text>
-          )}
-          <ItemFormMessages errors={errors} duplicateItems={duplicateItems} />
-        </Flex>
-        <Flex gap="3" mt="4" justify="end">
+            <ItemUnitFields fields={fields} />
+            <label>
+              <Text as="div" size="2" weight="bold" mb="1">
+                {uiText.form.price} *
+              </Text>
+              <TextField.Root
+                data-testid={TEST_IDS.sellingPriceInput}
+                size="3"
+                inputMode="decimal"
+                value={fields.priceText}
+                placeholder={uiText.placeholders.item.price}
+                onChange={(changeEvent) => fields.setPriceText(changeEvent.target.value)}
+              />
+            </label>
+            {!isEditing && (
+              <label>
+                <Text as="div" size="2" weight="bold" mb="1">
+                  {uiText.form.opening}
+                </Text>
+                <TextField.Root
+                  data-testid={TEST_IDS.openingQuantityInput}
+                  size="3"
+                  inputMode="decimal"
+                  value={fields.openingText}
+                  onChange={(changeEvent) => fields.setOpeningText(changeEvent.target.value)}
+                  placeholder="0"
+                />
+              </label>
+            )}
+            {item && (
+              <Text data-testid={TEST_IDS.currentStockText} size="2" color="gray">
+                Current stock {formatQuantity(item.stockMilli)} {item.unit}. Use “
+                {uiText.items.adjust}” to change stock.
+              </Text>
+            )}
+            <ItemFormMessages errors={errors} duplicateItems={duplicateItems} />
+          </Flex>
+        </DialogScrollBody>
+        <Flex gap="3" justify="end">
           <Button
             data-testid={TEST_IDS.cancelButton}
             variant="soft"
