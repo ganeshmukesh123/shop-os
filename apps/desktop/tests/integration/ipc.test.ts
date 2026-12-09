@@ -25,11 +25,12 @@ import { createTestDb } from "../helpers/testDb";
 let handlers: Handlers;
 beforeEach(() => {
   const testDb = createTestDb();
+  const search = new SearchService(testDb.db, testDb.ctx);
   handlers = createHandlers(
     {
       inventory: new InventoryService(testDb.db, testDb.ctx),
-      itemList: new ItemListService(testDb.db, testDb.ctx),
-      search: new SearchService(testDb.db, testDb.ctx),
+      itemList: new ItemListService(testDb.db, testDb.ctx, search),
+      search,
       catalogue: new CatalogueService(testDb.db, testDb.ctx),
       families: new FamilyService(testDb.db, testDb.ctx),
       barcodes: new BarcodeService(testDb.db, testDb.ctx),
