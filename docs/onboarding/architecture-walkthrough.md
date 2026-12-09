@@ -97,15 +97,15 @@ Screen --> typed API --> IPC handler --> Service --> Repository --> SQLite
 Example: save bill C1/26-27/000123  (2.5 m wire + 3 MCB = ₹850.00)
 ```
 
-| Layer        | Folder                               | Knows about                 | Must NOT know about |
-| ------------ | ------------------------------------ | --------------------------- | ------------------- |
-| Core         | `packages/core/src`                  | numbers, strings, Zod       | Electron, DB, React |
-| Renderer     | `apps/desktop/src/renderer`          | React, Radix, core          | DB, Node, main      |
-| Preload      | `apps/desktop/src/preload`           | `ipcRenderer`, command list | everything else     |
-| IPC          | `apps/desktop/src/main/ipc`          | services, Zod schemas       | SQL                 |
-| Services     | `apps/desktop/src/main/services`     | repositories, core          | IPC, React          |
-| Repositories | `apps/desktop/src/main/repositories` | Drizzle, schema             | IPC, UI             |
-| App shell    | `apps/desktop/src/main/app`          | Electron APIs, wiring       | business rules      |
+| Layer | Folder | Knows about | Must NOT know about |
+|---|---|---|---|
+| Core | `packages/core/src` | numbers, strings, Zod | Electron, DB, React |
+| Renderer | `apps/desktop/src/renderer` | React, Radix, core | DB, Node, main |
+| Preload | `apps/desktop/src/preload` | `ipcRenderer`, command list | everything else |
+| IPC | `apps/desktop/src/main/ipc` | services, Zod schemas | SQL |
+| Services | `apps/desktop/src/main/services` | repositories, core | IPC, React |
+| Repositories | `apps/desktop/src/main/repositories` | Drizzle, schema | IPC, UI |
+| App shell | `apps/desktop/src/main/app` | Electron APIs, wiring | business rules |
 
 These boundaries are **enforced by ESLint** (`no-restricted-imports` in
 `eslint.config.js`): core cannot import Electron or the DB, and the renderer
@@ -159,17 +159,17 @@ Most design choices in the code exist to protect these rules (full text in
 `.specify/memory/constitution.md`). When code looks over-careful, it is usually
 one of these.
 
-| Rule                                                            | Where it is enforced in code                                                                         |
-| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Money is integer **paise**, quantity integer **thousandths**    | `core/money.ts`, `core/quantity.ts`, Zod `int()`                                                     |
+| Rule | Where it is enforced in code |
+|---|---|
+| Money is integer **paise**, quantity integer **thousandths** | `core/money.ts`, `core/quantity.ts`, Zod `int()` |
 | Saved bills, lines, stock movements are never edited or deleted | SQL triggers (`drizzle/0001`, `0013`, `0014`; for 002 rows `0020`, `0022`), insert-only repositories |
-| Bill + lines + stock movements save in ONE transaction          | `BillingService.saveBill`                                                                            |
-| Print only after the commit                                     | `PrintService` reads, never writes; screen prints from `BillView`                                    |
-| Stock = sum of movements                                        | `StockRepository.append` + `ItemRepository.addStockDelta` together                                   |
-| Bill numbers consecutive, unique per FY, at most 16 chars       | `number_series` upsert, unique indexes, `validateNumberTemplate`                                     |
-| Every table has UUID `id`, `business_id`, `shop_id`             | `base` columns in `schema.ts`                                                                        |
-| Back up only with SQLite's online backup API                    | `sqlite.backup()` in `BackupService` and `startupSafety`                                             |
-| Business rules in core only                                     | ESLint layering                                                                                      |
+| Bill + lines + stock movements save in ONE transaction | `BillingService.saveBill` |
+| Print only after the commit | `PrintService` reads, never writes; screen prints from `BillView` |
+| Stock = sum of movements | `StockRepository.append` + `ItemRepository.addStockDelta` together |
+| Bill numbers consecutive, unique per FY, at most 16 chars | `number_series` upsert, unique indexes, `validateNumberTemplate` |
+| Every table has UUID `id`, `business_id`, `shop_id` | `base` columns in `schema.ts` |
+| Back up only with SQLite's online backup API | `sqlite.backup()` in `BackupService` and `startupSafety` |
+| Business rules in core only | ESLint layering |
 
 Why integers? Floating point cannot hold 0.1 exactly:
 
@@ -219,14 +219,14 @@ Section 4.10 describes the feature 002 folders.
 
 ### 4.1 `money.ts`
 
-| Function                          | What it does                             | Example                     |
-| --------------------------------- | ---------------------------------------- | --------------------------- |
-| `mulQtyRate(qtyMilli, ratePaise)` | qty x rate, half up, via `BigInt`        | `2500, 12050 -> 30125`      |
-| `percentOfPaise(paise, bp)`       | percent in basis points, half up         | `54960, 1000 (10%) -> 5496` |
-| `roundBillTotal(total, on)`       | nearest rupee, 50 paise and up rounds up | `84960 -> +40, 85000`       |
-| `formatRupees(paise)`             | Indian grouping                          | `10000000 -> ₹1,00,000.00`  |
-| `parseRupees(text)`               | form text to paise, `null` if bad        | `"1,234.50" -> 123450`      |
-| `paiseToInput(paise)`             | paise to form text                       | `12050 -> "120.50"`         |
+| Function | What it does | Example |
+|---|---|---|
+| `mulQtyRate(qtyMilli, ratePaise)` | qty x rate, half up, via `BigInt` | `2500, 12050 -> 30125` |
+| `percentOfPaise(paise, bp)` | percent in basis points, half up | `54960, 1000 (10%) -> 5496` |
+| `roundBillTotal(total, on)` | nearest rupee, 50 paise and up rounds up | `84960 -> +40, 85000` |
+| `formatRupees(paise)` | Indian grouping | `10000000 -> ₹1,00,000.00` |
+| `parseRupees(text)` | form text to paise, `null` if bad | `"1,234.50" -> 123450` |
+| `paiseToInput(paise)` | paise to form text | `12050 -> "120.50"` |
 
 `BigInt` is used inside multiplication so that `qty x rate` cannot lose
 precision before the division. Every result passes `assertPaise`
@@ -398,14 +398,14 @@ family "Supreme PVC Pipe"   attributes: size, pressure
   `-- variant 2 inch 6 kg   ITM-0004  ₹260.00  stock 4
 ```
 
-| Folder                | Main functions                                                                           | What they decide                                                                                                                                                 |
-| --------------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `catalogue/`          | `generateVariantCombinations`, `buildAxisSignature`, `buildVariantGrid`, `renderTitle`   | At most 4 attributes and 500 combinations; one signature per combination; the grid's rows, columns and tabs; a variant's name from the category's title template |
-| `search/`             | `normaliseSearchText`, `editDistanceWithin`, `rankSearchMatches`, `findLikelyDuplicates` | Search tiers (code, whole word, prefix, typo); one row per family; 90-day sales order; "same attributes" or "similar name" duplicates                            |
-| `tinting/`            | `resolveTintFormula`, `tintLinePrice`, `tintChargeFor`, `tintCostPaise`, `tintMixText`   | Which base can and formula version; shade price, or base + tint charge; cost of a tinted can (unknown if a price is missing)                                     |
-| `units/`              | `convertToBaseMilli`                                                                     | 2 roll × 90 m = 180 m, in integer thousandths                                                                                                                    |
-| `import/`             | `readItemImportRows`, `readShadeImportRows`, `findImportDuplicates`                      | The file's columns, one error per bad cell with its row                                                                                                          |
-| `labels/`, `barcode/` | `shelfTagOf`, `encodeCode128B`                                                           | Label text; the bars of a Code 128 barcode                                                                                                                       |
+| Folder | Main functions | What they decide |
+|---|---|---|
+| `catalogue/` | `generateVariantCombinations`, `buildAxisSignature`, `buildVariantGrid`, `renderTitle` | At most 4 attributes and 500 combinations; one signature per combination; the grid's rows, columns and tabs; a variant's name from the category's title template |
+| `search/` | `normaliseSearchText`, `editDistanceWithin`, `rankSearchMatches`, `findLikelyDuplicates` | Search tiers (code, whole word, prefix, typo); one row per family; 90-day sales order; "same attributes" or "similar name" duplicates |
+| `tinting/` | `resolveTintFormula`, `tintLinePrice`, `tintChargeFor`, `tintCostPaise`, `tintMixText` | Which base can and formula version; shade price, or base + tint charge; cost of a tinted can (unknown if a price is missing) |
+| `units/` | `convertToBaseMilli` | 2 roll × 90 m = 180 m, in integer thousandths |
+| `import/` | `readItemImportRows`, `readShadeImportRows`, `findImportDuplicates` | The file's columns, one error per bad cell with its row |
+| `labels/`, `barcode/` | `shelfTagOf`, `encodeCode128B` | Label text; the bars of a Code 128 barcode |
 
 `code-walkthroughs.md` W26 to W42 follow each of these flows through the code.
 
@@ -457,42 +457,42 @@ Every table has `id` (UUID v7, time-ordered), `business_id`, `shop_id`,
   backup_log   (every backup attempt)
 ```
 
-| Table             | Holds                                                                                                      | Example row (short)                                                     |
-| ----------------- | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `item_family`     | the product's family: kind, brand, category, attribute keys                                                | `name "MCB 16A"`, or `"Supreme PVC Pipe", axes [size, pressure]`        |
-| `item_variant`    | sellable item: code, attributes and signature, unit, prices, declared size, cached stock, `merged_into_id` | `ITM-0002, pcs, 18320, stock 7000`                                      |
-| `location`        | where stock sits; one seeded "Shop floor"                                                                  | `kind shop_floor`                                                       |
-| `stock_movement`  | every stock change, append-only                                                                            | `sale, qty 3000, from shop floor, doc bill/…`                           |
-| `bill`            | bill header, plus the doc title and time zone used when saved                                              | `C1/26-27/000123, subtotal 84960, round +40, total 85000, Asia/Kolkata` |
-| `bill_line`       | lines with name/unit **snapshots**                                                                         | `line 1, "Copper wire…", 2500 x 12050`                                  |
-| `bill_tender`     | how it was paid (a label today)                                                                            | `mode cash, 85000, status label`                                        |
-| `number_series`   | counter per counter+FY                                                                                     | `C1, 26-27, last_seq 123`                                               |
-| `bill_number_gap` | numbers lost in a restore; confirmed or a guess                                                            | `seq 121..126, lost_in_restore, is_estimated 0`                         |
-| `shop_profile`    | settings, device id                                                                                        | `C1, "{series}/{fy}/{seq}", Asia/Kolkata`                               |
-| `draft_bill`      | crash-recovery JSON                                                                                        | `{clientBillId, draft, ...}`                                            |
-| `backup_log`      | backup history                                                                                             | `ok, path …/shopos-20261122-143000.sqlite`                              |
+| Table | Holds | Example row (short) |
+|---|---|---|
+| `item_family` | the product's family: kind, brand, category, attribute keys | `name "MCB 16A"`, or `"Supreme PVC Pipe", axes [size, pressure]` |
+| `item_variant` | sellable item: code, attributes and signature, unit, prices, declared size, cached stock, `merged_into_id` | `ITM-0002, pcs, 18320, stock 7000` |
+| `location` | where stock sits; one seeded "Shop floor" | `kind shop_floor` |
+| `stock_movement` | every stock change, append-only | `sale, qty 3000, from shop floor, doc bill/…` |
+| `bill` | bill header, plus the doc title and time zone used when saved | `C1/26-27/000123, subtotal 84960, round +40, total 85000, Asia/Kolkata` |
+| `bill_line` | lines with name/unit **snapshots** | `line 1, "Copper wire…", 2500 x 12050` |
+| `bill_tender` | how it was paid (a label today) | `mode cash, 85000, status label` |
+| `number_series` | counter per counter+FY | `C1, 26-27, last_seq 123` |
+| `bill_number_gap` | numbers lost in a restore; confirmed or a guess | `seq 121..126, lost_in_restore, is_estimated 0` |
+| `shop_profile` | settings, device id | `C1, "{series}/{fy}/{seq}", Asia/Kolkata` |
+| `draft_bill` | crash-recovery JSON | `{clientBillId, draft, ...}` |
+| `backup_log` | backup history | `ok, path …/shopos-20261122-143000.sqlite` |
 
 Tables added by feature 002:
 
-| Table                               | Holds                                                                          | Example row (short)                     |
-| ----------------------------------- | ------------------------------------------------------------------------------ | --------------------------------------- |
-| `uom`                               | the shop's units                                                               | `roll`, `metre`, `ml`                   |
-| `attribute_def`                     | the variant attributes a family may use                                        | `size`, `pack_size`, `base_type`        |
-| `brand`, `category`                 | catalogue; a category has a title template, default unit and HSN, up to 4 deep | `Asian Paints`; `Pipes > PVC`           |
-| `price_tier`, `item_price`          | price lists (Retail = the variant's own price)                                 | seeded tiers                            |
-| `movement_type`                     | the movement reasons and their rules                                           | `sale out, needs a bill`                |
-| `unit_conversion`                   | another unit of a variant                                                      | `roll = 90000 milli metre`              |
-| `item_barcode`                      | barcodes of a variant (may be shared)                                          | `8901234567890, manufacturer`           |
-| `item_search_name`                  | other names a variant is searched by                                           | `"pipe 1 inch", hinglish`               |
-| `item_batch`                        | batches of a variant                                                           | -                                       |
-| `item_sales_stat`                   | bills per variant in the last 90 days (search order)                           | `MCB 16A, 41`                           |
-| `item_merge_log`                    | each merge and reversal, with what moved                                       | `merge, pvc → Supreme, 30 days`         |
-| `exception_event`                   | data issues for the owner                                                      | `duplicate_barcode, open`               |
-| `tint_shade`                        | shade-card or custom shades                                                    | `Sky Blue (library)`, `C-0001 (custom)` |
-| `tint_formula`, `tint_formula_line` | a shade's mix per base can, versioned                                          | `v2, Base 1 4 L: Blue 4 ml`             |
-| `tint_shade_price`                  | a shade's own price on a can                                                   | `₹1,600`                                |
-| `tint_charge_rule`                  | tint charge per declared pack size                                             | `4 L → ₹60.00`                          |
-| `bill_line_tint`                    | the colorants of a tinted bill line, with cost                                 | `Blue 4000 milli ml`                    |
+| Table | Holds | Example row (short) |
+|---|---|---|
+| `uom` | the shop's units | `roll`, `metre`, `ml` |
+| `attribute_def` | the variant attributes a family may use | `size`, `pack_size`, `base_type` |
+| `brand`, `category` | catalogue; a category has a title template, default unit and HSN, up to 4 deep | `Asian Paints`; `Pipes > PVC` |
+| `price_tier`, `item_price` | price lists (Retail = the variant's own price) | seeded tiers |
+| `movement_type` | the movement reasons and their rules | `sale out, needs a bill` |
+| `unit_conversion` | another unit of a variant | `roll = 90000 milli metre` |
+| `item_barcode` | barcodes of a variant (may be shared) | `8901234567890, manufacturer` |
+| `item_search_name` | other names a variant is searched by | `"pipe 1 inch", hinglish` |
+| `item_batch` | batches of a variant | - |
+| `item_sales_stat` | bills per variant in the last 90 days (search order) | `MCB 16A, 41` |
+| `item_merge_log` | each merge and reversal, with what moved | `merge, pvc → Supreme, 30 days` |
+| `exception_event` | data issues for the owner | `duplicate_barcode, open` |
+| `tint_shade` | shade-card or custom shades | `Sky Blue (library)`, `C-0001 (custom)` |
+| `tint_formula`, `tint_formula_line` | a shade's mix per base can, versioned | `v2, Base 1 4 L: Blue 4 ml` |
+| `tint_shade_price` | a shade's own price on a can | `₹1,600` |
+| `tint_charge_rule` | tint charge per declared pack size | `4 L → ₹60.00` |
+| `bill_line_tint` | the colorants of a tinted bill line, with cost | `Blue 4000 milli ml` |
 
 `bill_line` gained the typed unit and quantity (`2 roll`), and for a tinted
 can the formula, tint charge and cost. `shop_profile` gained `theme`.
@@ -520,17 +520,17 @@ UNIQUE (shop_id, client_bill_id)      idempotent save
 
 Immutability triggers (`RAISE(ABORT, ...)`):
 
-| Table                               | Update                                                                               | Delete |
-| ----------------------------------- | ------------------------------------------------------------------------------------ | ------ |
-| `bill`                              | only `posted -> cancelled` with every other column equal (`bill_only_cancel_update`) | never  |
-| `bill_line`                         | never                                                                                | never  |
-| `bill_tender`                       | never                                                                                | never  |
-| `stock_movement`                    | never                                                                                | never  |
-| `bill_number_gap`                   | never                                                                                | never  |
-| `bill_line_tint`                    | never                                                                                | never  |
-| `item_merge_log`                    | never (a reversal is a new row, at most one per merge)                               | never  |
-| `tint_formula`, `tint_formula_line` | never once a bill uses the formula ("save a new version")                            | same   |
-| `exception_event`                   | only `open -> resolved`                                                              | -      |
+| Table | Update | Delete |
+|---|---|---|
+| `bill` | only `posted -> cancelled` with every other column equal (`bill_only_cancel_update`) | never |
+| `bill_line` | never | never |
+| `bill_tender` | never | never |
+| `stock_movement` | never | never |
+| `bill_number_gap` | never | never |
+| `bill_line_tint` | never | never |
+| `item_merge_log` | never (a reversal is a new row, at most one per merge) | never |
+| `tint_formula`, `tint_formula_line` | never once a bill uses the formula ("save a new version") | same |
+| `exception_event` | only `open -> resolved` | - |
 
 ```
 UPDATE bill SET total_paise = 80000 WHERE ...
@@ -577,11 +577,7 @@ feature 002 got the same rows from migrations 0016 (attributes, units), 0018
 (price tiers) and 0019 (lookup rows). Every later start reads those ids back.
 
 ```ts
-interface Ctx {
-  businessId: string;
-  shopId: string;
-  deviceId: string;
-}
+interface Ctx { businessId: string; shopId: string; deviceId: string }
 ```
 
 Every repository takes `ICtx` in its constructor and stamps these ids on each
@@ -600,38 +596,38 @@ open transaction, so a service can put several repositories in one transaction.
 type Handle = DB | <the transaction object Drizzle passes in>
 ```
 
-| Repository                   | Tables                                                            | Main methods                                                                                                                  |
-| ---------------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `ItemRepository`             | `item_family`, `item_variant`                                     | `create`, `update`, `get`, `list`, `findActiveByName`, `addStockDelta`, `countNeedingCorrection`                              |
-| `StockRepository`            | `stock_movement`, `location`                                      | `append` (no update/delete!), `sumForItem`, `forItem`, `forBill`, `all`                                                       |
-| `BillRepository`             | `bill`, `bill_line`, `bill_tender`, `number_series`, `draft_bill` | `nextSeq`, `insertBill`, `insertLines`, `findByClientBillId`, `get`, `saveDraft`, `loadDraft`, `clearDraft`; exports `toBill` |
-| `BillSearchRepository`       | `bill`, `bill_tender`                                             | `list` (filters, newest first, page of at most 500)                                                                           |
-| `BillCancelRepository`       | `bill`                                                            | `markCancelled` (the only UPDATE a saved bill may get)                                                                        |
-| `SettingsRepository`         | `shop_profile`                                                    | `get`, `update`                                                                                                               |
-| `BillClockRepository`        | `bill`                                                            | `lastBilledAt`                                                                                                                |
-| `NumberGapRepository`        | `number_series`, `bill_number_gap`                                | `ensureSeries`, `recordGap`, `setLastSeq`                                                                                     |
-| `BackupLogRepository`        | `backup_log`                                                      | `append`, `lastSucceeded`, `lastAttempt`                                                                                      |
-| `BackupInspectionRepository` | a backup FILE (raw better-sqlite3)                                | `readNumberingSettings`, `latestFinancialYear`, `lastSeq` (works on old schemas too)                                          |
+| Repository | Tables | Main methods |
+|---|---|---|
+| `ItemRepository` | `item_family`, `item_variant` | `create`, `update`, `get`, `list`, `findActiveByName`, `addStockDelta`, `countNeedingCorrection` |
+| `StockRepository` | `stock_movement`, `location` | `append` (no update/delete!), `sumForItem`, `forItem`, `forBill`, `all` |
+| `BillRepository` | `bill`, `bill_line`, `bill_tender`, `number_series`, `draft_bill` | `nextSeq`, `insertBill`, `insertLines`, `findByClientBillId`, `get`, `saveDraft`, `loadDraft`, `clearDraft`; exports `toBill` |
+| `BillSearchRepository` | `bill`, `bill_tender` | `list` (filters, newest first, page of at most 500) |
+| `BillCancelRepository` | `bill` | `markCancelled` (the only UPDATE a saved bill may get) |
+| `SettingsRepository` | `shop_profile` | `get`, `update` |
+| `BillClockRepository` | `bill` | `lastBilledAt` |
+| `NumberGapRepository` | `number_series`, `bill_number_gap` | `ensureSeries`, `recordGap`, `setLastSeq` |
+| `BackupLogRepository` | `backup_log` | `append`, `lastSucceeded`, `lastAttempt` |
+| `BackupInspectionRepository` | a backup FILE (raw better-sqlite3) | `readNumberingSettings`, `latestFinancialYear`, `lastSeq` (works on old schemas too) |
 
 Feature 002 added these (each in its own folder):
 
-| Repository                                  | Tables                                                                | Main methods                                                                                                                         |
-| ------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `CatalogueRepository`                       | `uom`, `brand`, `category`                                            | `listUnits`, `hasUnit`, `listBrands`, `insertBrand`, `listCategoryRows`, `insertCategory`, `updateCategory`                          |
-| `FamilyRepository`                          | `item_family`, `item_variant`                                         | `getFamily`, `listVariants`, `getVariant`, `insertFamily`, `insertVariant`, `updateVariant`, `setVariantActive`, `hasFamilyNamed`    |
-| `ConversionRepository` (same folder)        | `unit_conversion`                                                     | `listFor`, `replace`                                                                                                                 |
-| `BarcodeRepository`, `SearchNameRepository` | `item_barcode`, `item_search_name`                                    | `listFor`, `replaceFor`; `ownersOf(code)`                                                                                            |
-| `VariantCodesRepository`                    | barcodes + search names                                               | `moveNoncolliding` (merge), `restore` (reversal)                                                                                     |
-| `SearchSourceRepository`                    | variants, names, codes, sales                                         | `entries`, `familyOf`, `billCounts`: what the search index is built from                                                             |
-| `SalesStatRepository`                       | `item_sales_stat`                                                     | `recordSale`, `recompute`                                                                                                            |
-| `DuplicateCandidateRepository`              | `item_variant`                                                        | `candidatesFor(name, brand)`                                                                                                         |
-| `MergeRepository`                           | `item_merge_log`, `stock_movement`, `item_batch`                      | `balancesOf`, `insertLog`, `moveStock`, `setMergedInto`, `getLog`, `isReversed`                                                      |
-| `HistoryRepository`                         | `stock_movement` + `bill` + `item_merge_log`                          | `eventsOf`, `mergedVariants`                                                                                                         |
-| `ExceptionRepository`                       | `exception_event`                                                     | `openOnce`, `list`, `get`, `resolve`                                                                                                 |
-| `TintRepository`                            | `tint_shade`, `tint_formula`, `tint_formula_line`, `tint_shade_price` | `searchShades`, `insertShade`, `formulasFor`, `highestVersion`, `insertFormula`, `shadePrice`, `customShadesFor`, `findLibraryShade` |
-| `TintChargeRepository` (same folder)        | `tint_charge_rule`                                                    | `listCharges`, `replaceCharges`                                                                                                      |
-| `BillTintRepository`                        | `bill_line_tint`                                                      | `insertColorants`, `tintedLinesFor`                                                                                                  |
-| `ImportRepository`                          | families, variants, shades                                            | `existing`, `liveVariantIds`, `tintCatalogue`                                                                                        |
+| Repository | Tables | Main methods |
+|---|---|---|
+| `CatalogueRepository` | `uom`, `brand`, `category` | `listUnits`, `hasUnit`, `listBrands`, `insertBrand`, `listCategoryRows`, `insertCategory`, `updateCategory` |
+| `FamilyRepository` | `item_family`, `item_variant` | `getFamily`, `listVariants`, `getVariant`, `insertFamily`, `insertVariant`, `updateVariant`, `setVariantActive`, `hasFamilyNamed` |
+| `ConversionRepository` (same folder) | `unit_conversion` | `listFor`, `replace` |
+| `BarcodeRepository`, `SearchNameRepository` | `item_barcode`, `item_search_name` | `listFor`, `replaceFor`; `ownersOf(code)` |
+| `VariantCodesRepository` | barcodes + search names | `moveNoncolliding` (merge), `restore` (reversal) |
+| `SearchSourceRepository` | variants, names, codes, sales | `entries`, `familyOf`, `billCounts`: what the search index is built from |
+| `SalesStatRepository` | `item_sales_stat` | `recordSale`, `recompute` |
+| `DuplicateCandidateRepository` | `item_variant` | `candidatesFor(name, brand)` |
+| `MergeRepository` | `item_merge_log`, `stock_movement`, `item_batch` | `balancesOf`, `insertLog`, `moveStock`, `setMergedInto`, `getLog`, `isReversed` |
+| `HistoryRepository` | `stock_movement` + `bill` + `item_merge_log` | `eventsOf`, `mergedVariants` |
+| `ExceptionRepository` | `exception_event` | `openOnce`, `list`, `get`, `resolve` |
+| `TintRepository` | `tint_shade`, `tint_formula`, `tint_formula_line`, `tint_shade_price` | `searchShades`, `insertShade`, `formulasFor`, `highestVersion`, `insertFormula`, `shadePrice`, `customShadesFor`, `findLibraryShade` |
+| `TintChargeRepository` (same folder) | `tint_charge_rule` | `listCharges`, `replaceCharges` |
+| `BillTintRepository` | `bill_line_tint` | `insertColorants`, `tintedLinesFor` |
+| `ImportRepository` | families, variants, shades | `existing`, `liveVariantIds`, `tintCatalogue` |
 
 ### 6.1 Name translation (example: `BillRepository.toBill`)
 
@@ -693,12 +689,12 @@ search "mcb"  ->  "MCB 16A", "MCB 32A"    (start with "mcb")
 Each tile is one `WHERE` (research D10), so the count and the page always use
 the same rule:
 
-| Tile             | Rule                                          | Example               |
-| ---------------- | --------------------------------------------- | --------------------- |
-| All active items | active, not merged                            | Anchor switch 6A      |
-| Needs correction | active, stock below zero                      | Putty Knife at -1 pcs |
-| Families         | items of families with 2 or more active items | the 3 Apex packs      |
-| Inactive         | inactive, not merged                          | Tube Light 40W        |
+| Tile | Rule | Example |
+|---|---|---|
+| All active items | active, not merged | Anchor switch 6A |
+| Needs correction | active, stock below zero | Putty Knife at -1 pcs |
+| Families | items of families with 2 or more active items | the 3 Apex packs |
+| Inactive | inactive, not merged | Tube Light 40W |
 
 A merged-away item is in no tile: it comes back only through the Merge log
 (W34). Paging is in SQL, so "Inactive" with 205 items gives 200 rows and
@@ -763,20 +759,20 @@ main/services/                (one folder per service, tests beside it)
 `-- labels/                  label HTML, PDF and print          (002)
 ```
 
-| Service                                                       | Writes in one transaction                                                                                             | Core rules used                                                                                              |
-| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `InventoryService.createItem`                                 | family + variant + `opening` movement + cached stock                                                                  | `assertQuantity`, `defaultAllowsDecimal`                                                                     |
-| `InventoryService.adjustStock`                                | `adjustment` movement + cached stock                                                                                  | `assertQuantity`                                                                                             |
-| `BillingService.saveBill`                                     | number, bill, tender, lines, `sale` movements (colorants of tinted cans too), cached stock, 90-day sales, clear draft | `computeBill`, `roundBillTotal`, `businessDateOf`, `formatBillNumber`, `convertToBaseMilli`, `tintLinePrice` |
-| `BillingService.cancelBill`                                   | bill posted → cancelled, `sale_cancel` movements (to the survivor of a merged item), stock given back, 90-day sales   | none (reason required)                                                                                       |
-| `FamilyService.create` / `addVariants`                        | family + variants + `opening` movements                                                                               | `generateVariantCombinations`, `buildAxisSignature`, `renderTitle`                                           |
-| `MergeService.merge` / `reverse`                              | merge log, `merge_out`/`merge_in` movements, codes moved, item marked merged                                          | none (reason required; 30-day window)                                                                        |
-| `VariantCodesService.setBarcodes`                             | barcodes, `duplicate_barcode` issue                                                                                   | `isValidBarcode`                                                                                             |
-| `TintService.saveCustomShade` / `saveVersion` / `saveCharges` | shade + formula v1 / next version / every charge rule                                                                 | `resolveTintFormula` (on resolve)                                                                            |
-| `ImportService.commitItems` / `commitShades`                  | the whole file                                                                                                        | `readItemImportRows`, `readShadeImportRows`                                                                  |
-| `SettingsService.update`                                      | profile row                                                                                                           | `validateNumberTemplate`                                                                                     |
-| `BackupService.run`                                           | `backup_log` row (backup itself is a file)                                                                            | none                                                                                                         |
-| `restoreWithNumbering`                                        | on a prepared copy: series + gap + counter                                                                            | `planNumberGap`, `parseBillNumber`, `assertNotBeforeBackupYear`, `assertNotAfterCurrentYear`                 |
+| Service | Writes in one transaction | Core rules used |
+|---|---|---|
+| `InventoryService.createItem` | family + variant + `opening` movement + cached stock | `assertQuantity`, `defaultAllowsDecimal` |
+| `InventoryService.adjustStock` | `adjustment` movement + cached stock | `assertQuantity` |
+| `BillingService.saveBill` | number, bill, tender, lines, `sale` movements (colorants of tinted cans too), cached stock, 90-day sales, clear draft | `computeBill`, `roundBillTotal`, `businessDateOf`, `formatBillNumber`, `convertToBaseMilli`, `tintLinePrice` |
+| `BillingService.cancelBill` | bill posted → cancelled, `sale_cancel` movements (to the survivor of a merged item), stock given back, 90-day sales | none (reason required) |
+| `FamilyService.create` / `addVariants` | family + variants + `opening` movements | `generateVariantCombinations`, `buildAxisSignature`, `renderTitle` |
+| `MergeService.merge` / `reverse` | merge log, `merge_out`/`merge_in` movements, codes moved, item marked merged | none (reason required; 30-day window) |
+| `VariantCodesService.setBarcodes` | barcodes, `duplicate_barcode` issue | `isValidBarcode` |
+| `TintService.saveCustomShade` / `saveVersion` / `saveCharges` | shade + formula v1 / next version / every charge rule | `resolveTintFormula` (on resolve) |
+| `ImportService.commitItems` / `commitShades` | the whole file | `readItemImportRows`, `readShadeImportRows` |
+| `SettingsService.update` | profile row | `validateNumberTemplate` |
+| `BackupService.run` | `backup_log` row (backup itself is a file) | none |
+| `restoreWithNumbering` | on a prepared copy: series + gap + counter | `planNumberGap`, `parseBillNumber`, `assertNotBeforeBackupYear`, `assertNotAfterCurrentYear` |
 
 `PrintService` takes its dependencies as small interfaces (`Pick<BillRepository,
 "get">`, `IHtmlRenderer`), so tests pass fakes and never open a real window.
@@ -867,11 +863,11 @@ cmd(schema, run) = async (raw) => {
 
 Handlers **never throw** across IPC. `toFailure` maps:
 
-| Thrown                         | Becomes                                                                                              |
-| ------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| `CoreError("EMPTY_BILL", msg)` | `{ ok:false, code:"EMPTY_BILL", message: msg }`                                                      |
-| `ZodError`                     | `{ ok:false, code:"INVALID_FIELD", message: "issue; issue" }`                                        |
-| anything else                  | logged; `{ ok:false, code:"INTERNAL", "Something went wrong. Nothing was lost; please try again." }` |
+| Thrown | Becomes |
+|---|---|
+| `CoreError("EMPTY_BILL", msg)` | `{ ok:false, code:"EMPTY_BILL", message: msg }` |
+| `ZodError` | `{ ok:false, code:"INVALID_FIELD", message: "issue; issue" }` |
+| anything else | logged; `{ ok:false, code:"INTERNAL", "Something went wrong. Nothing was lost; please try again." }` |
 
 ### 8.3 The `IShell` interface
 
@@ -882,61 +878,61 @@ Tests pass a fake.
 
 ### 8.4 The command list today
 
-| Command                                                | Service call                                                       | Writes?               |
-| ------------------------------------------------------ | ------------------------------------------------------------------ | --------------------- |
-| `items.list`                                           | `inventory.listItems`                                              | no                    |
-| `items.counts`                                         | `itemList.counts`                                                  | no                    |
-| `items.listRows`                                       | `itemList.listRows`                                                | no                    |
-| `items.create`                                         | `inventory.createItem`                                             | yes                   |
-| `items.update`                                         | `inventory.updateItem`                                             | yes                   |
-| `stock.adjust`                                         | `inventory.adjustStock`                                            | yes                   |
-| `bills.draft.save` / `.load`                           | `billing.saveDraft` / `loadDraft`                                  | draft only            |
-| `bills.save`                                           | `billing.saveBill`                                                 | yes                   |
-| `bills.list`                                           | `billing.listBills`                                                | no                    |
-| `bills.get`                                            | `billing.getBill`                                                  | no                    |
-| `bills.cancel`                                         | `billing.cancelBill`                                               | yes                   |
-| `bills.print` / `bills.exportPdf`                      | `print.print` / `exportPdf`                                        | PDF file only         |
-| `settings.get` / `.update`                             | `settings.get` / `update`                                          | update yes            |
-| `settings.clockCheck`                                  | `settings.clockCheck`                                              | no                    |
-| `backup.run` / `.status`                               | `backup.run` / `status`                                            | backup file + log     |
-| `backup.planRestore`                                   | validate, plan the number gap from a temp copy                     | no                    |
-| `backup.restore`                                       | plan again, must equal the confirmed plan, `shell.scheduleRestore` | replaces DB, restarts |
-| `system.pickFolder` / `pickBackupFile` / `pickPdfPath` | `shell.*`                                                          | no                    |
-| `bills.gaps`                                           | `billing.listNumberGaps`                                           | no                    |
-| `settings.getTheme` / `.setTheme`                      | `settings.getTheme` / `setTheme`                                   | setTheme yes          |
+| Command | Service call | Writes? |
+|---|---|---|
+| `items.list` | `inventory.listItems` | no |
+| `items.counts` | `itemList.counts` | no |
+| `items.listRows` | `itemList.listRows` | no |
+| `items.create` | `inventory.createItem` | yes |
+| `items.update` | `inventory.updateItem` | yes |
+| `stock.adjust` | `inventory.adjustStock` | yes |
+| `bills.draft.save` / `.load` | `billing.saveDraft` / `loadDraft` | draft only |
+| `bills.save` | `billing.saveBill` | yes |
+| `bills.list` | `billing.listBills` | no |
+| `bills.get` | `billing.getBill` | no |
+| `bills.cancel` | `billing.cancelBill` | yes |
+| `bills.print` / `bills.exportPdf` | `print.print` / `exportPdf` | PDF file only |
+| `settings.get` / `.update` | `settings.get` / `update` | update yes |
+| `settings.clockCheck` | `settings.clockCheck` | no |
+| `backup.run` / `.status` | `backup.run` / `status` | backup file + log |
+| `backup.planRestore` | validate, plan the number gap from a temp copy | no |
+| `backup.restore` | plan again, must equal the confirmed plan, `shell.scheduleRestore` | replaces DB, restarts |
+| `system.pickFolder` / `pickBackupFile` / `pickPdfPath` | `shell.*` | no |
+| `bills.gaps` | `billing.listNumberGaps` | no |
+| `settings.getTheme` / `.setTheme` | `settings.getTheme` / `setTheme` | setTheme yes |
 
 Feature 002 added these (`code-walkthroughs.md` W0 lists which handler file
 holds each group):
 
-| Command                                                    | Service call                             | Writes?        | Screen                                            |
-| ---------------------------------------------------------- | ---------------------------------------- | -------------- | ------------------------------------------------- |
-| `catalogue.units.list`, `.categories.list`, `.brands.list` | `catalogue.*`                            | no             | New family                                        |
-| `catalogue.categories.save`, `.brands.save`                | `catalogue.saveCategory` / `saveBrand`   | yes            | none yet                                          |
-| `families.previewVariants`                                 | `families.previewVariants`               | no             | New family, Add variants                          |
-| `families.create`                                          | `families.create`                        | yes            | New family                                        |
-| `families.addVariants`                                     | `families.addVariants`                   | yes            | Add variants                                      |
-| `families.get`                                             | `families.get`                           | no             | Add variants, Names, Units, bill lines, tint desk |
-| `families.grid`                                            | `families.grid`                          | no             | bill: variant grid                                |
-| `families.update`, `variants.update`, `variants.setActive` | `families.*`                             | yes            | none yet                                          |
-| `variants.setConversions`                                  | `families.setConversions`                | yes            | Units                                             |
-| `items.search`                                             | `search.searchRows`                      | no             | bill search, colorant search                      |
-| `items.lookupBarcode`                                      | `barcodes.lookup`                        | issue only     | bill: scan                                        |
-| `items.checkDuplicates`                                    | `duplicates.check`                       | no             | New family                                        |
-| `items.merge`, `items.merge.reverse`, `items.merge.list`   | `merges.*`                               | yes / yes / no | Merge, Merge log                                  |
-| `items.history`                                            | `history.history`                        | no             | History                                           |
-| `variants.setBarcodes`, `variants.setSearchNames`          | `variantCodes.*`                         | yes            | Names and codes                                   |
-| `exceptions.list`, `exceptions.resolve`                    | `dataIssues.*`                           | no / yes       | Data issues                                       |
-| `tint.shades.search`                                       | `tints.searchShades`                     | no             | tint desk, Shade library                          |
-| `tint.resolve`                                             | `tints.resolve`                          | no             | tint desk, repeat shades                          |
-| `tint.customShade.save`                                    | `tints.saveCustomShade`                  | yes            | tint desk                                         |
-| `tint.formula.saveVersion`                                 | `tints.saveVersion`                      | yes            | none yet                                          |
-| `tint.repeat.list`                                         | `tints.repeatList`                       | no             | repeat shades                                     |
-| `tint.formulas.list`                                       | `tints.listFormulas`                     | no             | Shade library                                     |
-| `tint.charges.list`, `tint.charges.save`                   | `tints.listCharges` / `saveCharges`      | no / yes       | Tint charges                                      |
-| `import.pickFile`                                          | `shell.pickImportFile`                   | no             | Import                                            |
-| `import.items.preview`, `.commit`                          | `imports.previewItems` / `commitItems`   | no / yes       | Import                                            |
-| `import.shades.preview`, `.commit`                         | `imports.previewShades` / `commitShades` | no / yes       | Import                                            |
-| `labels.exportPdf`, `labels.print`                         | `labels.*`                               | PDF file only  | Labels                                            |
+| Command | Service call | Writes? | Screen |
+|---|---|---|---|
+| `catalogue.units.list`, `.categories.list`, `.brands.list` | `catalogue.*` | no | New family |
+| `catalogue.categories.save`, `.brands.save` | `catalogue.saveCategory` / `saveBrand` | yes | none yet |
+| `families.previewVariants` | `families.previewVariants` | no | New family, Add variants |
+| `families.create` | `families.create` | yes | New family |
+| `families.addVariants` | `families.addVariants` | yes | Add variants |
+| `families.get` | `families.get` | no | Add variants, Names, Units, bill lines, tint desk |
+| `families.grid` | `families.grid` | no | bill: variant grid |
+| `families.update`, `variants.update`, `variants.setActive` | `families.*` | yes | none yet |
+| `variants.setConversions` | `families.setConversions` | yes | Units |
+| `items.search` | `search.searchRows` | no | bill search, colorant search |
+| `items.lookupBarcode` | `barcodes.lookup` | issue only | bill: scan |
+| `items.checkDuplicates` | `duplicates.check` | no | New family |
+| `items.merge`, `items.merge.reverse`, `items.merge.list` | `merges.*` | yes / yes / no | Merge, Merge log |
+| `items.history` | `history.history` | no | History |
+| `variants.setBarcodes`, `variants.setSearchNames` | `variantCodes.*` | yes | Names and codes |
+| `exceptions.list`, `exceptions.resolve` | `dataIssues.*` | no / yes | Data issues |
+| `tint.shades.search` | `tints.searchShades` | no | tint desk, Shade library |
+| `tint.resolve` | `tints.resolve` | no | tint desk, repeat shades |
+| `tint.customShade.save` | `tints.saveCustomShade` | yes | tint desk |
+| `tint.formula.saveVersion` | `tints.saveVersion` | yes | none yet |
+| `tint.repeat.list` | `tints.repeatList` | no | repeat shades |
+| `tint.formulas.list` | `tints.listFormulas` | no | Shade library |
+| `tint.charges.list`, `tint.charges.save` | `tints.listCharges` / `saveCharges` | no / yes | Tint charges |
+| `import.pickFile` | `shell.pickImportFile` | no | Import |
+| `import.items.preview`, `.commit` | `imports.previewItems` / `commitItems` | no / yes | Import |
+| `import.shades.preview`, `.commit` | `imports.previewShades` / `commitShades` | no / yes | Import |
+| `labels.exportPdf`, `labels.print` | `labels.*` | PDF file only | Labels |
 
 The written contracts are `specs/001-shop-os-mvp/contracts/ipc-commands.md`
 and `specs/002-items-variants-tinting/contracts/ipc-commands.md`;
@@ -969,12 +965,12 @@ start-up can be tested with fakes (`tests/integration/startApp.test.ts`).
 
 `appConfig.ts` decides where things are:
 
-|            | Dev (`pnpm dev`)                                                                     | Packaged                     |
-| ---------- | ------------------------------------------------------------------------------------ | ---------------------------- |
-| Database   | `userData/shopos-dev.sqlite` (throwaway); `shopos-demo.sqlite` under `pnpm dev:demo` | `userData/shopos.sqlite`     |
-| Migrations | `apps/desktop/drizzle`                                                               | `resources/drizzle`          |
-| Page       | Vite dev server URL                                                                  | `renderer/index.html`        |
-| CSP        | relaxed for Vite                                                                     | strict, `connect-src 'none'` |
+| | Dev (`pnpm dev`) | Packaged |
+|---|---|---|
+| Database | `userData/shopos-dev.sqlite` (throwaway); `shopos-demo.sqlite` under `pnpm dev:demo` | `userData/shopos.sqlite` |
+| Migrations | `apps/desktop/drizzle` | `resources/drizzle` |
+| Page | Vite dev server URL | `renderer/index.html` |
+| CSP | relaxed for Vite | strict, `connect-src 'none'` |
 
 `SHOPOS_USER_DATA` overrides the data folder (tests use it).
 
@@ -1130,20 +1126,20 @@ function with file:line and every case** (plus the ones not here: item list,
 edit, deactivate, draft recovery, PDF, back up now, theme, security guards),
 see `code-walkthroughs.md`:
 
-| Flow here       | Walkthrough there    |
-| --------------- | -------------------- |
-| 1 start         | W1                   |
-| 2 add item      | W4 (also W3, W5, W6) |
-| 3 adjust stock  | W7                   |
-| 4 typing a bill | W8, W9, W10, W11     |
-| 5 save bill     | W12                  |
-| 6 print / PDF   | W13, W14             |
-| 7 backups       | W18, W19             |
-| 8 restore       | W20                  |
-| 9 damaged DB    | W21                  |
-| 10 clock check  | W22                  |
-| 11 settings     | W16, W17             |
-| 12 feature 002  | W24, W26 to W42      |
+| Flow here | Walkthrough there |
+|---|---|
+| 1 start | W1 |
+| 2 add item | W4 (also W3, W5, W6) |
+| 3 adjust stock | W7 |
+| 4 typing a bill | W8, W9, W10, W11 |
+| 5 save bill | W12 |
+| 6 print / PDF | W13, W14 |
+| 7 backups | W18, W19 |
+| 8 restore | W20 |
+| 9 damaged DB | W21 |
+| 10 clock check | W22 |
+| 11 settings | W16, W17 |
+| 12 feature 002 | W24, W26 to W42 |
 
 ### Flow 1: the app starts
 
@@ -1588,14 +1584,14 @@ apps/desktop/tests/
 `-- helpers/                 testDb, fixtures, fakes
 ```
 
-| Kind               | Runs in                                    | Key helper                                           | Example                                                                               |
-| ------------------ | ------------------------------------------ | ---------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Core unit          | plain Node                                 | none                                                 | `money.test.ts`: `2500 x 12050 = 30125`                                               |
-| Integration        | Electron's Node (`ELECTRON_RUN_AS_NODE=1`) | `createTestDb()`: `:memory:` + all migrations + seed | `BillingService/BillingService.test.ts`: save twice with one `clientBillId`, one bill |
-| Upgrade            | Electron's Node                            | `upgradeFixture`, `schemaSteps`                      | `billNumberGapUpgrade.test.ts`: old DB migrates, rows kept                            |
-| Renderer           | jsdom                                      | `fakeShopos`, `renderWithTheme`                      | `StatusMessage.test.tsx`                                                              |
-| Screen to database | jsdom in Electron's Node                   | `installRealShopos`                                  | `billSave.test.tsx`: type a bill, then read the rows                                  |
-| End to end         | real Electron                              | `launch()` with temp `SHOPOS_USER_DATA`              | `billing.spec.ts`: type, save, check DB with `sqlite3` CLI                            |
+| Kind | Runs in | Key helper | Example |
+|---|---|---|---|
+| Core unit | plain Node | none | `money.test.ts`: `2500 x 12050 = 30125` |
+| Integration | Electron's Node (`ELECTRON_RUN_AS_NODE=1`) | `createTestDb()`: `:memory:` + all migrations + seed | `BillingService/BillingService.test.ts`: save twice with one `clientBillId`, one bill |
+| Upgrade | Electron's Node | `upgradeFixture`, `schemaSteps` | `billNumberGapUpgrade.test.ts`: old DB migrates, rows kept |
+| Renderer | jsdom | `fakeShopos`, `renderWithTheme` | `StatusMessage.test.tsx` |
+| Screen to database | jsdom in Electron's Node | `installRealShopos` | `billSave.test.tsx`: type a bill, then read the rows |
+| End to end | real Electron | `launch()` with temp `SHOPOS_USER_DATA` | `billing.spec.ts`: type, save, check DB with `sqlite3` CLI |
 
 Test first for anything in core and anything that writes bills, stock or the
 ledger (constitution). The skills `shopos-testing` and `shopos-screen-integration-tests` have the
@@ -1610,17 +1606,17 @@ The native-module trap: better-sqlite3 has **one** binary, built for
 
 ## 14. Tooling, CI and commands
 
-| Command                                     | Does                                                                |
-| ------------------------------------------- | ------------------------------------------------------------------- |
-| `pnpm install`                              | install; `postinstall` fetches the Electron SQLite binary           |
-| `pnpm dev`                                  | run the app on `shopos-dev.sqlite`                                  |
-| `pnpm dev:demo`                             | run it on a demo shop, `shopos-demo.sqlite` (`demo-walkthrough.md`) |
-| `pnpm test`                                 | core + desktop Vitest                                               |
-| `pnpm lint` / `typecheck` / `format`        | code checks                                                         |
-| `pnpm build` then `pnpm test:e2e`           | Playwright on the built app                                         |
-| `pnpm --filter @shopos/desktop db:generate` | SQL migration from `schema.ts`                                      |
-| `pnpm --filter @shopos/desktop package`     | installer (electron-builder)                                        |
-| `pnpm pr:size`                              | changed lines of your PR                                            |
+| Command | Does |
+|---|---|
+| `pnpm install` | install; `postinstall` fetches the Electron SQLite binary |
+| `pnpm dev` | run the app on `shopos-dev.sqlite` |
+| `pnpm dev:demo` | run it on a demo shop, `shopos-demo.sqlite` (`demo-walkthrough.md`) |
+| `pnpm test` | core + desktop Vitest |
+| `pnpm lint` / `typecheck` / `format` | code checks |
+| `pnpm build` then `pnpm test:e2e` | Playwright on the built app |
+| `pnpm --filter @shopos/desktop db:generate` | SQL migration from `schema.ts` |
+| `pnpm --filter @shopos/desktop package` | installer (electron-builder) |
+| `pnpm pr:size` | changed lines of your PR |
 
 `pnpm install` also turns on the pre-commit hook (`.githooks/pre-commit`):
 Prettier and ESLint on the code files that have **staged** changes. A
@@ -1688,18 +1684,18 @@ Before building anything, check it is in the current feature's spec
 
 ## 16. Not built yet, and traps for the unwary
 
-| Thing                                                                                                        | State today                                                                                                                      |
-| ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| Restore on a damaged DB at start-up                                                                          | swaps the file only; no number-gap step                                                                                          |
-| Save a brand or category (`catalogue.brands.save`, `.categories.save`)                                       | commands done and tested; **no screen** (the New family form only lists them)                                                    |
-| Edit a family or variant (`families.update`, `variants.update`), deactivate a variant (`variants.setActive`) | commands done and tested; **no screen**: the Items screen edits through `items.update` (W5, W6)                                  |
-| New formula version (`tint.formula.saveVersion`)                                                             | command done and tested; **no screen**; the Shade library only shows versions                                                    |
-| Price tiers (`price_tier`, `item_price`)                                                                     | tables and seeded tiers; nothing reads them, bills use the variant's own price                                                   |
-| Batches (`item_batch`)                                                                                       | table; only a merge moves batches                                                                                                |
-| Tax (GST)                                                                                                    | HSN is stored on families and variants; no tax is worked out or printed                                                          |
-| Encryption (SQLCipher)                                                                                       | hook comment in `connection.ts`, deferred                                                                                        |
-| Godowns, transfers                                                                                           | `location.kind` allows `godown`; only "Shop floor" and the seeded "Tinted returns" exist, and no screen moves stock between them |
-| `bill_tender.status`                                                                                         | always `label`: the app records the mode, it does not take money                                                                 |
+| Thing | State today |
+|---|---|
+| Restore on a damaged DB at start-up | swaps the file only; no number-gap step |
+| Save a brand or category (`catalogue.brands.save`, `.categories.save`) | commands done and tested; **no screen** (the New family form only lists them) |
+| Edit a family or variant (`families.update`, `variants.update`), deactivate a variant (`variants.setActive`) | commands done and tested; **no screen**: the Items screen edits through `items.update` (W5, W6) |
+| New formula version (`tint.formula.saveVersion`) | command done and tested; **no screen**; the Shade library only shows versions |
+| Price tiers (`price_tier`, `item_price`) | tables and seeded tiers; nothing reads them, bills use the variant's own price |
+| Batches (`item_batch`) | table; only a merge moves batches |
+| Tax (GST) | HSN is stored on families and variants; no tax is worked out or printed |
+| Encryption (SQLCipher) | hook comment in `connection.ts`, deferred |
+| Godowns, transfers | `location.kind` allows `godown`; only "Shop floor" and the seeded "Tinted returns" exist, and no screen moves stock between them |
+| `bill_tender.status` | always `label`: the app records the mode, it does not take money |
 
 Traps:
 
@@ -1738,50 +1734,50 @@ Traps:
 
 ## 17. Why it is built this way
 
-| Decision                                                          | Why (project reason)                                                            | Trade-off                                                | Practice and source                                                                                                                                                      |
-| ----------------------------------------------------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Electron with a sandboxed, isolated renderer and a narrow preload | the counter PC holds all shop data; a page bug must not reach files or SQL      | every data call goes through IPC, more code per command  | Electron's own security checklist: [Electron security](https://www.electronjs.org/docs/latest/tutorial/security) (official docs)                                         |
-| SQLite in WAL mode, one file, on the PC                           | the shop must bill with no internet (constitution); one file is easy to back up | one writer at a time; fine for one counter               | [SQLite WAL](https://www.sqlite.org/wal.html) (official docs)                                                                                                            |
-| Online backup API, not file copy                                  | a copy of a WAL database can miss committed writes                              | needs an open handle                                     | [SQLite backup API](https://www.sqlite.org/backup.html) (official docs)                                                                                                  |
-| Append-only movements, stock = sum                                | stock history must explain every unit; no silent edits                          | a cached `stock_milli` must be kept in step              | the general event-log pattern; [M. Fowler, Event Sourcing](https://martinfowler.com/eaaDev/EventSourcing.html) (secondhand summary of a pattern, not a company practice) |
-| Integer paise and thousandths                                     | floats cannot hold 0.1; a bill must add up to the paisa                         | conversions at the edges (`parseRupees`, `formatRupees`) | Stripe's API takes amounts in the smallest currency unit: [Stripe currencies](https://docs.stripe.com/currencies) (vendor docs)                                          |
-| Idempotency key on bill save                                      | a double click or retry must not make two bills or take stock twice             | one more unique column                                   | Stripe idempotent requests: [Stripe docs](https://docs.stripe.com/api/idempotent_requests) (vendor docs)                                                                 |
-| Business rules in a pure core package                             | rules can be tested fast with no Electron; the future server can reuse them     | one more package, and data mapping in repositories       | "ports and adapters" layering; no single company source verified here                                                                                                    |
-| Rules checked twice (core and SQL `CHECK`/triggers)               | a service bug must not save a wrong total                                       | rules written in two places                              | no reliable company source found; it is the constitution's choice                                                                                                        |
+| Decision | Why (project reason) | Trade-off | Practice and source |
+|---|---|---|---|
+| Electron with a sandboxed, isolated renderer and a narrow preload | the counter PC holds all shop data; a page bug must not reach files or SQL | every data call goes through IPC, more code per command | Electron's own security checklist: [Electron security](https://www.electronjs.org/docs/latest/tutorial/security) (official docs) |
+| SQLite in WAL mode, one file, on the PC | the shop must bill with no internet (constitution); one file is easy to back up | one writer at a time; fine for one counter | [SQLite WAL](https://www.sqlite.org/wal.html) (official docs) |
+| Online backup API, not file copy | a copy of a WAL database can miss committed writes | needs an open handle | [SQLite backup API](https://www.sqlite.org/backup.html) (official docs) |
+| Append-only movements, stock = sum | stock history must explain every unit; no silent edits | a cached `stock_milli` must be kept in step | the general event-log pattern; [M. Fowler, Event Sourcing](https://martinfowler.com/eaaDev/EventSourcing.html) (secondhand summary of a pattern, not a company practice) |
+| Integer paise and thousandths | floats cannot hold 0.1; a bill must add up to the paisa | conversions at the edges (`parseRupees`, `formatRupees`) | Stripe's API takes amounts in the smallest currency unit: [Stripe currencies](https://docs.stripe.com/currencies) (vendor docs) |
+| Idempotency key on bill save | a double click or retry must not make two bills or take stock twice | one more unique column | Stripe idempotent requests: [Stripe docs](https://docs.stripe.com/api/idempotent_requests) (vendor docs) |
+| Business rules in a pure core package | rules can be tested fast with no Electron; the future server can reuse them | one more package, and data mapping in repositories | "ports and adapters" layering; no single company source verified here |
+| Rules checked twice (core and SQL `CHECK`/triggers) | a service bug must not save a wrong total | rules written in two places | no reliable company source found; it is the constitution's choice |
 
 ---
 
 ## 18. Glossary
 
-| Term                  | Meaning here                                                                                               |
-| --------------------- | ---------------------------------------------------------------------------------------------------------- |
-| paise                 | 1/100 rupee; every money value is an integer number of paise                                               |
-| milli (qty)           | 1/1000 of the unit; 2.5 metre = 2500                                                                       |
-| bp                    | basis points; 12.5% = 1250                                                                                 |
-| series / counter code | the counter's prefix in a bill number, e.g. `C1`                                                           |
-| FY                    | Indian financial year, 1 April to 31 March, e.g. `26-27`                                                   |
-| seq                   | the running number within one series and FY, e.g. `123`                                                    |
-| business date         | the bill's calendar date in the shop's time zone                                                           |
-| posted / cancelled    | the only two bill states; posted -> cancelled once                                                         |
-| movement              | one row in `stock_movement`; never edited                                                                  |
-| needs correction      | an item whose stock is below zero                                                                          |
-| draft                 | the bill being typed, autosaved for crash recovery                                                         |
-| clientBillId          | the idempotency key made when a bill is started                                                            |
-| gap                   | bill numbers lost in a restore, recorded so they are never reused                                          |
-| Ctx                   | `{businessId, shopId, deviceId}` stamped on every row                                                      |
-| Handle                | a Drizzle database or transaction a repository writes through                                              |
-| Result                | `{ok:true,data}` or `{ok:false,code,message}`: every IPC reply                                             |
-| Shell                 | dialogs and restart, injected into handlers                                                                |
-| family / variant      | a product ("Supreme PVC Pipe") / one thing on the shelf with its own code, price and stock ("1 inch 4 kg") |
-| attribute (axis)      | what variants of a family differ by: size, colour, pack size, base type; at most 4                         |
-| signature             | a variant's attributes as one text, unique in its family                                                   |
-| survivor              | the item kept by a merge; the merged item points at it and is never deleted                                |
-| search name           | another name a variant is found by ("pipe 1 inch", Hindi, Hinglish)                                        |
-| base paint / colorant | the can that is tinted / a tint stocked in ml                                                              |
-| shade / formula       | a colour (from a shade card, or custom `C-0001`) / its mix in ml for one base can, versioned               |
-| tint charge           | the extra charged for tinting a pack of a given size, unless the shade has its own price                   |
-| data issue            | something for the owner to look at, such as a barcode on two items                                         |
-| preview id            | the key to an import checked in main and kept 30 minutes                                                   |
+| Term | Meaning here |
+|---|---|
+| paise | 1/100 rupee; every money value is an integer number of paise |
+| milli (qty) | 1/1000 of the unit; 2.5 metre = 2500 |
+| bp | basis points; 12.5% = 1250 |
+| series / counter code | the counter's prefix in a bill number, e.g. `C1` |
+| FY | Indian financial year, 1 April to 31 March, e.g. `26-27` |
+| seq | the running number within one series and FY, e.g. `123` |
+| business date | the bill's calendar date in the shop's time zone |
+| posted / cancelled | the only two bill states; posted -> cancelled once |
+| movement | one row in `stock_movement`; never edited |
+| needs correction | an item whose stock is below zero |
+| draft | the bill being typed, autosaved for crash recovery |
+| clientBillId | the idempotency key made when a bill is started |
+| gap | bill numbers lost in a restore, recorded so they are never reused |
+| Ctx | `{businessId, shopId, deviceId}` stamped on every row |
+| Handle | a Drizzle database or transaction a repository writes through |
+| Result | `{ok:true,data}` or `{ok:false,code,message}`: every IPC reply |
+| Shell | dialogs and restart, injected into handlers |
+| family / variant | a product ("Supreme PVC Pipe") / one thing on the shelf with its own code, price and stock ("1 inch 4 kg") |
+| attribute (axis) | what variants of a family differ by: size, colour, pack size, base type; at most 4 |
+| signature | a variant's attributes as one text, unique in its family |
+| survivor | the item kept by a merge; the merged item points at it and is never deleted |
+| search name | another name a variant is found by ("pipe 1 inch", Hindi, Hinglish) |
+| base paint / colorant | the can that is tinted / a tint stocked in ml |
+| shade / formula | a colour (from a shade card, or custom `C-0001`) / its mix in ml for one base can, versioned |
+| tint charge | the extra charged for tinting a pack of a given size, unless the shade has its own price |
+| data issue | something for the owner to look at, such as a barcode on two items |
+| preview id | the key to an import checked in main and kept 30 minutes |
 
 ---
 
@@ -1817,124 +1813,124 @@ layer.
 
 ### 19.2 Inside this repository (read these first)
 
-| What              | Where                                                                                                        | Teaches you                                      |
-| ----------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------ |
-| Constitution      | `.specify/memory/constitution.md`                                                                            | the rules that override everything               |
-| Current spec      | `specs/001-shop-os-mvp/spec.md`                                                                              | what we are building now (FR-, US- IDs)          |
-| IPC contract      | `specs/001-shop-os-mvp/contracts/ipc-commands.md`                                                            | every command's input, output, errors            |
-| Data model        | `specs/001-shop-os-mvp/data-model.md`                                                                        | tables and their rules, in prose                 |
-| Research log      | `specs/001-shop-os-mvp/research.md`                                                                          | why each decision (D1, D2, ...) was made         |
-| Feature 002       | `specs/002-items-variants-tinting/` (`spec.md`, `contracts/ipc-commands.md`, `data-model.md`, `research.md`) | families, search, merge, tinting, import, labels |
-| Scenarios         | `specs/001-shop-os-mvp/quickstart.md`                                                                        | hands-on walkthroughs to run                     |
-| Coding skills     | `.claude/skills/shopos-*/`                                                                                   | the coding standards for each layer              |
-| Design guidelines | `docs/design/design-guidelines.md`                                                                           | colours, light/dark mode, counter UX             |
-| PR guide          | `docs/contributing/pull-requests.md`                                                                         | PR size, titles, template                        |
-| Restore guide     | `docs/restore-guide.md`                                                                                      | what the owner does when the DB is lost          |
-| Long-term design  | `docs/reference/architecture.md`                                                                             | where the product is going                       |
+| What | Where | Teaches you |
+|---|---|---|
+| Constitution | `.specify/memory/constitution.md` | the rules that override everything |
+| Current spec | `specs/001-shop-os-mvp/spec.md` | what we are building now (FR-, US- IDs) |
+| IPC contract | `specs/001-shop-os-mvp/contracts/ipc-commands.md` | every command's input, output, errors |
+| Data model | `specs/001-shop-os-mvp/data-model.md` | tables and their rules, in prose |
+| Research log | `specs/001-shop-os-mvp/research.md` | why each decision (D1, D2, ...) was made |
+| Feature 002 | `specs/002-items-variants-tinting/` (`spec.md`, `contracts/ipc-commands.md`, `data-model.md`, `research.md`) | families, search, merge, tinting, import, labels |
+| Scenarios | `specs/001-shop-os-mvp/quickstart.md` | hands-on walkthroughs to run |
+| Coding skills | `.claude/skills/shopos-*/` | the coding standards for each layer |
+| Design guidelines | `docs/design/design-guidelines.md` | colours, light/dark mode, counter UX |
+| PR guide | `docs/contributing/pull-requests.md` | PR size, titles, template |
+| Restore guide | `docs/restore-guide.md` | what the owner does when the DB is lost |
+| Long-term design | `docs/reference/architecture.md` | where the product is going |
 
 ### 19.3 Language and workspace
 
-| Topic                          | Resource                                                                                                                           | Type     |
-| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| TypeScript                     | [TypeScript Handbook](https://www.typescriptlang.org/docs/handbook/intro.html)                                                     | official |
-| Strict mode flags              | [TSConfig reference: strict](https://www.typescriptlang.org/tsconfig#strict)                                                       | official |
-| pnpm workspaces                | [pnpm: Workspace](https://pnpm.io/workspaces)                                                                                      | official |
-| `BigInt` (used in `money.ts`)  | [MDN: BigInt](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/BigInt)                             | official |
-| Safe integers                  | [MDN: Number.isSafeInteger](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number/isSafeInteger) | official |
-| Time zones (`businessDate.ts`) | [MDN: Intl.DateTimeFormat](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/DateTimeFormat)   | official |
+| Topic | Resource | Type |
+|---|---|---|
+| TypeScript | [TypeScript Handbook](https://www.typescriptlang.org/docs/handbook/intro.html) | official |
+| Strict mode flags | [TSConfig reference: strict](https://www.typescriptlang.org/tsconfig#strict) | official |
+| pnpm workspaces | [pnpm: Workspace](https://pnpm.io/workspaces) | official |
+| `BigInt` (used in `money.ts`) | [MDN: BigInt](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/BigInt) | official |
+| Safe integers | [MDN: Number.isSafeInteger](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number/isSafeInteger) | official |
+| Time zones (`businessDate.ts`) | [MDN: Intl.DateTimeFormat](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/DateTimeFormat) | official |
 
 ### 19.4 `packages/core`: domain modelling
 
-| Topic                       | Resource                                                                                          | Type                                                            |
-| --------------------------- | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| Money as integers           | [Martin Fowler: Money pattern](https://martinfowler.com/eaaCatalog/money.html)                    | summary                                                         |
-| Smallest currency unit      | [Stripe: supported currencies (amounts in minor units)](https://docs.stripe.com/currencies)       | vendor                                                          |
-| Pure core, adapters outside | [Alistair Cockburn: Hexagonal Architecture](https://alistair.cockburn.us/hexagonal-architecture/) | summary (the pattern's author)                                  |
-| Validation schemas          | [Zod documentation](https://zod.dev)                                                              | official                                                        |
-| Indian GST (later features) | [GST portal](https://www.gst.gov.in/)                                                             | official; tax rules for this app are confirmed by the shop's CA |
+| Topic | Resource | Type |
+|---|---|---|
+| Money as integers | [Martin Fowler: Money pattern](https://martinfowler.com/eaaCatalog/money.html) | summary |
+| Smallest currency unit | [Stripe: supported currencies (amounts in minor units)](https://docs.stripe.com/currencies) | vendor |
+| Pure core, adapters outside | [Alistair Cockburn: Hexagonal Architecture](https://alistair.cockburn.us/hexagonal-architecture/) | summary (the pattern's author) |
+| Validation schemas | [Zod documentation](https://zod.dev) | official |
+| Indian GST (later features) | [GST portal](https://www.gst.gov.in/) | official; tax rules for this app are confirmed by the shop's CA |
 
 ### 19.5 Database: SQLite, better-sqlite3, Drizzle
 
-| Topic                        | Resource                                                                                      | Type            |
-| ---------------------------- | --------------------------------------------------------------------------------------------- | --------------- |
-| WAL mode                     | [SQLite: Write-Ahead Logging](https://www.sqlite.org/wal.html)                                | official        |
-| Online backup API            | [SQLite: Backup API](https://www.sqlite.org/backup.html)                                      | official        |
-| Transactions                 | [SQLite: BEGIN TRANSACTION](https://www.sqlite.org/lang_transaction.html)                     | official        |
-| Triggers (immutability)      | [SQLite: CREATE TRIGGER](https://www.sqlite.org/lang_createtrigger.html)                      | official        |
-| CHECK and UNIQUE             | [SQLite: CREATE TABLE](https://www.sqlite.org/lang_createtable.html)                          | official        |
-| Foreign keys                 | [SQLite: Foreign Key Support](https://www.sqlite.org/foreignkeys.html)                        | official        |
-| Upsert (`nextSeq`)           | [SQLite: UPSERT](https://www.sqlite.org/lang_upsert.html)                                     | official        |
-| Table rebuilds in migrations | [SQLite: ALTER TABLE, "other kinds of changes"](https://www.sqlite.org/lang_altertable.html)  | official        |
-| `integrity_check`, pragmas   | [SQLite: PRAGMA](https://www.sqlite.org/pragma.html)                                          | official        |
-| better-sqlite3 API           | [better-sqlite3 API docs](https://github.com/WiseLibs/better-sqlite3/blob/master/docs/api.md) | official        |
-| Drizzle overview             | [Drizzle ORM docs](https://orm.drizzle.team/docs/overview)                                    | official        |
-| Drizzle with SQLite          | [Drizzle: Get started with SQLite](https://orm.drizzle.team/docs/get-started-sqlite)          | official        |
-| Drizzle migrations           | [Drizzle: Migrations](https://orm.drizzle.team/docs/migrations)                               | official        |
-| Drizzle transactions         | [Drizzle: Transactions](https://orm.drizzle.team/docs/transactions)                           | official        |
-| UUID v7 ids                  | [RFC 9562: UUIDs](https://www.rfc-editor.org/rfc/rfc9562)                                     | official (IETF) |
+| Topic | Resource | Type |
+|---|---|---|
+| WAL mode | [SQLite: Write-Ahead Logging](https://www.sqlite.org/wal.html) | official |
+| Online backup API | [SQLite: Backup API](https://www.sqlite.org/backup.html) | official |
+| Transactions | [SQLite: BEGIN TRANSACTION](https://www.sqlite.org/lang_transaction.html) | official |
+| Triggers (immutability) | [SQLite: CREATE TRIGGER](https://www.sqlite.org/lang_createtrigger.html) | official |
+| CHECK and UNIQUE | [SQLite: CREATE TABLE](https://www.sqlite.org/lang_createtable.html) | official |
+| Foreign keys | [SQLite: Foreign Key Support](https://www.sqlite.org/foreignkeys.html) | official |
+| Upsert (`nextSeq`) | [SQLite: UPSERT](https://www.sqlite.org/lang_upsert.html) | official |
+| Table rebuilds in migrations | [SQLite: ALTER TABLE, "other kinds of changes"](https://www.sqlite.org/lang_altertable.html) | official |
+| `integrity_check`, pragmas | [SQLite: PRAGMA](https://www.sqlite.org/pragma.html) | official |
+| better-sqlite3 API | [better-sqlite3 API docs](https://github.com/WiseLibs/better-sqlite3/blob/master/docs/api.md) | official |
+| Drizzle overview | [Drizzle ORM docs](https://orm.drizzle.team/docs/overview) | official |
+| Drizzle with SQLite | [Drizzle: Get started with SQLite](https://orm.drizzle.team/docs/get-started-sqlite) | official |
+| Drizzle migrations | [Drizzle: Migrations](https://orm.drizzle.team/docs/migrations) | official |
+| Drizzle transactions | [Drizzle: Transactions](https://orm.drizzle.team/docs/transactions) | official |
+| UUID v7 ids | [RFC 9562: UUIDs](https://www.rfc-editor.org/rfc/rfc9562) | official (IETF) |
 
 ### 19.6 Repositories and services
 
-| Topic                        | Resource                                                                                                   | Type        |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------- | ----------- |
-| Repository                   | [Martin Fowler: Repository](https://martinfowler.com/eaaCatalog/repository.html)                           | summary     |
-| Service layer                | [Martin Fowler: Service Layer](https://martinfowler.com/eaaCatalog/serviceLayer.html)                      | summary     |
-| One transaction per use case | [Martin Fowler: Unit of Work](https://martinfowler.com/eaaCatalog/unitOfWork.html)                         | summary     |
-| Append-only history          | [Martin Fowler: Event Sourcing](https://martinfowler.com/eaaDev/EventSourcing.html)                        | summary     |
-| Idempotency keys             | [Stripe: Idempotent requests](https://docs.stripe.com/api/idempotent_requests)                             | vendor      |
-| Idempotency, in depth        | [Stripe blog: Designing robust and predictable APIs with idempotency](https://stripe.com/blog/idempotency) | vendor blog |
+| Topic | Resource | Type |
+|---|---|---|
+| Repository | [Martin Fowler: Repository](https://martinfowler.com/eaaCatalog/repository.html) | summary |
+| Service layer | [Martin Fowler: Service Layer](https://martinfowler.com/eaaCatalog/serviceLayer.html) | summary |
+| One transaction per use case | [Martin Fowler: Unit of Work](https://martinfowler.com/eaaCatalog/unitOfWork.html) | summary |
+| Append-only history | [Martin Fowler: Event Sourcing](https://martinfowler.com/eaaDev/EventSourcing.html) | summary |
+| Idempotency keys | [Stripe: Idempotent requests](https://docs.stripe.com/api/idempotent_requests) | vendor |
+| Idempotency, in depth | [Stripe blog: Designing robust and predictable APIs with idempotency](https://stripe.com/blog/idempotency) | vendor blog |
 
 ### 19.7 Electron: main, preload, IPC, security
 
-| Topic                   | Resource                                                                                                          | Type     |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------- | -------- |
-| Main vs renderer        | [Electron: Process Model](https://www.electronjs.org/docs/latest/tutorial/process-model)                          | official |
-| IPC (`invoke`/`handle`) | [Electron: Inter-Process Communication](https://www.electronjs.org/docs/latest/tutorial/ipc)                      | official |
-| Preload bridge          | [Electron: Context Isolation](https://www.electronjs.org/docs/latest/tutorial/context-isolation)                  | official |
-| Sandbox                 | [Electron: Process Sandboxing](https://www.electronjs.org/docs/latest/tutorial/sandbox)                           | official |
-| Security checklist      | [Electron: Security](https://www.electronjs.org/docs/latest/tutorial/security)                                    | official |
-| Performance             | [Electron: Performance](https://www.electronjs.org/docs/latest/tutorial/performance)                              | official |
-| Printing and PDF        | [Electron: webContents (`print`, `printToPDF`)](https://www.electronjs.org/docs/latest/api/web-contents)          | official |
+| Topic | Resource | Type |
+|---|---|---|
+| Main vs renderer | [Electron: Process Model](https://www.electronjs.org/docs/latest/tutorial/process-model) | official |
+| IPC (`invoke`/`handle`) | [Electron: Inter-Process Communication](https://www.electronjs.org/docs/latest/tutorial/ipc) | official |
+| Preload bridge | [Electron: Context Isolation](https://www.electronjs.org/docs/latest/tutorial/context-isolation) | official |
+| Sandbox | [Electron: Process Sandboxing](https://www.electronjs.org/docs/latest/tutorial/sandbox) | official |
+| Security checklist | [Electron: Security](https://www.electronjs.org/docs/latest/tutorial/security) | official |
+| Performance | [Electron: Performance](https://www.electronjs.org/docs/latest/tutorial/performance) | official |
+| Printing and PDF | [Electron: webContents (`print`, `printToPDF`)](https://www.electronjs.org/docs/latest/api/web-contents) | official |
 | Content-Security-Policy | [MDN: Content-Security-Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Security-Policy) | official |
-| Build tooling           | [electron-vite guide](https://electron-vite.org/guide/)                                                           | official |
-| Installer               | [electron-builder](https://www.electron.build/)                                                                   | official |
+| Build tooling | [electron-vite guide](https://electron-vite.org/guide/) | official |
+| Installer | [electron-builder](https://www.electron.build/) | official |
 
 ### 19.8 Renderer: React and Radix
 
-| Topic                             | Resource                                                                                          | Type     |
-| --------------------------------- | ------------------------------------------------------------------------------------------------- | -------- |
-| React basics                      | [React: Learn](https://react.dev/learn)                                                           | official |
-| Splitting screens into components | [React: Thinking in React](https://react.dev/learn/thinking-in-react)                             | official |
-| Pure components                   | [React: Keeping Components Pure](https://react.dev/learn/keeping-components-pure)                 | official |
-| Effects (search, autosave)        | [React: You Might Not Need an Effect](https://react.dev/learn/you-might-not-need-an-effect)       | official |
-| Custom hooks (`useItems`)         | [React: Reusing Logic with Custom Hooks](https://react.dev/learn/reusing-logic-with-custom-hooks) | official |
-| Radix Themes                      | [Radix Themes: Getting started](https://www.radix-ui.com/themes/docs/overview/getting-started)    | official |
-| Light and dark mode               | [Radix Themes: Dark mode](https://www.radix-ui.com/themes/docs/theme/dark-mode)                   | official |
-| Radix Primitives                  | [Radix Primitives: Introduction](https://www.radix-ui.com/primitives/docs/overview/introduction)  | official |
-| Accessibility basics              | [W3C: WAI-ARIA Authoring Practices](https://www.w3.org/WAI/ARIA/apg/)                             | official |
+| Topic | Resource | Type |
+|---|---|---|
+| React basics | [React: Learn](https://react.dev/learn) | official |
+| Splitting screens into components | [React: Thinking in React](https://react.dev/learn/thinking-in-react) | official |
+| Pure components | [React: Keeping Components Pure](https://react.dev/learn/keeping-components-pure) | official |
+| Effects (search, autosave) | [React: You Might Not Need an Effect](https://react.dev/learn/you-might-not-need-an-effect) | official |
+| Custom hooks (`useItems`) | [React: Reusing Logic with Custom Hooks](https://react.dev/learn/reusing-logic-with-custom-hooks) | official |
+| Radix Themes | [Radix Themes: Getting started](https://www.radix-ui.com/themes/docs/overview/getting-started) | official |
+| Light and dark mode | [Radix Themes: Dark mode](https://www.radix-ui.com/themes/docs/theme/dark-mode) | official |
+| Radix Primitives | [Radix Primitives: Introduction](https://www.radix-ui.com/primitives/docs/overview/introduction) | official |
+| Accessibility basics | [W3C: WAI-ARIA Authoring Practices](https://www.w3.org/WAI/ARIA/apg/) | official |
 
 ### 19.9 Testing
 
-| Topic                    | Resource                                                                                                        | Type               |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------- | ------------------ |
-| Vitest                   | [Vitest guide](https://vitest.dev/guide/)                                                                       | official           |
-| Component tests          | [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/)                          | official           |
-| Electron end-to-end      | [Playwright: Electron](https://playwright.dev/docs/api/class-electron)                                          | official           |
-| Why and how to test      | [Software Engineering at Google, ch. 11: Testing Overview](https://abseil.io/resources/swe-book/html/ch11.html) | book (free online) |
-| Unit tests               | [Software Engineering at Google, ch. 12: Unit Testing](https://abseil.io/resources/swe-book/html/ch12.html)     | book               |
-| Test doubles (our fakes) | [Software Engineering at Google, ch. 13: Test Doubles](https://abseil.io/resources/swe-book/html/ch13.html)     | book               |
+| Topic | Resource | Type |
+|---|---|---|
+| Vitest | [Vitest guide](https://vitest.dev/guide/) | official |
+| Component tests | [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/) | official |
+| Electron end-to-end | [Playwright: Electron](https://playwright.dev/docs/api/class-electron) | official |
+| Why and how to test | [Software Engineering at Google, ch. 11: Testing Overview](https://abseil.io/resources/swe-book/html/ch11.html) | book (free online) |
+| Unit tests | [Software Engineering at Google, ch. 12: Unit Testing](https://abseil.io/resources/swe-book/html/ch12.html) | book |
+| Test doubles (our fakes) | [Software Engineering at Google, ch. 13: Test Doubles](https://abseil.io/resources/swe-book/html/ch13.html) | book |
 
 ### 19.10 Process: specs, reviews, CI
 
-| Topic                         | Resource                                                                                                                                  | Type              |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
-| Spec Kit (our workflow)       | [github/spec-kit](https://github.com/github/spec-kit)                                                                                     | official          |
-| Code review                   | [Google Engineering Practices: code review](https://google.github.io/eng-practices/)                                                      | official (Google) |
-| Small changes                 | [Google: Small CLs](https://google.github.io/eng-practices/review/developer/small-cls.html)                                               | official (Google) |
-| Code review culture           | [Software Engineering at Google, ch. 9: Code Review](https://abseil.io/resources/swe-book/html/ch09.html)                                 | book              |
-| PR title format `type(scope)` | [Conventional Commits](https://www.conventionalcommits.org/)                                                                              | official          |
-| CI workflows                  | [GitHub Actions documentation](https://docs.github.com/en/actions)                                                                        | official          |
-| Securing CI                   | [GitHub: Security hardening for GitHub Actions](https://docs.github.com/en/actions/security-guides/security-hardening-for-github-actions) | official          |
+| Topic | Resource | Type |
+|---|---|---|
+| Spec Kit (our workflow) | [github/spec-kit](https://github.com/github/spec-kit) | official |
+| Code review | [Google Engineering Practices: code review](https://google.github.io/eng-practices/) | official (Google) |
+| Small changes | [Google: Small CLs](https://google.github.io/eng-practices/review/developer/small-cls.html) | official (Google) |
+| Code review culture | [Software Engineering at Google, ch. 9: Code Review](https://abseil.io/resources/swe-book/html/ch09.html) | book |
+| PR title format `type(scope)` | [Conventional Commits](https://www.conventionalcommits.org/) | official |
+| CI workflows | [GitHub Actions documentation](https://docs.github.com/en/actions) | official |
+| Securing CI | [GitHub: Security hardening for GitHub Actions](https://docs.github.com/en/actions/security-guides/security-hardening-for-github-actions) | official |
 
 ---
 
