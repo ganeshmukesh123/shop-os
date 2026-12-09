@@ -2,7 +2,6 @@ import {
   itemsCountsInput,
   itemsListRowsInput,
   type IItemCounts,
-  type IItemListFamilyRow,
   type IItemListPage,
   type IItemListRow,
   type ItemsCountsInput,
@@ -14,13 +13,16 @@ import type { ICtx } from "../../db/seed";
 import { FamilyRowRepository } from "../../repositories/FamilyRowRepository";
 import { ItemListRepository } from "../../repositories/ItemListRepository";
 import type { SearchService } from "../search";
-import { foldFamilyMatches, type IItemMatch } from "./foldFamilyMatches";
-import type { ISearchedPage } from "./types";
+import { countItemsByFamily, foldFamilyMatches, type IItemMatch } from "./foldFamilyMatches";
+import type { IListedMatch, ISearchedPage } from "./types";
 
-type ListedMatch = IItemMatch | IItemListFamilyRow;
-
-const isFamilyRow = (listed: ListedMatch): listed is IItemListFamilyRow => "kind" in listed;
-const isItemMatch = (listed: ListedMatch): listed is IItemMatch => !("kind" in listed);
+const asItemEntry = (match: IItemMatch): IListedMatch => ({
+  ...match,
+  isFamilyRow: false,
+  itemCount: 1,
+});
+const isFamilyEntry = (listed: IListedMatch) => listed.isFamilyRow;
+const isItemEntry = (listed: IListedMatch) => listed.isFamilyRow === false;
 
 /** items.counts and items.listRows: the Items screen's tiles and list (spec 021, research D1, D2). */
 export class ItemListService {
@@ -51,21 +53,15 @@ export class ItemListService {
       : new ItemListRepository(this.db, this.ctx).listItemRows(page);
   }
 
-  /** The matches (folded by family when asked), then rows read for one page only. */
+  /** The matches (folded by family when asked) as ids, then rows read for one page only. */
   private searchedPage({ query, tile, isFolded, limit, offset }: ISearchedPage): IItemListPage {
     const repository = new ItemListRepository(this.db, this.ctx);
-    const matches = this.matchesInTile(repository, query, tile);
-    const listed: ListedMatch[] = isFolded ? this.folded(matches, tile) : matches;
-    const pageMatches = listed.slice(offset, offset + limit);
-    const itemIds = pageMatches.filter(isItemMatch).map((match) => match.id);
-    const itemRows = new Map(
-      repository.listItemRowsByIds(itemIds, tile).map((itemRow) => [itemRow.id, itemRow]),
-    );
-    const rows = pageMatches.flatMap((match): IItemListRow[] => {
-      const listedRow = isFamilyRow(match) ? match : itemRows.get(match.id);
-      return listedRow ? [listedRow] : [];
-    });
-    return { rows, total: listed.length };
+    const familyIdByItem = repository.familyIdByItemInTile(tile);
+    const matches = this.matchesInTile(repository, familyIdByItem, { query, tile });
+    const listed = isFolded
+      ? foldFamilyMatches(matches, countItemsByFamily(familyIdByItem))
+      : matches.map(asItemEntry);
+    return { rows: this.rowsFor(listed.slice(offset, offset + limit), tile), total: listed.length };
   }
 
   /**
@@ -73,8 +69,11 @@ export class ItemListService {
    * name contains the text (research D2, O3). Only ids are held, so a broad search never binds
    * one SQL value per match. The index holds active items only, so Inactive is all text matches.
    */
-  private matchesInTile(repository: ItemListRepository, query: string, tile: ItemTile) {
-    const familyIdByItem = repository.familyIdByItemInTile(tile);
+  private matchesInTile(
+    repository: ItemListRepository,
+    familyIdByItem: ReadonlyMap<string, string>,
+    { query, tile }: Pick<ISearchedPage, "query" | "tile">,
+  ): IItemMatch[] {
     const rankedIds = this.search.searchVariants(query).map((result) => result.id);
     const matchingIds = new Set([...rankedIds, ...repository.findIdsContaining(query, tile)]);
     return [...matchingIds].flatMap((id): IItemMatch[] => {
@@ -83,9 +82,22 @@ export class ItemListService {
     });
   }
 
-  private folded(matches: readonly IItemMatch[], tile: ItemTile): ListedMatch[] {
-    const familyIds = [...new Set(matches.map((match) => match.familyId))];
+  /** The page's rows: its items' rows, and full family rows for its families only. */
+  private rowsFor(pageMatches: readonly IListedMatch[], tile: ItemTile): IItemListRow[] {
+    const itemIds = pageMatches.filter(isItemEntry).map((match) => match.id);
+    const itemRows = new Map(
+      new ItemListRepository(this.db, this.ctx)
+        .listItemRowsByIds(itemIds, tile)
+        .map((itemRow) => [itemRow.id, itemRow]),
+    );
+    const familyIds = pageMatches.filter(isFamilyEntry).map((match) => match.familyId);
     const familyRows = new FamilyRowRepository(this.db, this.ctx).familyRowsFor(familyIds, tile);
-    return foldFamilyMatches(matches, familyRows);
+    return pageMatches.flatMap((match): IItemListRow[] => {
+      const familyRow = familyRows.get(match.familyId);
+      const listedRow = match.isFamilyRow
+        ? familyRow && { ...familyRow, matchedVariantId: match.id }
+        : itemRows.get(match.id);
+      return listedRow ? [listedRow] : [];
+    });
   }
 }

@@ -4,6 +4,7 @@ import { FamilyService } from "../families";
 import { InventoryService } from "../InventoryService";
 import { SearchService } from "../search";
 import { VariantCodesService } from "../variantCodes";
+import { FamilyRowRepository } from "../../repositories/FamilyRowRepository";
 import { ItemListService } from "./ItemListService";
 
 /** Spec 021 T026: the By family view, the Families tile and a search inside a family. */
@@ -107,5 +108,19 @@ describe("ItemListService views (spec 021 US3)", () => {
     });
 
     expect(rowNames(page)).toEqual(["family: Apex Exterior Emulsion", "item: Anchor switch 6A"]);
+  });
+
+  it("reads full family rows for the page only, not for every family that matched", () => {
+    buildShop();
+    const readFamilyRows = vi.spyOn(FamilyRowRepository.prototype, "familyRowsFor");
+
+    const page = new ItemListService(testDb.db, testDb.ctx, {
+      searchVariants: () => [],
+    }).listRows({ tile: "allActive", view: "byFamily", query: "a", limit: 1, offset: 1 });
+
+    expect(rowNames(page)).toEqual(["family: Apex Exterior Emulsion"]);
+    expect(page.total).toBe(2);
+    expect(readFamilyRows.mock.calls.map(([familyIds]) => familyIds.length)).toEqual([1]);
+    readFamilyRows.mockRestore();
   });
 });
