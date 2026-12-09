@@ -5,10 +5,12 @@ import { ItemList } from "./components/ItemList";
 import { ItemListToolbar } from "./components/ItemListToolbar";
 import { ItemsScreenHeader } from "./components/ItemsScreenHeader";
 import { ItemsScreenDialogs } from "./components/ItemsScreenDialogs";
-import { ListedItemActions } from "./components/ListedItemActions";
+import { ItemRowActions } from "./components/ItemRowActions";
 import { ItemTiles } from "./components/ItemTiles";
+import { useItemActionHandlers } from "./hooks/useItemActionHandlers";
 import { useItemsList } from "./hooks/useItemsList";
 import { useItemsScreenDialogs } from "./hooks/useItemsScreenDialogs";
+import { toListedItem } from "./listedItems";
 import { ITEMS_SCREEN_TEST_IDS as TEST_IDS } from "./constants";
 
 /** The Items screen (spec 021): tiles, the search, two-line rows and their dialogs. */
@@ -20,6 +22,7 @@ export function ItemsScreen() {
     query,
   });
   const dialogs = useItemsScreenDialogs();
+  const handlersFor = useItemActionHandlers(dialogs, reload);
   // A likely duplicate is always an active item, so it is looked for among the active ones
   const openExisting = (duplicate: ILikelyDuplicate) => {
     setChosenTile("allActive");
@@ -33,9 +36,10 @@ export function ItemsScreen() {
       <ItemListToolbar query={query} onQueryChange={setQuery} total={total} />
       <ItemList
         rows={rows}
-        renderActions={(row) => (
-          <ListedItemActions row={row} dialogs={dialogs} onChanged={reload} />
-        )}
+        renderActions={(row) => {
+          const item = toListedItem(row);
+          return <ItemRowActions item={item} {...handlersFor(item)} />;
+        }}
       />
       {isEmpty && (
         <Text data-testid={TEST_IDS.emptyText} color="gray">
