@@ -1,7 +1,7 @@
-import type { IItemListRow } from "@shopos/core";
-import { listedItems } from "./listedItems";
+import type { IItemListItemRow, IItemListRow } from "@shopos/core";
+import { itemRowsOf, toListedItem } from "./listedItems";
 
-const TEFLON_TAPE: IItemListRow = {
+const TEFLON_TAPE: IItemListItemRow = {
   kind: "item",
   id: "item-tape",
   name: "Teflon Tape",
@@ -29,24 +29,22 @@ const APEX_FAMILY: IItemListRow = {
   matchedVariantId: null,
 };
 
-describe("listedItems (spec 021 PR 1)", () => {
+describe("listed items (spec 021)", () => {
   it("turns an item row into the Item the row actions take", () => {
-    expect(listedItems([TEFLON_TAPE])).toEqual([
-      {
-        id: "item-tape",
-        name: "Teflon Tape",
-        unit: "pcs",
-        allowsDecimal: false,
-        pricePaise: 1_500,
-        stockMilli: -2_000,
-        active: false,
-        needsCorrection: true,
-        familyId: "family-tape",
-      },
-    ]);
+    expect(toListedItem(TEFLON_TAPE)).toEqual({
+      id: "item-tape",
+      name: "Teflon Tape",
+      unit: "pcs",
+      allowsDecimal: false,
+      pricePaise: 1_500,
+      stockMilli: -2_000,
+      active: false,
+      needsCorrection: true,
+      familyId: "family-tape",
+    });
   });
 
   it("leaves out family rows", () => {
-    expect(listedItems([APEX_FAMILY, TEFLON_TAPE]).map((item) => item.id)).toEqual(["item-tape"]);
+    expect(itemRowsOf([APEX_FAMILY, TEFLON_TAPE]).map((row) => row.id)).toEqual(["item-tape"]);
   });
 });

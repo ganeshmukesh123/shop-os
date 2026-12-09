@@ -263,16 +263,16 @@ items.listRows {tile:"inactive", view:"flat", limit:200, offset:0}
 
 | # | Tag | Code | What happens |
 |---|---|---|---|
-| 1 | UI | `ui/features/inventory/ItemsScreen/ItemsScreen.tsx:25` | `chosenTile` (starts at "All active items") and `query` in state → `useItemRows({ tile, query })` and `useItemCounts()` |
+| 1 | UI | `ui/features/inventory/ItemsScreen/ItemsScreen.tsx` | A composition: `chosenTile` (starts at "All active items") and `query` in state → `useItemsList({ tile, query })` (`ItemsScreen/hooks/useItemsList`), which joins `useItemRows` and `useItemCounts` |
 | 2 | UI | `ItemsScreen/components/ItemTiles/ItemTiles.tsx` | Four tile buttons with their counts; the chosen one is `solid` and `aria-pressed="true"`; a count shows "–" until it loads |
 | 3 | UI | `inventory/hooks/useItemRows/useItemRows.ts` | Effect on tile, query or `tick`: IPC `items.listRows {tile, view:"flat", query, limit:200, offset:0}` |
 | 4 | IPC | `main/ipc/itemListHandlers.ts:11` | Zod `itemsListRowsInput` (tile and view from fixed lists, query ≤80, limit 1..500) |
 | 5 | SVC | `main/services/itemList/ItemListService.ts` `listRows` | No query: repository `listItemRows`. With a query, `matchingIdsInTile`: `SearchService.searchVariants(query)` (the bill's index and ranking: names, item codes, search names, typos; one row per matching item, each ranked by its own sales, core `rankPreparedVariantMatches`) kept if in `listTileIds(tile)`, then `findIdsContaining(query, tile)`; the page of ids → `listItemRowsByIds`; `total` is the count of ids |
 | 6 | REPO | `main/repositories/ItemListRepository/ItemListRepository.ts` | `listItemRows`: `WHERE` from `tileCondition` (research D10; merged-away items are in no tile), A to Z, `count(*)` for `total`. `findIdsContaining`: name, item code or a search name `LIKE %term%` with `%`/`_` escaped, `COLLATE NOCASE`, A to Z. `listItemRowsByIds`: one page's rows, in the order given |
 | 7 | REPO | same, `countTiles` (`:53`) | `items.counts`: active, active below zero, families with two or more active items, inactive |
-| 8 | UI | `ItemsScreen/listedItems/listedItems.ts` | Item rows → `Item`, the shape the row actions and dialogs take |
-| 9 | UI | `ItemsScreen.tsx:31` `reload` | After any change on the screen (edit, adjust, deactivate, merge, import), the list **and** the counts reload (FR-003) |
-| 10 | UI | `ItemsScreen.tsx:94` | Table: name, unit, ₹ price, stock, "Negative stock: needs correction" / "Inactive" badges, and the row's actions (`ItemsScreen/components/ItemRowActions/ItemRowActions.tsx:27-56`): an **Adjust stock** button, and a **⋯** menu (Radix `DropdownMenu`, labelled "More actions for {item}") with Edit, Units (W32), Names and codes (W31), History (W41), Add variants (W27; only on a row that has a family, but its dialog can save only for a family with attributes), Merge (W33), then Deactivate or Reactivate. The menu's entries are built by `buildMenuEntries` (`:7-20`) |
+| 8 | UI | `ItemsScreen/listedItems/listedItems.ts` | `itemRowsOf` keeps the item rows; `toListedItem` gives the `Item` the row actions and dialogs take |
+| 9 | UI | `useItemsList` `reload` | After any change on the screen (edit, adjust, deactivate, merge, import), the list **and** the counts reload (FR-003) |
+| 10 | UI | `ItemsScreen.tsx` table | Name, unit, ₹ price, stock, "Negative stock: needs correction" / "Inactive" badges, and the row's actions (`ItemsScreen/components/ItemRowActions/ItemRowActions.tsx:27-56`, each handler built by `hooks/useItemActionHandlers`, which also saves Deactivate and Reactivate): an **Adjust stock** button, and a **⋯** menu (Radix `DropdownMenu`, labelled "More actions for {item}") with Edit, Units (W32), Names and codes (W31), History (W41), Add variants (W27; only on a row that has a family, but its dialog can save only for a family with attributes), Merge (W33), then Deactivate or Reactivate. The menu's entries are built by `buildMenuEntries` (`:7-20`). The dialogs they open live in `ItemsScreenDialogs` (state in `useItemsScreenDialogs`) |
 | 11 | UI | `ItemsScreen.tsx` empty text | No rows: "No items match." with a search, else the tile's own sentence ("No item needs correction.") |
 
 Example: typing `nal` finds "Bib Tap Brass 15mm" by its search name; typing
@@ -287,7 +287,7 @@ family into one row ranked by the family's sales, the Items list shows each
 item ranked by its own (until spec 021 PR 3 adds family rows). Inactive
 items are not in the index, so "Inactive" uses the contains step only.
 
-The header also holds the 002 buttons (`ItemsScreen.tsx:45-55`): Import
+The header (`ItemsScreen/components/ItemsScreenHeader`) holds the 002 buttons: Import
 (W38, W39), Labels (W40), Data issues (W42), Merge log (W34), New family
 (W26), Add item (W4).
 
