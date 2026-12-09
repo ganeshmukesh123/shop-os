@@ -1,0 +1,1 @@
+export { FamilyItemsTable } from "./FamilyItemsTable";

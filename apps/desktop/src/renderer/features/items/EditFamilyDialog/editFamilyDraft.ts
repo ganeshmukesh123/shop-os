@@ -27,6 +27,7 @@ const toItemRow = (variant: IVariant): IEditItemRow => ({
   priceText: paiseToInput(variant.sellingPricePaise),
   hsnText: variant.hsnCode ?? "",
   isActive: variant.isActive,
+  wasActive: variant.isActive,
   stockMilli: variant.stockMilli,
   unit: variant.baseUom,
 });
