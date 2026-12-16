@@ -4,7 +4,7 @@ import { fillText } from "../../../shared/text/fillText";
 import { uiText } from "../../../shared/text/strings";
 import { GridTabs } from "./components/GridTabs";
 import type { IVariantGridProps } from "./types";
-import { useFamilyGrid } from "./useFamilyGrid";
+import { useFamilyGrid } from "../../../shared/grid/useFamilyGrid";
 
 /** A family's variants as a grid on the bill (spec 002 T038); axes 3 and 4 become tabs. */
 export function VariantGrid({ familyId, title, onPick, onClose }: IVariantGridProps) {
