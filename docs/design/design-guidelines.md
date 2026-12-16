@@ -114,6 +114,7 @@ The left navigation folds to a 64 px rail of symbols (Radix Icons) and back, by 
 | Notice | `Callout` or the shared message pattern (section 5.1) | |
 | Toast | Radix `Toast` through the shared toast helper | Saved, copied; auto-hide; never the only record of an error |
 | Table | `Table` | Compact rows on the counter; sticky header for long lists |
+| A list of items | Two-line row in a `Table` (spec 021) | Line 1 the name; line 2 code · unit, then a status in words ("Needs correction: stock below zero", "Inactive"). Price without ₹ under a "Price (₹)" head; stock with its unit. 12 rows fit at 1,366 × 768 |
 | Status | `Badge` with a word | Never a coloured dot alone |
 
 ### 4.3 Screens and dialogs

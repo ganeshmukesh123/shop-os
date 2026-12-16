@@ -9,7 +9,7 @@ import { fillAndSave } from "../../../../../tests/helpers/familyFormSteps";
 import { ToastProvider } from "../../../shared/components/Toast";
 import { uiText } from "../../../shared/text/strings";
 import { ItemsScreen } from "./ItemsScreen";
-import { ITEMS_SCREEN_TEST_IDS } from "./constants";
+import { ITEM_LIST_TOOLBAR_TEST_IDS } from "./components/ItemListToolbar/constants";
 import { ITEM_TILES_TEST_IDS } from "./components/ItemTiles/constants";
 import { ITEMS_MORE_MENU_TEST_IDS } from "./components/ItemsMoreMenu/constants";
 import { DUPLICATE_WARNING_TEST_IDS } from "../../items/FamilyForm/components/DuplicateWarning/constants";
@@ -47,7 +47,9 @@ describe("ItemsScreen search (spec 021 FR-008)", () => {
   it("takes no more search text than items.listRows accepts", async () => {
     renderScreen();
 
-    const searchInput = screen.getByTestId(ITEMS_SCREEN_TEST_IDS.searchInput) as HTMLInputElement;
+    const searchInput = screen.getByTestId(
+      ITEM_LIST_TOOLBAR_TEST_IDS.searchInput,
+    ) as HTMLInputElement;
 
     expect(searchInput.maxLength).toBe(ITEM_LIST_MAX_QUERY_LENGTH);
   });

@@ -34,8 +34,14 @@
   flex-direction: column;
   align-items: flex-start;
   height: auto;
-  gap: var(--space-1);
-  padding-block: var(--space-2);
+  gap: 0;
+  padding-block: var(--space-1);
+}
+
+/* Spec 021 FR-006: two-line rows, dense enough for 12 rows at 1366 x 768 (research O1) */
+.shopos-item-list {
+  --table-cell-padding: var(--space-1) var(--space-3);
+  --table-cell-min-height: 0;
 }
 
 .shopos-nav-button-rail.shopos-nav-button-stacked {

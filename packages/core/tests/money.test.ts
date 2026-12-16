@@ -2,6 +2,7 @@ import { CoreError } from "../src/errors";
 import {
   addPaise,
   assertPaise,
+  formatPaiseNoSymbol,
   formatRupees,
   formatSignedRupees,
   mulQtyRate,
@@ -179,5 +180,14 @@ describe("formatSignedRupees (the round-off line, FR-010a)", () => {
 
   it("shows zero with no sign", () => {
     expect(formatSignedRupees(0)).toBe("₹0.00");
+  });
+});
+
+describe("formatPaiseNoSymbol (spec 021, a price under a Price (₹) heading)", () => {
+  it("writes rupees and paise with Indian grouping and no rupee sign", () => {
+    expect(formatPaiseNoSymbol(3_500)).toBe("35.00");
+    expect(formatPaiseNoSymbol(10_000_000)).toBe("1,00,000.00");
+    expect(formatPaiseNoSymbol(0)).toBe("0.00");
+    expect(formatPaiseNoSymbol(-1_550)).toBe("-15.50");
   });
 });

@@ -11,7 +11,7 @@ import { BILL_SEARCH_BOX_TEST_IDS } from "../../src/renderer/features/billing/Ne
 import { BILL_SUMMARY_PANEL_TEST_IDS } from "../../src/renderer/features/billing/NewBillScreen/components/BillSummaryPanel/constants";
 import { CODE_MESSAGES_TEST_IDS } from "../../src/renderer/features/items/ItemNamesPanel/components/CodeMessages/constants";
 import { ISSUE_TABLE_TEST_IDS } from "../../src/renderer/features/items/DataIssues/components/IssueTable/constants";
-import { ITEMS_SCREEN_TEST_IDS } from "../../src/renderer/features/inventory/ItemsScreen/constants";
+import { ITEM_ROW_TEST_IDS } from "../../src/renderer/features/inventory/ItemsScreen/components/ItemList/components/ItemRow/constants";
 import { ITEM_NAMES_PANEL_TEST_IDS } from "../../src/renderer/features/items/ItemNamesPanel/constants";
 import { MERGE_DIALOG_TEST_IDS } from "../../src/renderer/features/items/MergeDialog/constants";
 import { MERGE_PREVIEW_TEST_IDS } from "../../src/renderer/features/items/MergeDialog/components/MergePreview/constants";
@@ -28,8 +28,8 @@ import { chooseRowAction } from "./rowActions";
 const SEARCH_LIMIT_MS = 1_000;
 
 const itemRow = (page: Page, name: string) =>
-  page.getByTestId(ITEMS_SCREEN_TEST_IDS.itemRow).filter({
-    has: page.getByTestId(ITEMS_SCREEN_TEST_IDS.nameRowHeader).getByText(name, { exact: true }),
+  page.getByTestId(ITEM_ROW_TEST_IDS.row).filter({
+    has: page.getByTestId(ITEM_ROW_TEST_IDS.nameText).getByText(name, { exact: true }),
   });
 
 async function openRowAction(page: Page, item: string, action: string) {

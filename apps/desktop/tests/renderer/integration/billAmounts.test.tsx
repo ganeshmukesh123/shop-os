@@ -11,7 +11,7 @@ import {
 } from "./billingHarness";
 import { BILL_HEADER_TEST_IDS } from "../../../src/renderer/features/billing/BillView/components/BillHeader/constants";
 import { SIDE_MENU_TEST_IDS } from "../../../src/renderer/app/SideMenu/constants";
-import { ITEMS_SCREEN_TEST_IDS } from "../../../src/renderer/features/inventory/ItemsScreen/constants";
+import { ITEM_ROW_TEST_IDS } from "../../../src/renderer/features/inventory/ItemsScreen/components/ItemList/components/ItemRow/constants";
 import { BILL_LINE_ROW_TEST_IDS } from "../../../src/renderer/features/billing/BillLineRow/constants";
 import { BILL_SUMMARY_PANEL_TEST_IDS } from "../../../src/renderer/features/billing/NewBillScreen/components/BillSummaryPanel/constants";
 import { ROUND_OFF_LINE_TEST_IDS } from "../../../src/renderer/features/billing/RoundOffLine/constants";
@@ -60,8 +60,8 @@ describe("screen to database: amounts and stock on a saved bill (US-2, FR-010a)"
     ).toBeTruthy();
     expect(
       await screen.findByTestIdWithText(
-        ITEMS_SCREEN_TEST_IDS.needsCorrectionBadge,
-        "Negative stock: needs correction",
+        ITEM_ROW_TEST_IDS.warningText,
+        "Needs correction: stock below zero",
       ),
     ).toBeTruthy();
   });

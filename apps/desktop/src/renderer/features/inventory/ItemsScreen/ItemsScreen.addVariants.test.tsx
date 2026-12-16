@@ -9,7 +9,7 @@ import { ToastProvider } from "../../../shared/components/Toast";
 import { fillText } from "../../../shared/text/fillText";
 import { uiText } from "../../../shared/text/strings";
 import { ItemsScreen } from "./ItemsScreen";
-import { ITEMS_SCREEN_TEST_IDS } from "./constants";
+import { ITEM_ROW_TEST_IDS } from "./components/ItemList/components/ItemRow/constants";
 import { ADD_VARIANTS_FORM_TEST_IDS } from "../../items/AddVariantsForm/constants";
 import { AXIS_VALUE_FIELDS_TEST_IDS } from "../../items/AddVariantsForm/components/AxisValueFields/constants";
 import { VALUES_STEP_TEST_IDS } from "../../items/AddVariantsForm/components/ValuesStep/constants";
@@ -69,12 +69,7 @@ function renderScreen() {
 }
 
 const openAddVariants = async (name: string) => {
-  const row = (
-    await screen.findByTestIdWithRole(ITEMS_SCREEN_TEST_IDS.nameRowHeader, {
-      role: "rowheader",
-      name,
-    })
-  ).closest("tr")!;
+  const row = (await screen.findByTestIdWithText(ITEM_ROW_TEST_IDS.nameText, name)).closest("tr")!;
   await chooseRowAction(row, uiText.family.addVariants.open);
   return screen.findByTestIdWithRole(ADD_VARIANTS_FORM_TEST_IDS.dialog, {
     role: "dialog",

@@ -8,7 +8,7 @@ import { uiText } from "../../../shared/text/strings";
 import { ItemsScreen } from "./ItemsScreen";
 import { ITEMS_MORE_MENU_TEST_IDS } from "./components/ItemsMoreMenu/constants";
 import { FAMILY_FORM_TEST_IDS } from "../../items/FamilyForm/constants";
-import { ITEMS_SCREEN_TEST_IDS } from "./constants";
+import { ITEM_ROW_TEST_IDS } from "./components/ItemList/components/ItemRow/constants";
 import { UNITS_DIALOG_TEST_IDS } from "../../items/UnitsDialog/constants";
 import { chooseRowAction } from "../../../../../tests/helpers/rowActions";
 import { screen } from "../../../../../tests/helpers/testIdQueries";
@@ -64,7 +64,7 @@ describe("ItemsScreen with families (spec 002 US1)", () => {
 
   it("opens an item's other units from its row", async () => {
     renderScreen();
-    const row = (await screen.findByTestId(ITEMS_SCREEN_TEST_IDS.nameRowHeader)).closest("tr")!;
+    const row = (await screen.findByTestId(ITEM_ROW_TEST_IDS.nameText)).closest("tr")!;
 
     await chooseRowAction(row, uiText.family.units.open);
 
