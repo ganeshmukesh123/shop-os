@@ -189,12 +189,14 @@ describe("ItemListRepository text search (spec 021 FR-007, spec 001 FR-004)", ()
     expect(repository().findIdsContaining(itemCodeOf(tubeLight.id), "inactive")).toEqual([]);
   });
 
-  it("lists every id in the tile, without binding one value per item", () => {
+  it("lists every item in the tile with its family, without binding one value per item", () => {
     const anchor = addItem("Anchor switch 6A");
     const tubeLight = addItem("Tube Light 40W");
     inventory.updateItem({ id: tubeLight.id, active: false });
 
-    expect(repository().listTileIds("allActive")).toEqual([anchor.id]);
-    expect(repository().listTileIds("inactive")).toEqual([tubeLight.id]);
+    expect([...repository().familyIdByItemInTile("allActive")]).toEqual([
+      [anchor.id, anchor.familyId],
+    ]);
+    expect([...repository().familyIdByItemInTile("inactive").keys()]).toEqual([tubeLight.id]);
   });
 });

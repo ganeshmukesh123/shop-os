@@ -135,4 +135,13 @@ describe("FamilyRowRepository.familyRowsFor (spec 021 T026, a search inside a fa
 
     expect([...rows.keys()]).toEqual([family.id]);
   });
+
+  it("reads 40,000 family ids in chunks, so SQLite's limit of 32,766 values is never reached", () => {
+    const { family } = addPaintFamily();
+    const unknownIds = Array.from({ length: 40_000 }, (unusedSlot, index) => `gone-${index}`);
+
+    const rows = repository().familyRowsFor([...unknownIds, family.id], "allActive");
+
+    expect([...rows.keys()]).toEqual([family.id]);
+  });
 });

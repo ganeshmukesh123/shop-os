@@ -71,14 +71,14 @@ export class ItemListRepository {
     return { rows: rows.map(toItemListRow), total: this.countItems(condition) };
   }
 
-  /** Every id in the tile; read as one query, so no value is bound per item. */
-  listTileIds(tile: ItemTile): string[] {
-    return this.databaseHandle
-      .select({ id: itemVariant.id })
+  /** Every item in the tile with its family; read as one query, so no value is bound per item. */
+  familyIdByItemInTile(tile: ItemTile): Map<string, string> {
+    const idRows = this.databaseHandle
+      .select({ id: itemVariant.id, familyId: itemVariant.familyId })
       .from(itemVariant)
       .where(this.conditionFor(tile))
-      .all()
-      .map((idRow) => idRow.id);
+      .all();
+    return new Map(idRows.map((idRow) => [idRow.id, idRow.familyId]));
   }
 
   /**

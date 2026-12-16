@@ -13,11 +13,10 @@ Three new commands, added in the five places every command lives in (`shopos-ele
 **`items.listRows`**
 
 - Without `query`, rows are ordered by name, ignoring case, as `items.list` is today.
-- With `query`, the rows are the search index's matches in its rank (research D2), then items whose name, item code or a search name contains the text, by name (research O3). Inactive items are not in the index, so the "Inactive" tile gets the second part only. `total` counts every match.
-  - **Now (PR 2):** every row is an item row: each matching item, ranked by its own sales.
-  - **From PR 3 (`view: "byFamily"`):** an item match inside a family shows as that family's row, with `matchedVariantId` set.
+- With `query`, the matches are the search index's in its rank (research D2), then items whose name, item code or a search name contains the text, by name (research O3). The index ranks each matching item on its own sales (core `rankPreparedVariantMatches`), so the Flat list shows exactly the items that matched; By family folds them into their family's row at the first match, with `matchedVariantId` set. Inactive items are not in the index, so the "Inactive" tile gets the contains matches only. Only ids are held until the page is chosen, so a broad search reads one page of rows. `total` counts every listed row.
 - `view: "flat"` returns item rows only. `view: "byFamily"` folds families of 2 or more items in the tile into one family row each.
-- `tile: "families"` returns family rows only, whatever `view` is.
+- `tile: "families"` returns family rows only, whatever `view` is (from PR 3c, when the screen shows family rows).
+- A family whose items in the tile all sit on later pages is still one row: paging counts rows, and the family row's figures cover all its items in the tile.
 
 **`families.saveEdit`**
 
