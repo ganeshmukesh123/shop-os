@@ -1,1 +1,1 @@
-export { ItemListRepository, type ITilePage } from "./ItemListRepository";
+export { ItemListRepository, toItemListRow, type ITilePage } from "./ItemListRepository";

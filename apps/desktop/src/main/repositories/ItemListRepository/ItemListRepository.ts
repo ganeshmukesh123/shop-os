@@ -22,7 +22,7 @@ const isNotMerged = isNull(itemVariant.mergedIntoId);
 const contains = (column: AnySQLiteColumn, query: string): SQL =>
   sql`${column} LIKE ${"%" + escapeLike(query) + "%"} ESCAPE '\\' COLLATE NOCASE`;
 
-function toItemListRow(variantRow: VariantRow): IItemListItemRow {
+export function toItemListRow(variantRow: VariantRow): IItemListItemRow {
   return {
     kind: "item",
     id: variantRow.id,
@@ -50,16 +50,16 @@ export class ItemListRepository {
 
   countTiles(): IItemCounts {
     return {
-      allActive: this.countItems(this.tileCondition("allActive")),
-      needsCorrection: this.countItems(this.tileCondition("needsCorrection")),
+      allActive: this.countItems(this.conditionFor("allActive")),
+      needsCorrection: this.countItems(this.conditionFor("needsCorrection")),
       families: this.familiesWithManyItems().length,
-      inactive: this.countItems(this.tileCondition("inactive")),
+      inactive: this.countItems(this.conditionFor("inactive")),
     };
   }
 
   /** One page of the tile's items, by name ignoring case; total counts the whole tile. */
   listItemRows({ tile, limit, offset }: ITilePage): IItemListPage {
-    const condition = this.tileCondition(tile);
+    const condition = this.conditionFor(tile);
     const rows = this.databaseHandle
       .select()
       .from(itemVariant)
@@ -76,7 +76,7 @@ export class ItemListRepository {
     return this.databaseHandle
       .select({ id: itemVariant.id })
       .from(itemVariant)
-      .where(this.tileCondition(tile))
+      .where(this.conditionFor(tile))
       .all()
       .map((idRow) => idRow.id);
   }
@@ -103,7 +103,7 @@ export class ItemListRepository {
     return this.databaseHandle
       .select({ id: itemVariant.id })
       .from(itemVariant)
-      .where(and(this.tileCondition(tile), matchesText))
+      .where(and(this.conditionFor(tile), matchesText))
       .orderBy(asc(sql`${itemVariant.displayName} COLLATE NOCASE`), asc(itemVariant.id))
       .all()
       .map((idRow) => idRow.id);
@@ -118,7 +118,7 @@ export class ItemListRepository {
     const rows = this.databaseHandle
       .select()
       .from(itemVariant)
-      .where(and(this.tileCondition(tile), inArray(itemVariant.id, [...ids])))
+      .where(and(this.conditionFor(tile), inArray(itemVariant.id, [...ids])))
       .all();
     const rowById = new Map(rows.map((variantRow) => [variantRow.id, variantRow]));
     return ids.flatMap((id) => {
@@ -127,7 +127,8 @@ export class ItemListRepository {
     });
   }
 
-  private tileCondition(tile: ItemTile): SQL | undefined {
+  /** The tile's WHERE, so the family rows use the same rule as the counts (research D10). */
+  conditionFor(tile: ItemTile): SQL | undefined {
     const inBusiness = eq(itemVariant.businessId, this.ctx.businessId);
     const conditionByTile: Record<ItemTile, () => SQL | undefined> = {
       allActive: () => and(inBusiness, isActiveItem, isNotMerged),
@@ -138,7 +139,7 @@ export class ItemListRepository {
           inBusiness,
           isActiveItem,
           isNotMerged,
-          inArray(itemVariant.familyId, this.familiesWithManyItems()),
+          inArray(itemVariant.familyId, this.familiesWithManyItemsQuery()),
         ),
       inactive: () => and(inBusiness, eq(itemVariant.isActive, 0), isNotMerged),
     };
@@ -157,13 +158,18 @@ export class ItemListRepository {
 
   /** Ids of families with two or more active items. */
   private familiesWithManyItems(): string[] {
+    return this.familiesWithManyItemsQuery()
+      .all()
+      .map((familyRow) => familyRow.familyId);
+  }
+
+  /** The same as a subquery, so SQLite filters in one pass instead of an IN list of every id. */
+  private familiesWithManyItemsQuery() {
     return this.databaseHandle
       .select({ familyId: itemVariant.familyId })
       .from(itemVariant)
       .where(and(eq(itemVariant.businessId, this.ctx.businessId), isActiveItem, isNotMerged))
       .groupBy(itemVariant.familyId)
-      .having(gte(sql<number>`count(*)`, MIN_FAMILY_ROW_ITEMS))
-      .all()
-      .map((familyRow) => familyRow.familyId);
+      .having(gte(sql<number>`count(*)`, MIN_FAMILY_ROW_ITEMS));
   }
 }
