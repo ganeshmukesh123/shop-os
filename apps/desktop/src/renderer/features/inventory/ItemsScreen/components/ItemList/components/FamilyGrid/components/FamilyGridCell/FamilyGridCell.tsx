@@ -13,11 +13,12 @@ import { useCellKeys } from "./useCellKeys";
  */
 export function FamilyGridCell(props: IFamilyGridCellProps) {
   const { cell, item, handlers } = props;
-  const { isMenuOpen, setIsMenuOpen, runKey } = useCellKeys(handlers);
+  const { cellRef, isMenuOpen, setIsMenuOpen, runKey, returnFocusToCell } = useCellKeys(handlers);
   const isBelowZero = cell.stockMilli < 0;
   return (
     <Flex gap="1" align="center">
       <Button
+        ref={cellRef}
         data-testid={TEST_IDS.cellButton}
         variant="soft"
         color={cell.isActive ? undefined : "gray"}
@@ -39,7 +40,14 @@ export function FamilyGridCell(props: IFamilyGridCellProps) {
       {cellStatuses(cell).map((status) => (
         <StatusBadge key={status.word} role={status.role} label={status.word} />
       ))}
-      <ItemActionsMenu {...handlers} item={item} isOpen={isMenuOpen} onOpenChange={setIsMenuOpen} />
+      <ItemActionsMenu
+        {...handlers}
+        item={item}
+        isOpen={isMenuOpen}
+        onOpenChange={setIsMenuOpen}
+        onCloseAutoFocus={returnFocusToCell}
+        returnFocusRef={cellRef}
+      />
     </Flex>
   );
 }

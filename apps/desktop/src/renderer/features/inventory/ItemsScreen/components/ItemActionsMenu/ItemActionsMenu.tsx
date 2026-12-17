@@ -1,4 +1,6 @@
+import { useRef } from "react";
 import { DropdownMenu, IconButton } from "@radix-ui/themes";
+import { rememberReturnFocus } from "../../../../../shared/hooks/useReturnFocus";
 import { fillText } from "../../../../../shared/text/fillText";
 import { uiText } from "../../../../../shared/text/strings";
 import { ITEM_ACTIONS_MENU_TEST_IDS as TEST_IDS, MORE_ACTIONS_SYMBOL } from "./constants";
@@ -26,11 +28,17 @@ function buildMenuEntries(props: IItemActionsMenuProps): IItemMenuEntry[] {
  */
 export function ItemActionsMenu(props: IItemActionsMenuProps) {
   const { item } = props;
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const moreActionsLabel = fillText(uiText.items.moreActions, { item: item.name });
+  const runEntry = (onSelect: () => void) => () => {
+    rememberReturnFocus(props.returnFocusRef?.current ?? triggerRef.current);
+    onSelect();
+  };
   return (
     <DropdownMenu.Root open={props.isOpen} onOpenChange={props.onOpenChange}>
       <DropdownMenu.Trigger>
         <IconButton
+          ref={triggerRef}
           data-testid={TEST_IDS.moreButton}
           size="2"
           variant="soft"
@@ -40,12 +48,12 @@ export function ItemActionsMenu(props: IItemActionsMenuProps) {
           {MORE_ACTIONS_SYMBOL}
         </IconButton>
       </DropdownMenu.Trigger>
-      <DropdownMenu.Content align="end">
+      <DropdownMenu.Content align="end" onCloseAutoFocus={props.onCloseAutoFocus}>
         {buildMenuEntries(props).map((menuEntry) => (
           <DropdownMenu.Item
             data-testid={TEST_IDS.menuItem}
             key={menuEntry.label}
-            onSelect={menuEntry.onSelect}
+            onSelect={runEntry(menuEntry.onSelect)}
           >
             {menuEntry.label}
           </DropdownMenu.Item>
