@@ -1,5 +1,6 @@
 import { Dialog, Text } from "@radix-ui/themes";
 import { StatusMessage } from "../../../shared/components/StatusMessage";
+import { useReturnFocus } from "../../../shared/hooks/useReturnFocus";
 import { uiText } from "../../../shared/text/strings";
 import { HistoryTable } from "./components/HistoryTable";
 import { useItemHistory } from "./hooks/useItemHistory";
@@ -10,9 +11,10 @@ import { ITEM_HISTORY_TEST_IDS as TEST_IDS } from "./constants";
 export function ItemHistory({ item, onClose }: IItemHistoryProps) {
   const text = uiText.history;
   const { events, error } = useItemHistory(item.id);
+  const returnFocus = useReturnFocus();
   return (
     <Dialog.Root open onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <Dialog.Content maxWidth="760px">
+      <Dialog.Content onCloseAutoFocus={returnFocus} maxWidth="760px">
         <Dialog.Title>{text.title.replace("{item}", item.name)}</Dialog.Title>
         <Dialog.Description size="2" mb="3">
           {text.description}
