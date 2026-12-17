@@ -3,6 +3,7 @@ import { billBarcodeText, billTintText } from "./billBarcodeText";
 import { billRepeatText } from "./billRepeatText";
 import { billTintPickerText } from "./billTintPickerText";
 import { familyText } from "./familyText";
+import { familyRowText } from "./familyRowText";
 import { itemListText } from "./itemListText";
 import { dataIssuesText } from "./dataIssuesText";
 import { mergeLogText } from "./mergeLogText";
@@ -21,6 +22,7 @@ export const uiText = {
   appShortName: "SO",
   family: familyText,
   itemList: itemListText,
+  familyRow: familyRowText,
   merge: mergeText,
   mergeLog: mergeLogText,
   dataIssues: dataIssuesText,
