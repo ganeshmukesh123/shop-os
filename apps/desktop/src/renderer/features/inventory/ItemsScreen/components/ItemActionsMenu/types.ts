@@ -12,7 +12,7 @@ export interface IItemActionHandlers {
   onToggleActive: () => void;
 }
 
-export interface IItemActionsMenuProps extends IItemActionHandlers {
+export interface IItemActionsMenuProps extends Omit<IItemActionHandlers, "onAdjust"> {
   item: IItem;
   /** Set both to open the menu from outside, as the grid does on the context-menu key */
   isOpen?: boolean;
