@@ -1,28 +1,36 @@
-import { describeFamilyRow, formatPaiseNoSymbol, formatQuantity } from "@shopos/core";
-import type { IItemListFamilyRow } from "@shopos/core";
+import {
+  describeFamilyRow,
+  formatPaiseNoSymbol,
+  formatQuantity,
+  type AxisKey,
+  type IItemListFamilyRow,
+  type IWordForms,
+} from "@shopos/core";
 import { fillText } from "../../../../../../../shared/text/fillText";
 import { uiText } from "../../../../../../../shared/text/strings";
 
 const text = uiText.familyRow;
 const separator = uiText.itemList.detailSeparator;
 
-/** An attribute without words of its own is shown by its key ("finish"). */
-const wordsFor = (axisKey: string) => text.axisWords[axisKey] ?? { one: axisKey, many: axisKey };
+const wordsFor = (axisKey: string): IWordForms => text.axisWords[axisKey as AxisKey];
 
-/** "Family · 3 base paints × 2 sizes · 6 items", then " · 1 needs correction" when any. */
+/** "Family · 3 base paints × 2 sizes · 6 items". */
 export function familyDetailText(row: IItemListFamilyRow): string {
   const axes = row.axes.map((axis) => ({ label: wordsFor(axis.key), valueCount: axis.valueCount }));
   const axesText = describeFamilyRow(axes);
-  const hasCorrections = row.needsCorrectionCount > 0;
-  const parts = [
+  return [
     text.familyWord,
     axesText,
     fillText(text.itemCount, { count: String(row.itemCount) }),
-    ...(hasCorrections
-      ? [fillText(text.needsCorrection, { count: String(row.needsCorrectionCount) })]
-      : []),
-  ];
-  return parts.join(separator);
+  ].join(separator);
+}
+
+/** "1 needs correction" or "2 need correction", or null when every item's stock is zero or above. */
+export function familyCorrectionText(row: IItemListFamilyRow): string | null {
+  const count = row.needsCorrectionCount;
+  const hasCorrections = count > 0;
+  const word = count === 1 ? text.needsCorrection.one : text.needsCorrection.many;
+  return hasCorrections ? `${count} ${word}` : null;
 }
 
 /** "320.00 – 1,420.00", or one price when every item costs the same. */
@@ -38,6 +46,7 @@ export function familyPriceText(row: IItemListFamilyRow): string {
 
 /** "30 pcs", or "mixed units" when the items do not share one unit (research D9). */
 export function familyStockText(row: IItemListFamilyRow): string {
-  const hasOneUnit = row.stockMilli !== null && row.unit !== null;
-  return hasOneUnit ? `${formatQuantity(row.stockMilli ?? 0)} ${row.unit}` : text.mixedUnits;
+  const { stockMilli, unit } = row;
+  const hasOneUnit = stockMilli !== null && unit !== null;
+  return hasOneUnit ? `${formatQuantity(stockMilli)} ${unit}` : text.mixedUnits;
 }

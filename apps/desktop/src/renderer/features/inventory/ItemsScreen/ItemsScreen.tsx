@@ -26,9 +26,8 @@ export function ItemsScreen() {
     setQuery(duplicate.displayName);
   };
   const handlersFor = useItemActionHandlers(dialogs, list.reload);
-  const openFamily = useOpenFamily();
+  const openFamily = useOpenFamily(`${chosenTile}|${view}|${query}`);
   const { listRef, moveIntoList } = useMoveIntoList(list.rows, openFamily.openAt);
-
   return (
     <Flex direction="column" gap="3">
       <ItemsScreenHeader

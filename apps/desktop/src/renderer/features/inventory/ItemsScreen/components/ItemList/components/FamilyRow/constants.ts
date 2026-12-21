@@ -4,9 +4,11 @@ export const FAMILY_ROW_TEST_IDS = {
   toggleButton: "family-row-toggle-button",
   nameText: "family-row-name-text",
   detailText: "family-row-detail-text",
+  warningText: "family-row-warning-text",
   priceText: "family-row-price-text",
   stockText: "family-row-stock-text",
   editFamilyButton: "family-row-edit-family-button",
+  gridCell: "family-row-grid-cell",
 } as const;
 
 export const OPEN_SYMBOL = "▾";
