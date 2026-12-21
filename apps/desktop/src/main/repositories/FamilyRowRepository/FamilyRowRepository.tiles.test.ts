@@ -106,6 +106,6 @@ describe("FamilyRowRepository tiles (spec 021 T024)", () => {
       ...FIRST_PAGE,
     });
 
-    expect(page).toEqual({ rows: [], total: 0 });
+    expect(page).toEqual({ rows: [], total: 0, itemTotal: 0 });
   });
 });

@@ -11,7 +11,7 @@ import type {
 
 export type * from "./familyEditTypes";
 
-const DETAIL_KEYS = ["name", "categoryId", "brandId"] as const;
+const DETAIL_KEYS = ["categoryId", "brandId"] as const;
 
 const isSameSpec = (saved: Record<string, string>, draft: Record<string, string>): boolean => {
   const savedKeys = Object.keys(saved);
@@ -28,18 +28,29 @@ function changedDetails(
   const changes: Partial<IFamilyEditDetails> = Object.fromEntries(
     changedKeys.map((key) => [key, draft[key]]),
   );
+  const draftName = draft.name.trim();
+  const withName = saved.name.trim() !== draftName ? { ...changes, name: draftName } : changes;
   const isSpecChanged = isSameSpec(saved.spec, draft.spec) === false;
-  return isSpecChanged ? { ...changes, spec: draft.spec } : changes;
+  return isSpecChanged ? { ...withName, spec: draft.spec } : withName;
 }
 
-/** Each draft item beside its saved self; an item the family does not have is refused. */
+/** Each draft item beside its saved self; unknown or repeated items are refused. */
 function pairItems(saved: readonly IFamilyEditItem[], draft: readonly IFamilyEditItem[]) {
   const savedById = new Map(saved.map((item) => [item.variantId, item]));
+  const seenIds = new Set<string>();
   return draft.map((draftItem) => {
+    if (seenIds.has(draftItem.variantId)) {
+      throw new CoreError("INVALID_FIELD", "Each item can be listed once", {
+        rowKey: draftItem.variantId,
+        field: "variantId",
+      });
+    }
+    seenIds.add(draftItem.variantId);
     const savedItem = savedById.get(draftItem.variantId);
     if (savedItem === undefined) {
       throw new CoreError("NOT_FOUND", "That item is not in this family", {
         rowKey: draftItem.variantId,
+        field: "variantId",
       });
     }
     return { savedItem, draftItem };

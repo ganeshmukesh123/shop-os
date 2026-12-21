@@ -1,6 +1,6 @@
 import { and, asc, eq, gte, inArray, isNull, lt, or, sql, type SQL } from "drizzle-orm";
 import type { AnySQLiteColumn } from "drizzle-orm/sqlite-core";
-import type { IItemCounts, IItemListItemRow, IItemListRowPage, ItemTile } from "@shopos/core";
+import type { IItemCounts, IItemListItemRow, IItemListPage, ItemTile } from "@shopos/core";
 import type { Handle } from "../../db/connection";
 import { itemSearchName, itemVariant } from "../../db/schema";
 import type { ICtx } from "../../db/seed";
@@ -57,8 +57,8 @@ export class ItemListRepository {
     };
   }
 
-  /** One page of the tile's items, by name ignoring case; total counts the whole tile. */
-  listItemRows({ tile, limit, offset }: ITilePage): IItemListRowPage {
+  /** One page of the tile's items, by name ignoring case; total and itemTotal count the tile. */
+  listItemRows({ tile, limit, offset }: ITilePage): IItemListPage {
     const condition = this.conditionFor(tile);
     const rows = this.databaseHandle
       .select()
@@ -68,12 +68,8 @@ export class ItemListRepository {
       .limit(limit)
       .offset(offset)
       .all();
-    return { rows: rows.map(toItemListRow), total: this.countItems(condition) };
-  }
-
-  /** Items in the tile: what its family rows and lone item rows hold between them. */
-  countTile(tile: ItemTile): number {
-    return this.countItems(this.conditionFor(tile));
+    const total = this.countItems(condition);
+    return { rows: rows.map(toItemListRow), total, itemTotal: total };
   }
 
   /** Every item in the tile with its family; read as one query, so no value is bound per item. */
