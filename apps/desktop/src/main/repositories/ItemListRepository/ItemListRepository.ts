@@ -57,7 +57,7 @@ export class ItemListRepository {
     };
   }
 
-  /** One page of the tile's items, by name ignoring case; total counts the whole tile. */
+  /** One page of the tile's items, by name ignoring case; total and itemTotal count the tile. */
   listItemRows({ tile, limit, offset }: ITilePage): IItemListPage {
     const condition = this.conditionFor(tile);
     const rows = this.databaseHandle
@@ -68,7 +68,8 @@ export class ItemListRepository {
       .limit(limit)
       .offset(offset)
       .all();
-    return { rows: rows.map(toItemListRow), total: this.countItems(condition) };
+    const total = this.countItems(condition);
+    return { rows: rows.map(toItemListRow), total, itemTotal: total };
   }
 
   /** Every item in the tile with its family; read as one query, so no value is bound per item. */

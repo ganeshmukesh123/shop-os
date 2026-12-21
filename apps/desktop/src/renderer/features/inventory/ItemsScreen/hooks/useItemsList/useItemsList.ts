@@ -11,6 +11,7 @@ export function useItemsList(filter: IItemRowsFilter): IItemsList {
   return {
     rows: itemRows.rows,
     total: itemRows.total,
+    itemTotal: itemRows.itemTotal,
     counts,
     refreshKey: itemRows.refreshKey,
     isEmpty: itemRows.loading === false && itemRows.rows.length === 0,

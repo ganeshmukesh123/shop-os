@@ -727,7 +727,9 @@ own sales (90-day bill count), since it shows items, not families.
 built from `GROUP BY family_id` over the tile, ordered by the row's name: a
 family's name when it has 2 or more items in the tile, else its one item's.
 Paging and `total` count those groups, so a family is never split across
-pages. Then, for the families on the page:
+pages; `itemTotal` sums the items those rows hold in the same grouped pass
+(so the toolbar shows e.g. "5 items in 2 rows"). Then, for the families on the
+page:
 
 | Query | Gives |
 |---|---|

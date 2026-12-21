@@ -44,7 +44,11 @@ export function itemListFakes(items: readonly IItem[], showAll = false): FakeCom
     "items.counts": () => countTiles(items),
     "items.listRows": ({ tile }) => {
       const listed = showAll ? items : items.filter(IS_IN_TILE[tile]);
-      return { rows: listed.map(toItemListRow), total: listed.length };
+      return {
+        rows: listed.map(toItemListRow),
+        total: listed.length,
+        itemTotal: listed.length,
+      };
     },
   };
 }

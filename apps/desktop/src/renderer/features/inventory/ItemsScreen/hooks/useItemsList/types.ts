@@ -6,6 +6,8 @@ export interface IItemsList {
   rows: IItemListRow[];
   /** Rows in the tile (and search), across every page */
   total: number;
+  /** Items those rows hold: a family row counts its items (spec 021) */
+  itemTotal: number;
   /** The four tile counts; null until the first answer */
   counts: IItemCounts | null;
   /** Counts reloads, so an open family's grid reads its items again too */

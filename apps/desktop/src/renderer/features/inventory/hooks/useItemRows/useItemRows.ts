@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useState } from "react";
-import type { IItemListRow } from "@shopos/core";
+import type { IItemListPage } from "@shopos/core";
 import { call } from "../../../../shared/api/api";
 import { ITEM_ROWS_PAGE_SIZE } from "./constants";
 import type { IItemRowsFilter } from "./types";
+
+const EMPTY_PAGE: IItemListPage = { rows: [], total: 0, itemTotal: 0 };
 
 /**
  * One page of the chosen tile's rows (items.listRows, spec 021); reload() after any change.
  * refreshKey counts reloads, so an open family's grid reads its items again too.
  */
 export function useItemRows(filter: IItemRowsFilter) {
-  const [rows, setRows] = useState<IItemListRow[]>([]);
-  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState<IItemListPage>(EMPTY_PAGE);
   const [loading, setLoading] = useState(true);
   const [tick, setTick] = useState(0);
   useEffect(() => {
@@ -24,24 +25,20 @@ export function useItemRows(filter: IItemRowsFilter) {
       limit: ITEM_ROWS_PAGE_SIZE,
       offset: 0,
     })
-      .then((page) => {
-        if (isCurrent) {
-          setRows(page.rows);
-          setTotal(page.total);
-        }
-      })
-      .catch(() => {
-        // Rows and total describe one answer, so a failure empties both
-        if (isCurrent) {
-          setRows([]);
-          setTotal(0);
-        }
-      })
+      .then((nextPage) => isCurrent && setPage(nextPage))
+      .catch(() => isCurrent && setPage(EMPTY_PAGE))
       .finally(() => isCurrent && setLoading(false));
     return () => {
       isCurrent = false;
     };
   }, [filter.tile, filter.query, filter.view, tick]);
   const reload = useCallback(() => setTick((previousTick) => previousTick + 1), []);
-  return { rows, total, loading, reload, refreshKey: tick };
+  return {
+    rows: page.rows,
+    total: page.total,
+    itemTotal: page.itemTotal,
+    loading,
+    reload,
+    refreshKey: tick,
+  };
 }

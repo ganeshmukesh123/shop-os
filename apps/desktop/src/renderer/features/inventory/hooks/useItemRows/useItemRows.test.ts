@@ -36,7 +36,7 @@ const sentInputs = (calls: { commandName: string; input: unknown }[]) =>
 describe("useItemRows (spec 021 T014)", () => {
   it("loads the first page of the chosen tile", async () => {
     const fake = installFakeShopos({
-      "items.listRows": () => ({ rows: [ANCHOR_SWITCH], total: 41 }),
+      "items.listRows": () => ({ rows: [ANCHOR_SWITCH], total: 41, itemTotal: 44 }),
     });
 
     const { result } = renderHook(() => useItemRows({ tile: "inactive", query: "", view: "flat" }));
@@ -45,13 +45,16 @@ describe("useItemRows (spec 021 T014)", () => {
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.rows).toEqual([ANCHOR_SWITCH]);
     expect(result.current.total).toBe(41);
+    expect(result.current.itemTotal).toBe(44);
     expect(sentInputs(fake.calls)).toEqual([
       { tile: "inactive", view: "flat", limit: 200, offset: 0 },
     ]);
   });
 
   it("sends the search text when there is one", async () => {
-    const fake = installFakeShopos({ "items.listRows": () => ({ rows: [], total: 0 }) });
+    const fake = installFakeShopos({
+      "items.listRows": () => ({ rows: [], total: 0, itemTotal: 0 }),
+    });
 
     renderHook(() => useItemRows({ tile: "allActive", query: "tap", view: "byFamily" }));
 
@@ -61,7 +64,9 @@ describe("useItemRows (spec 021 T014)", () => {
   });
 
   it("asks again on reload", async () => {
-    const fake = installFakeShopos({ "items.listRows": () => ({ rows: [], total: 0 }) });
+    const fake = installFakeShopos({
+      "items.listRows": () => ({ rows: [], total: 0, itemTotal: 0 }),
+    });
     const { result } = renderHook(() =>
       useItemRows({ tile: "allActive", query: "", view: "flat" }),
     );
@@ -93,8 +98,10 @@ describe("useItemRows (spec 021 T014)", () => {
 
     rerender({ tile: "allActive", query: "tube", view: "flat" });
     await waitFor(() => expect(held.pending).toHaveLength(2));
-    await act(async () => held.pending[1]!.resolve({ rows: [TUBE_LIGHT], total: 1 }));
-    await act(async () => held.pending[0]!.resolve({ rows: [ANCHOR_SWITCH], total: 41 }));
+    await act(async () => held.pending[1]!.resolve({ rows: [TUBE_LIGHT], total: 1, itemTotal: 1 }));
+    await act(async () =>
+      held.pending[0]!.resolve({ rows: [ANCHOR_SWITCH], total: 41, itemTotal: 44 }),
+    );
 
     expect(result.current.rows).toEqual([TUBE_LIGHT]);
     expect(result.current.total).toBe(1);
@@ -111,21 +118,23 @@ describe("useItemRows (spec 021 T014)", () => {
 
     act(() => result.current.reload());
     await waitFor(() => expect(held.pending).toHaveLength(2));
-    await act(async () => held.pending[1]!.resolve({ rows: [TUBE_LIGHT], total: 1 }));
+    await act(async () => held.pending[1]!.resolve({ rows: [TUBE_LIGHT], total: 1, itemTotal: 1 }));
     await act(async () => held.pending[0]!.reject(new Error("Database busy")));
 
     expect(result.current.rows).toEqual([TUBE_LIGHT]);
     expect(result.current.total).toBe(1);
   });
 
-  it("clears the total with the rows when a later request fails", async () => {
+  it("clears both totals with the rows when a later request fails", async () => {
     const held = heldAnswers();
     installFakeShopos({ "items.listRows": held.answer });
     const { result } = renderHook(() =>
       useItemRows({ tile: "allActive", query: "", view: "flat" }),
     );
     await waitFor(() => expect(held.pending).toHaveLength(1));
-    await act(async () => held.pending[0]!.resolve({ rows: [ANCHOR_SWITCH], total: 41 }));
+    await act(async () =>
+      held.pending[0]!.resolve({ rows: [ANCHOR_SWITCH], total: 41, itemTotal: 44 }),
+    );
 
     act(() => result.current.reload());
     await waitFor(() => expect(held.pending).toHaveLength(2));
@@ -133,5 +142,6 @@ describe("useItemRows (spec 021 T014)", () => {
 
     expect(result.current.rows).toEqual([]);
     expect(result.current.total).toBe(0);
+    expect(result.current.itemTotal).toBe(0);
   });
 });

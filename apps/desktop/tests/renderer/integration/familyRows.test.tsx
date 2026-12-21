@@ -52,6 +52,7 @@ describe("Family rows against the database (spec 021 US3)", () => {
     await openScreen("Items");
     const detail = await screen.findByTestId(ROW.detailText);
     expect(detail.textContent).toBe("Family · 2 sizes × 2 classes · 3 items");
+    expect(screen.getByTestId(BAR.countText).textContent).toBe("3 items in 1 row");
     await userEvent.click(screen.getByTestId(ROW.toggleButton));
     await gridCell(/^0\.5 in 4 kg/);
     await userEvent.keyboard("{ArrowRight}a");
@@ -66,6 +67,7 @@ describe("Family rows against the database (spec 021 US3)", () => {
     await userEvent.click(screen.getByRole("radio", { name: "Flat list" }));
     await waitFor(() => expect(screen.queryAllByTestId(ITEM.nameText)).toHaveLength(3));
     expect(screen.queryByTestId(ROW.row)).toBeNull();
+    expect(screen.getByTestId(BAR.countText).textContent).toBe("3 items");
   });
 
   it("focuses a non-first match on ↓, handles repeated ↓, and never steals search focus (SC-004)", async () => {

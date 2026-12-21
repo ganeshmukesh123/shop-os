@@ -73,10 +73,13 @@ export interface IItemListFamilyRow {
 
 export type IItemListRow = IItemListItemRow | IItemListFamilyRow;
 
+/** One page of rows with counts for the full tile or search match set. */
 export interface IItemListPage {
   rows: IItemListRow[];
   /** Rows in the whole tile, not items */
   total: number;
+  /** Items those rows hold: a family row counts its items ("5 items in 2 rows") */
+  itemTotal: number;
 }
 
 /** The commands of spec 021 (contracts/ipc-commands.md): name -> [input, data]. */

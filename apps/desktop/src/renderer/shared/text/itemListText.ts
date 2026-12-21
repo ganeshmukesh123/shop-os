@@ -21,6 +21,9 @@ export const itemListText = {
   searchLabel: "Search name, code or alias",
   itemCount: "{count} items",
   itemCountOne: "1 item",
+  /** By family, when a family row holds several items */
+  itemsInRows: "{items} items in {rows} rows",
+  itemsInOneRow: "{items} items in 1 row",
   columns: { item: "Item", price: "Price (₹)", stock: "Stock" },
   detailSeparator: " · ",
   needsCorrectionWords: "Needs correction: stock below zero",
