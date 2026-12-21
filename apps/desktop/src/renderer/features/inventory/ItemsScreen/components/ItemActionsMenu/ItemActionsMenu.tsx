@@ -1,16 +1,22 @@
+import { useRef } from "react";
 import { DropdownMenu, IconButton } from "@radix-ui/themes";
+import { rememberReturnFocus } from "../../../../../shared/hooks/useReturnFocus";
 import { fillText } from "../../../../../shared/text/fillText";
 import { uiText } from "../../../../../shared/text/strings";
 import { ITEM_ACTIONS_MENU_TEST_IDS as TEST_IDS, MORE_ACTIONS_SYMBOL } from "./constants";
 import type { IItemActionsMenuProps, IItemMenuEntry } from "./types";
 
-/** The ⋯ menu's entries in order; Add variants only for an item that belongs to a family. */
+/** The ⋯ menu's entries; Adjust stock only when asked, Add variants only for a family's item. */
 function buildMenuEntries(props: IItemActionsMenuProps): IItemMenuEntry[] {
   const isInFamily = Boolean(props.item.familyId);
   const addVariantsEntries = isInFamily
     ? [{ label: uiText.family.addVariants.open, onSelect: props.onAddVariants }]
     : [];
+  const adjustEntries = props.onMenuAdjust
+    ? [{ label: uiText.items.adjust, onSelect: props.onMenuAdjust }]
+    : [];
   return [
+    ...adjustEntries,
     { label: uiText.items.edit, onSelect: props.onEdit },
     { label: uiText.family.units.open, onSelect: props.onUnits },
     { label: uiText.names.open, onSelect: props.onNames },
@@ -22,15 +28,21 @@ function buildMenuEntries(props: IItemActionsMenuProps): IItemMenuEntry[] {
 
 /**
  * An item's ⋯ menu: Edit, Units, Names, History, Add variants, Merge, then Deactivate or
- * Reactivate (spec 002 T102). Shared by an item row and, next, each cell of a family's grid (spec 021).
+ * Reactivate (spec 002 T102). Used on an item row and on each cell of a family's grid (spec 021).
  */
 export function ItemActionsMenu(props: IItemActionsMenuProps) {
   const { item } = props;
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const moreActionsLabel = fillText(uiText.items.moreActions, { item: item.name });
+  const runEntry = (onSelect: () => void) => () => {
+    rememberReturnFocus(props.returnFocusRef?.current ?? triggerRef.current);
+    onSelect();
+  };
   return (
-    <DropdownMenu.Root>
+    <DropdownMenu.Root open={props.isOpen} onOpenChange={props.onOpenChange}>
       <DropdownMenu.Trigger>
         <IconButton
+          ref={triggerRef}
           data-testid={TEST_IDS.moreButton}
           size="2"
           variant="soft"
@@ -40,12 +52,12 @@ export function ItemActionsMenu(props: IItemActionsMenuProps) {
           {MORE_ACTIONS_SYMBOL}
         </IconButton>
       </DropdownMenu.Trigger>
-      <DropdownMenu.Content align="end">
+      <DropdownMenu.Content align="end" onCloseAutoFocus={props.onCloseAutoFocus}>
         {buildMenuEntries(props).map((menuEntry) => (
           <DropdownMenu.Item
             data-testid={TEST_IDS.menuItem}
             key={menuEntry.label}
-            onSelect={menuEntry.onSelect}
+            onSelect={runEntry(menuEntry.onSelect)}
           >
             {menuEntry.label}
           </DropdownMenu.Item>

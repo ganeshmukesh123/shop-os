@@ -41,18 +41,24 @@ describe("useFamilyGrid", () => {
     ]);
   });
 
-  it("records the error message when families.grid fails", async () => {
+  it("records a refresh error over the last grid and clears it when a later read succeeds", async () => {
+    let shouldFail = false;
     installFakeShopos({
-      "families.grid": () => {
-        throw new Error("Family was not found.");
-      },
+      "families.grid": () =>
+        shouldFail ? Promise.reject(new Error("Family was not found.")) : PIPE_GRID,
     });
-
-    const { result } = renderHook(() => useFamilyGrid("missing-family"));
-
+    const { result, rerender } = renderHook((key: number) => useFamilyGrid("pipe-family", key), {
+      initialProps: 0,
+    });
+    await waitFor(() => expect(result.current).toEqual({ grid: PIPE_GRID, error: null }));
+    shouldFail = true;
+    rerender(1);
     await waitFor(() =>
-      expect(result.current).toEqual({ grid: null, error: "Family was not found." }),
+      expect(result.current).toEqual({ grid: PIPE_GRID, error: "Family was not found." }),
     );
+    shouldFail = false;
+    rerender(2);
+    await waitFor(() => expect(result.current).toEqual({ grid: PIPE_GRID, error: null }));
   });
 
   it("ignores a late response or failure after unmount", async () => {
