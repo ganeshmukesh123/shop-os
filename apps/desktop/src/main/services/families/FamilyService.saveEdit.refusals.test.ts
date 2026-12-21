@@ -68,6 +68,7 @@ describe("FamilyService.saveEdit refusals (spec 021 US4)", () => {
     const { testDb, families, apx2, refuse } = fix.apexShop();
     const badAxes: Array<Record<string, string>> = [
       { base_type: "APX5" },
+      { base_type: "APX5", size: "10 L" },
       { base_type: "APX|5", pack_size: "10 L" },
     ];
     for (const axes of badAxes) {

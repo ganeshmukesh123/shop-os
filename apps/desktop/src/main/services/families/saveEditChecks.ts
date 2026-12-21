@@ -15,9 +15,11 @@ const rowRefusal = (code: ErrorCode, message: string, rowKey: string, field: str
   new CoreError(code, message, { rowKey, field });
 
 function checkedSignature(family: IFamily, axes: Record<string, string>, rowIndex: number): string {
-  const familyKeys = [...family.axisKeys].sort();
-  if (Object.keys(axes).sort().join() !== familyKeys.join()) {
-    const msg = `A variant needs a value for each of: ${familyKeys.join(", ")}`;
+  const itemKeys = new Set(Object.keys(axes));
+  const hasSameKeys =
+    itemKeys.size === family.axisKeys.length && family.axisKeys.every((key) => itemKeys.has(key));
+  if (hasSameKeys === false) {
+    const msg = `A variant needs a value for each of: ${family.axisKeys.join(", ")}`;
     throw rowRefusal("INVALID_FIELD", msg, `newItems.${rowIndex}`, "axes");
   }
   try {
