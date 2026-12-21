@@ -32,20 +32,25 @@ const itemChange = z
 
 const newItem = z
   .object({
-    axes: z.record(z.string(), z.string()),
+    axes: z.record(z.string(), z.string().trim().min(1)),
     pricePaise: paise,
     openingQtyMilli: z.number().int().safe().min(0).optional(),
     hsnCode,
   })
   .strict();
 
+const uniqueItemChanges = z
+  .array(itemChange)
+  .refine(
+    (changes) => new Set(changes.map((change) => change.variantId)).size === changes.length,
+    "Each item can be listed once",
+  );
+
 export const familiesSaveEditInput = z
   .object({
     familyId: id,
     family: familyDetails.default({}),
-    itemChanges: z.array(itemChange).default([]),
-    /** Values added to an attribute; an existing value is never removed or renamed */
-    newValues: z.record(z.string(), z.array(z.string().trim().min(1))).default({}),
+    itemChanges: uniqueItemChanges.default([]),
     newItems: z.array(newItem).default([]),
   })
   .strict();
