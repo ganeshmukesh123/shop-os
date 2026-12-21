@@ -1,1 +1,1 @@
-export { useReturnFocus } from "./useReturnFocus";
+export { rememberReturnFocus, useReturnFocus } from "./useReturnFocus";

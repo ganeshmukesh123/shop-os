@@ -82,4 +82,18 @@ describe("useItemActionHandlers (spec 021)", () => {
       rowDialog: { kind: "merge", item: TUBE_LIGHT },
     });
   });
+
+  it.each([
+    ["onUnits", "units"],
+    ["onNames", "names"],
+    ["onHistory", "history"],
+    ["onAddVariants", "addVariants"],
+  ] as const)("%s opens the item's %s dialog", (handlerName, dialogKind) => {
+    installFakeShopos();
+    const { result } = renderHandlers();
+
+    act(() => result.current.handlersFor(TUBE_LIGHT)[handlerName]());
+
+    expect(result.current.dialogs.rowDialog).toEqual({ kind: dialogKind, item: TUBE_LIGHT });
+  });
 });

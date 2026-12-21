@@ -9,12 +9,11 @@ export function useMoveIntoList(
   rows: readonly IItemListRow[],
   openAt: (familyId: string, variantId: string) => void,
 ) {
-  const listRef = useRef<HTMLTableElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const moveIntoList = () => {
     const firstRow = rows[0];
-    const isMatchedFamily = firstRow?.kind === "family" && firstRow.matchedVariantId !== null;
-    if (isMatchedFamily) {
-      openAt(firstRow.familyId, firstRow.matchedVariantId ?? "");
+    if (firstRow?.kind === "family" && firstRow.matchedVariantId !== null) {
+      openAt(firstRow.familyId, firstRow.matchedVariantId);
       return;
     }
     listRef.current?.querySelector<HTMLButtonElement>("tbody button")?.focus();

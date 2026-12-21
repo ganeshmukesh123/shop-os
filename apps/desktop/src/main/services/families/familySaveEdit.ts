@@ -16,7 +16,6 @@ import { FamilyRepository } from "../../repositories/FamilyRepository";
 import { insertVariants } from "./familyWrites";
 import { checkNewItems, checkReactivations } from "./saveEditChecks";
 
-/** The family and its items as saved, in the form's terms. */
 const savedState = (family: IFamily, variants: readonly IVariant[]): IFamilyEditState => ({
   family: {
     name: family.name,
@@ -63,7 +62,30 @@ function draftFrom(saved: IFamilyEditState, input: ParsedFamiliesSaveEditInput):
   };
 }
 
-/** A new item takes the unit and paint fields of the family's first item, as Add variants does. */
+/** Picks the live variant new items inherit unit/paint fields from; refuses empty or mixed-unit families. */
+function selectTemplate(variants: readonly IVariant[]): IVariant {
+  const live = variants.filter((variant) => variant.mergedIntoId === null);
+  const pool = live.length > 0 ? live : variants;
+  const first = pool[0];
+  if (first === undefined) {
+    throw new CoreError("INVALID_FIELD", "Cannot add items to a family with no existing items", {
+      field: "newItems",
+    });
+  }
+  const hasMixedUnits = live.some(
+    (variant) => variant.baseUom !== first.baseUom || variant.allowDecimal !== first.allowDecimal,
+  );
+  if (hasMixedUnits) {
+    throw new CoreError(
+      "INVALID_FIELD",
+      "This family has mixed units; add items with their own unit instead",
+      { field: "newItems" },
+    );
+  }
+  return first;
+}
+
+/** A new item takes the unit and family-level paint fields from the template, keeping its own declared qty. */
 const toNewVariant = (
   template: IVariant,
   newItem: ParsedFamiliesSaveEditInput["newItems"][number],
@@ -72,23 +94,21 @@ const toNewVariant = (
   baseUom: template.baseUom,
   allowDecimal: template.allowDecimal,
   petroleumClass: template.petroleumClass,
-  declaredQtyMilli: template.declaredQtyMilli,
-  declaredUom: template.declaredUom,
+  declaredQtyMilli: newItem.declaredQtyMilli ?? template.declaredQtyMilli,
+  declaredUom: newItem.declaredUom ?? template.declaredUom,
   tradeLabel: template.tradeLabel,
   sealedPackOnly: template.sealedPackOnly,
   warrantyMonths: template.warrantyMonths,
   isSerialTracked: template.isSerialTracked,
   sellingPricePaise: newItem.pricePaise,
   openingQtyMilli: newItem.openingQtyMilli ?? 0,
-  hsnCode: newItem.hsnCode ?? template.hsnCode,
+  hsnCode: newItem.hsnCode === undefined ? template.hsnCode : newItem.hsnCode,
 });
 
-/** Writes the diff in the order of research D4: family, items, then new items with opening stock. */
-/** The family as read, what changes in it, and the item new items copy their unit from. */
 interface IEditPlan {
   family: IFamily;
   diff: IFamilyEditDiff;
-  template: IVariant;
+  template: IVariant | null;
 }
 
 function writeDiff(handle: Handle, ctx: ICtx, { family, diff, template }: IEditPlan): void {
@@ -104,8 +124,7 @@ function writeDiff(handle: Handle, ctx: ICtx, { family, diff, template }: IEditP
   );
   diff.deactivated.forEach((variantId) => families.setVariantActive(variantId, false));
   diff.reactivated.forEach((variantId) => families.setVariantActive(variantId, true));
-  const hasNewItems = diff.newItems.length > 0;
-  if (hasNewItems) {
+  if (template !== null && diff.newItems.length > 0) {
     const updatedFamily = families.getFamily(family.id)!;
     insertVariants(
       handle,
@@ -118,8 +137,7 @@ function writeDiff(handle: Handle, ctx: ICtx, { family, diff, template }: IEditP
 
 /**
  * families.saveEdit inside the caller's transaction (spec 021 research D4). Every check runs
- * before the first write; any refusal throws, so the transaction saves nothing. Returns whether
- * anything changed.
+ * before the first write; any refusal throws, so the transaction saves nothing.
  */
 export function saveFamilyEdit(
   handle: Handle,
@@ -133,16 +151,33 @@ export function saveFamilyEdit(
     throw new CoreError("NOT_FOUND", "That family is not here any more");
   }
   const variants = families.listVariants(family.id);
-  const diff = diffFamilyEdit(
-    savedState(family, variants),
-    draftFrom(savedState(family, variants), input),
-  );
+  const saved = savedState(family, variants);
+  const diff = diffFamilyEdit(saved, draftFrom(saved, input));
   const newName = diff.familyChanges.name;
   if (newName !== undefined) {
     assertFreeName(newName);
   }
   checkReactivations(variants, diff.reactivated);
-  checkNewItems(variants, diff.newItems, variants[0]!.allowDecimal);
-  writeDiff(handle, ctx, { family, diff, template: variants[0]! });
+  const template = diff.newItems.length > 0 ? selectTemplate(variants) : null;
+  if (template !== null) {
+    checkNewItems(family, variants, diff.newItems, template.allowDecimal);
+  }
+  writeDiff(handle, ctx, { family, diff, template });
   return describeEditSummary(diff).hasChanges;
+}
+
+/** Refreshes the search index after a family write, marking for rebuild if refresh fails. */
+export function refreshFamilySearch(
+  search: { refreshVariant: (id: string) => void; markForRebuild?: () => void } | undefined,
+  families: FamilyRepository,
+  familyId: string,
+): void {
+  const [firstVariant] = families.listVariants(familyId);
+  if (!firstVariant) return;
+  try {
+    search?.refreshVariant(firstVariant.id);
+  } catch {
+    search?.markForRebuild?.();
+    console.warn("Search index refresh failed after saving a family; the next search rebuilds it.");
+  }
 }
