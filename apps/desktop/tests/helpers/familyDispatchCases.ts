@@ -38,6 +38,7 @@ export const FAMILY_DISPATCH_CASES = {
     expected: { ok: true, data: { results: [] } },
   },
   "families.grid": { input: { familyId: "no-such-family" }, expected: notFound },
+  "families.saveEdit": { input: { familyId: "no-such-family" }, expected: notFound },
   "variants.setConversions": {
     input: { variantId: "no-such-variant", conversions: [] },
     expected: notFound,

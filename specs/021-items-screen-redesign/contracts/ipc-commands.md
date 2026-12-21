@@ -2,11 +2,11 @@
 
 Three new commands, added in the five places every command lives in (`shopos-electron-ipc`): the Zod schema in core, the command map type, the handler, the preload allow-list and this contract. Every input is validated in main; money is integer paise and quantity integer thousandths. Existing commands are unchanged.
 
-| Command | Input | Result | Error codes |
-|---|---|---|---|
-| `items.counts` | `{}` | `{ allActive, needsCorrection, families, inactive }` (data-model ItemCounts) | none |
-| `items.listRows` | `{ tile: "allActive" or "needsCorrection" or "families" or "inactive", view: "byFamily" or "flat", query?, limit, offset }` | `{ rows[], total }`, each row an item row or a family row (data-model ItemListRow); `total` counts rows, not items | `INVALID_FIELD` (limit outside 1 to 500, query over 80 characters) |
-| `families.saveEdit` | `{ familyId, family{ name?, categoryId?, brandId?, spec? }, itemChanges[], newItems[] }` (data-model FamilyEditInput) | `{ family, variants[] }` after the commit | `NOT_FOUND`, `DUPLICATE_NAME`, `DUPLICATE_SIGNATURE`, `INVALID_FIELD` (a missing price: `field: "price"`), `INVALID_QUANTITY`, `MERGED`; each with `{ rowKey, field }` when it is about one row |
+| Command             | Input                                                                                                                       | Result                                                                                                             | Error codes                                                                                                                                                                                                                               |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `items.counts`      | `{}`                                                                                                                        | `{ allActive, needsCorrection, families, inactive }` (data-model ItemCounts)                                       | none                                                                                                                                                                                                                                      |
+| `items.listRows`    | `{ tile: "allActive" or "needsCorrection" or "families" or "inactive", view: "byFamily" or "flat", query?, limit, offset }` | `{ rows[], total }`, each row an item row or a family row (data-model ItemListRow); `total` counts rows, not items | `INVALID_FIELD` (limit outside 1 to 500, query over 80 characters)                                                                                                                                                                        |
+| `families.saveEdit` | `{ familyId, family{ name?, categoryId?, brandId?, spec? }, itemChanges[], newItems[] }` (data-model FamilyEditInput)       | `{ family, variants[] }` after the commit                                                                          | `NOT_FOUND`, `DUPLICATE_NAME`, `DUPLICATE_SIGNATURE`, `INVALID_FIELD` (`details.path` for schema errors such as `newItems.2.pricePaise`), `INVALID_QUANTITY`, `MERGED`, `MISSING_PAINT_FIELDS`; domain refusals carry `{ rowKey, field }` |
 
 ## Rules
 
@@ -23,7 +23,8 @@ Three new commands, added in the five places every command lives in (`shopos-ele
 - One transaction: the family, the item changes, then the new items with their opening movements. Any refusal rolls all of it back.
 - After the commit, the search index is refreshed for the family.
 - A new price applies to bills saved afterwards; saved bill lines keep their rate (constitution I).
-- `rowKey` is the item's id for an existing item, and the new combination's axis signature (for example `size=10 L|base=APX2`) for a new one.
+- A refusal from the input schema (for example a new item without a price) is `INVALID_FIELD` with `details.path`, the first issue's place (`newItems.2.pricePaise`).
+- `rowKey` is the item's id for an existing item, and the new combination's axis signature (sorted, lower-case, for example `base_type=apx2|pack_size=10 l`) for a new one.
 
 ## Examples
 
@@ -46,6 +47,6 @@ families.saveEdit { familyId, family: {},
   newItems: [{ axes: { base: "APX1", size: "10 L" },
                pricePaise: 145000, openingQtyMilli: 2000 }, ...] }
   -> { family, variants: [... 9 variants ...] }
-  or { code: "DUPLICATE_SIGNATURE", rowKey: "base=APX2|size=10 L",
+  or { code: "DUPLICATE_SIGNATURE", rowKey: "base_type=apx2|pack_size=10 l",
        field: "axes" }   and nothing saved
 ```

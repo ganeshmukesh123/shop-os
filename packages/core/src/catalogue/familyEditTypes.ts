@@ -20,6 +20,8 @@ export interface IFamilyEditNewItem {
   pricePaise: number;
   openingQtyMilli?: number;
   hsnCode?: string | null;
+  declaredQtyMilli?: number;
+  declaredUom?: string;
 }
 
 /** The family as saved, or as the form holds it. */

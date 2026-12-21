@@ -36,6 +36,8 @@ const newItem = z
     pricePaise: paise,
     openingQtyMilli: z.number().int().safe().min(0).optional(),
     hsnCode,
+    declaredQtyMilli: z.number().int().safe().positive().optional(),
+    declaredUom: z.string().trim().min(1).optional(),
   })
   .strict();
 
