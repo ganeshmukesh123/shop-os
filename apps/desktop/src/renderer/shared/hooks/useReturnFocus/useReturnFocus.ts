@@ -3,13 +3,11 @@ import { useLayoutEffect, useRef } from "react";
 const TRANSIENT_LAYERS = "[role=dialog], [role=alertdialog], [role=menu]";
 let lastOutsideFocus: HTMLElement | null = null;
 let pendingOpener: HTMLElement | null = null;
-
 const isOutsideLayer = (element: Element): boolean => element.closest(TRANSIENT_LAYERS) === null;
 
 document.addEventListener("focusin", (focusEvent) => {
   const target = focusEvent.target;
-  const isPageElement = target instanceof HTMLElement && isOutsideLayer(target);
-  if (isPageElement) {
+  if (target instanceof HTMLElement && isOutsideLayer(target)) {
     lastOutsideFocus = target;
   }
 });
@@ -39,13 +37,16 @@ function resolveOpener(): HTMLElement | null {
 /** Remembers what opened a Radix dialog without a Trigger and restores focus on close (FR-012). */
 export function useReturnFocus() {
   const openerRef = useRef<HTMLElement | null>(null);
+  const isResolvedRef = useRef(false);
   useLayoutEffect(() => {
-    openerRef.current = resolveOpener();
+    if (isResolvedRef.current === false) {
+      isResolvedRef.current = true;
+      openerRef.current = resolveOpener();
+    }
   }, []);
   return (closeEvent: Event) => {
     const opener = openerRef.current;
-    const canReturn = opener !== null && opener.isConnected;
-    if (canReturn) {
+    if (opener !== null && opener.isConnected) {
       closeEvent.preventDefault();
       opener.focus();
     }

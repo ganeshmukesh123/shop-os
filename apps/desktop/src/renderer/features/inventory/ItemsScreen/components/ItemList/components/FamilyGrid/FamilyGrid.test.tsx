@@ -37,13 +37,13 @@ const GRID: IFamilyGrid = {
   tabs: [TAB_ONE],
   items: [APX1_1L, APX1_4L, APX2_1L, APX2_4L],
 };
-const TWO_TABS: IFamilyGrid = {
-  ...GRID,
-  tabs: [
-    { ...TAB_ONE, tabAxes: { finish: "Matt" } },
-    { ...TAB_ONE, tabAxes: { finish: "Gloss" }, cells: [[cellOf(APX2_4L), null]] },
-  ],
-};
+const FINISH_TABS = [
+  { ...TAB_ONE, tabAxes: { finish: "Matt" } },
+  { ...TAB_ONE, tabAxes: { finish: "Gloss" }, cells: [[cellOf(APX2_4L), null]] },
+  { ...TAB_ONE, tabAxes: { finish: "Satin" } },
+];
+const EMPTY_GRID: IFamilyGrid = { ...GRID, tabs: [] };
+const TWO_TABS: IFamilyGrid = { ...GRID, tabs: FINISH_TABS.slice(0, 2) };
 const NOOP = vi.fn();
 const buildHandlers = (onHistory: () => void = vi.fn()): IItemActionHandlers => ({
   onEdit: vi.fn(),
@@ -56,15 +56,13 @@ const buildHandlers = (onHistory: () => void = vi.fn()): IItemActionHandlers => 
   onToggleActive: NOOP,
 });
 
-function renderMount(focusId: string | null = null) {
+function renderGrid(grid: IFamilyGrid | Error = GRID, focusId: string | null = null) {
+  const readGrid = () => (grid instanceof Error ? Promise.reject(grid) : grid);
+  installFakeShopos({ "families.grid": readGrid, "items.history": () => ({ events: [] }) });
   const handlers = buildHandlers();
   const handlersFor = vi.fn(() => handlers);
   const props = { familyId: "apex", refreshKey: 0, focusVariantId: focusId, handlersFor };
   return { handlers, handlersFor, ...renderWithTheme(<FamilyGrid {...props} />) };
-}
-function renderGrid(grid = GRID, focusId: string | null = null) {
-  installFakeShopos({ "families.grid": () => grid, "items.history": () => ({ events: [] }) });
-  return renderMount(focusId);
 }
 function GridHarness() {
   const [refreshKey, setRefreshKey] = useState(0);
@@ -85,19 +83,19 @@ const findCell = (name: RegExp) =>
 describe("FamilyGrid (spec 021 US3)", () => {
   it("shows each cell's price over its stock, names the corner axis, and marks empty slots", async () => {
     renderGrid();
-    expect(await findCell(/^APX1 1 L: 320\.00, 10 pcs$/)).toBeTruthy();
-    expect(await findCell(/^APX1 4 L: 120\.00, -2 pcs\. Needs correction$/)).toBeTruthy();
-    expect(await findCell(/^APX2 1 L: 120\.00, 10 pcs\. Inactive$/)).toBeTruthy();
+    await findCell(/^APX1 1 L: 320\.00, 10 pcs$/);
+    await findCell(/^APX1 4 L: 120\.00, -2 pcs\. Needs correction$/);
+    await findCell(/^APX2 1 L: 120\.00, 10 pcs\. Inactive$/);
     expect(screen.getByRole("columnheader", { name: "Base paint" })).toBeTruthy();
     expect(screen.getAllByTestId(TEST_IDS.noItemText)).toHaveLength(2);
-    expect([
-      firstItemOf({ ...GRID, tabs: [] }),
-      rowAxisTitleOf("finish"),
-      rowAxisTitleOf(undefined),
-    ]).toEqual([null, "Finish", ""]);
+    expect([firstItemOf(EMPTY_GRID), rowAxisTitleOf("finish"), rowAxisTitleOf(undefined)]).toEqual([
+      null,
+      "Finish",
+      "",
+    ]);
   });
 
-  it("focuses the matched item when present, and falls back to the first item when stale", async () => {
+  it("focuses the matched item, else the first one, and moves with arrows past empty cells", async () => {
     const firstRender = renderGrid(GRID, APX2_4L.id);
     const matchedCell = await findCell(/^APX2 4 L/);
     expect(document.activeElement).toBe(matchedCell);
@@ -105,65 +103,64 @@ describe("FamilyGrid (spec 021 US3)", () => {
     renderGrid(GRID, "missing-id");
     const fallbackCell = await findCell(/^APX1 1 L/);
     expect(document.activeElement).toBe(fallbackCell);
-  });
-
-  it("moves with the arrow keys, skipping empty cells", async () => {
-    renderGrid();
-    const firstCell = await findCell(/^APX1 1 L/);
-    expect(document.activeElement).toBe(firstCell);
     await userEvent.keyboard("{ArrowRight}{ArrowDown}{ArrowDown}");
     expect(document.activeElement).toBe(screen.getByRole("button", { name: /^APX2 4 L/ }));
   });
 
-  it("opens Adjust stock with A, the item edit with Enter and History with H, ignoring modifiers", async () => {
+  it("runs cell actions from keys (A, Enter, H, ignoring modifiers) and Adjust stock by mouse", async () => {
     const { handlers, handlersFor } = renderGrid();
     await findCell(/^APX1 1 L/);
-    await userEvent.keyboard("{Control>}a{/Control}");
-    expect(handlers.onAdjust).not.toHaveBeenCalled();
-    await userEvent.keyboard("{ArrowDown}a{Enter}H");
+    await userEvent.keyboard("{Control>}a{/Control}{ArrowDown}a{Enter}H");
     expect(handlersFor).toHaveBeenCalledWith(APX2_1L);
     expect(handlers.onAdjust).toHaveBeenCalledOnce();
     expect(handlers.onEdit).toHaveBeenCalledOnce();
     expect(handlers.onHistory).toHaveBeenCalledOnce();
+    await userEvent.click(screen.getAllByTestId(ITEM_ACTIONS_MENU_TEST_IDS.moreButton)[0]!);
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Adjust stock" }));
+    expect(handlers.onAdjust).toHaveBeenCalledTimes(2);
   });
 
   it("returns focus to the cell after menu key → Esc and after '⋯ → History → Esc'", async () => {
     installFakeShopos({ "families.grid": () => GRID, "items.history": () => ({ events: [] }) });
     renderWithTheme(<GridHarness />);
     const firstCell = await findCell(/^APX1 1 L/);
-    const findHistoryItem = () =>
+    const findHistory = () =>
       screen.findByTestIdWithText(ITEM_ACTIONS_MENU_TEST_IDS.menuItem, "History");
-    expect(screen.getAllByTestId(ITEM_ACTIONS_MENU_TEST_IDS.moreButton)).toHaveLength(4);
     await userEvent.keyboard("{ContextMenu}");
-    expect(await findHistoryItem()).toBeTruthy();
+    await findHistory();
     await userEvent.keyboard("{Escape}{ArrowDown}");
     expect(document.activeElement).toBe(screen.getByRole("button", { name: /^APX2 1 L/ }));
-
     firstCell.focus();
     await userEvent.keyboard("{ContextMenu}");
-    await userEvent.click(await findHistoryItem());
-    expect(await screen.findByRole("dialog")).toBeTruthy();
+    await userEvent.click(await findHistory());
+    await screen.findByRole("dialog");
     await userEvent.keyboard("{Escape}");
     await vi.waitFor(() => expect(document.activeElement).toBe(firstCell));
   });
 
-  it("shows a tab for each value of a third attribute", async () => {
-    renderGrid(TWO_TABS);
-    expect(
-      await screen.findByTestIdWithRole(TEST_IDS.tab, { role: "tab", name: /Gloss/ }),
-    ).toBeTruthy();
-    expect(screen.getByTestIdWithRole(TEST_IDS.tab, { role: "tab", name: /Matt/ })).toBeTruthy();
+  it("shows a tab for each value of a third attribute, and the first tab when the chosen one goes", async () => {
+    let grid: IFamilyGrid = { ...GRID, tabs: FINISH_TABS };
+    installFakeShopos({ "families.grid": () => grid });
+    renderWithTheme(<GridHarness />);
+    const findTab = (name: RegExp) =>
+      screen.findByTestIdWithRole(TEST_IDS.tab, { role: "tab", name });
+    await userEvent.click(await findTab(/Satin/));
+    grid = TWO_TABS;
+    await userEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    await vi.waitFor(() => expect(screen.queryByRole("tab", { name: /Satin/ })).toBeNull());
+    expect((await findTab(/Matt/)).getAttribute("aria-selected")).toBe("true");
     expect([tabIndexOf(TWO_TABS, APX2_4L.id), tabIndexOf(TWO_TABS, "missing")]).toEqual([0, 0]);
   });
 
-  it("shows an error on failed load, keeps the grid on failed refresh, and clears error on recovery", async () => {
-    installFakeShopos({ "families.grid": () => Promise.reject(new Error("Could not load Apex.")) });
-    const failedLoad = renderMount();
-    expect(
-      await screen.findByTestIdWithText(TEST_IDS.errorMessage, "Could not load Apex."),
-    ).toBeTruthy();
-    failedLoad.unmount();
+  it("says so when every item of the family has been merged away", async () => {
+    renderGrid(EMPTY_GRID);
+    await screen.findByText("This family has no items left.");
+  });
 
+  it("shows an error on failed load, keeps the grid on failed refresh, and clears on recovery", async () => {
+    const failedLoad = renderGrid(new Error("Could not load Apex."));
+    await screen.findByTestIdWithText(TEST_IDS.errorMessage, "Could not load Apex.");
+    failedLoad.unmount();
     let shouldFail = false;
     installFakeShopos({
       "families.grid": () => (shouldFail ? Promise.reject(new Error("Refresh failed.")) : GRID),
@@ -172,9 +169,7 @@ describe("FamilyGrid (spec 021 US3)", () => {
     const firstCell = await findCell(/^APX1 1 L/);
     shouldFail = true;
     await userEvent.click(screen.getByRole("button", { name: "Refresh" }));
-    expect(
-      await screen.findByTestIdWithText(TEST_IDS.errorMessage, "Refresh failed."),
-    ).toBeTruthy();
+    await screen.findByTestIdWithText(TEST_IDS.errorMessage, "Refresh failed.");
     expect(firstCell.isConnected).toBe(true);
     shouldFail = false;
     await userEvent.click(screen.getByRole("button", { name: "Refresh" }));

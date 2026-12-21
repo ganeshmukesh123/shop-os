@@ -9,10 +9,7 @@ import { FAMILY_GRID_TEST_IDS as TEST_IDS } from "./constants";
 import { resolveFirstFocusId, rowAxisTitleOf, tabIndexOf } from "./gridFocus";
 import type { IFamilyGridProps } from "./types";
 
-/**
- * A family's items under its row on Items (spec 021 US3): the bill's grid layout, with each
- * cell opening the item's own actions. A third attribute gives tabs.
- */
+/** A family's items under its row on Items (spec 021 US3); a third attribute gives tabs. */
 export function FamilyGrid(props: IFamilyGridProps) {
   const { grid, error } = useFamilyGrid(props.familyId, props.refreshKey);
   const errorBanner = error && (
@@ -20,8 +17,9 @@ export function FamilyGrid(props: IFamilyGridProps) {
       {error}
     </StatusMessage>
   );
-  if (grid === null) {
-    return errorBanner || <Text size="2">{uiText.common.loading}…</Text>;
+  if (grid === null || grid.tabs.length === 0) {
+    const placeholder = grid ? uiText.familyRow.noItemsLeft : `${uiText.common.loading}…`;
+    return errorBanner || <Text size="2">{placeholder}</Text>;
   }
   const itemById = new Map<string, IItem>(grid.items.map((item) => [item.id, item]));
   const firstFocusId = resolveFirstFocusId(grid, props.focusVariantId);

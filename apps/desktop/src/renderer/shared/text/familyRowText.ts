@@ -29,6 +29,7 @@ export const familyRowText = {
   priceRange: "{min} – {max}",
   editFamily: "Edit family",
   noItem: "None",
+  noItemsLeft: "This family has no items left.",
   needsCorrectionWord: "Needs correction",
   cellLabel: "{item}: {price}, {stock}",
   /** Words for each attribute's count: "3 base paints × 2 sizes" */

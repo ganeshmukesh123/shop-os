@@ -18,11 +18,7 @@ export function useFamilyGrid(familyId: string, refreshKey = 0) {
           setError(null);
         }
       })
-      .catch((caughtError) => {
-        if (isCurrent) {
-          setError(messageOf(caughtError));
-        }
-      });
+      .catch((caughtError) => isCurrent && setError(messageOf(caughtError)));
     return () => {
       isCurrent = false;
     };

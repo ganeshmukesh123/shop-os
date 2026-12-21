@@ -6,13 +6,17 @@ import { uiText } from "../../../../../shared/text/strings";
 import { ITEM_ACTIONS_MENU_TEST_IDS as TEST_IDS, MORE_ACTIONS_SYMBOL } from "./constants";
 import type { IItemActionsMenuProps, IItemMenuEntry } from "./types";
 
-/** The ⋯ menu's entries in order; Add variants only for an item that belongs to a family. */
+/** The ⋯ menu's entries; Adjust stock only when asked, Add variants only for a family's item. */
 function buildMenuEntries(props: IItemActionsMenuProps): IItemMenuEntry[] {
   const isInFamily = Boolean(props.item.familyId);
   const addVariantsEntries = isInFamily
     ? [{ label: uiText.family.addVariants.open, onSelect: props.onAddVariants }]
     : [];
+  const adjustEntries = props.onMenuAdjust
+    ? [{ label: uiText.items.adjust, onSelect: props.onMenuAdjust }]
+    : [];
   return [
+    ...adjustEntries,
     { label: uiText.items.edit, onSelect: props.onEdit },
     { label: uiText.family.units.open, onSelect: props.onUnits },
     { label: uiText.names.open, onSelect: props.onNames },

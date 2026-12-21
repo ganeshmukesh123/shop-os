@@ -7,13 +7,10 @@ import { cellLabel, cellStatuses, stockText } from "./cellWords";
 import type { IFamilyGridCellProps } from "./types";
 import { useCellKeys } from "./useCellKeys";
 
-/**
- * One item of the family: price over stock, its status in words. Enter edits it, A adjusts its
- * stock, H shows its history; ⋯ (or the menu key) has every other action (FR-011).
- */
+/** One item of the family: Enter edits, A adjusts, H opens history; ⋯ offers all actions (FR-011). */
 export function FamilyGridCell(props: IFamilyGridCellProps) {
   const { cell, item, handlers } = props;
-  const { cellRef, isMenuOpen, setIsMenuOpen, runKey, returnFocusToCell } = useCellKeys(handlers);
+  const { cellRef, runKey, menuProps } = useCellKeys(handlers);
   const isBelowZero = cell.stockMilli < 0;
   return (
     <Flex gap="1" align="center">
@@ -40,14 +37,7 @@ export function FamilyGridCell(props: IFamilyGridCellProps) {
       {cellStatuses(cell).map((status) => (
         <StatusBadge key={status.word} role={status.role} label={status.word} />
       ))}
-      <ItemActionsMenu
-        {...handlers}
-        item={item}
-        isOpen={isMenuOpen}
-        onOpenChange={setIsMenuOpen}
-        onCloseAutoFocus={returnFocusToCell}
-        returnFocusRef={cellRef}
-      />
+      <ItemActionsMenu {...handlers} {...menuProps} item={item} />
     </Flex>
   );
 }

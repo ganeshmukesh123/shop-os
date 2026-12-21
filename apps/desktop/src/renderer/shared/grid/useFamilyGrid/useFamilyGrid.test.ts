@@ -47,20 +47,17 @@ describe("useFamilyGrid", () => {
       "families.grid": () =>
         shouldFail ? Promise.reject(new Error("Family was not found.")) : PIPE_GRID,
     });
-    const { result, rerender } = renderHook(
-      ({ key }: { key: number }) => useFamilyGrid("pipe-family", key),
-      {
-        initialProps: { key: 0 },
-      },
-    );
+    const { result, rerender } = renderHook((key: number) => useFamilyGrid("pipe-family", key), {
+      initialProps: 0,
+    });
     await waitFor(() => expect(result.current).toEqual({ grid: PIPE_GRID, error: null }));
     shouldFail = true;
-    rerender({ key: 1 });
+    rerender(1);
     await waitFor(() =>
       expect(result.current).toEqual({ grid: PIPE_GRID, error: "Family was not found." }),
     );
     shouldFail = false;
-    rerender({ key: 2 });
+    rerender(2);
     await waitFor(() => expect(result.current).toEqual({ grid: PIPE_GRID, error: null }));
   });
 

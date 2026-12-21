@@ -15,6 +15,8 @@ export interface IItemActionHandlers {
 
 export interface IItemActionsMenuProps extends Omit<IItemActionHandlers, "onAdjust"> {
   item: IItem;
+  /** Adds Adjust stock to the menu, for a grid cell that has no Adjust stock button (FR-011) */
+  onMenuAdjust?: () => void;
   /** Set both to open the menu from outside, as the grid does on the context-menu key */
   isOpen?: boolean;
   onOpenChange?: (isOpen: boolean) => void;

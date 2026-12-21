@@ -2,11 +2,7 @@ import { useRef, useState, type KeyboardEvent } from "react";
 import { ADJUST_KEY, HISTORY_KEY, MENU_KEY } from "../../../constants";
 import type { IItemActionHandlers } from "../../../../../../ItemActionsMenu";
 
-/**
- * A grid cell's keys (contracts/items-screen.md): A adjusts stock, H shows history, the menu key
- * opens the ⋯ menu. Closing ⋯ without opening a dialog puts focus back on the cell so arrow keys,
- * A and H keep working. With Ctrl, Cmd or Alt they do nothing.
- */
+/** Cell keys (A/H/Menu) and ⋯ menu props returning focus to the cell on close (FR-011). */
 export function useCellKeys(handlers: IItemActionHandlers) {
   const cellRef = useRef<HTMLButtonElement>(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -32,5 +28,15 @@ export function useCellKeys(handlers: IItemActionHandlers) {
       cellRef.current?.focus();
     }
   };
-  return { cellRef, isMenuOpen, setIsMenuOpen, runKey, returnFocusToCell };
+  return {
+    cellRef,
+    runKey,
+    menuProps: {
+      isOpen: isMenuOpen,
+      onOpenChange: setIsMenuOpen,
+      onCloseAutoFocus: returnFocusToCell,
+      returnFocusRef: cellRef,
+      onMenuAdjust: handlers.onAdjust,
+    },
+  };
 }
