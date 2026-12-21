@@ -65,11 +65,69 @@ describe("useSlashToFocus (spec 021 FR-007)", () => {
     document.body.removeEventListener("keydown", handledFirst);
   });
 
-  it("leaves Ctrl+/ alone", () => {
+  it.each([
+    ["Ctrl+/", { ctrlKey: true }],
+    ["Meta+/", { metaKey: true }],
+    ["Alt+/", { altKey: true }],
+  ])("leaves %s alone", (_label, modifier) => {
     const searchField = mountSearchField();
 
-    pressSlash(document.querySelector("button")!, { ctrlKey: true });
+    const keyEvent = pressSlash(document.querySelector("button")!, modifier);
 
     expect(document.activeElement).not.toBe(searchField);
+    expect(keyEvent.defaultPrevented).toBe(false);
+  });
+
+  it("leaves '/' to a select element and a contenteditable target", () => {
+    const searchField = mountSearchField();
+    const select = document.createElement("select");
+    const editable = document.createElement("div");
+    Object.defineProperty(editable, "isContentEditable", { value: true });
+    document.body.append(select, editable);
+
+    const selectEvent = pressSlash(select);
+    expect(document.activeElement).not.toBe(searchField);
+    expect(selectEvent.defaultPrevented).toBe(false);
+
+    const editableEvent = pressSlash(editable);
+    expect(document.activeElement).not.toBe(searchField);
+    expect(editableEvent.defaultPrevented).toBe(false);
+  });
+
+  it.each(["alertdialog", "menu", "listbox"])("leaves '/' alone inside an open %s", (role) => {
+    const searchField = mountSearchField();
+    const layer = document.createElement("div");
+    layer.setAttribute("role", role);
+    const item = document.createElement("button");
+    layer.append(item);
+    document.body.append(layer);
+
+    const keyEvent = pressSlash(item);
+
+    expect(document.activeElement).not.toBe(searchField);
+    expect(keyEvent.defaultPrevented).toBe(false);
+  });
+
+  it("focuses the search when the event target is not an HTMLElement", () => {
+    const searchField = mountSearchField();
+    const keyEvent = new KeyboardEvent("keydown", {
+      key: "/",
+      bubbles: true,
+      cancelable: true,
+    });
+
+    window.dispatchEvent(keyEvent);
+
+    expect(document.activeElement).toBe(searchField);
+    expect(keyEvent.defaultPrevented).toBe(true);
+  });
+
+  it("does not throw when fieldRef.current is null", () => {
+    document.body.innerHTML = `<button>Adjust stock</button>`;
+    renderHook(() => useSlashToFocus({ current: null }));
+
+    const keyEvent = pressSlash(document.querySelector("button")!);
+
+    expect(keyEvent.defaultPrevented).toBe(true);
   });
 });

@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, type KeyboardEvent } from "react";
 import { Box, Flex, Text, TextField } from "@radix-ui/themes";
 import { ITEM_LIST_MAX_QUERY_LENGTH } from "@shopos/core";
 import { LAYOUT } from "../../../../../shared/constants/layout";
@@ -17,6 +17,12 @@ export function ItemListToolbar(props: IItemListToolbarProps) {
   const searchRef = useRef<HTMLInputElement>(null);
   useSlashToFocus(searchRef);
   const countText = total === 1 ? TEXT.itemCountOne : fillText(TEXT.itemCount, { count: total });
+  const handleSearchKeyDown = (keyboardEvent: KeyboardEvent<HTMLInputElement>) => {
+    if (keyboardEvent.key === "ArrowDown") {
+      keyboardEvent.preventDefault();
+      props.onMoveIntoList();
+    }
+  };
   return (
     <Flex gap="4" align="center" wrap="wrap">
       <Box width={LAYOUT.searchFieldWidth}>
@@ -29,13 +35,7 @@ export function ItemListToolbar(props: IItemListToolbarProps) {
           maxLength={ITEM_LIST_MAX_QUERY_LENGTH}
           value={query}
           onChange={(changeEvent) => onQueryChange(changeEvent.target.value)}
-          onKeyDown={(keyboardEvent) => {
-            const isArrowDown = keyboardEvent.key === "ArrowDown";
-            if (isArrowDown) {
-              keyboardEvent.preventDefault();
-              props.onMoveIntoList();
-            }
-          }}
+          onKeyDown={handleSearchKeyDown}
         />
       </Box>
       <Text data-testid={TEST_IDS.countText} size="2" color="gray">

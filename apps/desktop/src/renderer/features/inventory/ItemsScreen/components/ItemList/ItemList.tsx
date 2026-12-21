@@ -38,7 +38,7 @@ export function ItemList(props: IItemListProps) {
               isOpen={row.familyId === openFamilyId}
               onToggle={() => onToggleFamily(row.familyId)}
             >
-              {renderGrid(row)}
+              {row.familyId === openFamilyId ? renderGrid(row) : null}
             </FamilyRow>
           ) : (
             <ItemRow key={row.id} row={row} actions={renderActions(row)} />
