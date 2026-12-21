@@ -3,34 +3,27 @@ import { useOpenFamily } from "./useOpenFamily";
 
 /** Spec 021 T033: one family open at a time, at the item a search matched (SC-004). */
 describe("useOpenFamily", () => {
-  it("opens a family on its button and folds it on the second press", () => {
-    const { result } = renderHook(() => useOpenFamily());
-
-    act(() => result.current.toggleFamily("family-apex"));
-    expect(result.current.openFamilyId).toBe("family-apex");
-    expect(result.current.focusVariantId).toBeNull();
-
-    act(() => result.current.toggleFamily("family-apex"));
-    expect(result.current.openFamilyId).toBeNull();
-  });
-
-  it("keeps one family open: opening another folds the first", () => {
-    const { result } = renderHook(() => useOpenFamily());
-
-    act(() => result.current.toggleFamily("family-apex"));
-    act(() => result.current.toggleFamily("family-pipe"));
-
-    expect(result.current.openFamilyId).toBe("family-pipe");
-  });
-
-  it("opens a family at the item a search matched", () => {
-    const { result } = renderHook(() => useOpenFamily());
-
-    act(() => result.current.openAt("family-apex", "apx2-4"));
-
-    expect(result.current).toMatchObject({
-      openFamilyId: "family-apex",
-      focusVariantId: "apx2-4",
+  it("opens, switches, folds, bumps focusSeq on repeated openAt, and resets on filter changes", () => {
+    const { result, rerender } = renderHook((key: string) => useOpenFamily(key), {
+      initialProps: "allActive|byFamily|",
     });
+    act(() => result.current.toggleFamily("apex"));
+    expect(result.current).toMatchObject({ openFamilyId: "apex", focusVariantId: null });
+    act(() => result.current.toggleFamily("pipe"));
+    expect(result.current.openFamilyId).toBe("pipe");
+    act(() => result.current.toggleFamily("pipe"));
+    expect(result.current.openFamilyId).toBeNull();
+    act(() => result.current.openAt("apex", "apx2-4"));
+    const firstSeq = result.current.focusSeq;
+    act(() => result.current.openAt("apex", "apx2-4"));
+    expect(result.current).toMatchObject({
+      openFamilyId: "apex",
+      focusVariantId: "apx2-4",
+      focusSeq: firstSeq + 1,
+    });
+    rerender("allActive|byFamily|pipe");
+    expect(result.current).toMatchObject({ openFamilyId: null, focusVariantId: null, focusSeq: 0 });
+    rerender("allActive|byFamily|");
+    expect(result.current.openFamilyId).toBeNull();
   });
 });
