@@ -52,13 +52,9 @@ export class ItemListService {
       return this.searchedPage({ query, tile, isFolded, limit, offset });
     }
     const page = { tile, limit, offset };
-    const items = new ItemListRepository(this.db, this.ctx);
-    if (isFolded) {
-      const familyPage = new FamilyRowRepository(this.db, this.ctx).listFamilyRows(page);
-      return { ...familyPage, itemTotal: items.countTile(tile) };
-    }
-    const itemPage = items.listItemRows(page);
-    return { ...itemPage, itemTotal: itemPage.total };
+    return isFolded
+      ? new FamilyRowRepository(this.db, this.ctx).listFamilyRows(page)
+      : new ItemListRepository(this.db, this.ctx).listItemRows(page);
   }
 
   /** The matches (folded by family when asked) as ids, then rows read for one page only. */
