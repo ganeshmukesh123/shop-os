@@ -1653,8 +1653,8 @@ families.saveEdit --> Zod (strict) --> FamilyService.saveEdit
 | 5 | SVC | `familySaveEdit.ts:142` | A new name another family has → `DUPLICATE_NAME` |
 | 6 | SVC | `saveEditChecks.ts:54` `checkReactivations` | Reactivating a merged-away item → `MERGED` with `{ rowKey: <item id>, field: "isActive" }` |
 | 7 | SVC | `saveEditChecks.ts:23` `checkNewItems` | A combination the family has, or one listed twice → `DUPLICATE_SIGNATURE`; part of a piece on a whole-number unit → `INVALID_QUANTITY`; both with `{ rowKey: <axis signature>, field }` |
-| 8 | REPO | `familySaveEdit.ts:94` `writeDiff` | Family details; prices and HSN; deactivate and reactivate; then `insertVariants` (W26 step 11): new items copy the unit and paint fields of the family's first item (`toNewVariant`, `:67`), with an `opening` movement where stock is above zero |
-| 9 | SVC | `FamilyService.ts:164` | **COMMIT**; if anything changed, the search index re-reads the family (W28), so "ultima 10 l" finds the new item. An edit that changes nothing writes nothing |
+| 8 | REPO | `familySaveEdit.ts:94` `writeDiff` | Family details; prices and HSN; deactivate and reactivate; then `insertVariants` (W26 step 11): new items copy unit settings from the live template (`toNewVariant`, `:67`; paint items supply their own `declaredQtyMilli`/`declaredUom`), with an `opening` movement where stock is above zero |
+| 9 | SVC | `FamilyService.ts:164` | **COMMIT**; if anything changed, `refreshFamilySearch` re-reads the family (W28; errors mark search for rebuild). An edit that changes nothing writes nothing |
 
 Saved bills keep their lines and rates: a new price applies to bills saved afterwards
 (constitution I; `FamilyService.saveEdit.test.ts`).

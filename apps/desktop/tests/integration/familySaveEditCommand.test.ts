@@ -22,64 +22,40 @@ async function createPvcPipe() {
 describe("families.saveEdit through IPC (spec 021 US4)", () => {
   it("saves a price and a new size and returns the family with all its items", async () => {
     const { handlers, family, variants } = await createPvcPipe();
-
     const saved = await handlers["families.saveEdit"]({
       familyId: family.id,
       itemChanges: [{ variantId: variants[0]!.id, pricePaise: 13_000 }],
-      newValues: { size: ["2 in"] },
       newItems: [{ axes: { size: "2 in" }, pricePaise: 30_000 }],
     });
-
     expect(saved.ok && saved.data.variants.map((variant) => variant.sellingPricePaise)).toEqual([
       13_000, 12_000, 30_000,
     ]);
   });
 
-  it("refuses a kind or a unit with INVALID_FIELD, saving nothing", async () => {
+  it("refuses kind, unit, duplicate signatures, and missing prices with row/path details", async () => {
     const { handlers, family } = await createPvcPipe();
-
-    const withKind = await handlers["families.saveEdit"]({
-      familyId: family.id,
-      family: { kind: "base_paint" },
+    const save = (patch: Record<string, unknown>) =>
+      handlers["families.saveEdit"]({ familyId: family.id, ...patch });
+    expect(await save({ family: { kind: "base_paint" } })).toMatchObject({
+      ok: false,
+      code: "INVALID_FIELD",
     });
-    const withUnit = await handlers["families.saveEdit"]({
-      familyId: family.id,
-      newItems: [{ axes: { size: "2 in" }, pricePaise: 30_000, baseUom: "metre" }],
-    });
-
-    expect(withKind).toMatchObject({ ok: false, code: "INVALID_FIELD" });
-    expect(withUnit).toMatchObject({ ok: false, code: "INVALID_FIELD" });
-    const reread = await handlers["families.get"]({ id: family.id });
-    expect(reread.ok && reread.data.variants).toHaveLength(2);
-  });
-
-  it("returns a refusal's row and field to the screen", async () => {
-    const { handlers, family } = await createPvcPipe();
-
-    const refused = await handlers["families.saveEdit"]({
-      familyId: family.id,
-      newItems: [{ axes: { size: "1 in" }, pricePaise: 30_000 }],
-    });
-
-    expect(refused).toMatchObject({
+    expect(
+      await save({ newItems: [{ axes: { size: "2 in" }, pricePaise: 30_000, baseUom: "metre" }] }),
+    ).toMatchObject({ ok: false, code: "INVALID_FIELD" });
+    expect(
+      await save({ newItems: [{ axes: { size: "1 in" }, pricePaise: 30_000 }] }),
+    ).toMatchObject({
       ok: false,
       code: "DUPLICATE_SIGNATURE",
       details: { rowKey: "size=1 in", field: "axes" },
     });
-  });
-
-  it("names the path of a new item without a price, so the form marks that row", async () => {
-    const { handlers, family } = await createPvcPipe();
-
-    const refused = await handlers["families.saveEdit"]({
-      familyId: family.id,
-      newItems: [{ axes: { size: "2 in" } }],
-    });
-
-    expect(refused).toMatchObject({
+    expect(await save({ newItems: [{ axes: { size: "2 in" } }] })).toMatchObject({
       ok: false,
       code: "INVALID_FIELD",
       details: { path: "newItems.0.pricePaise" },
     });
+    const reread = await handlers["families.get"]({ id: family.id });
+    expect(reread.ok && reread.data.variants).toHaveLength(2);
   });
 });
