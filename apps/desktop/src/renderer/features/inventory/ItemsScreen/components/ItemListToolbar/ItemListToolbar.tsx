@@ -4,7 +4,7 @@ import { ITEM_LIST_MAX_QUERY_LENGTH } from "@shopos/core";
 import { LAYOUT } from "../../../../../shared/constants/layout";
 import { uiText } from "../../../../../shared/text/strings";
 import { ItemViewSwitch } from "./components/ItemViewSwitch";
-import { countText as describeCount } from "./countText";
+import { describeCount } from "./countText";
 import { ITEM_LIST_TOOLBAR_TEST_IDS as TEST_IDS } from "./constants";
 import { useSlashToFocus } from "./hooks/useSlashToFocus";
 import type { IItemListToolbarProps } from "./types";
