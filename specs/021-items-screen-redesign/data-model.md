@@ -63,9 +63,8 @@ The line "Family · 3 base paints × 2 sizes · 6 items" is made by core `descri
 |---|---|---|
 | `familyId` | id | must exist and not be merged |
 | `family` | `name?`, `categoryId?`, `brandId?`, `spec?` | as `families.update`: name 1 to 120 characters, unique among families |
-| `itemChanges[]` | `variantId`, `pricePaise?`, `hsnCode?`, `isActive?` | each variant must belong to the family; price a whole number of paise ≥ 0; HSN as `variants.update` checks it; reactivating a merged item refused with `MERGED` |
-| `newValues` | `{ [axisKey]: string[] }` | values not already on that axis; an existing value is never removed or renamed |
-| `newItems[]` | `axes`, `pricePaise`, `openingQtyMilli?`, `hsnCode?` | one per new combination; price required; the combination must not exist (`DUPLICATE_SIGNATURE`); opening stock ≥ 0, whole for a no-decimal unit |
+| `itemChanges[]` | `variantId`, `pricePaise?`, `hsnCode?`, `isActive?` | each variant must belong to the family and appear once; price a whole number of paise ≥ 0; HSN as `variants.update` checks it; reactivating a merged item refused with `MERGED` |
+| `newItems[]` | `axes`, `pricePaise`, `openingQtyMilli?`, `hsnCode?` | one per new combination (axis values trimmed, non-empty); price required; the combination must not exist (`DUPLICATE_SIGNATURE`); opening stock ≥ 0, whole for a no-decimal unit |
 
 Kind and unit are not in the input (research D5).
 
