@@ -22,6 +22,7 @@ export function FamilyGridCell(props: IFamilyGridCellProps) {
         size="2"
         data-row={props.row}
         data-column={props.column}
+        data-variant-id={cell.variantId}
         autoFocus={props.isFocusedFirst}
         aria-label={cellLabel(cell, item, props.place)}
         onClick={handlers.onEdit}

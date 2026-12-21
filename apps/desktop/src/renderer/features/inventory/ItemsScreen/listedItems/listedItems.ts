@@ -1,4 +1,4 @@
-import type { IItemListItemRow, IItemListRow, IItem } from "@shopos/core";
+import type { IItemListItemRow, IItem } from "@shopos/core";
 
 /** One item row as the `Item` the row actions and dialogs take. */
 export function toListedItem(row: IItemListItemRow): IItem {
@@ -13,9 +13,4 @@ export function toListedItem(row: IItemListItemRow): IItem {
     needsCorrection: row.needsCorrection,
     familyId: row.familyId,
   };
-}
-
-/** The item rows of a page; family rows are not items. */
-export function itemRowsOf(rows: readonly IItemListRow[]): IItemListItemRow[] {
-  return rows.flatMap((row) => (row.kind === "item" ? [row] : []));
 }

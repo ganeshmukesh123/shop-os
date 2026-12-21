@@ -1,1 +1,1 @@
-export { itemRowsOf, toListedItem } from "./listedItems";
+export { toListedItem } from "./listedItems";

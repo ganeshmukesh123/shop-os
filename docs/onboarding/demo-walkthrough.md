@@ -120,7 +120,13 @@ try **Print**, **Save PDF** and **New bill**.
 | History          | **⋯** → **History** on LED Bulb 9W                  | opening, receipt, sales                     |
 | Names and codes  | **⋯** → **Names and codes** on Padlock 50mm         | New bill finds it                           |
 | Units            | **⋯** → **Units** on a House Wire variant           | roll = 90 m                                 |
-| Add variants     | **⋯** → **Add variants** on a PVC Pipe row          | add a new size                              |
+| By family        | the list as it opens                                | PVC Pipe is one row: "Family · … · items"   |
+| Open a family    | **▸** on PVC Pipe                                   | its grid; arrows move, empty cells skipped  |
+| Grid keys        | on a cell: **A**, then **Enter**, then **H**        | Adjust stock, Edit, History of that item    |
+| After a save     | **A** on a cell, add 5, **Save**                    | PVC Pipe still open, focus on that cell     |
+| Search to a cell | type `apex`, then **↓**                             | the family opens at the item found          |
+| Flat list        | **Flat list** next to the search; restart the app   | one row per item; still Flat list           |
+| Add variants     | **⋯** → **Add variants** on a PVC Pipe cell         | add a new size                              |
 | New family       | **More** → **New family**                           | axes, preview, opening stock                |
 | Data issues      | **More** → **Data issues**                          | one open "Shared barcode"                   |
 | Merge            | **⋯** → **Merge** on `Anchor switch 6 A`, keep 6A   | stock moves to the item you keep            |

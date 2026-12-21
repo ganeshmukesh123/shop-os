@@ -4,7 +4,10 @@ import { call } from "../../../../shared/api/api";
 import { ITEM_ROWS_PAGE_SIZE } from "./constants";
 import type { IItemRowsFilter } from "./types";
 
-/** One page of the chosen tile's rows (items.listRows, spec 021); reload() after any change. */
+/**
+ * One page of the chosen tile's rows (items.listRows, spec 021); reload() after any change.
+ * refreshKey counts reloads, so an open family's grid reads its items again too.
+ */
 export function useItemRows(filter: IItemRowsFilter) {
   const [rows, setRows] = useState<IItemListRow[]>([]);
   const [total, setTotal] = useState(0);
@@ -16,7 +19,7 @@ export function useItemRows(filter: IItemRowsFilter) {
     const query = filter.query || undefined;
     call("items.listRows", {
       tile: filter.tile,
-      view: "flat",
+      view: filter.view,
       query,
       limit: ITEM_ROWS_PAGE_SIZE,
       offset: 0,
@@ -38,7 +41,7 @@ export function useItemRows(filter: IItemRowsFilter) {
     return () => {
       isCurrent = false;
     };
-  }, [filter.tile, filter.query, tick]);
+  }, [filter.tile, filter.query, filter.view, tick]);
   const reload = useCallback(() => setTick((previousTick) => previousTick + 1), []);
-  return { rows, total, loading, reload };
+  return { rows, total, loading, reload, refreshKey: tick };
 }
