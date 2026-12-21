@@ -4,6 +4,7 @@ import { billRepeatText } from "./billRepeatText";
 import { billTintPickerText } from "./billTintPickerText";
 import { familyText } from "./familyText";
 import { familyRowText } from "./familyRowText";
+import { editFamilyText } from "./editFamilyText";
 import { itemListText } from "./itemListText";
 import { dataIssuesText } from "./dataIssuesText";
 import { mergeLogText } from "./mergeLogText";
@@ -23,6 +24,7 @@ export const uiText = {
   family: familyText,
   itemList: itemListText,
   familyRow: familyRowText,
+  editFamily: editFamilyText,
   merge: mergeText,
   mergeLog: mergeLogText,
   dataIssues: dataIssuesText,
