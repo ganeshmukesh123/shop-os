@@ -12,7 +12,12 @@ export function useFamilyGrid(familyId: string, refreshKey = 0) {
   useEffect(() => {
     let isCurrent = true;
     call("families.grid", { familyId })
-      .then((loaded) => isCurrent && setGrid(loaded))
+      .then((loaded) => {
+        if (isCurrent) {
+          setGrid(loaded);
+          setError(null);
+        }
+      })
       .catch((caughtError) => isCurrent && setError(messageOf(caughtError)));
     return () => {
       isCurrent = false;
