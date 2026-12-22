@@ -15,10 +15,3 @@ export interface IFamilyHeaderFieldsProps {
   setBrandId: (brandId: string) => void;
   setUnit: (unit: string) => void;
 }
-
-export interface ILabelledSelectProps {
-  label: string;
-  value: string;
-  options: readonly { value: string; label: string }[];
-  onChange: (value: string) => void;
-}

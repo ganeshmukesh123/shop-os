@@ -208,6 +208,12 @@ export function buildSaveEditInput(
 export function lockReasonOf(detail: IFamilyDetail): string {
   const hasStock = detail.variants.some((variant) => variant.stockMilli !== 0);
   const reason = unitLockReason({ hasStock, hasBills: false });
-  const unit = detail.variants[0]?.baseUom ?? "";
+  const unit = familyUnitOf(detail);
   return fillText(uiText.editFamily.lockReason[reason], { unit });
+}
+
+export function familyUnitOf(detail: IFamilyDetail): string {
+  const units = new Set(detail.variants.map((variant) => variant.baseUom));
+  if (units.size > 1) return uiText.editFamily.mixedUnits;
+  return [...units][0] ?? uiText.editFamily.noValue;
 }

@@ -1,3 +1,4 @@
+import { existingValuesByAxis } from "../shared/familyFields";
 import type { FamiliesAddVariantsInput, IVariant, IVariantCombinationPreview } from "@shopos/core";
 import type { IPreviewRow } from "../FamilyForm/useFamilyForm";
 import { parseAxisValues, readRow, rowErrors } from "../FamilyForm/useFamilyForm/familyDraft";
@@ -7,11 +8,10 @@ export function existingValuesText(
   axisKeys: readonly string[],
   variants: readonly IVariant[],
 ): Record<string, string> {
-  const valuesOf = (key: string) =>
-    [...new Set(variants.map((variant) => variant.axes[key] ?? ""))].filter(
-      (value) => value !== "",
-    );
-  return Object.fromEntries(axisKeys.map((key) => [key, valuesOf(key).join(", ")]));
+  const values = existingValuesByAxis(axisKeys, variants);
+  return Object.fromEntries(
+    Object.entries(values).map(([key, entries]) => [key, entries.join(", ")]),
+  );
 }
 
 /** The typed values as families.previewVariants takes them: { size: ["0.5 in", "2 in"] }. */
