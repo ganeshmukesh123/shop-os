@@ -29,6 +29,11 @@ function renderFields(detail: IFamilyDetail = apexDetail()) {
 }
 
 describe("FamilyDetailsFields (spec 021 US4)", () => {
+  it("exposes the required family name to assistive technology", () => {
+    renderFields();
+    expect(screen.getByTestId(TEST_IDS.nameInput).getAttribute("aria-required")).toBe("true");
+  });
+
   it("shows the name and passes on what is typed", async () => {
     const { onNameChange } = renderFields();
 

@@ -28,6 +28,7 @@ export function FamilyDetailsFields(props: IFamilyDetailsFieldsProps) {
           size="3"
           maxLength={FAMILY_NAME_MAX_LENGTH}
           aria-label={FAMILY.name}
+          aria-required="true"
           placeholder={uiText.placeholders.family.name}
           value={form.name}
           onChange={(changeEvent) => props.onNameChange(changeEvent.target.value)}
