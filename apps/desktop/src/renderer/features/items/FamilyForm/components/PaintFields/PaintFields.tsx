@@ -1,8 +1,8 @@
 import { Flex, Heading } from "@radix-ui/themes";
 import { PETROLEUM_CLASSES, type PetroleumClass } from "@shopos/core";
-import { fillText } from "../../../../../shared/text/fillText";
+
 import { uiText } from "../../../../../shared/text/strings";
-import { hasPaintFields } from "../../useFamilyForm/paintDraft";
+import { hasPaintFields, formatPetroleumClass } from "../../../shared/familyFields";
 import { CheckboxRow, SelectRow, TextFieldRow } from "./fieldRows";
 import type { IPaintFieldsProps } from "./types";
 
@@ -11,8 +11,7 @@ const hints = uiText.placeholders.family;
 
 const classOptions = PETROLEUM_CLASSES.map((petroleumClass) => ({
   value: petroleumClass,
-  label:
-    petroleumClass === "NA" ? text.notPetroleum : fillText(text.classLabel, { petroleumClass }),
+  label: formatPetroleumClass(petroleumClass),
 }));
 
 /** Petroleum class and the declared pack: all three are required for a paint (FR-009). */

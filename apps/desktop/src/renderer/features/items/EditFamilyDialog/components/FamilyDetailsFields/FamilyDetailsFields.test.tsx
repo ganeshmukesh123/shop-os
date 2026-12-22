@@ -10,22 +10,27 @@ import { FamilyDetailsFields } from "./FamilyDetailsFields";
 /** Spec 021 T048: the family's own fields in Edit family (FR-013, FR-015). */
 function renderFields(detail: IFamilyDetail = apexDetail()) {
   const onNameChange = vi.fn();
+  const onCategoryChange = vi.fn();
+  const onBrandChange = vi.fn();
   renderWithTheme(
     <FamilyDetailsFields
       detail={detail}
       form={formFromDetail(detail)}
-      lists={{ categories: [{ id: "cat-paint", name: "Paints" }], brands: [] }}
+      lists={{
+        categories: [{ id: "cat-paint", name: "Paints" }],
+        brands: [{ id: "brand-apex", name: "Apex" }],
+      }}
       onNameChange={onNameChange}
-      onCategoryChange={vi.fn()}
-      onBrandChange={vi.fn()}
+      onCategoryChange={onCategoryChange}
+      onBrandChange={onBrandChange}
     />,
   );
-  return onNameChange;
+  return { onNameChange, onCategoryChange, onBrandChange };
 }
 
 describe("FamilyDetailsFields (spec 021 US4)", () => {
   it("shows the name and passes on what is typed", async () => {
-    const onNameChange = renderFields();
+    const { onNameChange } = renderFields();
 
     await userEvent.type(screen.getByTestId(TEST_IDS.nameInput), "!");
 
@@ -53,10 +58,76 @@ describe("FamilyDetailsFields (spec 021 US4)", () => {
     expect(screen.getByTestId(TEST_IDS.paintList).textContent).toContain("Apex");
   });
 
-  it("has no paint and safety part for a general family", () => {
-    const general = apexDetail();
-    renderFields({ ...general, family: { ...general.family, kind: "general" } });
+  it("shows non-petroleum packs and their saved quantities", () => {
+    renderFields(
+      apexDetail([
+        apexPack("APX1", {
+          petroleumClass: "NA",
+          declaredQtyMilli: 4000,
+          declaredUom: "litre",
+          sealedPackOnly: true,
+        }),
+      ]),
+    );
+    const summary = screen.getByTestId(TEST_IDS.paintList).textContent;
+    expect(summary).toContain("Not petroleum (NA)");
+    expect(summary).toContain("4 litre");
+    expect(summary).toContain("Yes");
+  });
 
+  it("shows a saved quantity without inventing a missing unit", () => {
+    renderFields(apexDetail([apexPack("Loose", { declaredQtyMilli: 2500 })]));
+    expect(screen.getByTestId(TEST_IDS.paintList).textContent).toContain("2.5");
+  });
+
+  it("shows mixed quantities and units without assuming the first pack applies", () => {
+    renderFields(
+      apexDetail([
+        apexPack("Small", { declaredQtyMilli: 1000, declaredUom: "litre" }),
+        apexPack("Large", { declaredQtyMilli: 4000, declaredUom: "litre", baseUom: "box" }),
+      ]),
+    );
+    expect(screen.getByTestId(TEST_IDS.paintList).textContent).toContain("Varies by item");
+    expect(screen.getByTestId(TEST_IDS.unitText).textContent).toBe("mixed units");
+    expect(screen.getByTestId(TEST_IDS.lockReasonText).textContent).toContain("mixed units");
+  });
+
+  it("shows warranty and tracking without paint fields for general items", () => {
+    const detail = apexDetail([apexPack("Tool", { warrantyMonths: 12, isSerialTracked: true })]);
+    renderFields({ ...detail, family: { ...detail.family, kind: "general" } });
+    const summary = screen.getByTestId(TEST_IDS.paintList).textContent;
+    expect(summary).toContain("12");
+    expect(summary).toContain("Yes");
+    expect(summary).not.toContain("Petroleum");
+  });
+
+  it("shows no unit or summary without items", () => {
+    renderFields(apexDetail([]));
+    expect(screen.getByTestId(TEST_IDS.unitText).textContent).toBe("—");
     expect(screen.queryByTestId(TEST_IDS.paintList)).toBeNull();
+  });
+
+  it("allows choosing category and brand", async () => {
+    const { onCategoryChange, onBrandChange } = renderFields();
+    await userEvent.click(screen.getByTestId(TEST_IDS.categorySelect));
+    await userEvent.click(await screen.findByRole("option", { name: "Paints" }));
+    expect(onCategoryChange).toHaveBeenCalledWith("cat-paint");
+    await userEvent.click(screen.getByTestId(TEST_IDS.brandSelect));
+    await userEvent.click(await screen.findByRole("option", { name: "Apex" }));
+    expect(onBrandChange).toHaveBeenCalledWith("brand-apex");
+  });
+
+  it("clears both choices with None", async () => {
+    const detail = apexDetail();
+    const { onCategoryChange, onBrandChange } = renderFields({
+      ...detail,
+      family: { ...detail.family, categoryId: "cat-paint", brandId: "brand-apex" },
+    });
+    await userEvent.click(screen.getByTestId(TEST_IDS.categorySelect));
+    await userEvent.click(await screen.findByRole("option", { name: "None" }));
+    expect(onCategoryChange).toHaveBeenCalledWith("");
+    await userEvent.click(screen.getByTestId(TEST_IDS.brandSelect));
+    await userEvent.click(await screen.findByRole("option", { name: "None" }));
+    expect(onBrandChange).toHaveBeenCalledWith("");
   });
 });

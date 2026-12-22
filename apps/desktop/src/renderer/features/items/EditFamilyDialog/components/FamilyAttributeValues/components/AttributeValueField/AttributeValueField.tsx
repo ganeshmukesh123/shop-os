@@ -1,7 +1,7 @@
 import { Badge, Box, Flex, Text, TextField } from "@radix-ui/themes";
 import { fillText } from "../../../../../../../shared/text/fillText";
 import { uiText } from "../../../../../../../shared/text/strings";
-import { attributeName } from "../../../../../FamilyForm/components/AxisPicker";
+import { attributeName } from "../../../../../shared/attributeName";
 import { FAMILY_ATTRIBUTE_VALUES_TEST_IDS as TEST_IDS } from "../../constants";
 import type { IAttributeValueFieldProps } from "../../types";
 

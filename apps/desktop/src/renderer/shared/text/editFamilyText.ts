@@ -11,6 +11,9 @@ export const editFamilyText = {
     stockAndBills: "Items already have stock and bills in {unit}.",
     setAtCreation: "Set when the family was made.",
   },
+  mixedUnits: "mixed units",
+  varies: "Varies by item",
+  warrantyTitle: "Warranty and serial tracking",
   paintTitle: "Paint and safety",
   paintReadOnly: "Shown as saved; this form does not change them.",
   yes: "Yes",
@@ -36,7 +39,7 @@ export const editFamilyText = {
   openingLabel: "Opening stock of {item}",
   was: "was {price}",
   willBeInactive: "will be inactive",
-  inactive: "Inactive",
+
   newWord: "new",
   summary: {
     pricesChanged: { one: "1 price changed", many: "{count} prices changed" },

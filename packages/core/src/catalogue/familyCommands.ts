@@ -1,3 +1,4 @@
+import { FAMILY_NAME_MAX_LENGTH } from "./familyEditCommand";
 import { z } from "zod";
 import { FAMILY_KINDS, PETROLEUM_CLASSES } from "./variantDraft";
 
@@ -67,7 +68,7 @@ export type NewVariantInput = z.infer<typeof newVariantInput>;
 
 export const familiesCreateInput = z.object({
   family: z.object({
-    name: trimmedText(120),
+    name: trimmedText(FAMILY_NAME_MAX_LENGTH),
     kind: z.enum(FAMILY_KINDS),
     categoryId: id.nullish(),
     brandId: id.nullish(),
@@ -80,7 +81,7 @@ export type FamiliesCreateInput = z.infer<typeof familiesCreateInput>;
 
 export const familiesUpdateInput = z.object({
   id,
-  name: trimmedText(120).optional(),
+  name: trimmedText(FAMILY_NAME_MAX_LENGTH).optional(),
   categoryId: id.nullish(),
   brandId: id.nullish(),
   spec: z.record(z.string(), z.string()).optional(),
