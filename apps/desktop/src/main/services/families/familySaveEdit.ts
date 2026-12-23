@@ -14,7 +14,7 @@ import type { Handle } from "../../db/connection";
 import type { ICtx } from "../../db/seed";
 import { FamilyRepository } from "../../repositories/FamilyRepository";
 import { insertVariants } from "./familyWrites";
-import { checkNewItems, checkReactivations } from "./saveEditChecks";
+import { checkNewItems, checkMergedItems } from "./saveEditChecks";
 
 const savedState = (family: IFamily, variants: readonly IVariant[]): IFamilyEditState => ({
   family: {
@@ -157,7 +157,7 @@ export function saveFamilyEdit(
   if (newName !== undefined) {
     assertFreeName(newName);
   }
-  checkReactivations(variants, diff.reactivated);
+  checkMergedItems(variants, input.itemChanges);
   const template = diff.newItems.length > 0 ? selectTemplate(variants) : null;
   if (template !== null) {
     checkNewItems(family, variants, diff.newItems, template.allowDecimal);

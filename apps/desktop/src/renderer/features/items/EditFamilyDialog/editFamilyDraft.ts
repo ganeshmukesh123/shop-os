@@ -29,6 +29,7 @@ const toItemRow = (variant: IVariant): IEditItemRow => ({
   priceText: paiseToInput(variant.sellingPricePaise),
   hsnText: variant.hsnCode ?? "",
   isActive: variant.isActive,
+  wasActive: variant.isActive,
   stockMilli: variant.stockMilli,
   unit: variant.baseUom,
 });
@@ -39,7 +40,7 @@ export function formFromDetail(detail: IFamilyDetail): IEditFamilyForm {
     name: detail.family.name,
     categoryId: detail.family.categoryId ?? "",
     brandId: detail.family.brandId ?? "",
-    items: detail.variants.map(toItemRow),
+    items: detail.variants.filter((variant) => variant.mergedIntoId === null).map(toItemRow),
     newValuesText: Object.fromEntries(detail.family.axisKeys.map((key) => [key, ""])),
     newRows: [],
   };
@@ -216,4 +217,9 @@ export function familyUnitOf(detail: IFamilyDetail): string {
   const units = new Set(detail.variants.map((variant) => variant.baseUom));
   if (units.size > 1) return uiText.editFamily.mixedUnits;
   return [...units][0] ?? uiText.editFamily.noValue;
+}
+
+export function hasPriceChange(priceText: string, wasPaise: number): boolean {
+  const parsed = parseRupees(priceText);
+  return parsed !== null && parsed !== wasPaise;
 }

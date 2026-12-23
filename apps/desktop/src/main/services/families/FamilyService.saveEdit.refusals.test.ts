@@ -53,6 +53,14 @@ describe("FamilyService.saveEdit refusals (spec 021 US4)", () => {
       reason: "Entered twice",
     });
     const before = fix.snapshotOf(testDb);
+    expect(refuse({ itemChanges: [{ variantId: apx2.id, pricePaise: 12300 }] })).toMatchObject({
+      code: "MERGED",
+      details: { rowKey: apx2.id, field: "pricePaise" },
+    });
+    expect(refuse({ itemChanges: [{ variantId: apx2.id, hsnCode: "1234" }] })).toMatchObject({
+      code: "MERGED",
+      details: { rowKey: apx2.id, field: "hsnCode" },
+    });
     expect(refuse({ itemChanges: [{ variantId: apx2.id, isActive: true }] })).toMatchObject({
       code: "MERGED",
       details: { rowKey: apx2.id, field: "isActive" },

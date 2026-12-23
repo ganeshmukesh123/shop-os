@@ -6,6 +6,7 @@ import { z } from "zod";
  * Rules that need the database (names, combinations, merged items) are the service's.
  */
 /** 4, 6 or 8 digits (spec 002 T089). */
+export const HSN_MAX_LENGTH = 8;
 export const HSN_PATTERN = /^(\d{4}|\d{6}|\d{8})$/;
 /** Maximum length of a family name across forms and IPC validation. */
 export const FAMILY_NAME_MAX_LENGTH = 120;
