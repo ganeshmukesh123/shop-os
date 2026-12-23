@@ -1,6 +1,6 @@
 import { Box, Flex, Text } from "@radix-ui/themes";
 import { uiText } from "../../../../../../../shared/text/strings";
-import { lockReasonOf } from "../../../../editFamilyDraft";
+import { familyUnitOf, lockReasonOf } from "../../../../editFamilyDraft";
 import { FAMILY_DETAILS_FIELDS_TEST_IDS as TEST_IDS } from "../../constants";
 import type { ILockedKindAndUnitProps, IReadOnlyValueProps } from "../../types";
 
@@ -22,7 +22,7 @@ function ReadOnlyValue({ label, value, testId }: IReadOnlyValueProps) {
 /** Kind and unit as words, not fields, and why they cannot change (spec 021 FR-015, D5). */
 export function LockedKindAndUnit({ detail }: ILockedKindAndUnitProps) {
   const kindWord = uiText.family.kinds[detail.family.kind];
-  const unit = detail.variants[0]?.baseUom ?? "";
+  const unit = familyUnitOf(detail);
   return (
     <Flex direction="column" gap="1">
       <Flex gap="3">

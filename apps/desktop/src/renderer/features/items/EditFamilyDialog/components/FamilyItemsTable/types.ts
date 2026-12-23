@@ -1,6 +1,5 @@
-import type { IPreviewRow } from "../../../FamilyForm/useFamilyForm";
 import type { ItemChange, NewRowChange } from "../../editFamilyUpdates";
-import type { IEditFamilyForm, IEditItemRow, IRowProblem } from "../../types";
+import type { IEditNewRow, IEditFamilyForm, IEditItemRow, IRowProblem } from "../../types";
 
 export interface IFamilyItemsTableProps {
   form: Pick<IEditFamilyForm, "items" | "newRows">;
@@ -11,7 +10,8 @@ export interface IFamilyItemsTableProps {
 }
 
 /** The message for one field of one row, if it has one. */
-export type ProblemOf = (field: string) => string | undefined;
+export type RowProblemField = "isActive" | "pricePaise" | "hsnCode" | "openingQtyMilli";
+export type ProblemOf = (field: RowProblemField | "row") => string | undefined;
 
 export interface IExistingItemRowProps {
   item: IEditItemRow;
@@ -20,7 +20,7 @@ export interface IExistingItemRowProps {
 }
 
 export interface INewItemRowProps {
-  row: IPreviewRow;
+  row: IEditNewRow;
   problemOf: ProblemOf;
   onChange: (change: NewRowChange) => void;
 }
@@ -34,13 +34,17 @@ export interface ICellInputProps {
   /** Grey hint inside the empty field (uiText.placeholders) */
   placeholder: string;
   maxLength?: number;
+  inputMode?: "numeric" | "decimal";
 }
 
 export interface IProblemTextProps {
+  id?: string;
   problem: string | undefined;
 }
 
 export interface INameCellProps {
+  activeProblem?: string;
+  activeErrorId?: string;
   name: string;
   /** A word under the name, such as "will be inactive" */
   note?: string;

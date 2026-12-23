@@ -1,7 +1,8 @@
+import { HSN_MAX_LENGTH } from "@shopos/core";
 import { Table } from "@radix-ui/themes";
 import { fillText } from "../../../../../../../shared/text/fillText";
 import { uiText } from "../../../../../../../shared/text/strings";
-import { FAMILY_ITEMS_TABLE_TEST_IDS as TEST_IDS, HSN_MAX_LENGTH } from "../../constants";
+import { FAMILY_ITEMS_TABLE_TEST_IDS as TEST_IDS } from "../../constants";
 import type { IHsnCellProps } from "../../types";
 import { CellInput } from "../CellInput";
 
@@ -14,6 +15,7 @@ export function HsnCell({ itemName, hsnText, problem, onChange }: IHsnCellProps)
         label={fillText(uiText.editFamily.hsnLabel, { item: itemName })}
         value={hsnText}
         placeholder={uiText.placeholders.family.hsn}
+        inputMode="numeric"
         maxLength={HSN_MAX_LENGTH}
         problem={problem}
         onChange={onChange}

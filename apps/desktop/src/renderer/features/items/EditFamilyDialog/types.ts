@@ -1,5 +1,8 @@
 import type { IPreviewRow } from "../FamilyForm/useFamilyForm";
 
+/** A new combination row in Edit family (add-only, so always included without an isChosen tick). */
+export type IEditNewRow = Omit<IPreviewRow, "isChosen">;
+
 /** One existing item as the form shows it: what was saved beside what is typed. */
 export interface IEditItemRow {
   variantId: string;
@@ -26,7 +29,7 @@ export interface IEditFamilyForm {
   /** The values typed to add, per attribute: { pack_size: "10 L, 20 L" } */
   newValuesText: Record<string, string>;
   /** The new combinations "Show combinations" listed, each needing a price */
-  newRows: IPreviewRow[];
+  newRows: IEditNewRow[];
 }
 
 /** What is wrong with one row: its key (item id or combination) and the field to fix. */

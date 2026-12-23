@@ -1,4 +1,5 @@
 import {
+  HSN_PATTERN,
   defaultAllowsDecimal,
   parseQuantity,
   parseRupees,
@@ -7,9 +8,6 @@ import {
   type ItemsCheckDuplicatesInput,
 } from "@shopos/core";
 import { uiText } from "../../../../shared/text/strings";
-
-/** 4, 6 or 8 digits, as core checks (spec 002 T089). */
-export const HSN_PATTERN = /^(\d{4}|\d{6}|\d{8})$/;
 import { paintErrors, paintVariantFields } from "./paintDraft";
 import type { IFamilyFormState, IPreviewRow } from "./types";
 
@@ -23,14 +21,16 @@ export function parseAxisValues(valuesText: string): string[] {
     .filter((value) => value !== "");
 }
 
-export interface IReadRow {
-  row: IPreviewRow;
+export type IReadRowInput = Omit<IPreviewRow, "isChosen">;
+
+export interface IReadRow<Row extends IReadRowInput = IReadRowInput> {
+  row: Row;
   pricePaise: number | null;
   openingQtyMilli: number | null;
   hsnCode: string | null;
 }
 
-export function readRow(row: IPreviewRow, allowDecimal: boolean): IReadRow {
+export function readRow<Row extends IReadRowInput>(row: Row, allowDecimal: boolean): IReadRow<Row> {
   const openingQtyMilli = row.openingText.trim() === "" ? 0 : parseQuantity(row.openingText);
   const isWhole = openingQtyMilli !== null && openingQtyMilli % WHOLE_UNIT_MILLI === 0;
   return {

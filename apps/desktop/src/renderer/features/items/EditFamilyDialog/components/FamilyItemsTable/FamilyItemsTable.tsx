@@ -4,15 +4,29 @@ import type { IRowProblem } from "../../types";
 import { ExistingItemRow } from "./components/ExistingItemRow";
 import { NewItemRow } from "./components/NewItemRow";
 import { FAMILY_ITEMS_TABLE_TEST_IDS as TEST_IDS } from "./constants";
-import type { IFamilyItemsTableProps } from "./types";
+import type { IFamilyItemsTableProps, ProblemOf, RowProblemField } from "./types";
 
 const COLUMNS = uiText.editFamily.columns;
 
-/** The first problem of one row's field, so each field shows one message at a time. */
-const problemsFor =
-  (problems: readonly IRowProblem[], rowKey: string) =>
-  (field: string): string | undefined =>
-    problems.find((problem) => problem.rowKey === rowKey && problem.field === field)?.message;
+/** Unrecognised refusal fields still belong beside the affected item's name. */
+function problemsFor(
+  problems: readonly IRowProblem[],
+  rowKey: string,
+  special: RowProblemField,
+): ProblemOf {
+  const fields: readonly string[] = ["pricePaise", "hsnCode", special];
+  const rowProblems = problems.filter((problem) => problem.rowKey === rowKey);
+  return (field) => {
+    if (field === "row")
+      return (
+        rowProblems
+          .filter((problem) => !fields.includes(problem.field))
+          .map((problem) => problem.message)
+          .join(" ") || undefined
+      );
+    return rowProblems.find((problem) => problem.field === field)?.message;
+  };
+}
 
 /**
  * The family's items and the new ones (spec 021 FR-013, FR-016): tick, item, price, stock (or
@@ -40,7 +54,7 @@ export function FamilyItemsTable({
           <ExistingItemRow
             key={item.variantId}
             item={item}
-            problemOf={problemsFor(problems, item.variantId)}
+            problemOf={problemsFor(problems, item.variantId, "isActive")}
             onChange={(change) => onItemChange(item.variantId, change)}
           />
         ))}
@@ -48,7 +62,7 @@ export function FamilyItemsTable({
           <NewItemRow
             key={row.axisSignature}
             row={row}
-            problemOf={problemsFor(problems, row.axisSignature)}
+            problemOf={problemsFor(problems, row.axisSignature, "openingQtyMilli")}
             onChange={(change) => onNewRowChange(row.axisSignature, change)}
           />
         ))}

@@ -7,17 +7,17 @@ import { paintRows } from "./paintRows";
 const TEXT = uiText.editFamily;
 
 /** The paint and safety fields as saved; this form shows them and does not change them. */
-export function PaintSummary({ variant }: IPaintSummaryProps) {
+export function PaintSummary({ variants, isPaint }: IPaintSummaryProps) {
   return (
     <Box>
       <Heading as="h3" size="2" mb="1">
-        {TEXT.paintTitle}
+        {isPaint ? TEXT.paintTitle : TEXT.warrantyTitle}
       </Heading>
       <Text as="p" size="1" color="gray" mb="2">
         {TEXT.paintReadOnly}
       </Text>
       <DataList.Root data-testid={TEST_IDS.paintList} size="1">
-        {paintRows(variant).map((paintRow) => (
+        {paintRows(variants, isPaint).map((paintRow) => (
           <DataList.Item key={paintRow.label}>
             <DataList.Label>{paintRow.label}</DataList.Label>
             <DataList.Value>{paintRow.value}</DataList.Value>

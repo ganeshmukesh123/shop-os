@@ -44,13 +44,13 @@ function buildShop() {
   });
 }
 
-function listRows(view: ItemListView, tile: ItemTile = "allActive", query?: string) {
+function listRows(view: ItemListView, tile: ItemTile = "allActive", query?: string, limit = 200) {
   const search = new SearchService(testDb.db, testDb.ctx);
   return new ItemListService(testDb.db, testDb.ctx, search).listRows({
     tile,
     view,
     query,
-    limit: 200,
+    limit,
     offset: 0,
   });
 }
@@ -94,12 +94,67 @@ describe("ItemListService views (spec 021 US3)", () => {
     ]);
   });
 
-  it("counts the items inside the rows: 3 items in 2 rows By family", () => {
-    buildShop();
+  it("counts items across every tile, partial-family search, and paged responses", () => {
+    const { family, variants } = buildShop();
+    const search = new SearchService(testDb.db, testDb.ctx);
+    const families = new FamilyService(testDb.db, testDb.ctx, search);
+    const inventory = new InventoryService(testDb.db, testDb.ctx);
 
     expect(listRows("byFamily")).toMatchObject({ total: 2, itemTotal: 3 });
     expect(listRows("flat")).toMatchObject({ total: 3, itemTotal: 3 });
-    expect(listRows("byFamily", "allActive", "apex")).toMatchObject({ total: 1, itemTotal: 2 });
+    expect(listRows("byFamily", "families")).toMatchObject({ total: 1, itemTotal: 2 });
+    expect(listRows("flat", "families")).toMatchObject({ total: 1, itemTotal: 2 });
+
+    // Partial match inside a family: By family counts the family's items, Flat counts matched items
+    new VariantCodesService(testDb.db, testDb.ctx).setSearchNames({
+      variantIds: [variants[1]!.id],
+      names: [{ name: "apx two", language: "en", kind: "alias" }],
+    });
+    expect(listRows("byFamily", "allActive", "apx two")).toMatchObject({ total: 1, itemTotal: 2 });
+    expect(listRows("flat", "allActive", "apx two")).toMatchObject({ total: 1, itemTotal: 1 });
+
+    // Pagination preserves full totals even when limit < total
+    const pagedTile = listRows("byFamily", "allActive", undefined, 1);
+    expect(pagedTile.rows).toHaveLength(1);
+    expect(pagedTile).toMatchObject({ total: 2, itemTotal: 3 });
+    const pagedSearch = listRows("byFamily", "allActive", "a", 1);
+    expect(pagedSearch.rows).toHaveLength(1);
+    expect(pagedSearch).toMatchObject({ total: 2, itemTotal: 3 });
+
+    // Needs correction: 2 of 3 family items below zero -> itemTotal: 2 in 1 family row
+    families.addVariants({ familyId: family.id, variants: [paintPack("APX3")] });
+    inventory.adjustStock({
+      itemId: variants[0]!.id,
+      mode: "add",
+      quantityMilli: -5_000,
+      note: "Sold",
+    });
+    inventory.adjustStock({
+      itemId: variants[1]!.id,
+      mode: "add",
+      quantityMilli: -5_000,
+      note: "Sold",
+    });
+    expect(listRows("byFamily", "needsCorrection")).toMatchObject({ total: 1, itemTotal: 2 });
+    expect(listRows("flat", "needsCorrection")).toMatchObject({ total: 2, itemTotal: 2 });
+
+    // Inactive: 2 inactive family items + 1 lone inactive item -> 3 items in 2 rows
+    const { item: lone } = inventory.createItem({
+      name: "Tube Light 40W",
+      unit: "pcs",
+      pricePaise: 12_000,
+      openingQtyMilli: 0,
+    });
+    inventory.updateItem({ id: lone.id, active: false });
+    families.saveEdit({
+      familyId: family.id,
+      itemChanges: [
+        { variantId: variants[0]!.id, isActive: false },
+        { variantId: variants[1]!.id, isActive: false },
+      ],
+    });
+    expect(listRows("byFamily", "inactive")).toMatchObject({ total: 2, itemTotal: 3 });
+    expect(listRows("flat", "inactive")).toMatchObject({ total: 3, itemTotal: 3 });
   });
 
   it("folds a broad search By family without one SQL value per match", () => {

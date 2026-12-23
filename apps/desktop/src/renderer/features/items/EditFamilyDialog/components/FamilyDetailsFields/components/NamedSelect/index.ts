@@ -1,1 +1,0 @@
-export { NamedSelect } from "./NamedSelect";

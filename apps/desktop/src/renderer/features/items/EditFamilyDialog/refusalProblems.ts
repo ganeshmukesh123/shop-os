@@ -10,19 +10,28 @@ const rowOf = (details: unknown): { rowKey: string; field: string } | null => {
   return isRow ? { rowKey, field } : null;
 };
 
+const refusalMessageOf = (code: string): string | undefined =>
+  (TEXT.refusals as Partial<Record<string, string>>)[code];
+
 /**
- * A refused families.saveEdit as the form shows it (FR-017): a refusal about a row marks that row
- * and the footer says to fix it; any other refusal (a name in use) is the footer's message.
+ * A refused families.saveEdit as the form shows it (FR-017): a refusal carrying `{ rowKey, field }`
+ * marks that row and shows the footer fix prompt; form-level refusals without a row (such as
+ * `DUPLICATE_NAME` or `NOT_FOUND`) go to the form's `errorText`, with `INVALID_FIELD` mapped to
+ * shopkeeper copy so raw Zod text never leaks.
  */
 export function refusalProblems(caughtError: unknown): {
   problems: IRowProblem[];
   errorText: string;
 } {
-  const row = caughtError instanceof ApiError ? rowOf(caughtError.details) : null;
-  if (row === null) {
+  if (caughtError instanceof ApiError === false) {
     return { problems: [], errorText: messageOf(caughtError) };
   }
-  const { code } = caughtError as ApiError;
-  const message = TEXT.refusals[code] ?? messageOf(caughtError);
-  return { problems: [{ ...row, code, message }], errorText: TEXT.fixRows };
+  const row = rowOf(caughtError.details);
+  if (row === null) {
+    const errorText =
+      caughtError.code === "INVALID_FIELD" ? TEXT.refusals.INVALID_FIELD : messageOf(caughtError);
+    return { problems: [], errorText };
+  }
+  const message = refusalMessageOf(caughtError.code) ?? messageOf(caughtError);
+  return { problems: [{ ...row, code: caughtError.code, message }], errorText: TEXT.fixRows };
 }

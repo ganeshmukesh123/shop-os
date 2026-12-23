@@ -140,12 +140,9 @@ test("families: create a family of 5 variants and bill one from its grid", async
   }
 });
 
-/**
- * Spec 021 T035 (US3, research D7): the Items view is remembered on this computer. Two launches
- * on one data folder are a restart; local storage lives in that folder.
- */
+/** Spec 021 T035 (US3, D7): two launches on one data folder remember the Items view. */
 test("the Items screen opens in the view it was left in, after a restart", async () => {
-  const flatListOption = (page: Page) =>
+  const flatOption = (page: Page) =>
     page
       .getByTestId(ITEM_LIST_TOOLBAR_TEST_IDS.viewOption)
       .and(page.getByRole("radio", { name: "Flat list" }));
@@ -154,18 +151,19 @@ test("the Items screen opens in the view it was left in, after a restart", async
       .getByTestId(SIDE_MENU_TEST_IDS.entryButton)
       .filter({ hasText: /^Items/ })
       .click();
-
   const first = await launch();
-  await openItems(first.page);
-  await expect(flatListOption(first.page)).toHaveAttribute("aria-checked", "false");
-  await flatListOption(first.page).click();
-  await expect(flatListOption(first.page)).toHaveAttribute("aria-checked", "true");
-  await first.app.close();
-
+  try {
+    await openItems(first.page);
+    await expect(flatOption(first.page)).toHaveAttribute("aria-checked", "false");
+    await flatOption(first.page).click();
+    await expect(flatOption(first.page)).toHaveAttribute("aria-checked", "true");
+  } finally {
+    await first.app.close();
+  }
   const second = await launch(first.dataDir);
   try {
     await openItems(second.page);
-    await expect(flatListOption(second.page)).toHaveAttribute("aria-checked", "true");
+    await expect(flatOption(second.page)).toHaveAttribute("aria-checked", "true");
   } finally {
     await forceQuit(second.app);
   }

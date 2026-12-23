@@ -1,4 +1,4 @@
-import { Badge, Table } from "@radix-ui/themes";
+import { Badge, Table, Text } from "@radix-ui/themes";
 import { fillText } from "../../../../../../../shared/text/fillText";
 import { uiText } from "../../../../../../../shared/text/strings";
 import { FAMILY_ITEMS_TABLE_TEST_IDS as TEST_IDS } from "../../constants";
@@ -20,7 +20,7 @@ export function NewItemRow({ row, problemOf, onChange }: INewItemRowProps) {
           {TEXT.newWord}
         </Badge>
       </Table.Cell>
-      <NameCell name={row.displayName} problem={problemOf("axes")} />
+      <NameCell name={row.displayName} problem={problemOf("row")} />
       <PriceCell
         itemName={row.displayName}
         priceText={row.priceText}
@@ -28,6 +28,9 @@ export function NewItemRow({ row, problemOf, onChange }: INewItemRowProps) {
         onChange={(priceText) => onChange({ priceText })}
       />
       <Table.Cell>
+        <Text as="div" size="1">
+          {TEXT.columns.opening}
+        </Text>
         <CellInput
           testId={TEST_IDS.openingInput}
           label={fillText(TEXT.openingLabel, name)}
