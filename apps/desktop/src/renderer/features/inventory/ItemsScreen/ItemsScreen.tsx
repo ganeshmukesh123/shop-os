@@ -3,7 +3,6 @@ import { Flex } from "@radix-ui/themes";
 import type { ILikelyDuplicate, ItemTile } from "@shopos/core";
 import { useItemsView } from "../hooks/useItemsView";
 import { ItemListToolbar } from "./components/ItemListToolbar";
-import { ItemsKeyHints } from "./components/ItemsKeyHints";
 import { ItemsScreenHeader } from "./components/ItemsScreenHeader";
 import { ItemsScreenDialogs } from "./components/ItemsScreenDialogs";
 import { ItemsScreenList } from "./components/ItemsScreenList";
@@ -11,7 +10,6 @@ import { ItemTiles } from "./components/ItemTiles";
 import { useItemActionHandlers } from "./hooks/useItemActionHandlers";
 import { useItemsList } from "./hooks/useItemsList";
 import { useItemsScreenDialogs } from "./hooks/useItemsScreenDialogs";
-import { useMoveIntoList } from "./hooks/useMoveIntoList";
 import { useOpenFamily } from "./hooks/useOpenFamily";
 
 function useItemsScreenState() {
@@ -27,7 +25,6 @@ function useItemsScreenState() {
   };
   const handlersFor = useItemActionHandlers(dialogs, list.reload);
   const openFamily = useOpenFamily(`${chosenTile}|${view}|${query}`);
-  const { listRef, moveIntoList } = useMoveIntoList(list.rows, openFamily.openAt);
   return {
     query,
     setQuery,
@@ -40,8 +37,6 @@ function useItemsScreenState() {
     openExisting,
     handlersFor,
     openFamily,
-    listRef,
-    moveIntoList,
   };
 }
 
@@ -67,16 +62,13 @@ export function ItemsScreen() {
         itemTotal={state.list.itemTotal}
         view={state.view}
         onViewChange={state.chooseView}
-        onMoveIntoList={state.moveIntoList}
       />
       <ItemsScreenList
         list={state.list}
         handlersFor={state.handlersFor}
         openFamily={state.openFamily}
-        listRef={state.listRef}
         onEditFamily={state.dialogs.openEditFamily}
       />
-      <ItemsKeyHints />
       <ItemsScreenDialogs dialogs={state.dialogs} onChanged={state.list.reload} />
     </Flex>
   );

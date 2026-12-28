@@ -121,10 +121,9 @@ try **Print**, **Save PDF** and **New bill**.
 | Names and codes  | **⋯** → **Names and codes** on Padlock 50mm         | New bill finds it                           |
 | Units            | **⋯** → **Units** on a House Wire variant           | roll = 90 m                                 |
 | By family        | the list as it opens                                | PVC Pipe is one row: "Family · … · items"   |
-| Open a family    | **▸** on PVC Pipe                                   | its grid; arrows move, empty cells skipped  |
-| Grid keys        | on a cell: **A**, then **Enter**, then **H**        | Adjust stock, Edit, History of that item    |
-| After a save     | **A** on a cell, add 5, **Save**                    | PVC Pipe still open, focus on that cell     |
-| Search to a cell | type `apex`, then **↓**                             | the family opens at the item found          |
+| Open a family    | **▸** on PVC Pipe                                   | its grid; "None" where no item was made     |
+| Cell actions     | click a cell; right-click → **History**             | Edit, then History of that item             |
+| After a save     | right-click a cell → **Adjust stock**, add 5, Save  | PVC Pipe still open, the cell shows +5      |
 | Flat list        | **Flat list** next to the search; restart the app   | one row per item; still Flat list           |
 | Edit family      | **Edit family** on Apex: a price, untick one, `10 L` | footer counts it; **Save changes**; grid shows 10 L |
 | Discard question | in Edit family change a price, press **Esc**        | asks "Discard your changes to …?"           |

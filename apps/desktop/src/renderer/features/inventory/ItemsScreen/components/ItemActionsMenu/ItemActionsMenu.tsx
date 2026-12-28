@@ -55,7 +55,7 @@ function buildMenuEntries(props: IItemActionsMenuProps): IItemMenuEntry[] {
 /**
  * An item's ⋯ menu: Edit, Units, Names, History, Add variants, Merge, then Deactivate or
  * Reactivate (spec 002 T102). Used on an item row, and with no ⋯ button on each cell of a family's
- * grid, where the menu key, Shift+F10 or right-click opens it (spec 021, design board 2).
+ * grid, where a right-click opens it with Adjust stock first (spec 021, design board 2).
  */
 export function ItemActionsMenu(props: IItemActionsMenuProps) {
   const { item } = props;

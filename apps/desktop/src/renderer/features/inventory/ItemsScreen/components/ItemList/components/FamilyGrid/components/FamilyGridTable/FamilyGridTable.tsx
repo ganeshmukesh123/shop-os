@@ -1,5 +1,4 @@
 import { Table } from "@radix-ui/themes";
-import { moveFocusInGrid } from "../../../../../../../../../shared/grid/moveFocusInGrid";
 import { FAMILY_GRID_TEST_IDS as TEST_IDS } from "../../constants";
 import { FamilyGridHeader } from "../FamilyGridHeader";
 import { FamilyGridSlot } from "../FamilyGridSlot";
@@ -11,7 +10,7 @@ import type { IFamilyGridTableProps } from "./types";
  */
 export function FamilyGridTable({ tab, rowAxisTitle, ...slotProps }: IFamilyGridTableProps) {
   return (
-    <Table.Root size="1" variant="ghost" className="shopos-family-grid" onKeyDown={moveFocusInGrid}>
+    <Table.Root size="1" variant="ghost" className="shopos-family-grid">
       <FamilyGridHeader rowAxisTitle={rowAxisTitle} columnValues={tab.columnValues} />
       <Table.Body>
         {tab.rowValues.map((rowValue, rowIndex) => (
@@ -23,8 +22,6 @@ export function FamilyGridTable({ tab, rowAxisTitle, ...slotProps }: IFamilyGrid
                   {...slotProps}
                   cell={cell}
                   place={`${rowValue} ${tab.columnValues[columnIndex]}`.trim()}
-                  row={rowIndex}
-                  column={columnIndex}
                 />
               </Table.Cell>
             ))}

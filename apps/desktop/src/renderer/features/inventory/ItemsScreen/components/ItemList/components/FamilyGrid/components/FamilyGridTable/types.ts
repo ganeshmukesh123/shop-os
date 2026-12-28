@@ -6,7 +6,5 @@ export interface IFamilyGridTableProps {
   /** The side attribute's name for the corner header: "Base paint" */
   rowAxisTitle: string;
   itemById: ReadonlyMap<string, IItem>;
-  /** The item focused when the grid opens */
-  firstFocusId: string | null;
   handlersFor: (item: IItem) => IItemActionHandlers;
 }

@@ -6,8 +6,5 @@ export interface IFamilyGridSlotProps {
   cell: IGridCell | null;
   itemById: ReadonlyMap<string, IItem>;
   place: string;
-  row: number;
-  column: number;
-  firstFocusId: string | null;
   handlersFor: (item: IItem) => IItemActionHandlers;
 }

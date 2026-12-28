@@ -747,7 +747,8 @@ tile allActive, 200 rows a page
 
 With a search, the ranked matching items are folded the same way
 (`foldFamilyMatches`): the family row appears once, at its best match, with
-`matchedVariantId` set so the grid can open on that item. The fold uses ids
+`matchedVariantId` kept in the payload for the deferred Items-shortcuts spec
+(unused by the renderer after PR #333). The fold uses ids
 and each family's item count in the tile only; full family rows are read for
 the families on the page, so "mm" matching all 3,000 families reads 200.
 
@@ -770,14 +771,17 @@ storage under `shopos.itemsView` (`byFamily` or `flat`; anything else, or a
 storage that cannot be read, is By family), by `useItemsView`. A family row's
 ▸ opens its grid (`FamilyGrid`, from `families.grid` through the shared
 `useFamilyGrid`), one family at a time (`useOpenFamily`). Each cell runs the
-same item actions as a row (`useItemActionHandlers`). After a save the list
-and the open grid read again (`refreshKey`), the grid stays open and the
-dialog gives the focus back to the cell (`useReturnFocus`, FR-012).
+same item actions as a row (`useItemActionHandlers`). A click on a cell
+edits the item; a right-click opens its menu, Adjust stock first
+(`useCellMenu`, `ItemActionsMenu` with `isTriggerHidden`). After a save the
+list and the open grid read again (`refreshKey`) and the grid stays open
+(FR-012). The Items screen has no single-key shortcuts for now.
 
 ```
-search "apex" --> ↓ --> openAt(Apex, matchedVariantId APX1 1 L)
-  grid: APX1 [1 L*][4 L]     ↓ → A  -> Adjust stock: APX2 4 L
-        APX2 [1 L ][4 L]     (4 keys after "apex", SC-004)
+▾ Apex Exterior Emulsion
+  Base paint   1 L        4 L
+  APX2      ₹345.00   ₹1,290.00  --right-click--> Adjust stock
+             6 pcs      4 pcs                      Edit · Units · …
 ```
 
 ---

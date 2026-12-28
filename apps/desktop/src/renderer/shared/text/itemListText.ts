@@ -17,7 +17,7 @@ export const itemListText = {
     inactive: "No inactive items.",
   },
   noMatch: "No items match.",
-  search: "Search name, code or alias ( / )",
+  search: "Search name, code or alias",
   searchLabel: "Search name, code or alias",
   itemCount: "{count} items",
   itemCountOne: "1 item",
@@ -33,16 +33,4 @@ export const itemListText = {
   countUnknown: "–",
   /** Beside "Needs correction" on its tile, so it reads as a warning without colour */
   warningMark: "⚠",
-  keyHintsLabel: "Keys on this screen",
-  /** The key bar under the list (design board 2): only active bindings on this screen */
-  keyHints: [
-    { keys: ["/"], action: "search" },
-    { keys: ["↓"], action: "into list" },
-    { keys: ["↑", "↓", "←", "→"], action: "grid cells" },
-    { keys: ["Enter"], action: "edit cell" },
-    { keys: ["A"], action: "adjust cell" },
-    { keys: ["H"], action: "history" },
-    { keys: ["Esc"], action: "back to family" },
-    { keys: ["Ctrl+B"], action: "hide or show menu" },
-  ],
 };

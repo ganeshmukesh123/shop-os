@@ -11,30 +11,27 @@ export function ItemsScreenList({
   list,
   handlersFor,
   openFamily,
-  listRef,
   onEditFamily,
 }: IItemsScreenListProps) {
   const renderActions = (row: Parameters<typeof toListedItem>[0]) => {
     const item = toListedItem(row);
     return <ItemRowActions item={item} {...handlersFor(item)} />;
   };
-  const gridProps = {
-    refreshKey: list.refreshKey,
-    focusVariantId: openFamily.focusVariantId,
-    focusSeq: openFamily.focusSeq,
-    handlersFor,
-  };
   return (
     <>
       <ItemList
-        listRef={listRef}
         rows={list.rows}
         renderActions={renderActions}
         openFamilyId={openFamily.openFamilyId}
         onToggleFamily={openFamily.toggleFamily}
         onEditFamily={onEditFamily}
         renderGrid={(row) => (
-          <FamilyGrid key={row.familyId} familyId={row.familyId} {...gridProps} />
+          <FamilyGrid
+            key={row.familyId}
+            familyId={row.familyId}
+            refreshKey={list.refreshKey}
+            handlersFor={handlersFor}
+          />
         )}
       />
       {list.isEmpty && (

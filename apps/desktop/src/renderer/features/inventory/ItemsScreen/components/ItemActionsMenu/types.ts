@@ -17,10 +17,10 @@ export interface IItemActionsMenuProps extends Omit<IItemActionHandlers, "onAdju
   item: IItem;
   /** Adds Adjust stock to the menu, for a grid cell that has no Adjust stock button (FR-011) */
   onMenuAdjust?: () => void;
-  /** Set both to open the menu from outside, as the grid does on the context-menu key */
+  /** Set both to open the menu from outside, as a family grid cell does on right-click */
   isOpen?: boolean;
   onOpenChange?: (isOpen: boolean) => void;
-  /** No ⋯ button: the menu opens only from outside (a grid cell's menu key, Shift+F10 or right-click) */
+  /** No ⋯ button: the menu opens only from outside (a family grid cell's right-click) */
   isTriggerHidden?: boolean;
   /** Overrides where focus goes when the menu closes (a grid cell focuses itself, not ⋯) */
   onCloseAutoFocus?: (closeEvent: Event) => void;

@@ -13,6 +13,7 @@ export function ItemRow({ row, actions }: IItemRowProps) {
   return (
     <Table.Row
       data-testid={TEST_IDS.row}
+      align="center"
       className={isInactive ? "shopos-row-inactive" : undefined}
     >
       <Table.RowHeaderCell>

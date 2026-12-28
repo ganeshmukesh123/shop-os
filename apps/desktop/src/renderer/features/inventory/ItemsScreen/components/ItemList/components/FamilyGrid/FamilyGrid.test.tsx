@@ -9,8 +9,7 @@ import { ItemHistory } from "../../../../../../items/ItemHistory";
 import type { IItemActionHandlers } from "../../../ItemActionsMenu";
 import { ITEM_ACTIONS_MENU_TEST_IDS } from "../../../ItemActionsMenu/constants";
 import { FAMILY_GRID_TEST_IDS as TEST_IDS } from "./constants";
-import { FamilyGrid } from "./FamilyGrid";
-import { firstItemOf, rowAxisTitleOf, tabIndexOf } from "./gridFocus";
+import { FamilyGrid, rowAxisTitleOf } from "./FamilyGrid";
 
 const APX1_1L = buildItem({ id: "apx1-1", name: "Apex APX1 1 L", pricePaise: 32_000 });
 const APX1_4L = buildItem({ id: "apx1-4", name: "Apex APX1 4 L", stockMilli: -2_000 });
@@ -56,23 +55,22 @@ const buildHandlers = (onHistory: () => void = vi.fn()): IItemActionHandlers => 
   onToggleActive: NOOP,
 });
 
-function renderGrid(grid: IFamilyGrid | Error = GRID, focusId: string | null = null) {
+function renderGrid(grid: IFamilyGrid | Error = GRID) {
   const readGrid = () => (grid instanceof Error ? Promise.reject(grid) : grid);
   installFakeShopos({ "families.grid": readGrid, "items.history": () => ({ events: [] }) });
   const handlers = buildHandlers();
   const handlersFor = vi.fn(() => handlers);
-  const props = { familyId: "apex", refreshKey: 0, focusVariantId: focusId, handlersFor };
+  const props = { familyId: "apex", refreshKey: 0, handlersFor };
   return { handlers, handlersFor, ...renderWithTheme(<FamilyGrid {...props} />) };
 }
 function GridHarness() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [historyItem, setHistoryItem] = useState<IItem | null>(null);
   const handlersFor = (item: IItem) => buildHandlers(() => setHistoryItem(item));
-  const props = { familyId: "apex", refreshKey, focusVariantId: null, handlersFor };
   return (
     <>
       <button onClick={() => setRefreshKey((current) => current + 1)}>Refresh</button>
-      <FamilyGrid {...props} />
+      <FamilyGrid familyId="apex" refreshKey={refreshKey} handlersFor={handlersFor} />
       {historyItem && <ItemHistory item={historyItem} onClose={() => setHistoryItem(null)} />}
     </>
   );
@@ -83,75 +81,73 @@ const findCell = (name: RegExp) =>
 describe("FamilyGrid (spec 021 US3)", () => {
   it("shows each cell's price over its stock, names the corner axis, and marks empty slots", async () => {
     renderGrid();
-    await findCell(/^APX1 1 L: 320\.00, 10 pcs$/);
+    const firstCell = await findCell(/^APX1 1 L: 320\.00, 10 pcs$/);
     await findCell(/^APX1 4 L: 120\.00, -2 pcs\. Needs correction$/);
     await findCell(/^APX2 1 L: 120\.00, 10 pcs\. Inactive$/);
-    expect(screen.getByRole("columnheader", { name: "Base paint" })).toBeTruthy();
+    expect(document.activeElement).not.toBe(firstCell);
+    expect(screen.getByTestId(TEST_IDS.cornerHeader).textContent).toBe("Base paint");
+    expect(screen.getByTestId(TEST_IDS.hintText).textContent).toBe(
+      "Click a cell to edit; right-click for Adjust stock and other actions.",
+    );
     expect(screen.getAllByTestId(TEST_IDS.noItemText)).toHaveLength(2);
-    expect([firstItemOf(EMPTY_GRID), rowAxisTitleOf("finish"), rowAxisTitleOf(undefined)]).toEqual([
-      null,
-      "Finish",
-      "",
-    ]);
+    expect([rowAxisTitleOf("finish"), rowAxisTitleOf(undefined)]).toEqual(["Finish", ""]);
   });
 
-  it("focuses the matched item, else the first one, and moves with arrows past empty cells", async () => {
-    const firstRender = renderGrid(GRID, APX2_4L.id);
-    const matchedCell = await findCell(/^APX2 4 L/);
-    expect(document.activeElement).toBe(matchedCell);
-    firstRender.unmount();
-    renderGrid(GRID, "missing-id");
-    const fallbackCell = await findCell(/^APX1 1 L/);
-    expect(document.activeElement).toBe(fallbackCell);
-    await userEvent.keyboard("{ArrowRight}{ArrowDown}{ArrowDown}");
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: /^APX2 4 L/ }));
-  });
-
-  it("runs cell actions from keys (A, Enter, H, ignoring modifiers) and Adjust stock by right-click", async () => {
-    const { handlers, handlersFor } = renderGrid();
+  it("edits on click and has no single-key shortcuts (owner, 2026-12-07)", async () => {
+    const { handlers } = renderGrid();
     const firstCell = await findCell(/^APX1 1 L/);
-    await userEvent.keyboard("{Control>}a{/Control}{ArrowDown}a{Enter}H");
-    expect(handlersFor).toHaveBeenCalledWith(APX2_1L);
-    expect(handlers.onAdjust).toHaveBeenCalledOnce();
-    expect(handlers.onEdit).toHaveBeenCalledOnce();
-    expect(handlers.onHistory).toHaveBeenCalledOnce();
+
+    firstCell.focus();
+    await userEvent.keyboard("aH{ArrowRight}");
+    await userEvent.click(firstCell);
+
+    expect(handlers.onAdjust).not.toHaveBeenCalled();
+    expect(handlers.onHistory).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(firstCell);
+    expect(handlers.onEdit).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens cell menu with Adjust stock first on right-click, no ⋯, and restores focus", async () => {
+    const { handlers } = renderGrid();
+    const firstCell = await findCell(/^APX1 1 L/);
+
+    expect(screen.queryAllByTestId(ITEM_ACTIONS_MENU_TEST_IDS.moreButton)).toHaveLength(0);
+    expect(firstCell.getAttribute("aria-haspopup")).toBe("menu");
+    await userEvent.pointer({ keys: "[MouseRight]", target: firstCell });
+    expect(screen.getByRole("menu", { name: "More actions for Apex APX1 1 L" })).toBeTruthy();
+    const entries = await screen.findAllByTestIdWithRole(ITEM_ACTIONS_MENU_TEST_IDS.menuItem, {
+      role: "menuitem",
+    });
+    expect(entries.map((entry) => entry.textContent)).toEqual([
+      "Adjust stock",
+      "Edit",
+      "Units",
+      "Names and codes",
+      "History",
+      "Merge",
+      "Deactivate",
+    ]);
+    await userEvent.keyboard("{ArrowDown}{Escape}");
+    expect(document.activeElement).toBe(firstCell);
+
     await userEvent.pointer({ keys: "[MouseRight]", target: firstCell });
     await userEvent.click(await screen.findByRole("menuitem", { name: "Adjust stock" }));
-    expect(handlers.onAdjust).toHaveBeenCalledTimes(2);
+    expect(handlers.onAdjust).toHaveBeenCalledTimes(1);
   });
 
-  it("opens cell menu via ContextMenu, Shift+F10, or right-click with no ⋯ and restores focus", async () => {
+  it("returns focus to the cell after right-click → History → Esc", async () => {
     installFakeShopos({ "families.grid": () => GRID, "items.history": () => ({ events: [] }) });
     renderWithTheme(<GridHarness />);
     const firstCell = await findCell(/^APX1 1 L/);
-    const findHistory = () =>
-      screen.findByTestIdWithText(ITEM_ACTIONS_MENU_TEST_IDS.menuItem, "History");
-    expect(screen.queryAllByTestId(ITEM_ACTIONS_MENU_TEST_IDS.moreButton)).toHaveLength(0);
-    expect(firstCell.getAttribute("aria-haspopup")).toBe("menu");
-    await userEvent.keyboard("{ContextMenu}");
-    expect(screen.getByRole("menu", { name: "More actions for Apex APX1 1 L" })).toBeTruthy();
-    await userEvent.keyboard("{ArrowDown}{Escape}");
-    expect(document.activeElement).toBe(firstCell);
-    await userEvent.keyboard("{Shift>}{F10}{/Shift}");
-    await findHistory();
-    await userEvent.keyboard("{Escape}{ArrowDown}");
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: /^APX2 1 L/ }));
-    firstCell.focus();
+
     await userEvent.pointer({ keys: "[MouseRight]", target: firstCell });
-    await userEvent.click(await findHistory());
+    await userEvent.click(
+      await screen.findByTestIdWithText(ITEM_ACTIONS_MENU_TEST_IDS.menuItem, "History"),
+    );
     await screen.findByRole("dialog");
     await userEvent.keyboard("{Escape}");
+
     await vi.waitFor(() => expect(document.activeElement).toBe(firstCell));
-  });
-
-  it("names the side attribute in the corner and says how the keys work", async () => {
-    renderGrid();
-    await findCell(/^APX1 1 L/);
-
-    expect(screen.getByTestId(TEST_IDS.cornerHeader).textContent).toBe("Base paint");
-    expect(screen.getByTestId(TEST_IDS.hintText).textContent).toBe(
-      "Each cell is one item. Arrow keys move, A adjusts stock, Enter edits, the menu key or a right-click for the rest.",
-    );
   });
 
   it("shows a tab for each value of a third attribute, and the first tab when the chosen one goes", async () => {
@@ -165,7 +161,6 @@ describe("FamilyGrid (spec 021 US3)", () => {
     await userEvent.click(screen.getByRole("button", { name: "Refresh" }));
     await vi.waitFor(() => expect(screen.queryByRole("tab", { name: /Satin/ })).toBeNull());
     expect((await findTab(/Matt/)).getAttribute("aria-selected")).toBe("true");
-    expect([tabIndexOf(TWO_TABS, APX2_4L.id), tabIndexOf(TWO_TABS, "missing")]).toEqual([0, 0]);
   });
 
   it("says so when every item of the family has been merged away", async () => {

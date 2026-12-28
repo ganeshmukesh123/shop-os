@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Button, DropdownMenu, Table } from "@radix-ui/themes";
+import { Table } from "@radix-ui/themes";
 import userEvent from "@testing-library/user-event";
 import type { IItemListFamilyRow } from "@shopos/core";
 import { renderWithTheme } from "../../../../../../../../../tests/helpers/renderWithTheme";
@@ -122,40 +122,6 @@ describe("FamilyRow (spec 021 US3)", () => {
     expect(toggleButton.getAttribute("aria-expanded")).toBe("true");
     expect(toggleButton.getAttribute("aria-controls")).toBe(gridCell.id);
     expect(screen.getByRole("button", { name: "Close Apex Exterior Emulsion" })).toBeTruthy();
-  });
-
-  it("returns the focus to its button on Esc inside the grid (FR-012)", async () => {
-    renderRow(APEX, true);
-    screen.getByText("the grid").setAttribute("tabindex", "0");
-    screen.getByText("the grid").focus();
-
-    await userEvent.keyboard("{Escape}");
-
-    expect(document.activeElement).toBe(screen.getByTestId(FAMILY_ROW_TEST_IDS.toggleButton));
-  });
-
-  it("leaves Esc to an open Radix menu inside the grid instead of jumping to ▸", async () => {
-    renderRow(
-      APEX,
-      true,
-      <DropdownMenu.Root>
-        <DropdownMenu.Trigger>
-          <Button>More actions for APX2 4 L</Button>
-        </DropdownMenu.Trigger>
-        <DropdownMenu.Content>
-          <DropdownMenu.Item>Edit</DropdownMenu.Item>
-        </DropdownMenu.Content>
-      </DropdownMenu.Root>,
-    );
-
-    const menuTrigger = screen.getByRole("button", { name: "More actions for APX2 4 L" });
-    await userEvent.click(menuTrigger);
-    expect(await screen.findByRole("menuitem", { name: "Edit" })).toBeTruthy();
-
-    await userEvent.keyboard("{Escape}");
-
-    expect(screen.queryByRole("menuitem", { name: "Edit" })).toBeNull();
-    expect(document.activeElement).not.toBe(screen.getByTestId(FAMILY_ROW_TEST_IDS.toggleButton));
   });
 
   it("opens Edit family for its family (spec 021 T052)", async () => {

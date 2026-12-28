@@ -32,8 +32,7 @@ export const familyRowText = {
   noItemsLeft: "This family has no items left.",
   needsCorrectionWord: "Needs correction",
   cellLabel: "{item}: {price}, {stock}",
-  gridHint:
-    "Each cell is one item. Arrow keys move, A adjusts stock, Enter edits, the menu key or a right-click for the rest.",
+  gridHint: "Click a cell to edit; right-click for Adjust stock and other actions.",
   /** Words for each attribute's count: "3 base paints × 2 sizes" */
   axisWords: AXIS_WORDS,
 };

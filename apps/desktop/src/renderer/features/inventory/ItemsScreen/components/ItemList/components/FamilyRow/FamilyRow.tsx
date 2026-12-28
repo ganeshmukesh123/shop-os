@@ -4,7 +4,6 @@ import { FamilyRowName } from "./components/FamilyRowName";
 import { FAMILY_ROW_TEST_IDS as TEST_IDS, GRID_COLUMN_SPAN } from "./constants";
 import { familyPriceText, familyStockText } from "./familyRowWords";
 import type { IFamilyRowProps } from "./types";
-import { useEscapeToToggle } from "./useEscapeToToggle";
 
 function FamilyRowSummaryCells({
   row,
@@ -37,29 +36,22 @@ function FamilyRowSummaryCells({
 }
 
 /**
- * A family of 2 or more items as one row (spec 021 US3): ▸ opens its grid underneath, Esc in the
- * grid comes back to ▸ (FR-012). Edit family opens the family's form (US4).
+ * A family of 2 or more items as one row (spec 021 US3), laid out as an item row: ▸ opens its
+ * grid underneath. Edit family opens the family's form (US4).
  */
 export function FamilyRow({ row, isOpen, onToggle, onEditFamily, children }: IFamilyRowProps) {
-  const { toggleRef, returnOnEscape } = useEscapeToToggle();
   const gridId = `family-row-grid-${row.familyId}`;
-  const nameProps = { row, isOpen, gridId, onToggle, toggleRef };
   return (
     <>
-      <Table.Row data-testid={TEST_IDS.row} className="shopos-family-row">
+      <Table.Row data-testid={TEST_IDS.row} className="shopos-family-row" align="center">
         <Table.RowHeaderCell>
-          <FamilyRowName {...nameProps} />
+          <FamilyRowName row={row} isOpen={isOpen} gridId={gridId} onToggle={onToggle} />
         </Table.RowHeaderCell>
         <FamilyRowSummaryCells row={row} onEditFamily={onEditFamily} />
       </Table.Row>
       {isOpen && (
         <Table.Row>
-          <Table.Cell
-            id={gridId}
-            data-testid={TEST_IDS.gridCell}
-            colSpan={GRID_COLUMN_SPAN}
-            onKeyDown={returnOnEscape}
-          >
+          <Table.Cell id={gridId} data-testid={TEST_IDS.gridCell} colSpan={GRID_COLUMN_SPAN}>
             {children}
           </Table.Cell>
         </Table.Row>

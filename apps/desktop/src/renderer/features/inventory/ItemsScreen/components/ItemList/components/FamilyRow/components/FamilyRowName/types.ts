@@ -1,4 +1,3 @@
-import type { Ref } from "react";
 import type { IItemListFamilyRow } from "@shopos/core";
 
 export interface IFamilyRowNameProps {
@@ -6,5 +5,4 @@ export interface IFamilyRowNameProps {
   isOpen: boolean;
   gridId: string;
   onToggle: () => void;
-  toggleRef: Ref<HTMLButtonElement>;
 }

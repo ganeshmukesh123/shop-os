@@ -9,8 +9,3 @@ export const FAMILY_GRID_TEST_IDS = {
   hintText: "family-grid-hint-text",
   errorMessage: "family-grid-error-message",
 } as const;
-
-/** Keys on a focused cell (contracts/items-screen.md FamilyGrid), lower case. */
-export const ADJUST_KEY = "a";
-export const HISTORY_KEY = "h";
-export const MENU_KEY = "ContextMenu";
