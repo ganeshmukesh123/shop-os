@@ -1,9 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import type Database from "better-sqlite3";
-import { openDatabase, type Connection } from "../../src/main/db/connection";
+import { openDatabase, type IConnection } from "../../src/main/db/connection";
 import { newId } from "../../src/main/db/ids";
-import type { Ctx } from "../../src/main/db/seed";
+import type { ICtx } from "../../src/main/db/seed";
 import { makeTempFolder } from "./appStateFixture";
 import { insertBillAtMigration0004 } from "./schemaRows";
 import { MIGRATIONS } from "./testDb";
@@ -22,7 +22,7 @@ function makeMigrationsFolderAtMigration0004(): string {
 }
 
 /** The first-run seed as it was at migration 0004: a shop profile only (no location yet). */
-function seedShopAtMigration0004(sqlite: Database.Database): Ctx {
+function seedShopAtMigration0004(sqlite: Database.Database): ICtx {
   const ctx = { businessId: newId(), shopId: newId(), deviceId: newId() };
   sqlite
     .prepare(
@@ -59,7 +59,7 @@ export function createDatabaseFileAtMigration0004WithOneBill(
 }
 
 /** The same database, opened with every migration so the upgrade runs on real rows. */
-export function upgradeConnectionWithOneBill(options: { cancelledAt?: string } = {}): Connection {
+export function upgradeConnectionWithOneBill(options: { cancelledAt?: string } = {}): IConnection {
   const databasePath = createDatabaseFileAtMigration0004WithOneBill(options);
   return openDatabase(databasePath, { migrationsFolder: MIGRATIONS });
 }

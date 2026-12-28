@@ -5,14 +5,14 @@ import {
   type ITintResolved,
   type ITintShade,
   type IVariant,
-  type Item,
+  type IItem,
 } from "@shopos/core";
 import { fillText } from "../../../shared/text/fillText";
 import { uiText } from "../../../shared/text/strings";
 import type { ITintedPick } from "../NewBillScreen/hooks/useBillForm/types";
 
 /** A base can as the bill form's Item. */
-export const variantAsItem = (variant: IVariant): Item => ({
+export const variantAsItem = (variant: IVariant): IItem => ({
   id: variant.id,
   name: variant.displayName,
   unit: variant.baseUom,
@@ -48,7 +48,7 @@ export function pickOf(
   can: IVariant | undefined,
   shade: ITintShade | null,
   resolved: ITintResolved | null,
-): { item: Item; pick: ITintedPick } | null {
+): { item: IItem; pick: ITintedPick } | null {
   if (!can || !shade || !resolved) return null;
   return {
     item: variantAsItem(can),

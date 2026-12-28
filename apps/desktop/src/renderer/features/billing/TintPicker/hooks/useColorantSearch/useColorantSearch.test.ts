@@ -1,10 +1,10 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
-import type { IItemSearchRow, Item } from "@shopos/core";
+import type { IItemSearchRow, IItem } from "@shopos/core";
 import { installFakeShopos } from "../../../../../../../tests/helpers/fakeShopos";
 import { useColorantSearch } from "./useColorantSearch";
 
 /** Spec 002 T064: the colorant list matches what is typed now, never an older keystroke. */
-const colorantNamed = (name: string) => ({ id: name, name }) as unknown as Item;
+const colorantNamed = (name: string) => ({ id: name, name }) as unknown as IItem;
 
 /** items.search answers only when the test says so, so replies can come back out of order. */
 function installSlowSearch() {

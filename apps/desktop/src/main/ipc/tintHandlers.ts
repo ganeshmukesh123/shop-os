@@ -9,10 +9,10 @@ import {
   type ITintCommandMap,
 } from "@shopos/core";
 import { cmd, none } from "./command";
-import type { Handlers, Services } from "./handlers";
+import type { Handlers, IServices } from "./handlers";
 
 /** The tint.* commands (spec 002 T063). bills.save takes tinted lines through its own input. */
-export function createTintHandlers({ tints }: Services): Pick<Handlers, keyof ITintCommandMap> {
+export function createTintHandlers({ tints }: IServices): Pick<Handlers, keyof ITintCommandMap> {
   return {
     "tint.shades.search": cmd<"tint.shades.search">(tintShadesSearchInput, (input) =>
       tints.searchShades(input),

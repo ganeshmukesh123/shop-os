@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { Bill } from "@shopos/core";
+import type { IBill } from "@shopos/core";
 import { call, messageOf } from "../../../../../shared/api/api";
 import { BILLS_PAGE_LIMIT } from "../../constants";
 import type { IBillFilter } from "../../types";
@@ -10,7 +10,7 @@ import type { IUseBillsResult } from "./types";
  * old filter never replaces a newer one.
  */
 export function useBills(filter: IBillFilter, refreshCount = 0): IUseBillsResult {
-  const [bills, setBills] = useState<Bill[]>([]);
+  const [bills, setBills] = useState<IBill[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

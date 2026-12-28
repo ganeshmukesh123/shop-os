@@ -88,6 +88,8 @@ Bill C1/26-27/000123
 | [W40](#w40-print-shelf-labels) | Print shelf labels | Items |
 | [W41](#w41-an-items-history) | An item's history | Items |
 | [W42](#w42-data-issues) | Data issues | Items |
+| [W43](#w43-save-a-whole-family-edit-familiessaveedit) | Save a whole family edit (`families.saveEdit`) | Items |
+| [W44](#w44-edit-family-on-the-items-screen) | Edit family on the Items screen | Items |
 
 ---
 
@@ -146,6 +148,7 @@ seven groups into one map, one handler per contract command:
 | Group | File | Commands |
 |---|---|---|
 | Items (001) | `handlers.ts:108` | `items.list/create/update`, `stock.adjust` |
+| Items list (021) | `itemListHandlers.ts` | `items.counts`, `items.listRows` |
 | Bills | `handlers.ts` `createBillHandlers` | `bills.*` |
 | System | `systemHandlers.ts` | `backup.*`, `settings.get/update/clockCheck`, `system.pick*` |
 | Families (002) | `familyHandlers.ts` | `catalogue.*`, `families.*`, `variants.update/setActive/setConversions`, `items.search` |
@@ -177,7 +180,7 @@ wraps calls in `try/catch` (or `.catch`) and usually shows a toast.
 | 6 | REPO | `startupSafety.ts:79` `needsPreMigrationBackup` | True when the file has tables **and** the newest migration in `drizzle/meta/_journal.json` is newer than the newest row in `__drizzle_migrations` |
 | 7 | REPO | `startupSafety.ts:102` `backupBeforeMigrating` | If 6 is true: `sqlite.backup()` to `pre-migration-backups/shopos-pre-migrate-YYYYMMDD-HHMMSS.sqlite`, keep newest 5 |
 | 8 | REPO | `main/db/connection.ts:36` `migrateConnection` | Foreign keys off, Drizzle migrations in one transaction, `foreign_key_check` before COMMIT (`migrateValidated.ts:33`), foreign keys on |
-| 9 | REPO | `main/db/seed.ts:19` `ensureSeed` | First run, in one transaction: profile row, "Shop floor" location, the catalogue's system rows (`catalogueSeed.ts:45`: attributes, units, price tiers) and the lookup rows (`lookupSeed.ts:58`: movement types, the "Tinted returns" location). Returns `Ctx` |
+| 9 | REPO | `main/db/seed.ts:19` `ensureSeed` | First run, in one transaction: profile row, "Shop floor" location, the catalogue's system rows (`catalogueSeed.ts:45`: attributes, units, price tiers) and the lookup rows (`lookupSeed.ts:58`: movement types, the "Tinted returns" location). Returns `ICtx` |
 | 9a | SVC | `startApp.ts:106` → `main/app/demoData/seedDemoShop.ts` | Dev only: when `seedsDemoData` (`appConfig.ts:45`: dev server **and** `SHOPOS_DEMO_DATA=1`), a database with no items is filled through the services: catalogue, families, items, codes, stock, tints, 8 bills, 1 draft. It runs before step 10, so the search index includes it |
 | 10 | SVC | `startApp.ts:61` `buildServices` | `rebuildItemSalesStats` (90-day sales for search ranking), then `SearchService` builds its in-memory index (W28). Then the 001 services and the 002 ones: catalogue, families, barcodes, data issues, duplicates, merges, variant codes, tints, imports, history, labels |
 | 11 | OS | `main/app/securityHeaders.ts:13` | Content-Security-Policy on every response |
@@ -249,40 +252,59 @@ Ctrl/Cmd + 1 (Items), 2 (New bill), 3 (Settings), 4 (Bills), 5 (Tinting).
 
 ## W3. List, search and filter items
 
-**Trigger:** open Items; type in "Search items by name"; tick "Show inactive"
-or "Needs correction".
+**Trigger:** open Items; choose a tile ("All active items", "Needs correction",
+"Families", "Inactive"); type in "Search name, code or alias" (spec 021 US1,
+US2).
+
+```
+ItemTiles --choose--> chosenTile --+
+search box ---------> query -------+--> useItemRows --> items.listRows
+view switch --------> view --------+--> useItemCounts --> items.counts
+items.listRows {tile:"inactive", view:"byFamily", limit:200, offset:0}
+  -> { rows:[Tube Light 40W], total:1 }    the "Inactive 1" tile agrees
+```
 
 | # | Tag | Code | What happens |
 |---|---|---|---|
-| 1 | UI | `ui/features/inventory/ItemsScreen/ItemsScreen.tsx:23-26` | `query`, `includeInactive`, `needsCorrection` in state → `useItems(filter)` |
-| 2 | UI | `inventory/hooks/useItems/useItems.ts:12` | Effect on any filter change or `tick`: IPC `items.list {query, includeInactive, needsCorrection, limit:200, offset:0}` |
-| 3 | IPC | `main/ipc/handlers.ts:110` | Zod `itemsListInput` (query ≤120, limit 1..1000) |
-| 4 | SVC | `main/services/InventoryService/InventoryService.ts:116` | `listItems` |
-| 5 | REPO | `main/repositories/ItemRepository/ItemRepository.ts:164` `list` | Builds `WHERE`: active only unless asked; `stock_milli < 0` for needs-correction; `LIKE %term%` with `%`/`_` escaped, `COLLATE NOCASE` |
-| 6 | REPO | same | `count(*)` for `total`, then rows ordered: names **starting** with the term first, then A to Z; `limit 200` |
-| 7 | REPO | `ItemRepository.ts:15` `toItem` | Row → `Item`, `needsCorrection = stockMilli < 0` |
-| 8 | UI | `useItems.ts:22` | Only if this is still the latest request (`live`): set `items`, `total` |
-| 9 | UI | `ItemsScreen.tsx:102-126` | Table: name, unit, ₹ price, stock, "Negative stock: needs correction" / "Inactive" badges, and the row buttons (`ItemsScreen/components/ItemRowActions/ItemRowActions.tsx:9-27`): Edit, Adjust stock, Units (W32), Names and codes (W31), History (W41), Add variants (W27; on every row that has a family, but its dialog can save only for a family with attributes), Merge (W33), Deactivate |
+| 1 | UI | `ui/features/inventory/ItemsScreen/ItemsScreen.tsx` | A composition: `chosenTile` (starts at "All active items"), `query`, and `view` (`useItemsView`, `"byFamily"` or `"flat"`) → `useItemsList({ tile, query, view })` (`ItemsScreen/hooks/useItemsList`), which joins `useItemRows` and `useItemCounts` |
+| 2 | UI | `ItemsScreen/components/ItemTiles/ItemTiles.tsx` | Four tile buttons with their counts; the chosen one is `solid` and `aria-pressed="true"`; a count shows "–" until it loads |
+| 3 | UI | `inventory/hooks/useItemRows/useItemRows.ts` | Effect on tile, view, query or `tick`: IPC `items.listRows {tile, view, query, limit:200, offset:0}` |
+| 4 | IPC | `main/ipc/itemListHandlers.ts:11` | Zod `itemsListRowsInput` (tile and view from fixed lists, query ≤80, limit 1..500) |
+| 5 | SVC | `main/services/itemList/ItemListService.ts` `listRows` | No query: repository `listItemRows`. With a query, `matchingIdsInTile`: `SearchService.searchVariants(query)` (the bill's index and ranking: names, item codes, search names, typos; one row per matching item, each ranked by its own sales, core `rankPreparedVariantMatches`) kept if in `listTileIds(tile)`, then `findIdsContaining(query, tile)`; the page of ids → `listItemRowsByIds`; `total` is the count of ids |
+| 6 | REPO | `main/repositories/ItemListRepository/ItemListRepository.ts` | `listItemRows`: `WHERE` from `tileCondition` (research D10; merged-away items are in no tile), A to Z, `count(*)` for `total`. `findIdsContaining`: name, item code or a search name `LIKE %term%` with `%`/`_` escaped, `COLLATE NOCASE`, A to Z. `listItemRowsByIds`: one page's rows, in the order given |
+| 7 | REPO | same, `countTiles` (`:53`) | `items.counts`: active, active below zero, families with two or more active items, inactive |
+| 8 | UI | `ItemsScreen/listedItems/listedItems.ts` | `itemRowsOf` keeps the item rows; `toListedItem` gives the `Item` the row actions and dialogs take |
+| 9 | UI | `useItemsList` `reload` | After any change on the screen (edit, adjust, deactivate, merge, import), the list **and** the counts reload (FR-003) |
+| 10 | UI | `ItemsScreen/components/ItemList/` (`ItemRow`, `ItemRowDetail`) | Table Item, Price (₹), Stock. Each row has two lines: the name; then "ITM-0009 · pcs", plus "Needs correction: stock below zero" (orange, and the stock in orange) or "Inactive" in words. Price "35.10" without ₹ (`formatPaiseNoSymbol`), stock "205 pcs". Then the row's actions (`ItemsScreen/components/ItemRowActions/ItemRowActions.tsx:11-19`, each handler built by `hooks/useItemActionHandlers`, which also saves Deactivate and Reactivate): an **Adjust stock** button, and `ItemsScreen/components/ItemActionsMenu/ItemActionsMenu.tsx` for the **⋯** menu (Radix `DropdownMenu`, labelled "More actions for {item}") with Edit, Units (W32), Names and codes (W31), History (W41), Add variants (W27; only on a row that has a family, but its dialog can save only for a family with attributes), Merge (W33), then Deactivate or Reactivate. The menu's entries are built by `buildMenuEntries`. The dialogs they open live in `ItemsScreenDialogs` (state in `useItemsScreenDialogs`) |
+| 11 | UI | `ItemListToolbar` | The search box and "29 items in 27 rows" (no keyboard shortcuts on Items for now) |
+| 12 | UI | `ItemsScreen.tsx` empty text | No rows: "No items match." with a search, else the tile's own sentence ("No item needs correction.") |
 
-Example: typing `mcb` returns "MCB 16A", "MCB 32A" (start with "mcb") before
-"Havells MCB box" (contains it).
+Example: typing `nal` finds "Bib Tap Brass 15mm" by its search name; typing
+`ITM-0009` finds that item; typing `putty` with "Needs correction" chosen
+lists only the putty items below zero.
 
-This list is the **Items screen's** search: SQL `LIKE` over variant names,
-one row per variant. The **bill** search is different: the in-memory index
-with codes, search names and typo matching, one row per family (W28).
+The Items search and the **bill** search (W28) use the same in-memory index,
+so a word that finds an item on a bill finds it here. The Items list then
+adds items whose name, code or search name merely contains the text ("mm"
+finds "PVC Pipe 12mm"). In **By family** view, families of 2 or more items
+fold into one `FamilyRow` (clicking it expands `FamilyGrid` underneath); in
+**Flat list** view, each item appears as its own row ranked by its own sales.
+Inactive items are not in the index, so "Inactive" uses the contains step only.
 
-The header also holds the 002 buttons (`ItemsScreen.tsx:45-55`): Import
+The header also holds the 002 buttons (`ItemsScreen/components/ItemsScreenHeader/ItemsScreenHeader.tsx:14-24`): Import
 (W38, W39), Labels (W40), Data issues (W42), Merge log (W34), New family
 (W26), Add item (W4).
 
 | Case | What happens | User sees |
 |---|---|---|
-| Typing fast | One request per keystroke; older answers ignored by the `live` flag | only the latest results |
-| No items at all | `items.length === 0`, no filter | "No items yet. Add your first item." |
+| Typing fast | One request per keystroke; older answers ignored by the `isCurrent` flag | only the latest results |
+| No items at all | `rows.length === 0`, no filter | "No items yet. Add your first item." |
 | No match | same, with a query or filter | "No items match." |
 | More than 200 matches | only the first 200 rows; `total` is the true count | "350 items", 200 rows |
 | Typed `%` or `_` | escaped, matched literally | items containing `%` |
-| Request fails | `useItems` has `.finally` but no `.catch`: the rejection is unhandled and the old list stays | old list, no message (known gap) |
+| A search matching 40,000 items | ids only in memory; one page of rows read | "40,000 items", 200 rows |
+| Search with another tile chosen | the index's matches, kept only if in the tile | "putty" + Needs correction: 1 row |
+| Request fails | `useItemRows` catches it and empties the rows (`useItemCounts` sets `null`); no error banner yet | the empty text, no message (known gap; tracked follow-up to surface read-hook errors via `StatusMessage` instead of showing the empty-shop state) |
 
 ---
 
@@ -329,7 +351,7 @@ Example: "Copper wire 1.5 sq mm", unit metre, ₹120.50, opening 100.
 
 ## W5. Edit an item
 
-**Trigger:** Items → **Edit** on a row → change → **Save**.
+**Trigger:** Items → **⋯** on a row → **Edit** → change → **Save**.
 
 | # | Tag | Code | What happens |
 |---|---|---|---|
@@ -361,7 +383,7 @@ for them in the contract, but **no screen calls them yet**.
 
 ## W6. Deactivate or reactivate an item
 
-**Trigger:** Items → **Deactivate** (or **Reactivate**).
+**Trigger:** Items → **⋯** on a row → **Deactivate** (or **Reactivate**).
 
 | # | Tag | Code | What happens |
 |---|---|---|---|
@@ -373,7 +395,7 @@ for them in the contract, but **no screen calls them yet**.
 | Case | What happens |
 |---|---|
 | Deactivate | Hidden from bill search (W8), stock and history kept. Never deleted |
-| Reactivate an item that was merged away | The row (with **Show inactive** ticked) still has **Reactivate**, but it is refused: error toast `MERGED` "This item was merged into another; reverse the merge instead", and nothing in the request is saved. `variants.setActive` refuses the same way (`FamilyService.ts:160`; both use `mergedItem/refuseMergedReactivation.ts:9`) |
+| Reactivate an item that was merged away | The row's **⋯** menu (with **Show inactive** ticked) still has **Reactivate**, but it is refused: error toast `MERGED` "This item was merged into another; reverse the merge instead", and nothing in the request is saved. `variants.setActive` refuses the same way (`FamilyService.ts:160`; both use `mergedItem/refuseMergedReactivation.ts:9`) |
 | Reactivate while another active item has the name | `DUPLICATE_NAME` → error toast |
 | A recovered draft still holds a now-inactive item | Save refuses with `ITEM_INACTIVE` (W12) |
 | Any failure | `toast("error", message)` (`ItemsScreen.tsx:36`) |
@@ -742,7 +764,7 @@ Grand Total                                    ₹850.00
 | Shop renamed since | | header uses the **current** shop name | |
 | Shop's time zone changed since | | date shown in the bill's **stored** zone | same date as the first print |
 | Item name contains `<b>` | `esc()` | printed as text, not HTML | |
-| Tinted can on the bill | `billHtml.ts:57` `tintRow` | a row under it: "Blue 4 ml, Black 1.5 ml per can. Non-returnable (tinted)" | same note on screen (`TintedNote.tsx:9`) |
+| Tinted can on the bill | `billHtml.ts:57` `tintRow` | a row under it: "Blue 4 ml, Black 1.5 ml per can. Non-returnable (tinted)" | same note on screen (`TintedNote.tsx:10`) |
 | Print twice | | two print jobs; the database is never touched | |
 
 **Why a print failure can never damage the bill:** the bill was committed in
@@ -799,7 +821,7 @@ same button reads **Back to bills** (`BillView.tsx:45`).
 | # | Tag | Code | What happens |
 |---|---|---|---|
 | 1 | UI | `features/settings/SettingsScreen/useSettingsScreen.ts:14-20` | `refresh`: IPC `settings.get` then `backup.status`; a failure → error toast |
-| 2 | REPO | `SettingsService.ts:26` → `SettingsRepository.ts:14` | The one `shop_profile` row → `ShopProfile` |
+| 2 | REPO | `SettingsService.ts:26` → `SettingsRepository.ts:14` | The one `shop_profile` row → `IShopProfile` |
 | 3 | UI | `SettingsScreen.tsx:20` | Until loaded: "Loading…" |
 | 4 | UI | `useSettingsScreen.ts:22` `change(patch)` | Every edit changes local state only |
 | 5 | CORE | `SettingsScreen.tsx:22` → `numberTemplateCheck.ts` → `validateNumberTemplate` | Live preview on every render (`ShopProfileFields`): "Preview: **C1/26-27/000001**" or the reason |
@@ -1176,7 +1198,7 @@ link ever puts foreign content in the page.
 
 ## W26. Create a family and its variants
 
-**Trigger:** Items → **New family** → name, kind, brand, category → choose up
+**Trigger:** Items → **More** → **New family** → name, kind, brand, category → choose up
 to 4 attributes (size, colour…) → type their values → **Preview** → untick
 what is not stocked, give each kept row a price and opening stock → **Save**.
 
@@ -1186,7 +1208,7 @@ variants saved.
 
 | # | Tag | Code | What happens |
 |---|---|---|---|
-| 1 | UI | `ui/features/items/NewFamilyButton/NewFamilyButton.tsx` | Opens `FamilyForm`; `hooks/useCatalogueLists.ts:28-30` reads `catalogue.units.list`, `catalogue.categories.list`, `catalogue.brands.list` for the pickers |
+| 1 | UI | `ItemsScreen/components/ItemsMoreMenu/ItemsMoreMenu.tsx` → `ItemsToolDialog` → `ui/features/items/NewFamilyDialog/NewFamilyDialog.tsx` | **More** remembers the chosen tool and shows its dialog outside the menu, so it stays open after the menu closes; `NewFamilyDialog` opens `FamilyForm`; `hooks/useCatalogueLists.ts:28-30` reads `catalogue.units.list`, `catalogue.categories.list`, `catalogue.brands.list` for the pickers |
 | 2 | UI | `FamilyForm/useFamilyForm/useFamilyForm.ts:32` `preview` | IPC `families.previewVariants {axisKeys, axisValues}` |
 | 3 | SVC | `FamilyService.ts:55` → `core/catalogue/variantCombinations.ts` | Every combination with its `axisSignature`; more than 4 attributes, an unknown one, one used twice → error; more than 500 combinations (`MAX_COMBINATIONS`) → error. Nothing is saved |
 | 4 | UI | `usePreviewRows.ts` | One row per combination: tick, price, opening stock. A base paint also shows its paint fields (`components/PaintFields`) |
@@ -1225,12 +1247,12 @@ families.create  BEGIN  family -> 3 variants -> opening movements  COMMIT
 
 ## W27. Add variants to a family
 
-**Trigger:** Items → **Add variants** on an item's row →
+**Trigger:** Items → **⋯** on an item's row → **Add variants** →
 add values → **Preview** → tick the new ones → **Save**.
 
 | # | Tag | Code | What happens |
 |---|---|---|---|
-| 1 | UI | `ItemRowActions.tsx:15` → `ItemRowDialog` | The button is on every row that has a family, including an item added in W4 (a family with no attributes). For such a family the dialog has no Save button (`AddVariantsForm.tsx:17`) |
+| 1 | UI | `ItemRowActions.tsx:9-11` → `ItemRowDialog` | The menu entry is on every row that has a family, including an item added in W4 (a family with no attributes). For such a family the dialog has no Save button (`AddVariantsForm.tsx:17`) |
 | 2 | UI | `items/AddVariantsForm/hooks/useFamilyDetail/useFamilyDetail.ts:12` | IPC `families.get {id}` (`FamilyService.ts:84`): family, variants, conversions, barcodes, search names |
 | 3 | UI | `AddVariantsForm/hooks/useAddVariants/useAddVariants.ts:24-26` | The values the family already has are filled in |
 | 4 | UI | `:28-35` | IPC `families.previewVariants`; `newCombinations` keeps only combinations the family **does not** have; none → "nothing new" |
@@ -1297,7 +1319,7 @@ rank: tier, then bills in 90 days, then list order
 
 | # | Tag | Code | What happens |
 |---|---|---|---|
-| 1 | UI | `billing/VariantGrid/useFamilyGrid.ts:11` | IPC `families.grid {familyId}` |
+| 1 | UI | `shared/grid/useFamilyGrid/useFamilyGrid.ts:11` (shared with the Items grid, spec 021) | IPC `families.grid {familyId}` |
 | 2 | SVC | `FamilyService.ts:100` `grid` | Live (not merged) variants → `core/catalogue/variantGrid.ts:51` `buildVariantGrid`: attribute 1 on rows, 2 on columns, 3 and 4 as tabs |
 | 3 | UI | `VariantGrid/components/GridCell/GridCell.tsx:11` | Each cell: "1 inch 4 kg: ₹120.00, 30 in stock"; "Negative stock", "Inactive" (disabled), empty "Not stocked" |
 | 4 | UI | `GridCell.tsx:34` → `NewBillScreen.tsx:139-142` | Click → close the grid, add the line (W8 step 9) |
@@ -1326,7 +1348,7 @@ Enter.
 
 ## W31. Search names and barcodes of an item
 
-**Trigger:** Items → **Names and codes** → add "pipe 1 inch" (Hinglish, other
+**Trigger:** Items → **⋯** on a row → **Names and codes** → add "pipe 1 inch" (Hinglish, other
 name) and barcode `8901234567890` → **Save**.
 
 | # | Tag | Code | What happens |
@@ -1345,7 +1367,7 @@ it is reported, not refused. The bill asks which item (W30).
 
 ## W32. Other units: sell wire by the roll
 
-**Trigger:** Items → **Units** on "Copper wire 1.5 sq mm" (metre) → add "roll
+**Trigger:** Items → **⋯** on "Copper wire 1.5 sq mm" (metre) → **Units** → add "roll
 holds 90" → **Save**. Then on a bill, pick **roll** on the line.
 
 | # | Tag | Code | What happens |
@@ -1366,7 +1388,7 @@ line typed      stock_movement     bill_line
 
 ## W33. Merge two items that are the same
 
-**Trigger:** Items → **Merge** on "pvc pipe 1in" (the duplicate) → find
+**Trigger:** Items → **⋯** on "pvc pipe 1in" (the duplicate) → **Merge** → find
 "Supreme PVC Pipe 1 inch" (the one to keep) → reason → **Merge**.
 
 | # | Tag | Code | What happens |
@@ -1399,7 +1421,7 @@ can (W35), the item history (W41).
 
 ## W34. Reverse a merge
 
-**Trigger:** Items → **Merge log** → **Reverse** on a row → reason →
+**Trigger:** Items → **More** → **Merge log** → **Reverse** on a row → reason →
 **Confirm**.
 
 | # | Tag | Code | What happens |
@@ -1431,7 +1453,7 @@ can (W35), the item history (W41).
 | 4 | SVC | `tinting/tintResolve.ts:75` `resolveTint` | `formulaFor`: the can's base type and pack size → `core/tinting/resolveTintFormula.ts` picks the base can and the shade's **current** (highest version) formula. A merged can's formula is used if the survivor has none |
 | 5 | SVC | → `BillingService/tintedLines.ts:73` `prepareTintedLine` | Colorants must be stocked in ml; price = `core/tinting/tintPricing.ts` `tintLinePrice`: the **shade price** if set, else base price + the **tint charge** for the can's declared size (W37); cost = base purchase + colorant ml × price per ml, or unknown |
 | 6 | UI | `FormulaArea` | Shows the mix ("Blue 4 ml, Black 1.5 ml"), each colorant's stock, the price |
-| 7 | UI | `TintPicker.tsx:17-20` → `tintPick.ts` | **Add** → `useBillForm.ts:109` `addTintedItem`: always a new line, rate = the resolved price, label with the shade name |
+| 7 | UI | `TintPicker.tsx:22-26` → `tintPick.ts` | **Add** → `useBillForm.ts:109` `addTintedItem`: always a new line, rate = the resolved price, label with the shade name |
 | 8 | SVC | W12 steps 12, 21 | On save the line is checked and priced **again**; colorant ml × cans come off stock |
 
 No formula for that can → the desk offers a **custom shade**:
@@ -1505,7 +1527,7 @@ version they used.
 
 ## W38. Import items from a file
 
-**Trigger:** Items → **Import** → Items → choose `items.xlsx` → read the
+**Trigger:** Items → **More** → **Import** → Items → choose `items.xlsx` → read the
 preview → (tick "Leave out rows with errors") → **Import**.
 
 | # | Tag | Code | What happens |
@@ -1535,7 +1557,7 @@ preview → (tick "Leave out rows with errors") → **Import**.
 
 ## W39. Import shades from a file
 
-**Trigger:** Items → **Import** → Shades → choose the shade card file.
+**Trigger:** Items → **More** → **Import** → Shades → choose the shade card file.
 
 Columns: `Shade code, Shade name, Brand, Base type, Pack, Colorant, ml`; one
 row per colorant of one formula (`core/import/shadeImportRows.ts`).
@@ -1552,7 +1574,7 @@ row per colorant of one formula (`core/import/shadeImportRows.ts`).
 
 ## W40. Print shelf labels
 
-**Trigger:** Items → **Labels** → find and tick items → layout (A4 sheet of 65,
+**Trigger:** Items → **More** → **Labels** → find and tick items → layout (A4 sheet of 65,
 or one label) → kind (barcode or shelf price) → **Save PDF** or **Print**.
 
 | # | Tag | Code | What happens |
@@ -1574,7 +1596,7 @@ or one label) → kind (barcode or shelf price) → **Save PDF** or **Print**.
 
 ## W41. An item's history
 
-**Trigger:** Items → **History** on a row.
+**Trigger:** Items → **⋯** on a row → **History**.
 
 | # | Tag | Code | What happens |
 |---|---|---|---|
@@ -1587,7 +1609,7 @@ or one label) → kind (barcode or shelf price) → **Save PDF** or **Print**.
 
 ## W42. Data issues
 
-**Trigger:** Items → **Data issues** → Open / Resolved tabs → **Resolve** with a
+**Trigger:** Items → **More** → **Data issues** → Open / Resolved tabs → **Resolve** with a
 note.
 
 | # | Tag | Code | What happens |
@@ -1599,3 +1621,78 @@ note.
 
 Today the only kind is `duplicate_barcode`, raised once per code by W30 and
 W31 (`ExceptionRepository.ts:24` `openOnce`).
+
+---
+
+## W43. Save a whole family edit (`families.saveEdit`)
+
+**Trigger:** **Save changes** in the Edit family dialog (W44).
+One command saves the family's details, its items' prices, HSN and active flags, and its new
+items with their opening stock, in **one** transaction. Any refusal saves nothing.
+
+Example: Apex Exterior Emulsion, APX1 4 L from ₹345.00 to ₹360.00, APX99 4 L deactivated,
+"10 L" added with 3 new items, APX1 10 L opening 2 pcs.
+
+```
+families.saveEdit --> Zod (strict) --> FamilyService.saveEdit
+                                         |
+                    BEGIN ---------------+
+                      read family + items
+                      diffFamilyEdit (core): what changed
+                      checks: name, merged, new combinations, opening
+                      write: family -> items -> new items + opening
+                    COMMIT  (any throw before here: ROLLBACK, nothing saved)
+                      search re-reads the family
+```
+
+| # | Tag | Code | What happens |
+|---|---|---|---|
+| 1 | IPC | `familyHandlers.ts:70` | `familiesSaveEditInput` (`core/catalogue/familyEditCommand.ts`): strict objects, so `kind` or `baseUom` → `INVALID_FIELD`. A new item without a price → `INVALID_FIELD` with `details.path` `newItems.0.pricePaise` (`command.ts:18`), so the form can mark its row |
+| 2 | SVC | `FamilyService.ts:155` | **BEGIN**; `saveFamilyEdit` (`familySaveEdit.ts:124`) runs inside it |
+| 3 | SVC | `familySaveEdit.ts:124` | Family missing → `NOT_FOUND`. Reads its items, lays the input over them (`draftFrom`, `:36`) |
+| 4 | CORE | `familyEdit.ts:54` `diffFamilyEdit` | Only real changes: a price typed back to its old value is no change. An item id not in this family → `NOT_FOUND` with `{ rowKey }` |
+| 5 | SVC | `familySaveEdit.ts:142` | A new name another family has → `DUPLICATE_NAME` |
+| 6 | SVC | `saveEditChecks.ts:54` `checkReactivations` | Reactivating a merged-away item → `MERGED` with `{ rowKey: <item id>, field: "isActive" }` |
+| 7 | SVC | `saveEditChecks.ts:23` `checkNewItems` | A combination the family has, or one listed twice → `DUPLICATE_SIGNATURE`; part of a piece on a whole-number unit → `INVALID_QUANTITY`; both with `{ rowKey: <axis signature>, field }` |
+| 8 | REPO | `familySaveEdit.ts:94` `writeDiff` | Family details; prices and HSN; deactivate and reactivate; then `insertVariants` (W26 step 11): new items copy unit settings from the live template (`toNewVariant`, `:67`; paint items supply their own `declaredQtyMilli`/`declaredUom`), with an `opening` movement where stock is above zero |
+| 9 | SVC | `FamilyService.ts:164` | **COMMIT**; if anything changed, `refreshFamilySearch` re-reads the family (W28; errors mark search for rebuild). An edit that changes nothing writes nothing |
+
+Saved bills keep their lines and rates: a new price applies to bills saved afterwards
+(constitution I; `FamilyService.saveEdit.test.ts`).
+
+## W44. Edit family on the Items screen
+
+**Trigger:** **Edit family** on a family row (By family view). The dialog reads the family afresh,
+holds what is typed without touching the database, counts the changes in its footer, and sends
+them all with `families.saveEdit` (W43). Nothing is written until **Save changes**.
+
+Example: Apex Exterior Emulsion. APX1 4 L from ₹1,420.00 to ₹1,450.00, APX2 4 L unticked,
+`10 L` added; the footer reads "1 price changed · 1 deactivated · 2 new".
+
+```
+Edit family --> families.get --> form (typed text, in React state)
+                                   |  each key: summaryOf -> footer words
+                                   |  Show combinations -> families.previewVariants
+Save changes --> readForm: a mistyped row? mark it, send nothing
+             --> buildSaveEditInput (only what changed) --> families.saveEdit (W43)
+                   ok:      close, reload rows, tile counts and the open grid
+                   refused: mark the row, keep the typing, read the stock again
+Esc or Close with changes --> "Discard your changes to Apex Exterior Emulsion?"
+```
+
+| # | Tag | Code | What happens |
+|---|---|---|---|
+| 1 | UI | `FamilyRow.tsx:36` | **Edit family** calls `onEditFamily`; `useItemsScreenDialogs.ts:21` keeps the family id; `ItemsScreenDialogs.tsx:34` mounts the dialog |
+| 2 | HOOK | `useEditFamilyLoad.ts:21` | `families.get` on every opening, so prices and stock are current; `formFromDetail` (`editFamilyDraft.ts:36`) turns it into text fields |
+| 3 | UI | `FamilyDetailsFields/`, `FamilyAttributeValues/`, `FamilyItemsTable/` | Name, category, brand to change; kind and unit as words with why (`lockReasonOf`, `:183`); paint fields as saved; saved values as badges; stock read-only |
+| 4 | PURE | `editFamilyUpdates.ts:10` to `:45` | Each key gives a new form (`setItem`, `setNewRow`, `setNewValues`); nothing is written |
+| 5 | HOOK | `useShowCombinations.ts:28` | `families.previewVariants` with saved and typed values; `withCombinations` (`editFamilyUpdates.ts:45`) keeps only the ones the family lacks, as rows marked "new" |
+| 6 | CORE | `editFamilyDraft.ts:104` `summaryOf` | core's `diffFamilyEdit` + `describeEditSummary`; `summaryText` (`editFamilySummary.ts:12`) gives the words. Save is off until `isFormChanged` (`:119`) |
+| 7 | HOOK | `useEditFamilySave.ts:40` | `readForm` (`editFamilyDraft.ts:85`): a mistyped price, opening stock or HSN names its row and field, and nothing is sent |
+| 8 | IPC | `useEditFamilySave.ts:25` | `buildSaveEditInput` (`editFamilyDraft.ts:150`) sends only the details and items that differ; then W43 |
+| 9 | HOOK | `useEditFamilySave.ts:32`, `refusalProblems.ts:17` | A refusal with `{ rowKey, field }` (W43 steps 6 and 7) marks that row; any other (a name in use) is the footer's message. The typing stays, and the stock is read again (`withCurrentStock`) in case someone sold meanwhile |
+| 10 | UI | `EditFamilyDialog.tsx:28`, `useDiscardGuard.ts:9` | Esc or **Close** with changes asks first (FR-020); with none, closes at once |
+
+Tests: `editFamilyDraft.test.ts`, `useEditFamily.test.ts`, the three parts' and the dialog's
+tests, and `tests/renderer/integration/editFamily.test.tsx` (the screen against real handlers and
+SQLite: quickstart 9 and 11).

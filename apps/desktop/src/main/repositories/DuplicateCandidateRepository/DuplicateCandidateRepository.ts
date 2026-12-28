@@ -2,7 +2,7 @@ import { and, eq, isNull, or, sql } from "drizzle-orm";
 import type { IDuplicateCandidate } from "@shopos/core";
 import type { Handle } from "../../db/connection";
 import { itemFamily, itemVariant } from "../../db/itemSchema";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 
 /** Research D5: the check reads at most a few hundred rows. */
 export const MAX_DUPLICATE_CANDIDATES = 300;
@@ -34,7 +34,7 @@ function namePatterns(name: string): string[] {
 export class DuplicateCandidateRepository {
   constructor(
     private readonly databaseHandle: Handle,
-    private readonly ctx: Ctx,
+    private readonly ctx: ICtx,
   ) {}
 
   candidatesFor(name: string, brandId: string | null): IDuplicateCandidate[] {

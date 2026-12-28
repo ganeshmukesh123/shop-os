@@ -368,21 +368,21 @@ assertNotBeforeBackupYear("25-26", "26-27")  -> INVALID_FIELD
 
 ### 4.9 `types.ts`, `commands.ts`, `errors.ts`: the contract
 
-- **Entities** (`Item`, `Bill`, `BillLine`, `StockMovement`, `ShopProfile`) are
+- **Entities** (`Item`, `Bill`, `BillLine`, `IStockMovement`, `IShopProfile`) are
   what screens see. They use friendly names (`number`, `pricePaise`); the
   database uses other names (`bill_no`, `selling_price_paise`). Repositories
   translate.
 - **Zod schemas** (`billsSaveInput`, `itemsCreateInput`, ...) validate every
   command input in the main process.
 - **`Result<T>`** = `{ ok: true, data }` or `{ ok: false, code, message, details? }`.
-- **`CommandMap`** in `commands.ts` maps each command name to `[input, output]`.
+- **`ICommandMap`** in `commands.ts` maps each command name to `[input, output]`.
   `COMMAND_NAMES` is the runtime list; `ShopOsApi` is the typed
   `window.shopos` object. Add a command here first (see section 15).
 - **`ErrorCode`** is the closed list of failure codes; `CoreError(code, msg)`
   is what rules throw.
 - Feature 002 keeps its commands in their own maps (`catalogue/familyCommandMap.ts`,
   `catalogue/mergeCommandMap.ts`, `tinting/tintCommandMap.ts`,
-  `import/importLabelCommandMap.ts`), joined into `CommandMap`.
+  `import/importLabelCommandMap.ts`), joined into `ICommandMap`.
 
 ### 4.10 Feature 002 folders: families, search, tinting, import
 
@@ -566,7 +566,7 @@ Change the schema like this: edit `schema.ts`, then
 moves) goes into a migration file too. CI's `check:migrations` fails if
 `schema.ts` and the SQL disagree.
 
-### 5.4 Seed and `Ctx`
+### 5.4 Seed and `ICtx`
 
 On first run `ensureSeed` creates, in one transaction, the `shop_profile` row
 (new `businessId`, `shopId`, `deviceId`; name "My Shop", series C1, 80 mm
@@ -580,7 +580,7 @@ feature 002 got the same rows from migrations 0016 (attributes, units), 0018
 interface Ctx { businessId: string; shopId: string; deviceId: string }
 ```
 
-Every repository takes `Ctx` in its constructor and stamps these ids on each
+Every repository takes `ICtx` in its constructor and stamps these ids on each
 row it inserts. This is why the data is ready for many shops later.
 
 ---
@@ -667,10 +667,12 @@ bill 123              row 122 -> update to 123        -> 000123
 It runs inside the bill-save transaction. If the save rolls back, the counter
 rolls back too, so no number is skipped.
 
-### 6.3 Item search on the Items screen (`ItemRepository.list`)
+### 6.3 Item search with `ItemRepository.list`
 
-This is the Items screen's list (and the merge and label pickers). The **bill**
-search does not use it: it uses the in-memory index of section 7.1.
+This is the merge and label pickers' list, and the side menu's
+needs-correction count. The Items screen itself uses `ItemListRepository`
+(section 6.4). The **bill** search uses neither: it uses the in-memory index
+of section 7.1.
 
 `LIKE '%term%'` with `COLLATE NOCASE`, `%` and `_` escaped, names that **start**
 with the term ranked first, then alphabetical. Item codes are
@@ -679,6 +681,107 @@ with the term ranked first, then alphabetical. Item codes are
 ```
 search "mcb"  ->  "MCB 16A", "MCB 32A"    (start with "mcb")
                   "Havells MCB box"       (contains "mcb")
+```
+
+### 6.4 The Items screen's tiles and list (`ItemListRepository`, spec 021)
+
+`countTiles` gives the four tile counts; `listItemRows` one page of a tile.
+Each tile is one `WHERE` (research D10), so the count and the page always use
+the same rule:
+
+| Tile | Rule | Example |
+|---|---|---|
+| All active items | active, not merged | Anchor switch 6A |
+| Needs correction | active, stock below zero | Putty Knife at -1 pcs |
+| Families | items of families with 2 or more active items | the 3 Apex packs |
+| Inactive | inactive, not merged | Tube Light 40W |
+
+A merged-away item is in no tile: it comes back only through the Merge log
+(W34). Paging is in SQL, so "Inactive" with 205 items gives 200 rows and
+`total: 205`.
+
+With a search, `ItemListService` builds the list of matching ids first and
+reads rows for one page only:
+
+1. The search index's ranked matches (`searchVariants`, section 7.1), kept
+   if they are in the tile (`familyIdByItemInTile`, one query).
+2. Then items whose name, item code or a search name **contains** the text
+   (`findIdsContaining`, `LIKE`), A to Z, for what the index's word matching
+   misses ("mm" in "12mm", spec 001 FR-004). The index holds active items
+   only, so "Inactive" is all this step.
+3. `listItemRowsByIds(pageIds, tile)` reads the page's 200 rows at most.
+
+Only ids are held in memory, so a search matching 40,000 items never binds
+40,000 SQL values (SQLite's limit is 32,766).
+
+```
+"pipe" --> index: [PVC Pipe 12mm]  --> + contains: [Standpipe Clamp]
+       --> ids [pvc, standpipe] --> page --> 2 rows, total 2
+```
+
+Ranking differs from the bill in one way: the bill ranks a family row by the
+sales of all its items together, while the Items list ranks each item by its
+own sales (90-day bill count), since it shows items, not families.
+
+**By family** (`FamilyRowRepository`, spec 021 research D1). The page is
+built from `GROUP BY family_id` over the tile, ordered by the row's name: a
+family's name when it has 2 or more items in the tile, else its one item's.
+Paging and `total` count those groups, so a family is never split across
+pages; `itemTotal` sums the items those rows hold in the same grouped pass
+(so the toolbar shows e.g. "5 items in 2 rows"). Then, for the families on the
+page:
+
+| Query | Gives |
+|---|---|
+| `count`, `min`/`max` price, below-zero count, joined to `item_family` | item count, price range, "1 needs correction" |
+| `sum(stock_milli)` per family and unit | core `familyStockTotal`: "30 pcs", or none for mixed units |
+| each item's `axes` JSON | values per attribute: "3 base paints × 2 sizes" |
+| the items of one-item families | plain item rows |
+
+```
+tile allActive, 200 rows a page
+  Anchor switch 6A                 item row
+  Apex Exterior Emulsion (6 items) family row  {itemCount 6, 320-1,420}
+  Teflon Tape                      item row
+```
+
+With a search, the ranked matching items are folded the same way
+(`foldFamilyMatches`): the family row appears once, at its best match, with
+`matchedVariantId` kept in the payload for the deferred Items-shortcuts spec
+(unused by the renderer after PR #333). The fold uses ids
+and each family's item count in the tile only; full family rows are read for
+the families on the page, so "mm" matching all 3,000 families reads 200.
+
+```
+matches (ids)  ->  fold by count  ->  slice page  ->  read page rows
+[apx2, anchor,     [Apex @apx2,       first 200     familyRowsFor(page
+ apx1, ...]         anchor, ...]                     families), items
+```
+
+Timing: `pnpm --filter @shopos/desktop bench:items` builds 51,000 items in
+3,000 families and times each call (target 0.2 s, NFR-001). It is kept out of
+`pnpm test` (its own Vitest config, `scripts/bench.vitest.config.ts`) because
+timings vary by machine and would make CI flaky. Results: research O2.
+
+The **Families** tile always gets family rows, in either view: it lists the
+families themselves (`isFolded = view === "byFamily" || tile === "families"`).
+
+**On screen** (renderer, `ItemsScreen`). The view is kept in the page's local
+storage under `shopos.itemsView` (`byFamily` or `flat`; anything else, or a
+storage that cannot be read, is By family), by `useItemsView`. A family row's
+▸ opens its grid (`FamilyGrid`, from `families.grid` through the shared
+`useFamilyGrid`), one family at a time (`useOpenFamily`). Each cell runs the
+same item actions as a row (`useItemActionHandlers`). A click on a cell
+edits the item; a right-click opens its menu, Adjust stock first
+(`useCellMenu`, `ItemActionsMenu` with `isTriggerHidden`). After a save the
+list and the open grid read again (`refreshKey`) and the grid stays open
+(FR-012). The Items screen has no single-key shortcuts for now.
+
+```
+▾ Apex Exterior Emulsion
+  Base paint   1 L        4 L
+  APX2      ₹345.00   ₹1,290.00  --right-click--> Adjust stock
+             6 pcs      4 pcs                      Edit · Units · …
 ```
 
 ---
@@ -733,7 +836,7 @@ main/services/                (one folder per service, tests beside it)
 | `restoreWithNumbering` | on a prepared copy: series + gap + counter | `planNumberGap`, `parseBillNumber`, `assertNotBeforeBackupYear`, `assertNotAfterCurrentYear` |
 
 `PrintService` takes its dependencies as small interfaces (`Pick<BillRepository,
-"get">`, `HtmlRenderer`), so tests pass fakes and never open a real window.
+"get">`, `IHtmlRenderer`), so tests pass fakes and never open a real window.
 
 ### 7.1 The bill search index (`SearchService`)
 
@@ -827,10 +930,10 @@ Handlers **never throw** across IPC. `toFailure` maps:
 | `ZodError` | `{ ok:false, code:"INVALID_FIELD", message: "issue; issue" }` |
 | anything else | logged; `{ ok:false, code:"INTERNAL", "Something went wrong. Nothing was lost; please try again." }` |
 
-### 8.3 The `Shell` interface
+### 8.3 The `IShell` interface
 
 Some commands need things only Electron can do: native dialogs and restart.
-Handlers receive these as an injected `Shell` (`pickFolder`, `pickBackupFile`,
+Handlers receive these as an injected `IShell` (`pickFolder`, `pickBackupFile`,
 `pickPdfPath`, `pickImportFile`, `scheduleRestore`) built by `app/shell.ts`.
 Tests pass a fake.
 
@@ -839,6 +942,8 @@ Tests pass a fake.
 | Command | Service call | Writes? |
 |---|---|---|
 | `items.list` | `inventory.listItems` | no |
+| `items.counts` | `itemList.counts` | no |
+| `items.listRows` | `itemList.listRows` | no |
 | `items.create` | `inventory.createItem` | yes |
 | `items.update` | `inventory.updateItem` | yes |
 | `stock.adjust` | `inventory.adjustStock` | yes |
@@ -892,7 +997,7 @@ holds each group):
 
 The written contracts are `specs/001-shop-os-mvp/contracts/ipc-commands.md`
 and `specs/002-items-variants-tinting/contracts/ipc-commands.md`;
-`CommandMap` in core is their typed form.
+`ICommandMap` in core is their typed form.
 
 ---
 
@@ -945,7 +1050,7 @@ IPC from elsewhere  -> "Command refused"
 print window        -> also javascript: false
 ```
 
-`IAppState` holds the open connection, `Ctx`, the `BackupService`, the backup
+`IAppState` holds the open connection, `ICtx`, the `BackupService`, the backup
 timer and `isQuitting`. It is the only mutable state in the main process.
 
 ---
@@ -960,7 +1065,9 @@ only things used across features go in `shared/`.
 renderer/
 |-- app/
 |   |-- main.tsx          <ThemeProvider><ToastProvider><App/>
-|   |-- App/              left nav + route state, Ctrl/Cmd+1..5
+|   |-- App/              route state, Ctrl/Cmd+1..5
+|   |-- SideMenu/         left menu, expanded or a rail (019)
+|   |-- useMenuCollapsed/ fold state, Ctrl/Cmd+B, local storage
 |   `-- ClockWarnings/    banner + useClockWarnings
 |-- features/
 |   |-- billing/
@@ -982,23 +1089,24 @@ renderer/
 |   |   `-- BillsScreen/          list, search, open, cancel; lost
 |   |                             numbers (useBills, useBillGaps)
 |   |-- items/                    family and item tools          (002)
-|   |   |-- NewFamilyButton/, FamilyForm/, VariantPreview/
+|   |   |-- NewFamilyDialog/, FamilyForm/, VariantPreview/
 |   |   |-- AddVariantsForm/, UnitsDialog/, UnitConversions/
 |   |   |-- ItemNamesPanel/, MergeDialog/, MergeLog/
-|   |   `-- ItemHistory/, DataIssues/
+|   |   |-- ItemHistory/, DataIssues/
+|   |   `-- EditFamilyDialog/     a whole family in one form     (021)
 |   |-- tinting/                  Tinting screen                 (002)
 |   |   |-- TintingScreen/        two tabs:
 |   |   |-- TintCharges/          charge per pack size
 |   |   `-- ShadeLibrary/         shades and formula versions
-|   |-- import/                   ImportButton, ImportPreview    (002)
-|   |-- labels/                   LabelButton, LabelPrint        (002)
+|   |-- import/                   ImportPreview                  (002)
+|   |-- labels/                   LabelPrint                     (002)
 |   |-- inventory/
-|   |   |-- ItemsScreen/          list, search, filters, row buttons,
-|   |   |                         the 002 tool buttons
+|   |   |-- ItemsScreen/          list, search, filters, row actions
+|   |   |                         (⋯ menu), the 002 tools (More menu)
 |   |   |-- ItemForm/             add/edit dialog: useItemFormFields,
 |   |   |                         useItemFormSave, validateItemForm
 |   |   |-- AdjustStockDialog/
-|   |   `-- hooks/useItems/
+|   |   `-- hooks/             useItemRows, useItemCounts, useItemsView
 |   `-- settings/
 |       `-- SettingsScreen/       shop, numbering, backup, theme
 |           `-- components/
@@ -1036,7 +1144,14 @@ adds a hint unless the code is `PRINT_FAILED`).
 
 There is no router library. `App.tsx` keeps `route: "items" | "bill" |
 "bills" | "tinting" | "settings"` in state; Ctrl/Cmd+1 Items, 2 New bill,
-3 Settings, 4 Bills, 5 Tinting. On every route change it also:
+3 Settings, 4 Bills, 5 Tinting. The menu itself is `SideMenu` (spec 019):
+expanded with names, or folded to a 64 px rail of symbols with tooltips.
+`useMenuCollapsed` holds the fold, toggles it on Ctrl/Cmd+B, and keeps it in
+the page's local storage (`shopos.sideMenu`), not the database: it is one
+computer's choice, and losing it once when the page's address changes
+(spec 018 PR C) costs one click. Each entry is the same `Button` in both
+states, so folding never loses the keyboard focus. On every route change
+`App` also:
 
 - counts items with negative stock (`items.list` with `needsCorrection`) and
   shows a "Needs correction" badge on Items;
@@ -1637,7 +1752,8 @@ Before building anything, check it is in the current feature's spec
 |---|---|
 | Restore on a damaged DB at start-up | swaps the file only; no number-gap step |
 | Save a brand or category (`catalogue.brands.save`, `.categories.save`) | commands done and tested; **no screen** (the New family form only lists them) |
-| Edit a family or variant (`families.update`, `variants.update`), deactivate a variant (`variants.setActive`) | commands done and tested; **no screen**: the Items screen edits through `items.update` (W5, W6) |
+| Edit a family or variant (`families.update`, `variants.update`), deactivate a variant (`variants.setActive`) | commands done and tested; **no screen** of their own: the Items screen edits one item through `items.update` (W5, W6) and a whole family through `families.saveEdit` (Edit family, W43, W44) |
+| Paint and safety fields in Edit family | shown as saved, not changeable: `families.saveEdit` carries no item paint fields (spec 021 T048) |
 | New formula version (`tint.formula.saveVersion`) | command done and tested; **no screen**; the Shade library only shows versions |
 | Price tiers (`price_tier`, `item_price`) | tables and seeded tiers; nothing reads them, bills use the variant's own price |
 | Batches (`item_batch`) | table; only a merge moves batches |
@@ -1852,7 +1968,7 @@ layer.
 | Splitting screens into components | [React: Thinking in React](https://react.dev/learn/thinking-in-react) | official |
 | Pure components | [React: Keeping Components Pure](https://react.dev/learn/keeping-components-pure) | official |
 | Effects (search, autosave) | [React: You Might Not Need an Effect](https://react.dev/learn/you-might-not-need-an-effect) | official |
-| Custom hooks (`useItems`) | [React: Reusing Logic with Custom Hooks](https://react.dev/learn/reusing-logic-with-custom-hooks) | official |
+| Custom hooks (`useItemRows`) | [React: Reusing Logic with Custom Hooks](https://react.dev/learn/reusing-logic-with-custom-hooks) | official |
 | Radix Themes | [Radix Themes: Getting started](https://www.radix-ui.com/themes/docs/overview/getting-started) | official |
 | Light and dark mode | [Radix Themes: Dark mode](https://www.radix-ui.com/themes/docs/theme/dark-mode) | official |
 | Radix Primitives | [Radix Primitives: Introduction](https://www.radix-ui.com/primitives/docs/overview/introduction) | official |

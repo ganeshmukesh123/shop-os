@@ -2,6 +2,7 @@ import { Table, Text } from "@radix-ui/themes";
 import { uiText } from "../../../../../shared/text/strings";
 import { ResolveCell } from "../ResolveCell";
 import type { IIssueTableProps } from "./types";
+import { ISSUE_TABLE_TEST_IDS as TEST_IDS } from "./constants";
 
 /** One row per issue, said in words: what kind, about what, which items (spec 002 T052). */
 export function IssueTable({ events, resolving, emptyText }: IIssueTableProps) {
@@ -20,9 +21,13 @@ export function IssueTable({ events, resolving, emptyText }: IIssueTableProps) {
       <Table.Body>
         {events.map((event) => (
           <Table.Row key={event.id}>
-            <Table.RowHeaderCell>{text.kinds[event.kind] ?? event.kind}</Table.RowHeaderCell>
-            <Table.Cell>{event.detail}</Table.Cell>
-            <Table.Cell>{event.subjectNames.join(", ")}</Table.Cell>
+            <Table.RowHeaderCell data-testid={TEST_IDS.kindRowHeader}>
+              {text.kinds[event.kind] ?? event.kind}
+            </Table.RowHeaderCell>
+            <Table.Cell data-testid={TEST_IDS.detailCell}>{event.detail}</Table.Cell>
+            <Table.Cell data-testid={TEST_IDS.itemsCell}>
+              {event.subjectNames.join(", ")}
+            </Table.Cell>
             <Table.Cell>
               <ResolveCell
                 event={event}

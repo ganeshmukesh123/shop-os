@@ -14,4 +14,6 @@ export interface IStatusMessageProps {
   /** One plain sentence saying what happened and what to do next. */
   children: ReactNode;
   action?: IStatusAction;
+  /** Lets a test find this message (`data-testid`). */
+  testId?: string;
 }

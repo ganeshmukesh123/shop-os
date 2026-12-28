@@ -1,10 +1,10 @@
-import type { Bill, BillLine, Item } from "@shopos/core";
+import type { IBill, IBillLine, IItem } from "@shopos/core";
 
 /** What the main process answers when a bill is saved. */
 export interface ISavedBill {
-  bill: Bill;
-  lines: BillLine[];
-  negativeStockItems: Item[];
+  bill: IBill;
+  lines: IBillLine[];
+  negativeStockItems: IItem[];
 }
 
 export interface IBillSave {

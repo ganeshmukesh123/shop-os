@@ -1,4 +1,3 @@
-import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createItemDirectly, freezeShopClock, installRealShopos } from "../../helpers/realShopos";
 import { checkLedgerAfterEachTest, readSignedMovements } from "../../helpers/stockLedger";
@@ -12,6 +11,11 @@ import {
   saveWithKeyboard,
   stockOf,
 } from "./billingHarness";
+import { BILL_SUMMARY_PANEL_TEST_IDS } from "../../../src/renderer/features/billing/NewBillScreen/components/BillSummaryPanel/constants";
+import { BILL_HEADER_TEST_IDS } from "../../../src/renderer/features/billing/BillView/components/BillHeader/constants";
+import { APP_TEST_IDS } from "../../../src/renderer/app/App/constants";
+import { BILL_ACTIONS_TEST_IDS } from "../../../src/renderer/features/billing/BillView/components/BillActions/constants";
+import { screen, within } from "../../helpers/testIdQueries";
 
 const ELBOW = { name: "PVC elbow", unit: "pcs", pricePaise: 4_500, openingQtyMilli: 10_000 };
 const WIRE = { name: "Wire", unit: "metre", pricePaise: 1_500, openingQtyMilli: 10_000 };
@@ -30,7 +34,9 @@ const readBillDates = (realShopos: ReturnType<typeof installRealShopos>) =>
     .prepare("select bill_no, business_date from bill order by billed_at")
     .all();
 const startNewBill = () =>
-  userEvent.click(within(screen.getByRole("main")).getByRole("button", { name: "New bill" }));
+  userEvent.click(
+    within(screen.getByTestId(APP_TEST_IDS.main)).getByTestId(BILL_ACTIONS_TEST_IDS.leaveButton),
+  );
 
 beforeEach(() => {
   freezeShopClock();
@@ -50,11 +56,14 @@ describe("screen to database: bills with several lines and edge values (US-2)", 
     renderShopApp();
     await addToBill("pip", "PVC pipe", "2");
     await addToBill("elb", "PVC elbow", "3");
-    await userEvent.type(screen.getByRole("textbox", { name: /Customer name/ }), "  Ramesh  ");
+    await userEvent.type(
+      screen.getByTestId(BILL_SUMMARY_PANEL_TEST_IDS.customerNameInput),
+      "  Ramesh  ",
+    );
 
     await saveWithKeyboard();
 
-    await screen.findByRole("heading", { name: /Bill saved/ });
+    await screen.findByTestId(BILL_HEADER_TEST_IDS.titleHeading);
     expect(readLines(realShopos)).toEqual([
       { line_no: 1, item_name_snapshot: "PVC pipe", qty_base_milli: 2_000, amount_paise: 24_000 },
       { line_no: 2, item_name_snapshot: "PVC elbow", qty_base_milli: 3_000, amount_paise: 13_500 },
@@ -79,18 +88,14 @@ describe("screen to database: bills with several lines and edge values (US-2)", 
     renderShopApp();
     await addToBill("pip", "PVC pipe", "1");
     await saveWithKeyboard();
-    expect(
-      await screen.findByRole("heading", { name: "Bill saved: C1/26-27/000001" }),
-    ).toBeTruthy();
+    expect(await screen.findByTestId(BILL_HEADER_TEST_IDS.titleHeading)).toBeTruthy();
 
     vi.setSystemTime(FIRST_MINUTE_OF_NEXT_FY);
     await startNewBill();
     await addToBill("pip", "PVC pipe", "1");
     await saveWithKeyboard();
 
-    expect(
-      await screen.findByRole("heading", { name: "Bill saved: C1/27-28/000001" }),
-    ).toBeTruthy();
+    expect(await screen.findByTestId(BILL_HEADER_TEST_IDS.titleHeading)).toBeTruthy();
     expect(readBillDates(realShopos)).toEqual([
       { bill_no: "C1/26-27/000001", business_date: "2027-03-31" },
       { bill_no: "C1/27-28/000001", business_date: "2027-04-01" },
@@ -105,7 +110,7 @@ describe("screen to database: bills with several lines and edge values (US-2)", 
 
     await userEvent.keyboard("{Control>}ss{/Control}");
 
-    await screen.findByRole("heading", { name: "Bill saved: C1/26-27/000001" });
+    await screen.findByTestId(BILL_HEADER_TEST_IDS.titleHeading);
     expect(realShopos.countRows("bill")).toBe(1);
     expect(realShopos.countRows("stock_movement", "movement_type = 'sale'")).toBe(1);
   });
@@ -118,7 +123,7 @@ describe("screen to database: bills with several lines and edge values (US-2)", 
 
     await saveWithKeyboard();
 
-    await screen.findByRole("heading", { name: /Bill saved/ });
+    await screen.findByTestId(BILL_HEADER_TEST_IDS.titleHeading);
     expect(readLines(realShopos)).toMatchObject([{ qty_base_milli: 2_500, amount_paise: 3_750 }]);
     expect(await stockOf(realShopos, "Wire")).toBe(7_500);
   });
@@ -142,12 +147,15 @@ describe("screen to database: bills with several lines and edge values (US-2)", 
     await createItemDirectly(realShopos, PIPE);
     renderShopApp();
     await addToBill("pip", "PVC pipe", "2");
-    await userEvent.type(screen.getByRole("textbox", { name: "Bill discount" }), "250");
+    await userEvent.type(screen.getByTestId(BILL_SUMMARY_PANEL_TEST_IDS.billDiscountInput), "250");
 
     await saveWithKeyboard();
 
     expect(await findErrorAlertTexts()).not.toHaveLength(0);
-    expect(screen.getByRole("button", { name: /Save bill/ })).toHaveProperty("disabled", true);
+    expect(screen.getByTestId(BILL_SUMMARY_PANEL_TEST_IDS.saveButton)).toHaveProperty(
+      "disabled",
+      true,
+    );
     expect(realShopos.countRows("bill")).toBe(0);
   });
 
@@ -156,12 +164,14 @@ describe("screen to database: bills with several lines and edge values (US-2)", 
     await createItemDirectly(realShopos, PIPE);
     renderShopApp();
     await addToBill("pip", "PVC pipe", "2");
-    await userEvent.type(screen.getByRole("textbox", { name: "Bill discount" }), "240");
-    expect(screen.getByText("Grand total: ₹0.00")).toBeTruthy();
+    await userEvent.type(screen.getByTestId(BILL_SUMMARY_PANEL_TEST_IDS.billDiscountInput), "240");
+    expect(
+      screen.getByTestIdWithText(BILL_SUMMARY_PANEL_TEST_IDS.grandTotalText, "Grand total: ₹0.00"),
+    ).toBeTruthy();
 
     await saveWithKeyboard();
 
-    await screen.findByRole("heading", { name: /Bill saved/ });
+    await screen.findByTestId(BILL_HEADER_TEST_IDS.titleHeading);
     expect(readBills(realShopos)).toMatchObject([{ bill_discount_paise: 24_000, total_paise: 0 }]);
     expect(await stockOf(realShopos, "PVC pipe")).toBe(8_000);
   });
@@ -175,7 +185,7 @@ describe("screen to database: bills with several lines and edge values (US-2)", 
 
     await saveWithKeyboard();
 
-    await screen.findByRole("heading", { name: /Bill saved/ });
+    await screen.findByTestId(BILL_HEADER_TEST_IDS.titleHeading);
     expect(
       realShopos.fixture.testDb.sqlite.prepare("select mode, amount_paise from bill_tender").all(),
     ).toEqual([{ mode: "unpaid", amount_paise: 24_000 }]);

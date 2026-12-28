@@ -1,7 +1,8 @@
-import { screen } from "@testing-library/react";
 import type { IItemImportPreview, ILikelyDuplicate } from "@shopos/core";
 import { renderWithTheme } from "../../../../../../../tests/helpers/renderWithTheme";
-import { uiText } from "../../../../../shared/text/strings";
+import { screen } from "../../../../../../../tests/helpers/testIdQueries";
+import { CLOCK_WARNINGS_TEST_IDS } from "../../../../../app/ClockWarnings/constants";
+import { ITEM_CHECKS_TEST_IDS } from "./constants";
 import { ItemChecks } from "./ItemChecks";
 
 /** Spec 002 T080 (FR-011): a clean file shows no duplicate, unit or already-in-shop notes. */
@@ -18,29 +19,42 @@ describe("ItemChecks (spec 002 T080)", () => {
   it("shows nothing to check for a clean file", () => {
     renderWithTheme(<ItemChecks preview={CLEAN} />);
 
-    expect(screen.queryByText(uiText.importFile.duplicatesTitle)).toBeNull();
-    expect(screen.queryByRole("status")).toBeNull();
-    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByTestId(ITEM_CHECKS_TEST_IDS.groupText)).toBeNull();
+    expect(screen.queryByTestId(ITEM_CHECKS_TEST_IDS.noteMessage)).toBeNull();
+    expect(screen.queryByTestId(CLOCK_WARNINGS_TEST_IDS.warningMessage)).toBeNull();
   });
 
-  it("shows names and units exactly as typed, even with replacement characters", () => {
-    const clamp = { displayName: "Clamp $& 1in" } as ILikelyDuplicate;
+  it("shows names and units exactly as typed, even with $& and $$ replacement characters", () => {
+    const clamp = { displayName: "Clamp $& $$ 1in" } as ILikelyDuplicate;
     renderWithTheme(
       <ItemChecks
         preview={{
           ...CLEAN,
           duplicateGroups: [{ rows: [2], existing: [clamp] }],
-          missingUnits: ["roll $&"],
+          missingUnits: ["roll $& $$"],
           alreadyInShop: [4, 5],
         }}
       />,
     );
 
-    expect(screen.getByText("Row 2 looks like Clamp $& 1in, already in the shop")).toBeTruthy();
     expect(
-      screen.getByText("Units the shop does not have yet: roll $&", { exact: false }),
+      screen.getByTestIdWithText(
+        ITEM_CHECKS_TEST_IDS.groupText,
+        "Row 2 looks like Clamp $& $$ 1in, already in the shop",
+      ),
     ).toBeTruthy();
-    expect(screen.getByText(/2 rows are items the shop already has/)).toBeTruthy();
+    expect(
+      screen.getByTestIdWithText(
+        ITEM_CHECKS_TEST_IDS.noteMessage,
+        /Units the shop does not have yet: roll \$& \$\$/,
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByTestIdWithText(
+        ITEM_CHECKS_TEST_IDS.noteMessage,
+        /2 rows are items the shop already has/,
+      ),
+    ).toBeTruthy();
   });
 
   it("says rows that look like each other when the shop has no such item yet", () => {
@@ -48,6 +62,11 @@ describe("ItemChecks (spec 002 T080)", () => {
       <ItemChecks preview={{ ...CLEAN, duplicateGroups: [{ rows: [2, 3], existing: [] }] }} />,
     );
 
-    expect(screen.getByText("Rows 2, 3 look like the same item")).toBeTruthy();
+    expect(
+      screen.getByTestIdWithText(
+        ITEM_CHECKS_TEST_IDS.groupText,
+        "Rows 2, 3 look like the same item",
+      ),
+    ).toBeTruthy();
   });
 });

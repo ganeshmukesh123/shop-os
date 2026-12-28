@@ -1,1 +1,1 @@
-export { MergeLogButton } from "./MergeLogButton";
+export { MergeLogDialog } from "./MergeLogDialog";

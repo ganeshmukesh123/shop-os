@@ -2,7 +2,7 @@ import { and, asc, eq, inArray } from "drizzle-orm";
 import type { ISearchName } from "@shopos/core";
 import type { Handle } from "../../db/connection";
 import { newId, nowMs } from "../../db/ids";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 import { itemSearchName } from "../../db/variantDetailSchema";
 
 export type INewSearchName = Pick<ISearchName, "name" | "language" | "kind">;
@@ -19,7 +19,7 @@ const distinctNames = (names: readonly INewSearchName[]) =>
 export class SearchNameRepository {
   constructor(
     private readonly databaseHandle: Handle,
-    private readonly ctx: Ctx,
+    private readonly ctx: ICtx,
   ) {}
 
   listFor(variantIds: readonly string[]): ISearchName[] {

@@ -1,6 +1,7 @@
-import { screen } from "@testing-library/react";
 import type { ITintShade } from "@shopos/core";
 import { renderWithTheme } from "../../../../../../../tests/helpers/renderWithTheme";
+import { screen } from "../../../../../../../tests/helpers/testIdQueries";
+import { SHADE_TABLE_TEST_IDS } from "./constants";
 import { ShadeTable } from "./ShadeTable";
 
 /** Spec 002 T066: each shade says whether it is the library's or whose custom shade it is. */
@@ -24,7 +25,7 @@ describe("ShadeTable (spec 002 T066)", () => {
   it("says Library for a library shade", () => {
     renderTable([shadeOf("Sky Blue", { source: "library" })]);
 
-    expect(screen.getByText("Library")).toBeTruthy();
+    expect(screen.getByTestIdWithText(SHADE_TABLE_TEST_IDS.kindCell, "Library")).toBeTruthy();
   });
 
   it("says whose a custom shade is: the customer, else the site, else nobody", () => {
@@ -34,14 +35,20 @@ describe("ShadeTable (spec 002 T066)", () => {
       shadeOf("Unlabelled", {}),
     ]);
 
-    expect(screen.getByText("Custom: Sharma")).toBeTruthy();
-    expect(screen.getByText("Custom: Plot 4")).toBeTruthy();
-    expect(screen.getByText("Custom:")).toBeTruthy();
+    expect(
+      screen.getByTestIdWithText(SHADE_TABLE_TEST_IDS.kindCell, "Custom: Sharma"),
+    ).toBeTruthy();
+    expect(
+      screen.getByTestIdWithText(SHADE_TABLE_TEST_IDS.kindCell, "Custom: Plot 4"),
+    ).toBeTruthy();
+    expect(screen.getByTestIdWithText(SHADE_TABLE_TEST_IDS.kindCell, "Custom:")).toBeTruthy();
   });
 
   it("shows a customer name exactly as typed, even with replacement characters", () => {
     renderTable([shadeOf("Odd", { customerLabel: "Sharma & Sons $&" })]);
 
-    expect(screen.getByText("Custom: Sharma & Sons $&")).toBeTruthy();
+    expect(
+      screen.getByTestIdWithText(SHADE_TABLE_TEST_IDS.kindCell, "Custom: Sharma & Sons $&"),
+    ).toBeTruthy();
   });
 });

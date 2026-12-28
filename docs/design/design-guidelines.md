@@ -96,7 +96,9 @@ Verified in the Radix Themes docs: `Theme` accepts `appearance="light"` or `"dar
 
 ### 4.1 App shell
 
-Left navigation (Items, New bill, Bills, Settings), a main area, an optional right-hand summary panel on the billing screen, a shortcut hint bar at the bottom of the counter screens. The shell is one component used by every screen.
+Left navigation (Items, New bill, Bills, Tinting, Settings), a main area, an optional right-hand summary panel on the billing screen, a shortcut hint bar at the bottom of the counter screens. The shell is one component used by every screen.
+
+The left navigation folds to a 64 px rail of symbols (Radix Icons) and back, by the button at its foot or `Ctrl or Cmd + B`; each computer remembers its choice (spec 019). In the rail every entry keeps its name as its accessible name and in a tooltip, and the current screen is the only filled entry. **One exception to rule 3** ("every status has a word"): the rail shows the Items warning as a number ("3", "99+"), because the words do not fit in 64 px; they stay in the tooltip, the accessible name ("Items, 3 Needs correction") and the expanded menu. The count badge is solid and high contrast in both states, so it reads on the filled current-screen entry in light and dark, and it sits on its own line, under the name or under the symbol. **Nothing moves when the menu folds** (owner, 2026-12-06): the title keeps its place ("SO" in the rail, "Shop OS" as its tooltip), the top padding stays, and a folded entry is exactly as tall as the expanded one.
 
 ### 4.2 Which component for which job
 
@@ -109,9 +111,12 @@ Left navigation (Items, New bill, Bills, Settings), a main area, an optional rig
 | Choice of a few | `SegmentedControl` or `RadioGroup` | Payment mode, discount type |
 | Choice of many | `Select` | Unit, print target |
 | Dialog | `Dialog` | Title, one sentence of body, actions at bottom right |
+| Every dialog's body | `Dialog.Content className={DIALOG_FIXED_ENDS_CLASS}` + shared `DialogScrollBody` | Title and footer (submit errors + action buttons) stay in place; only the body between them scrolls, with a line above it (and below it when buttons follow). Height capped to the window. Checked for every dialog by `rendererStyleRules.test.ts`; only a dialog with no body (Discard changes) is left out. Note: `TintPicker`'s contextual `Add` / custom-shade actions stay inside its body as a tracked follow-up |
 | Notice | `Callout` or the shared message pattern (section 5.1) | |
 | Toast | Radix `Toast` through the shared toast helper | Saved, copied; auto-hide; never the only record of an error |
 | Table | `Table` | Compact rows on the counter; sticky header for long lists |
+| A list of items | Two-line row in a `Table` (spec 021) | Line 1 the name; line 2 code · unit, then a status in words ("Needs correction: stock below zero", "Inactive"). Price without ₹ under a "Price (₹)" head; stock with its unit. Roomier `--space-3` vertical cell padding (~8 rows at 1,366 × 768; SC-002 amended for readability) |
+| A family on Items | Family row, grid underneath (spec 021 US3) | ▸ (named "Open Apex Exterior Emulsion", `aria-expanded`), the name; line 2 "Family · 3 base paints × 2 sizes · 6 items", then "· 1 needs correction". Price as a range "320.00 – 1,420.00"; stock "30 pcs" or "mixed units". One family open at a time. The grid is the bill's layout, indented under its row, with the side attribute named in the corner ("Base paint"): each cell "₹320.00" (bold) over "6 pcs" (gray), a `StatusBadge` word beside it ("Needs correction", "Inactive"), and no ⋯ button; a right-click opens the item's actions (Adjust stock first), and a muted hint line under the grid says so. Rows have room above and below (`--space-3`), and a family row is laid out as an item row: "▾ name" over its detail line. Tiles are `surface` buttons, the chosen one with a thicker accent edge; "⚠ Needs correction" is orange. Names and stock are bold. "By family" / "Flat list" is a `SegmentedControl` next to the search; each computer remembers it |
 | Status | `Badge` with a word | Never a coloured dot alone |
 
 ### 4.3 Screens and dialogs
@@ -120,6 +125,7 @@ Left navigation (Items, New bill, Bills, Settings), a main area, an optional rig
 - Dialogs trap focus, close with Esc, and name their action ("Cancel bill", not "OK").
 - Long forms are split into labelled groups; short forms are single column.
 - No horizontal page scroll; only tables may scroll sideways inside their own container.
+- **Edit many at once** (spec 021 Edit family): a form that changes many rows shows, under each changed value, what it was ("was ₹1,420.00", grey); a word for a row that will change state ("will be inactive"), never colour alone; new rows marked with a "new" badge; a footer summary of the changes ("1 price changed · 1 deactivated · 2 new", or "No changes yet"), with the main action off until something changed; and Esc or Close with changes asks "Discard your changes to {name}?" with **Keep editing** and a red **Discard changes**. A refused save names its row and field beside the field, and keeps what was typed.
 
 ## 5. Counter behaviour
 
@@ -149,15 +155,16 @@ Label first, a plain sentence second, one action last. Same wording and position
 
 | Key | Action |
 |---|---|
-| `/` | Focus search |
 | `Enter` | Add the top match / confirm |
 | `Ctrl or Cmd + N` | New bill |
 | `Ctrl or Cmd + S` | Save the bill |
 | `Ctrl or Cmd + P` | Print |
 | `Esc` | Close dialog or clear search |
-| Arrow keys | Move in lists and the variant grid |
+| `Ctrl or Cmd + B` | Collapse or expand the menu |
+| Arrow keys | Move in the bill's search results and its variant grid |
+| Right-click on an Items grid cell | The item's menu (Adjust stock, Edit, Units, Names, History, Add variants, Merge, Deactivate) |
 
-One shortcut table is the source of truth; screens show a hint bar from it. Focus is always visible (Radix focus ring, step 8) in both themes. Tab order follows reading order.
+One shortcut table is the source of truth. The Items screen has no single-key shortcuts and no hint bar for now (owner, 2026-12-07). Focus is always visible (Radix focus ring, step 8) in both themes. Tab order follows reading order.
 
 ### 5.4 Formats
 

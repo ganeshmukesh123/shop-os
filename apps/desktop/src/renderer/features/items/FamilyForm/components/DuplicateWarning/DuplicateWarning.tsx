@@ -2,6 +2,7 @@ import { Button, Flex, Text } from "@radix-ui/themes";
 import { StatusMessage } from "../../../../../shared/components/StatusMessage";
 import { uiText } from "../../../../../shared/text/strings";
 import type { IDuplicateWarningProps } from "./types";
+import { DUPLICATE_WARNING_TEST_IDS as TEST_IDS } from "./constants";
 
 /**
  * Items that look like the family being saved, each with why (spec 002 T050): open one of them
@@ -16,14 +17,15 @@ export function DuplicateWarning({
   return (
     <StatusMessage role="warning" label={text.label}>
       <Flex direction="column" gap="2">
-        <Text>{text.intro}</Text>
+        <Text data-testid={TEST_IDS.introText}>{text.intro}</Text>
         {duplicates.map((duplicate) => (
           <Flex key={duplicate.variantId} gap="3" align="center" justify="between" wrap="wrap">
-            <Text weight="medium">
+            <Text data-testid={TEST_IDS.matchText} weight="medium">
               {duplicate.displayName} ({text.reasons[duplicate.reason]})
             </Text>
             {onOpenExisting && (
               <Button
+                data-testid={TEST_IDS.openExistingButton}
                 size="2"
                 variant="soft"
                 aria-label={`${text.openExisting}: ${duplicate.displayName}`}
@@ -35,7 +37,12 @@ export function DuplicateWarning({
           </Flex>
         ))}
         <Flex>
-          <Button size="3" color="amber" onClick={onSaveAnyway}>
+          <Button
+            data-testid={TEST_IDS.saveAnywayButton}
+            size="3"
+            color="amber"
+            onClick={onSaveAnyway}
+          >
             {text.saveAnyway}
           </Button>
         </Flex>

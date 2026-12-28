@@ -1,14 +1,14 @@
 import { useCallback, useMemo, useState } from "react";
-import { evaluateDraft, paiseToInput, type DraftLine, type Item } from "@shopos/core";
+import { evaluateDraft, paiseToInput, type IDraftLine, type IItem } from "@shopos/core";
 import { emptyForm, type IBillForm } from "../../../billForm";
 import type { IBillFormState, ITintedPick } from "./types";
 
-const withLines = (form: IBillForm, lines: DraftLine[]): IBillForm => ({
+const withLines = (form: IBillForm, lines: IDraftLine[]): IBillForm => ({
   ...form,
   draft: { ...form.draft, lines },
 });
 
-function buildLine(item: Item, lineKey: string): DraftLine {
+function buildLine(item: IItem, lineKey: string): IDraftLine {
   return {
     key: lineKey,
     itemId: item.id,
@@ -25,7 +25,7 @@ function buildLine(item: Item, lineKey: string): DraftLine {
   };
 }
 
-function buildTintedLine(item: Item, tinted: ITintedPick): DraftLine {
+function buildTintedLine(item: IItem, tinted: ITintedPick): IDraftLine {
   return {
     ...buildLine(item, crypto.randomUUID()),
     rate: paiseToInput(tinted.ratePaise),
@@ -42,7 +42,7 @@ function quantityTextPlusOne(quantityText: string): string {
 
 function addItemToForm(
   form: IBillForm,
-  item: Item,
+  item: IItem,
   onLineToFocus: (lineKey: string) => void,
 ): IBillForm {
   const existingLine = form.draft.lines.find((draftLine) => draftLine.itemId === item.id);
@@ -80,7 +80,7 @@ export function useBillForm(onLineToFocus: (lineKey: string) => void): IBillForm
     [],
   );
   const patchLine = useCallback(
-    (lineKey: string, patch: Partial<DraftLine>) =>
+    (lineKey: string, patch: Partial<IDraftLine>) =>
       setForm((previousForm) =>
         withLines(
           previousForm,
@@ -102,12 +102,12 @@ export function useBillForm(onLineToFocus: (lineKey: string) => void): IBillForm
     [],
   );
   const addItem = useCallback(
-    (item: Item) => setForm((previousForm) => addItemToForm(previousForm, item, onLineToFocus)),
+    (item: IItem) => setForm((previousForm) => addItemToForm(previousForm, item, onLineToFocus)),
     [onLineToFocus],
   );
   // A tinted can is always a line of its own: two shades of the same can are two lines (T064)
   const addTintedItem = useCallback(
-    (item: Item, tinted: ITintedPick) =>
+    (item: IItem, tinted: ITintedPick) =>
       setForm((previousForm) =>
         withLines(previousForm, [...previousForm.draft.lines, buildTintedLine(item, tinted)]),
       ),

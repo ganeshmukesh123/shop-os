@@ -2,7 +2,7 @@ import { and, asc, desc, eq, inArray, max, or, sql } from "drizzle-orm";
 import type { ITintFormula, ITintFormulaLine, ITintShade } from "@shopos/core";
 import type { Handle } from "../../db/connection";
 import { newId, nowMs } from "../../db/ids";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 import { tintFormula, tintFormulaLine, tintShade, tintShadePrice } from "../../db/tintSchema";
 
 const SHADE_SEARCH_LIMIT = 50;
@@ -13,7 +13,7 @@ export type INewShade = Omit<ITintShade, "id">;
 export class TintRepository {
   constructor(
     private readonly databaseHandle: Handle,
-    private readonly ctx: Ctx,
+    private readonly ctx: ICtx,
   ) {}
 
   private rowBase() {

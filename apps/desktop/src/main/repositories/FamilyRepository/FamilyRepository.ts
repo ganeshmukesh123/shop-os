@@ -3,7 +3,7 @@ import type { IFamily, IVariant } from "@shopos/core";
 import type { Handle } from "../../db/connection";
 import { newId, nowMs } from "../../db/ids";
 import { itemFamily, itemVariant } from "../../db/itemSchema";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 import { ItemRepository } from "../ItemRepository";
 import { toFamily, toVariant, type NewVariantRow } from "./familyRows";
 
@@ -20,7 +20,7 @@ export interface INewFamily {
 export class FamilyRepository {
   constructor(
     private readonly databaseHandle: Handle,
-    private readonly ctx: Ctx,
+    private readonly ctx: ICtx,
   ) {}
 
   /** Another family of this name, ignoring case (DUPLICATE_NAME). */

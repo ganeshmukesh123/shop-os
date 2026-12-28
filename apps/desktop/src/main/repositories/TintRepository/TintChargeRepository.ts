@@ -2,14 +2,14 @@ import { asc, eq } from "drizzle-orm";
 import type { ITintChargeRow } from "@shopos/core";
 import type { Handle } from "../../db/connection";
 import { newId, nowMs } from "../../db/ids";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 import { tintChargeRule } from "../../db/tintSchema";
 
 /** The tint charge per declared pack size (spec 002 T060, FR-015). Master data. */
 export class TintChargeRepository {
   constructor(
     private readonly databaseHandle: Handle,
-    private readonly ctx: Ctx,
+    private readonly ctx: ICtx,
   ) {}
 
   private rowBase() {

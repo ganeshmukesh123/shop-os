@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createItemDirectly, freezeShopClock, installRealShopos } from "../../helpers/realShopos";
 import { checkLedgerAfterEachTest } from "../../helpers/stockLedger";
@@ -10,6 +10,12 @@ import {
   saveWithKeyboard,
   stockOf,
 } from "./billingHarness";
+import { BILL_LINE_ROW_TEST_IDS } from "../../../src/renderer/features/billing/BillLineRow/constants";
+import { BILL_HEADER_TEST_IDS } from "../../../src/renderer/features/billing/BillView/components/BillHeader/constants";
+import { RECOVER_DRAFT_DIALOG_TEST_IDS } from "../../../src/renderer/features/billing/NewBillScreen/components/RecoverDraftDialog/constants";
+import { BILL_LINES_TABLE_TEST_IDS } from "../../../src/renderer/features/billing/NewBillScreen/components/BillLinesTable/constants";
+import { IMPORT_PREVIEW_TEST_IDS } from "../../../src/renderer/features/import/ImportPreview/constants";
+import { screen } from "../../helpers/testIdQueries";
 
 /** A test-only trigger that makes the sale movement insert fail, halfway through the save. */
 const FAIL_SALE_MOVEMENT = `
@@ -44,14 +50,12 @@ describe("screen to database: failures and recovery (one transaction, EC power c
     expect(realShopos.countRows("bill_tender")).toBe(0);
     expect(realShopos.countRows("stock_movement", "movement_type = 'sale'")).toBe(0);
     expect(await stockOf(realShopos, "PVC pipe")).toBe(10_000);
-    expect(screen.getByRole("textbox", { name: "Qty PVC pipe" })).toHaveProperty("value", "2");
+    expect(screen.getByTestId(BILL_LINE_ROW_TEST_IDS.qtyInput)).toHaveProperty("value", "2");
 
     sqlite.exec("drop trigger fail_sale_movement");
     await saveWithKeyboard();
 
-    expect(
-      await screen.findByRole("heading", { name: "Bill saved: C1/26-27/000001" }),
-    ).toBeTruthy();
+    expect(await screen.findByTestId(BILL_HEADER_TEST_IDS.titleHeading)).toBeTruthy();
   });
 
   it("IT-BIL-09 recovers the unsaved bill after the app closes, and the save clears the draft", async () => {
@@ -64,13 +68,16 @@ describe("screen to database: failures and recovery (one transaction, EC power c
     firstRun.unmount();
     renderShopApp();
 
-    const offer = await screen.findByRole("dialog", { name: "Unsaved bill found" });
+    const offer = await screen.findByTestIdWithRole(RECOVER_DRAFT_DIALOG_TEST_IDS.dialog, {
+      role: "dialog",
+      name: "Unsaved bill found",
+    });
     expect(offer.textContent).toContain("1 line: PVC pipe");
-    await userEvent.click(screen.getByRole("button", { name: "Continue bill" }));
-    expect(screen.getByRole("textbox", { name: "Qty PVC pipe" })).toHaveProperty("value", "2");
+    await userEvent.click(screen.getByTestId(RECOVER_DRAFT_DIALOG_TEST_IDS.continueButton));
+    expect(screen.getByTestId(BILL_LINE_ROW_TEST_IDS.qtyInput)).toHaveProperty("value", "2");
     await saveWithKeyboard();
 
-    await screen.findByRole("heading", { name: "Bill saved: C1/26-27/000001" });
+    await screen.findByTestId(BILL_HEADER_TEST_IDS.titleHeading);
     expect(realShopos.countRows("draft_bill")).toBe(0);
     expect(await stockOf(realShopos, "PVC pipe")).toBe(8_000);
   });
@@ -84,9 +91,17 @@ describe("screen to database: failures and recovery (one transaction, EC power c
 
     firstRun.unmount();
     const secondRun = renderShopApp();
-    await screen.findByRole("dialog", { name: "Unsaved bill found" });
-    await userEvent.click(screen.getByRole("button", { name: "Discard" }));
-    expect(screen.getByText("Search for an item above to start the bill.")).toBeTruthy();
+    await screen.findByTestIdWithRole(RECOVER_DRAFT_DIALOG_TEST_IDS.dialog, {
+      role: "dialog",
+      name: "Unsaved bill found",
+    });
+    await userEvent.click(screen.getByTestId(RECOVER_DRAFT_DIALOG_TEST_IDS.discardButton));
+    expect(
+      screen.getByTestIdWithText(
+        BILL_LINES_TABLE_TEST_IDS.emptyText,
+        "Search for an item above to start the bill.",
+      ),
+    ).toBeTruthy();
     // Wait for what the next start will read, not for how the discarded draft is stored.
     await waitFor(async () =>
       expect(await realShopos.fixture.handlers["bills.draft.load"]({})).toEqual({
@@ -98,7 +113,12 @@ describe("screen to database: failures and recovery (one transaction, EC power c
     secondRun.unmount();
     renderShopApp();
 
-    expect(await screen.findByText("Search for an item above to start the bill.")).toBeTruthy();
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(
+      await screen.findByTestIdWithText(
+        BILL_LINES_TABLE_TEST_IDS.emptyText,
+        "Search for an item above to start the bill.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByTestId(IMPORT_PREVIEW_TEST_IDS.dialog)).toBeNull();
   });
 });

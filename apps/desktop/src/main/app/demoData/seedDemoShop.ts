@@ -1,5 +1,5 @@
 import type { DB } from "../../db/connection";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 import { BillingService } from "../../services/BillingService";
 import { CatalogueService } from "../../services/catalogue";
 import { FamilyService } from "../../services/families";
@@ -13,7 +13,7 @@ import { seedDemoCodesAndStock } from "./seedDemoCodesAndStock";
 import { seedDemoTints } from "./seedDemoTints";
 import type { IDemoSeedSummary, IDemoServices } from "./types";
 
-function buildDemoServices(db: DB, ctx: Ctx): IDemoServices {
+function buildDemoServices(db: DB, ctx: ICtx): IDemoServices {
   // Thrown away after the seed: the app builds its own search index once the data is in
   const search = new SearchService(db, ctx);
   return {
@@ -38,7 +38,7 @@ function hasItems(services: IDemoServices): boolean {
  *
  *   catalogue + families + items --> codes + stock --> tints --> 8 bills --> draft
  */
-export function seedDemoShop(db: DB, ctx: Ctx, seedTime: Date): IDemoSeedSummary {
+export function seedDemoShop(db: DB, ctx: ICtx, seedTime: Date): IDemoSeedSummary {
   const services = buildDemoServices(db, ctx);
   const isShopInUse = hasItems(services);
   if (isShopInUse) {

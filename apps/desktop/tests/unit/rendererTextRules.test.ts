@@ -7,8 +7,8 @@ const RENDERER_FOLDER = path.resolve(
   "../../src/renderer",
 );
 
-/** `.replace("{item}", ...)`: it reads `$&` in the value as a command and fills only one slot. */
-const PLACEHOLDER_REPLACE = /\.replace(?:All)?\(\s*["'`]\{\w+\}["'`]/;
+/** `.replace("{item}", ...)` or `.replace(/\{item\}/g, ...)`: reads `$&` as a command and fills only one slot. */
+const PLACEHOLDER_REPLACE = /\.replace(?:All)?\(\s*(?:["'`]\{\w+\}["'`]|\/\\?\{\w+\\?\}\/[a-z]*)/;
 
 function sourceFilesIn(folder: string): string[] {
   return fs.readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
@@ -40,6 +40,8 @@ describe("the placeholder replace detector", () => {
     'text.title.replace("{item}", item.name)',
     'text.moves.replaceAll("{unit}", unit)',
     'text.lastBilled.replace(\n  "{date}",\n  date,\n)',
+    "text.moves.replace(/\\{unit\\}/g, unit)",
+    "text.title.replace(/{item}/, item.name)",
   ])("catches %j", (source) => {
     expect(PLACEHOLDER_REPLACE.test(source)).toBe(true);
   });

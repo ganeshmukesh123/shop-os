@@ -1,5 +1,5 @@
-import type { Bill } from "@shopos/core";
+import type { IBill } from "@shopos/core";
 
 export interface IBillTotalsProps {
-  bill: Bill;
+  bill: IBill;
 }

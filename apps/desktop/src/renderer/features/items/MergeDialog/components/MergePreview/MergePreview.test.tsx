@@ -1,6 +1,7 @@
-import { screen } from "@testing-library/react";
 import { buildItem } from "../../../../../../../tests/helpers/itemFixtures";
 import { renderWithTheme } from "../../../../../../../tests/helpers/renderWithTheme";
+import { screen } from "../../../../../../../tests/helpers/testIdQueries";
+import { MERGE_PREVIEW_TEST_IDS } from "./constants";
 import { MergePreview } from "./MergePreview";
 
 describe("MergePreview with names that look like patterns (issue 269)", () => {
@@ -11,8 +12,16 @@ describe("MergePreview with names that look like patterns (issue 269)", () => {
     renderWithTheme(<MergePreview merged={merged} survivor={survivor} />);
 
     expect(
-      screen.getByText("4 pcs move to Clamp {total}, which will then have 14 pcs."),
+      screen.getByTestIdWithText(
+        MERGE_PREVIEW_TEST_IDS.movesText,
+        "4 pcs move to Clamp {total}, which will then have 14 pcs.",
+      ),
     ).toBeTruthy();
-    expect(screen.getByText(/Bills already saved keep showing Clamp \$& 1in\./)).toBeTruthy();
+    expect(
+      screen.getByTestIdWithText(
+        MERGE_PREVIEW_TEST_IDS.billsStayText,
+        /Bills already saved keep showing Clamp \$& 1in\./,
+      ),
+    ).toBeTruthy();
   });
 });

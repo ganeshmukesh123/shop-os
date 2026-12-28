@@ -1,6 +1,7 @@
 import { Flex, RadioGroup, Text, TextField } from "@radix-ui/themes";
 import { uiText } from "../../../../../shared/text/strings";
 import type { ISurvivorPickerProps } from "./types";
+import { SURVIVOR_PICKER_TEST_IDS as TEST_IDS } from "./constants";
 
 /** Search for the item to keep and choose it (spec 002 T051). Pure: the hook does the search. */
 export function SurvivorPicker({
@@ -16,6 +17,7 @@ export function SurvivorPicker({
       <Text as="label" size="2" weight="medium">
         {text.findSurvivor}
         <TextField.Root
+          data-testid={TEST_IDS.searchInput}
           mt="1"
           size="3"
           value={query}
@@ -31,7 +33,7 @@ export function SurvivorPicker({
           onValueChange={onChoose}
         >
           {matches.map((match) => (
-            <RadioGroup.Item key={match.id} value={match.id}>
+            <RadioGroup.Item data-testid={TEST_IDS.itemOption} key={match.id} value={match.id}>
               {match.name}
             </RadioGroup.Item>
           ))}

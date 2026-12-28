@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import type { IUnitConversion, Item } from "@shopos/core";
+import type { IUnitConversion, IItem } from "@shopos/core";
 import { call, messageOf } from "../../../shared/api/api";
 
 /** This item's saved conversions (from its family's), or the reason they could not be read. */
-export function useItemConversions(item: Item) {
+export function useItemConversions(item: IItem) {
   const [conversions, setConversions] = useState<IUnitConversion[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {

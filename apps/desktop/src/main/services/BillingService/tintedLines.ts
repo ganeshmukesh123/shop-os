@@ -8,7 +8,7 @@ import {
   type IVariant,
 } from "@shopos/core";
 import type { Handle } from "../../db/connection";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 import { BillTintRepository, type ISavedColorant } from "../../repositories/BillTintRepository";
 import { FamilyRepository } from "../../repositories/FamilyRepository";
 import { TintChargeRepository, TintRepository } from "../../repositories/TintRepository";
@@ -29,7 +29,7 @@ type ITintRef = NonNullable<BillLineInput["tint"]>;
 type IColorantAmount = { colorantVariantId: string; qtyMilli: number };
 
 /** The formula and colorant amounts per can: the current formula, or a billed line's snapshot. */
-function formulaAndAmounts(handle: Handle, ctx: Ctx, itemId: string, tint: ITintRef) {
+function formulaAndAmounts(handle: Handle, ctx: ICtx, itemId: string, tint: ITintRef) {
   const families = new FamilyRepository(handle, ctx);
   const tints = new TintRepository(handle, ctx);
   if ("sourceBillLineId" in tint) {
@@ -56,7 +56,7 @@ const baseMismatch = () =>
   new CoreError("FORMULA_BASE_MISMATCH", "This formula is for a different base can");
 
 /** The shade price wins; otherwise the tint charge for the can's declared size (FR-015). */
-function priceFor(handle: Handle, ctx: Ctx, base: IVariant, shadeId: string) {
+function priceFor(handle: Handle, ctx: ICtx, base: IVariant, shadeId: string) {
   const tints = new TintRepository(handle, ctx);
   const rules = new TintChargeRepository(handle, ctx)
     .listCharges()
@@ -72,7 +72,7 @@ function priceFor(handle: Handle, ctx: Ctx, base: IVariant, shadeId: string) {
 /** Check and price one tinted line before anything is written; null for an ordinary line. */
 export function prepareTintedLine(
   handle: Handle,
-  ctx: Ctx,
+  ctx: ICtx,
   line: Pick<BillLineInput, "itemId" | "tint">,
 ): ITintedLine | null {
   if (!line.tint) return null;

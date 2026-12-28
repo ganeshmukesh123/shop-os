@@ -1,6 +1,6 @@
-import type { IItemSearchRow, ISearchResult, Item } from "@shopos/core";
+import type { IItemSearchRow, ISearchResult, IItem } from "@shopos/core";
 import type { Handle } from "../../db/connection";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 import { FamilyRepository } from "../../repositories/FamilyRepository";
 import { ItemRepository } from "../../repositories/ItemRepository";
 
@@ -10,7 +10,7 @@ import { ItemRepository } from "../../repositories/ItemRepository";
  */
 export function toSearchRows(
   handle: Handle,
-  ctx: Ctx,
+  ctx: ICtx,
   results: readonly ISearchResult[],
 ): IItemSearchRow[] {
   const items = new ItemRepository(handle, ctx);
@@ -40,7 +40,7 @@ export function toSearchRows(
   });
 }
 
-const variantRow = (result: ISearchResult, item: Item): IItemSearchRow => ({
+const variantRow = (result: ISearchResult, item: IItem): IItemSearchRow => ({
   kind: "variant",
   id: item.id,
   displayName: item.name,

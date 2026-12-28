@@ -3,6 +3,7 @@ import { formatQuantity } from "@shopos/core";
 import { fillText } from "../../../../../shared/text/fillText";
 import { uiText } from "../../../../../shared/text/strings";
 import type { ILineUnitCellProps, IUnitSelectProps } from "./types";
+import { LINE_UNIT_CELL_TEST_IDS as TEST_IDS } from "./constants";
 
 /** The item's own unit first, then its other units; choosing its own unit clears the choice. */
 function UnitSelect({ line, chosen, onChange }: IUnitSelectProps) {
@@ -16,10 +17,13 @@ function UnitSelect({ line, chosen, onChange }: IUnitSelectProps) {
       value={chosen}
       onValueChange={(uomCode) => onChange({ enteredUom: uomCode === line.unit ? null : uomCode })}
     >
-      <Select.Trigger aria-label={fillText(uiText.bill.grid.unitFor, { item: line.name })} />
+      <Select.Trigger
+        data-testid={TEST_IDS.unitSelect}
+        aria-label={fillText(uiText.bill.grid.unitFor, { item: line.name })}
+      />
       <Select.Content>
         {unitCodes.map((uomCode) => (
-          <Select.Item key={uomCode} value={uomCode}>
+          <Select.Item data-testid={TEST_IDS.unitOption} key={uomCode} value={uomCode}>
             {uomCode}
           </Select.Item>
         ))}
@@ -46,7 +50,7 @@ export function LineUnitCell({ line, result, onChange }: ILineUnitCellProps) {
     <Flex gap="2" align="center">
       <UnitSelect line={line} chosen={chosen} onChange={onChange} />
       {showsBase && (
-        <Text size="1" color="gray">
+        <Text data-testid={TEST_IDS.baseQuantityText} size="1" color="gray">
           {fillText(uiText.bill.grid.baseQuantity, {
             quantity: formatQuantity(result.baseQtyMilli!),
             unit: line.unit,

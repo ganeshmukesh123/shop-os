@@ -1,4 +1,3 @@
-import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { IFamilyGrid } from "@shopos/core";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
@@ -6,6 +5,9 @@ import { buildItem } from "../../../../../tests/helpers/itemFixtures";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { uiText } from "../../../shared/text/strings";
 import { VariantGrid } from "./VariantGrid";
+import { GRID_TABLE_TEST_IDS } from "./components/GridTable/constants";
+import { GRID_CELL_TEST_IDS } from "./components/GridCell/constants";
+import { screen } from "../../../../../tests/helpers/testIdQueries";
 
 /** Spec 002 T038 (research D15): a family's sizes by class, billed from the grid with the keyboard. */
 const HALF_4KG = buildItem({ id: "half-4", name: "PVC Pipe 0.5 in 4 kg", stockMilli: 10_000 });
@@ -48,10 +50,23 @@ describe("VariantGrid (spec 002 T038)", () => {
   it("puts sizes on rows and classes on columns, with price and stock in each cell", async () => {
     renderGrid();
 
-    expect(await screen.findByRole("rowheader", { name: "0.5 in" })).toBeTruthy();
-    expect(screen.getByRole("columnheader", { name: "6 kg" })).toBeTruthy();
     expect(
-      screen.getByRole("button", { name: /0\.5 in 4 kg: ₹120\.00, 10 in stock/ }),
+      await screen.findByTestIdWithRole(GRID_TABLE_TEST_IDS.rowHeader, {
+        role: "rowheader",
+        name: "0.5 in",
+      }),
+    ).toBeTruthy();
+    expect(
+      screen.getByTestIdWithRole(GRID_TABLE_TEST_IDS.columnHeader, {
+        role: "columnheader",
+        name: "6 kg",
+      }),
+    ).toBeTruthy();
+    expect(
+      screen.getByTestIdWithRole(GRID_CELL_TEST_IDS.cellButton, {
+        role: "button",
+        name: /0\.5 in 4 kg: ₹120\.00, 10 in stock/,
+      }),
     ).toBeTruthy();
   });
 
@@ -59,22 +74,37 @@ describe("VariantGrid (spec 002 T038)", () => {
     renderGrid();
 
     expect(
-      await screen.findByRole("button", { name: /0\.5 in 6 kg.*Negative stock/ }),
+      await screen.findByTestIdWithRole(GRID_CELL_TEST_IDS.cellButton, {
+        role: "button",
+        name: /0\.5 in 6 kg.*Negative stock/,
+      }),
     ).toBeTruthy();
-    expect(screen.getAllByText(uiText.bill.grid.notStocked)).toHaveLength(1);
+    expect(
+      screen.getAllByTestIdWithText(GRID_CELL_TEST_IDS.notStockedText, uiText.bill.grid.notStocked),
+    ).toHaveLength(1);
   });
 
   it("adds the clicked cell's variant to the bill", async () => {
     const onPick = renderGrid();
 
-    await userEvent.click(await screen.findByRole("button", { name: /1 in 4 kg/ }));
+    await userEvent.click(
+      await screen.findByTestIdWithRole(GRID_CELL_TEST_IDS.cellButton, {
+        role: "button",
+        name: /1 in 4 kg/,
+      }),
+    );
 
     expect(onPick).toHaveBeenCalledWith(ONE_4KG);
   });
 
   it("moves with the arrow keys and adds with Enter", async () => {
     const onPick = renderGrid();
-    (await screen.findByRole("button", { name: /0\.5 in 4 kg/ })).focus();
+    (
+      await screen.findByTestIdWithRole(GRID_CELL_TEST_IDS.cellButton, {
+        role: "button",
+        name: /0\.5 in 4 kg/,
+      })
+    ).focus();
 
     await userEvent.keyboard("{ArrowDown}{Enter}");
 

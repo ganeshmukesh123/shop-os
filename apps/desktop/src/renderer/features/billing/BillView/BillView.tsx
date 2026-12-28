@@ -10,6 +10,7 @@ import { BillLinesTable } from "./components/BillLinesTable";
 import { BillTotals } from "./components/BillTotals";
 import type { IBillViewProps } from "./types";
 import { useBillActions } from "./useBillActions";
+import { BILL_VIEW_TEST_IDS as TEST_IDS } from "./constants";
 
 /**
  * The saved bill, with Print / Save PDF and "New bill". Printing happens after the bill is committed.
@@ -47,7 +48,7 @@ export function BillView({
         onCancel={canCancel ? onCancel : undefined}
       />
       {actionError && (
-        <StatusMessage role="danger" label={uiText.status.error}>
+        <StatusMessage testId={TEST_IDS.errorMessage} role="danger" label={uiText.status.error}>
           {actionError}
         </StatusMessage>
       )}
