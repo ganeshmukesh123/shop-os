@@ -1,7 +1,7 @@
-import type { IFamilyDetail } from "@shopos/core";
 import type { IPreviewRow } from "../FamilyForm/useFamilyForm";
-import type { INamedOption } from "./components/FamilyDetailsFields/types";
-import type { EditFamilyState } from "./hooks/useEditFamily";
+
+/** A new combination row in Edit family (add-only, so always included without an isChosen tick). */
+export type IEditNewRow = Omit<IPreviewRow, "isChosen">;
 
 /** One existing item as the form shows it: what was saved beside what is typed. */
 export interface IEditItemRow {
@@ -29,7 +29,7 @@ export interface IEditFamilyForm {
   /** The values typed to add, per attribute: { pack_size: "10 L, 20 L" } */
   newValuesText: Record<string, string>;
   /** The new combinations "Show combinations" listed, each needing a price */
-  newRows: IPreviewRow[];
+  newRows: IEditNewRow[];
 }
 
 /** What is wrong with one row: its key (item id or combination) and the field to fix. */
@@ -46,28 +46,4 @@ export interface IEditFamilyDialogProps {
   onClose: () => void;
   /** After a save: the list, the counts and an open grid read again */
   onSaved: () => void;
-}
-
-export interface IEditFamilyFooterProps {
-  summaryText: string;
-  errorText: string | null;
-  canSave: boolean;
-  isBusy: boolean;
-  onClose: () => void;
-  onSave: () => void;
-}
-
-export interface IDiscardChangesDialogProps {
-  isOpen: boolean;
-  familyName: string;
-  onDiscard: () => void;
-  onKeepEditing: () => void;
-}
-
-export interface IEditFamilyBodyProps {
-  /** Null until families.get answers */
-  detail: IFamilyDetail | null;
-  form: IEditFamilyForm | null;
-  edit: EditFamilyState;
-  lists: { categories: readonly INamedOption[]; brands: readonly INamedOption[] };
 }

@@ -44,3 +44,30 @@ describe("useItemsScreenDialogs closeRowDialog", () => {
     expect(result.current.rowDialog).toBeNull();
   });
 });
+
+describe("useItemsScreenDialogs closeEditFamily", () => {
+  it("keeps a newer Edit family session open when an earlier save finishes late (T100)", () => {
+    const { result } = renderHook(() => useItemsScreenDialogs());
+    act(() => result.current.openEditFamily("family-apex"));
+    const firstSession = result.current.editingFamily!;
+
+    act(() => result.current.openEditFamily("family-apex"));
+    const reopenedSession = result.current.editingFamily!;
+    act(() => result.current.closeEditFamily(firstSession));
+
+    expect(result.current.editingFamily).toBe(reopenedSession);
+  });
+
+  it("closes Edit family when its own session or the Close button asks", () => {
+    const { result } = renderHook(() => useItemsScreenDialogs());
+    act(() => result.current.openEditFamily("family-apex"));
+    const session = result.current.editingFamily!;
+
+    act(() => result.current.closeEditFamily(session));
+    expect(result.current.editingFamily).toBeNull();
+
+    act(() => result.current.openEditFamily("family-pvc"));
+    act(() => result.current.closeEditFamily());
+    expect(result.current.editingFamily).toBeNull();
+  });
+});

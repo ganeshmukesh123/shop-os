@@ -135,9 +135,14 @@
   background-color: var(--gray-a2);
 }
 
+.shopos-family-grid-wrap {
+  margin-inline-start: var(--space-6);
+  min-width: 0;
+}
+
 .shopos-family-grid {
   width: fit-content;
-  margin-inline-start: var(--space-6);
+  max-width: 100%;
 }
 
 /* A zero-size anchor for a menu opened by the menu key or a right-click (grid cells). */

@@ -147,12 +147,9 @@ test("families: create a family of 5 variants and bill one from its grid", async
   }
 });
 
-/**
- * Spec 021 T035 (US3, research D7): the Items view is remembered on this computer. Two launches
- * on one data folder are a restart; local storage lives in that folder.
- */
+/** Spec 021 T035 (US3, D7): two launches on one data folder remember the Items view. */
 test("the Items screen opens in the view it was left in, after a restart", async () => {
-  const flatListOption = (page: Page) =>
+  const flatOption = (page: Page) =>
     page
       .getByTestId(ITEM_LIST_TOOLBAR_TEST_IDS.viewOption)
       .and(page.getByRole("radio", { name: "Flat list" }));
@@ -161,18 +158,19 @@ test("the Items screen opens in the view it was left in, after a restart", async
       .getByTestId(SIDE_MENU_TEST_IDS.entryButton)
       .filter({ hasText: /^Items/ })
       .click();
-
   const first = await launch();
-  await openItems(first.page);
-  await expect(flatListOption(first.page)).toHaveAttribute("aria-checked", "false");
-  await flatListOption(first.page).click();
-  await expect(flatListOption(first.page)).toHaveAttribute("aria-checked", "true");
-  await first.app.close();
-
+  try {
+    await openItems(first.page);
+    await expect(flatOption(first.page)).toHaveAttribute("aria-checked", "false");
+    await flatOption(first.page).click();
+    await expect(flatOption(first.page)).toHaveAttribute("aria-checked", "true");
+  } finally {
+    await first.app.close();
+  }
   const second = await launch(first.dataDir);
   try {
     await openItems(second.page);
-    await expect(flatListOption(second.page)).toHaveAttribute("aria-checked", "true");
+    await expect(flatOption(second.page)).toHaveAttribute("aria-checked", "true");
   } finally {
     await forceQuit(second.app);
   }
@@ -195,6 +193,14 @@ test("Edit family: 3 prices and a new size in one save, then the grid shows it",
       priceText: "120",
       openingText: "10",
     });
+    // Open the grid first so we verify an already-open grid refreshes in place after Save (T052).
+    await page.getByTestId(FAMILY_ROW_TEST_IDS.toggleButton).click();
+    await expect(
+      page
+        .getByTestId(FAMILY_GRID_TEST_IDS.cellButton)
+        .and(page.getByRole("button", { name: /^0\.5 in 4 kg: 120\.00, 10 pcs$/ })),
+    ).toBeVisible();
+
     const started = Date.now();
     await page.getByTestId(FAMILY_ROW_TEST_IDS.editFamilyButton).click();
     const dialog = page.getByTestId(EDIT_FAMILY_DIALOG_TEST_IDS.dialog);
@@ -226,7 +232,11 @@ test("Edit family: 3 prices and a new size in one save, then the grid shows it",
     console.log(`SC-003: 3 prices and a new size saved in ${editMs} ms`);
     expect(editMs).toBeLessThan(SC_003_LIMIT_MS);
 
-    await page.getByTestId(FAMILY_ROW_TEST_IDS.toggleButton).click();
+    await expect(
+      page
+        .getByTestId(FAMILY_GRID_TEST_IDS.cellButton)
+        .and(page.getByRole("button", { name: /^0\.5 in 4 kg: 130\.00, 10 pcs$/ })),
+    ).toBeVisible();
     await expect(
       page
         .getByTestId(FAMILY_GRID_TEST_IDS.cellButton)

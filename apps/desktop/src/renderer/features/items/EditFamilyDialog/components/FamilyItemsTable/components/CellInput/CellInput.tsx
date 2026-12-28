@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { Flex, TextField } from "@radix-ui/themes";
 import type { ICellInputProps } from "../../types";
 import { ProblemText } from "../ProblemText";
@@ -11,7 +12,9 @@ export function CellInput({
   onChange,
   placeholder,
   maxLength,
+  inputMode = "decimal",
 }: ICellInputProps) {
+  const errorId = useId();
   const hasProblem = problem !== undefined;
   return (
     <Flex direction="column" gap="1">
@@ -20,13 +23,15 @@ export function CellInput({
         size="1"
         aria-label={label}
         aria-invalid={hasProblem}
+        aria-describedby={hasProblem ? errorId : undefined}
+        inputMode={inputMode}
         color={hasProblem ? "red" : undefined}
         placeholder={placeholder}
         maxLength={maxLength}
         value={value}
         onChange={(changeEvent) => onChange(changeEvent.target.value)}
       />
-      <ProblemText problem={problem} />
+      <ProblemText id={errorId} problem={problem} />
     </Flex>
   );
 }

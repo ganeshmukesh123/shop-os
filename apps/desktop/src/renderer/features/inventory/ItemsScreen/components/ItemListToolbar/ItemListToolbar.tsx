@@ -1,10 +1,10 @@
-import { useRef } from "react";
+import { useRef, type KeyboardEvent } from "react";
 import { Box, Flex, Text, TextField } from "@radix-ui/themes";
 import { ITEM_LIST_MAX_QUERY_LENGTH } from "@shopos/core";
 import { LAYOUT } from "../../../../../shared/constants/layout";
 import { uiText } from "../../../../../shared/text/strings";
 import { ItemViewSwitch } from "./components/ItemViewSwitch";
-import { countText as describeCount } from "./countText";
+import { describeCount } from "./countText";
 import { ITEM_LIST_TOOLBAR_TEST_IDS as TEST_IDS } from "./constants";
 import { useSlashToFocus } from "./hooks/useSlashToFocus";
 import type { IItemListToolbarProps } from "./types";
@@ -17,6 +17,12 @@ export function ItemListToolbar(props: IItemListToolbarProps) {
   const searchRef = useRef<HTMLInputElement>(null);
   useSlashToFocus(searchRef);
   const countText = describeCount(total, itemTotal);
+  const handleSearchKeyDown = (keyboardEvent: KeyboardEvent<HTMLInputElement>) => {
+    if (keyboardEvent.key === "ArrowDown") {
+      keyboardEvent.preventDefault();
+      props.onMoveIntoList();
+    }
+  };
   return (
     <Flex gap="4" align="center" wrap="wrap">
       <Box width={LAYOUT.searchFieldWidth}>
@@ -29,13 +35,7 @@ export function ItemListToolbar(props: IItemListToolbarProps) {
           maxLength={ITEM_LIST_MAX_QUERY_LENGTH}
           value={query}
           onChange={(changeEvent) => onQueryChange(changeEvent.target.value)}
-          onKeyDown={(keyboardEvent) => {
-            const isArrowDown = keyboardEvent.key === "ArrowDown";
-            if (isArrowDown) {
-              keyboardEvent.preventDefault();
-              props.onMoveIntoList();
-            }
-          }}
+          onKeyDown={handleSearchKeyDown}
         />
       </Box>
       <Text data-testid={TEST_IDS.countText} size="2" color="gray">

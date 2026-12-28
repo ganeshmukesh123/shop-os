@@ -10,11 +10,12 @@ describe("ItemsKeyHints", () => {
 
     expect(screen.getAllByTestId(TEST_IDS.hint).map((hint) => hint.textContent)).toEqual([
       "/ search",
-      "↑↓ rows",
-      "←→ grid cells",
-      "Enter edit",
-      "A adjust stock",
+      "↓ into list",
+      "↑↓←→ grid cells",
+      "Enter edit cell",
+      "A adjust cell",
       "H history",
+      "Esc back to family",
       "Ctrl+B hide or show menu",
     ]);
   });

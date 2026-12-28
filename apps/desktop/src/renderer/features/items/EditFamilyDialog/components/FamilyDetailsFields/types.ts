@@ -16,13 +16,6 @@ export interface IFamilyDetailsFieldsProps {
   onBrandChange: (brandId: string) => void;
 }
 
-export interface INamedSelectProps {
-  label: string;
-  value: string;
-  options: readonly INamedOption[];
-  onChange: (value: string) => void;
-}
-
 export interface IReadOnlyValueProps {
   label: string;
   value: string;
@@ -34,6 +27,6 @@ export interface ILockedKindAndUnitProps {
 }
 
 export interface IPaintSummaryProps {
-  /** The family's first item: each new item copies its paint fields */
-  variant: IVariant;
+  variants: readonly IVariant[];
+  isPaint: boolean;
 }

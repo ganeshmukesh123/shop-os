@@ -1,8 +1,8 @@
 import { AlertDialog, Button, Flex } from "@radix-ui/themes";
 import { fillText } from "../../../../../shared/text/fillText";
 import { uiText } from "../../../../../shared/text/strings";
-import { EDIT_FAMILY_DIALOG_TEST_IDS as TEST_IDS } from "../../constants";
-import type { IDiscardChangesDialogProps } from "../../types";
+import { DISCARD_DIALOG_MAX_WIDTH, EDIT_FAMILY_DIALOG_TEST_IDS as TEST_IDS } from "../../constants";
+import type { IDiscardChangesDialogProps } from "./types";
 
 const TEXT = uiText.editFamily;
 
@@ -15,7 +15,7 @@ export function DiscardChangesDialog({
 }: IDiscardChangesDialogProps) {
   return (
     <AlertDialog.Root open={isOpen} onOpenChange={(isStillOpen) => isStillOpen || onKeepEditing()}>
-      <AlertDialog.Content data-testid={TEST_IDS.discardDialog} maxWidth="440px">
+      <AlertDialog.Content data-testid={TEST_IDS.discardDialog} maxWidth={DISCARD_DIALOG_MAX_WIDTH}>
         <AlertDialog.Title>{fillText(TEXT.discardTitle, { family: familyName })}</AlertDialog.Title>
         <AlertDialog.Description size="2">{TEXT.discardDescription}</AlertDialog.Description>
         <Flex gap="3" mt="4" justify="end">
