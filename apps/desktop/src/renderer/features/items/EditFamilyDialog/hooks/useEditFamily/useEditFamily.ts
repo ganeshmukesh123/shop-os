@@ -21,6 +21,18 @@ const NO_CHANGES: IFamilyEditSummary = {
   otherChanges: 0,
 };
 
+const fieldSetters = (update: (change: (current: IEditFamilyForm) => IEditFamilyForm) => void) => ({
+  setName: (name: string) => update((current) => ({ ...current, name })),
+  setCategoryId: (categoryId: string) => update((current) => ({ ...current, categoryId })),
+  setBrandId: (brandId: string) => update((current) => ({ ...current, brandId })),
+  setItem: (variantId: string, change: ItemChange) =>
+    update((current) => setItem(current, variantId, change)),
+  setNewRow: (axisSignature: string, change: NewRowChange) =>
+    update((current) => setNewRow(current, axisSignature, change)),
+  setNewValues: (axisKey: string, valuesText: string) =>
+    update((current) => setNewValues(current, axisKey, valuesText)),
+});
+
 /**
  * The Edit family form (spec 021 US4): reads the family each time it opens, holds what is typed,
  * counts the changes, and saves them together with families.saveEdit.
@@ -28,15 +40,22 @@ const NO_CHANGES: IFamilyEditSummary = {
 export function useEditFamily(familyId: string, onSaved: () => void) {
   const loaded = useEditFamilyLoad(familyId);
   const { detail, form, initialForm } = loaded;
-  const saving = useEditFamilySave({ detail, form, onSaved, reloadStock: loaded.reloadStock });
-  const combinations = useShowCombinations({
+  const saving = useEditFamilySave({
+    familyId,
     detail,
     form,
-    setForm: loaded.setForm,
-    setErrorText: saving.setErrorText,
+    onSaved,
+    reloadStock: loaded.reloadStock,
+    clearLoadError: loaded.clearLoadError,
   });
-  const update = (change: (current: IEditFamilyForm) => IEditFamilyForm) =>
-    loaded.setForm((current) => current && change(current));
+  const combinations = useShowCombinations({
+    familyId,
+    detail,
+    form,
+    updateForm: loaded.updateForm,
+    onClearFeedback: saving.clearFeedback,
+    onError: saving.setErrorText,
+  });
   const isRead = detail !== null && form !== null && initialForm !== null;
 
   return {
@@ -50,15 +69,7 @@ export function useEditFamily(familyId: string, onSaved: () => void) {
     isNoneNew: combinations.isNoneNew,
     showCombinations: combinations.showCombinations,
     save: saving.save,
-    setName: (name: string) => update((current) => ({ ...current, name })),
-    setCategoryId: (categoryId: string) => update((current) => ({ ...current, categoryId })),
-    setBrandId: (brandId: string) => update((current) => ({ ...current, brandId })),
-    setItem: (variantId: string, change: ItemChange) =>
-      update((current) => setItem(current, variantId, change)),
-    setNewRow: (axisSignature: string, change: NewRowChange) =>
-      update((current) => setNewRow(current, axisSignature, change)),
-    setNewValues: (axisKey: string, valuesText: string) =>
-      update((current) => setNewValues(current, axisKey, valuesText)),
+    ...fieldSetters(loaded.updateForm),
   };
 }
 

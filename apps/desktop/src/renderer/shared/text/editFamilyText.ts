@@ -1,3 +1,5 @@
+import type { ErrorCode } from "@shopos/core";
+
 /** The Edit family form (spec 021 US4, contracts/items-screen.md Words). */
 export const editFamilyText = {
   title: "Edit family: {name}",
@@ -9,6 +11,9 @@ export const editFamilyText = {
     stockAndBills: "Items already have stock and bills in {unit}.",
     setAtCreation: "Set when the family was made.",
   },
+  mixedUnits: "mixed units",
+  varies: "Varies by item",
+  warrantyTitle: "Warranty and serial tracking",
   paintTitle: "Paint and safety",
   paintReadOnly: "Shown as saved; this form does not change them.",
   yes: "Yes",
@@ -33,8 +38,10 @@ export const editFamilyText = {
   hsnLabel: "HSN of {item}",
   openingLabel: "Opening stock of {item}",
   was: "was {price}",
-  willBeInactive: "will be inactive",
   inactive: "Inactive",
+  willReactivate: "will be sold again",
+  willBeInactive: "will be inactive",
+
   newWord: "new",
   summary: {
     pricesChanged: { one: "1 price changed", many: "{count} prices changed" },
@@ -45,15 +52,21 @@ export const editFamilyText = {
     none: "No changes yet",
   },
   rowErrors: {
+    nameRequired: "Enter a name for the family",
+    nameTooLong: "Use at most 120 characters for the family name",
     priceInvalid: "Enter a price in rupees, like 345.00",
     openingInvalid: "Enter the opening stock as a number this unit allows",
     hsnInvalid: "HSN is 4, 6 or 8 digits",
   },
   refusals: {
+    DUPLICATE_NAME: "Another family already has this name.",
     DUPLICATE_SIGNATURE: "The family already has an item with these values.",
+    INVALID_FIELD: "Check the highlighted fields and try again.",
     INVALID_QUANTITY: "This unit takes whole numbers only.",
     MERGED: "This item was merged into another, so it cannot be sold again.",
-  } as Record<string, string>,
+    MISSING_PAINT_FIELDS: "Enter the pack volume and unit for each new paint pack.",
+    NOT_FOUND: "This family or item is no longer here. Reopen to refresh.",
+  } satisfies Partial<Record<ErrorCode, string>>,
   fixRows: "Some rows need a fix before saving. Nothing was saved.",
   discardTitle: "Discard your changes to {family}?",
   discardDescription: "What you typed in this form will be lost.",

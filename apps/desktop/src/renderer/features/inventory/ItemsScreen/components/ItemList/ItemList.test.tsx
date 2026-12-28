@@ -2,7 +2,7 @@ import userEvent from "@testing-library/user-event";
 import type { IItemListFamilyRow, IItemListItemRow } from "@shopos/core";
 import { renderWithTheme } from "../../../../../../../tests/helpers/renderWithTheme";
 import { screen } from "../../../../../../../tests/helpers/testIdQueries";
-import { FAMILY_ROW_TEST_IDS } from "./components/FamilyRow/constants";
+import { FAMILY_ROW_TEST_IDS as FAMILY } from "./components/FamilyRow/constants";
 import { ITEM_ROW_TEST_IDS } from "./components/ItemRow/constants";
 import { ItemList } from "./ItemList";
 
@@ -19,7 +19,6 @@ const row = (id: string, name: string): IItemListItemRow => ({
   needsCorrection: false,
   familyId: `family-${id}`,
 });
-
 const APEX: IItemListFamilyRow = {
   kind: "family",
   familyId: "family-apex",
@@ -33,16 +32,11 @@ const APEX: IItemListFamilyRow = {
   needsCorrectionCount: 0,
   matchedVariantId: null,
 };
-
-const NO_FAMILY_PROPS = {
-  openFamilyId: null,
-  onToggleFamily: () => undefined,
-  renderGrid: () => null,
-};
+const NO_FAM = { openFamilyId: null, onToggleFamily: () => undefined, renderGrid: () => null };
 
 describe("ItemList (spec 021 US2)", () => {
   it("has the columns Item, Price (₹) and Stock, without Unit or Status", () => {
-    renderWithTheme(<ItemList rows={[]} renderActions={() => null} {...NO_FAMILY_PROPS} />);
+    renderWithTheme(<ItemList rows={[]} renderActions={() => null} {...NO_FAM} />);
 
     expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual([
       "Item",
@@ -57,7 +51,7 @@ describe("ItemList (spec 021 US2)", () => {
       <ItemList
         rows={[row("1", "Anchor switch 6A"), row("2", "Teflon Tape")]}
         renderActions={(listedRow) => <span>{`actions for ${listedRow.name}`}</span>}
-        {...NO_FAMILY_PROPS}
+        {...NO_FAM}
       />,
     );
 
@@ -67,24 +61,27 @@ describe("ItemList (spec 021 US2)", () => {
     expect(screen.getByText("actions for Teflon Tape")).toBeTruthy();
   });
 
-  it("draws a family as one row, and its grid under it while open (US3)", async () => {
-    const onToggleFamily = vi.fn();
-    renderWithTheme(
+  it("draws a family as one row, and renders its grid only while open (US3)", async () => {
+    const onToggle = vi.fn();
+    const grid = vi.fn((fam: IItemListFamilyRow) => <span>{`grid of ${fam.name}`}</span>);
+    const closed = (
+      <ItemList rows={[APEX]} renderActions={() => null} {...NO_FAM} renderGrid={grid} />
+    );
+    renderWithTheme(closed).unmount();
+    expect(grid).not.toHaveBeenCalled();
+    const open = (
       <ItemList
         rows={[row("1", "Anchor switch 6A"), APEX]}
         renderActions={() => null}
         openFamilyId="family-apex"
-        onToggleFamily={onToggleFamily}
-        renderGrid={(familyRow) => <span>{`grid of ${familyRow.name}`}</span>}
-      />,
+        onToggleFamily={onToggle}
+        renderGrid={grid}
+      />
     );
-
-    await userEvent.click(screen.getByTestId(FAMILY_ROW_TEST_IDS.toggleButton));
-
-    expect(screen.getByTestId(FAMILY_ROW_TEST_IDS.nameText).textContent).toBe(
-      "Apex Exterior Emulsion",
-    );
+    renderWithTheme(open);
+    await userEvent.click(screen.getByTestId(FAMILY.toggleButton));
+    expect(screen.getByTestId(FAMILY.nameText).textContent).toBe("Apex Exterior Emulsion");
     expect(screen.getByText("grid of Apex Exterior Emulsion")).toBeTruthy();
-    expect(onToggleFamily).toHaveBeenCalledWith("family-apex");
+    expect(onToggle).toHaveBeenCalledWith("family-apex");
   });
 });

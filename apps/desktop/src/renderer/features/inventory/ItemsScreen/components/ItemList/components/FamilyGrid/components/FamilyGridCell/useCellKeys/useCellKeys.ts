@@ -1,12 +1,10 @@
-import { useState, type KeyboardEvent } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
 import { ADJUST_KEY, HISTORY_KEY, MENU_KEY } from "../../../constants";
 import type { IItemActionHandlers } from "../../../../../../ItemActionsMenu";
 
-/**
- * A grid cell's keys (contracts/items-screen.md): A adjusts stock, H shows history, the menu key
- * opens the ⋯ menu. Enter is the button's own click (edit). With Ctrl, Cmd or Alt they do nothing.
- */
+/** Cell keys (A/H/Menu) and ⋯ menu props returning focus to the cell on close (FR-011). */
 export function useCellKeys(handlers: IItemActionHandlers) {
+  const cellRef = useRef<HTMLButtonElement>(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const actionByKey: Record<string, () => void> = {
     [ADJUST_KEY]: handlers.onAdjust,
@@ -22,5 +20,23 @@ export function useCellKeys(handlers: IItemActionHandlers) {
       action();
     }
   };
-  return { isMenuOpen, setIsMenuOpen, runKey };
+  const returnFocusToCell = (closeEvent: Event) => {
+    const canFocusCell =
+      cellRef.current !== null && document.querySelector("[role=dialog]") === null;
+    if (canFocusCell) {
+      closeEvent.preventDefault();
+      cellRef.current?.focus();
+    }
+  };
+  return {
+    cellRef,
+    runKey,
+    menuProps: {
+      isOpen: isMenuOpen,
+      onOpenChange: setIsMenuOpen,
+      onCloseAutoFocus: returnFocusToCell,
+      returnFocusRef: cellRef,
+      onMenuAdjust: handlers.onAdjust,
+    },
+  };
 }

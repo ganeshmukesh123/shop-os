@@ -1,4 +1,5 @@
-import { Table } from "@radix-ui/themes";
+import type { ReactNode } from "react";
+import { Button, DropdownMenu, Table } from "@radix-ui/themes";
 import userEvent from "@testing-library/user-event";
 import type { IItemListFamilyRow } from "@shopos/core";
 import { renderWithTheme } from "../../../../../../../../../tests/helpers/renderWithTheme";
@@ -24,13 +25,17 @@ const APEX: IItemListFamilyRow = {
   matchedVariantId: null,
 };
 
-function renderRow(row: IItemListFamilyRow, isOpen = false) {
+function renderRow(
+  row: IItemListFamilyRow,
+  isOpen = false,
+  children: ReactNode = <span>the grid</span>,
+) {
   const onToggle = vi.fn();
   renderWithTheme(
     <Table.Root>
       <Table.Body>
         <FamilyRow row={row} isOpen={isOpen} onToggle={onToggle}>
-          <span>the grid</span>
+          {children}
         </FamilyRow>
       </Table.Body>
     </Table.Root>,
@@ -48,17 +53,41 @@ describe("FamilyRow (spec 021 US3)", () => {
     expect(textOf(FAMILY_ROW_TEST_IDS.detailText)).toBe(
       "Family · 3 base paints × 2 pack sizes · 6 items",
     );
+    expect(screen.queryByTestId(FAMILY_ROW_TEST_IDS.warningText)).toBeNull();
     expect(textOf(FAMILY_ROW_TEST_IDS.priceText)).toBe("320.00 – 1,420.00");
     expect(textOf(FAMILY_ROW_TEST_IDS.stockText)).toBe("30 pcs");
   });
 
-  it("says how many items need correction, and that units are mixed", () => {
-    renderRow({ ...APEX, needsCorrectionCount: 1, stockMilli: null, unit: null });
+  it("shows one or several items needing correction in orange, and mixed units", () => {
+    const { unmount } = renderWithTheme(
+      <Table.Root>
+        <Table.Body>
+          <FamilyRow
+            row={{ ...APEX, needsCorrectionCount: 1, stockMilli: null, unit: null }}
+            isOpen={false}
+            onToggle={vi.fn()}
+          >
+            <span>the grid</span>
+          </FamilyRow>
+        </Table.Body>
+      </Table.Root>,
+    );
 
     expect(textOf(FAMILY_ROW_TEST_IDS.detailText)).toBe(
       "Family · 3 base paints × 2 pack sizes · 6 items · 1 needs correction",
     );
+    expect(
+      screen.getByTestId(FAMILY_ROW_TEST_IDS.warningText).getAttribute("data-accent-color"),
+    ).toBe("orange");
     expect(textOf(FAMILY_ROW_TEST_IDS.stockText)).toBe("mixed units");
+    unmount();
+
+    renderRow({ ...APEX, needsCorrectionCount: 2 });
+
+    expect(textOf(FAMILY_ROW_TEST_IDS.detailText)).toBe(
+      "Family · 3 base paints × 2 pack sizes · 6 items · 2 need correction",
+    );
+    expect(textOf(FAMILY_ROW_TEST_IDS.warningText)).toBe("2 need correction");
   });
 
   it("shows one price when every item costs the same", () => {
@@ -78,16 +107,18 @@ describe("FamilyRow (spec 021 US3)", () => {
     );
 
     expect(onToggle).toHaveBeenCalled();
-    expect(screen.queryByText("the grid")).toBeNull();
+    expect(screen.queryByTestId(FAMILY_ROW_TEST_IDS.gridCell)).toBeNull();
   });
 
-  it("shows the grid under the row when open, and its button says Close", () => {
+  it("shows the grid under the row when open, links aria-controls, and says Close", () => {
     renderRow(APEX, true);
 
-    expect(screen.getByText("the grid")).toBeTruthy();
-    expect(screen.getByTestId(FAMILY_ROW_TEST_IDS.toggleButton).getAttribute("aria-expanded")).toBe(
-      "true",
-    );
+    const toggleButton = screen.getByTestId(FAMILY_ROW_TEST_IDS.toggleButton);
+    const gridCell = screen.getByTestId(FAMILY_ROW_TEST_IDS.gridCell);
+
+    expect(gridCell.textContent).toBe("the grid");
+    expect(toggleButton.getAttribute("aria-expanded")).toBe("true");
+    expect(toggleButton.getAttribute("aria-controls")).toBe(gridCell.id);
     expect(screen.getByRole("button", { name: "Close Apex Exterior Emulsion" })).toBeTruthy();
   });
 
@@ -99,6 +130,30 @@ describe("FamilyRow (spec 021 US3)", () => {
     await userEvent.keyboard("{Escape}");
 
     expect(document.activeElement).toBe(screen.getByTestId(FAMILY_ROW_TEST_IDS.toggleButton));
+  });
+
+  it("leaves Esc to an open Radix menu inside the grid instead of jumping to ▸", async () => {
+    renderRow(
+      APEX,
+      true,
+      <DropdownMenu.Root>
+        <DropdownMenu.Trigger>
+          <Button>More actions for APX2 4 L</Button>
+        </DropdownMenu.Trigger>
+        <DropdownMenu.Content>
+          <DropdownMenu.Item>Edit</DropdownMenu.Item>
+        </DropdownMenu.Content>
+      </DropdownMenu.Root>,
+    );
+
+    const menuTrigger = screen.getByRole("button", { name: "More actions for APX2 4 L" });
+    await userEvent.click(menuTrigger);
+    expect(await screen.findByRole("menuitem", { name: "Edit" })).toBeTruthy();
+
+    await userEvent.keyboard("{Escape}");
+
+    expect(screen.queryByRole("menuitem", { name: "Edit" })).toBeNull();
+    expect(document.activeElement).not.toBe(screen.getByTestId(FAMILY_ROW_TEST_IDS.toggleButton));
   });
 
   it("offers Edit family, not yet usable (PR 5)", () => {
