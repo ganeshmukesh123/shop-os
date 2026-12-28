@@ -13,6 +13,3 @@ export const FAMILY_ITEMS_TABLE_TEST_IDS = {
   newBadge: "family-items-table-new-badge",
   rowErrorText: "family-items-table-row-error-text",
 } as const;
-
-/** HSN is at most 8 digits. */
-export const HSN_MAX_LENGTH = 8;

@@ -1,7 +1,7 @@
 import { Flex, Text, TextField } from "@radix-ui/themes";
 import { fillText } from "../../../../../shared/text/fillText";
 import { uiText } from "../../../../../shared/text/strings";
-import { attributeName } from "../../../FamilyForm/components/AxisPicker";
+import { attributeName } from "../../../shared/attributeName";
 import type { IAxisValueFieldsProps } from "./types";
 import { AXIS_VALUE_FIELDS_TEST_IDS as TEST_IDS } from "./constants";
 

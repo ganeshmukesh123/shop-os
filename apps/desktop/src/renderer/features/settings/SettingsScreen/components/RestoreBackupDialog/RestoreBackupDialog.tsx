@@ -47,14 +47,14 @@ export function RestoreBackupDialog({
         maxWidth={LAYOUT.restoreDialogWidth}
       >
         <AlertDialog.Title data-testid={TEST_IDS.titleHeading}>{text.title}</AlertDialog.Title>
-        <AlertDialog.Description data-testid={TEST_IDS.warningText} size="2">
+        <AlertDialog.Description data-testid={TEST_IDS.warningText} size="2" mb="3">
           {text.warning}
         </AlertDialog.Description>
-        <DialogScrollBody>
-          <Text as="div" size="2" mt="3">
+        <DialogScrollBody gap="3">
+          <Text as="div" size="2">
             {text.file}: <b data-testid={TEST_IDS.fileNameText}>{backupFileName}</b>
           </Text>
-          <Flex direction="column" gap="2" mt="3">
+          <Flex direction="column" gap="2">
             <Text as="div" size="2" weight="bold">
               <label htmlFor="restore-last-bill">{text.lastBill}</label>
             </Text>
@@ -94,45 +94,39 @@ export function RestoreBackupDialog({
             </Text>
           </Flex>
           {isPlanShown && (
-            <Flex mt="3">
-              <StatusMessage testId={TEST_IDS.planMessage} role="warning" label={text.planLabel}>
-                {planText}
-              </StatusMessage>
-            </Flex>
-          )}
-          {errorMessage && (
-            <Flex mt="3">
-              <StatusMessage
-                testId={TEST_IDS.errorMessage}
-                role="danger"
-                label={uiText.status.error}
-              >
-                {errorMessage}
-              </StatusMessage>
-            </Flex>
+            <StatusMessage testId={TEST_IDS.planMessage} role="warning" label={text.planLabel}>
+              {planText}
+            </StatusMessage>
           )}
         </DialogScrollBody>
-        <Flex gap="3" justify="end">
-          <AlertDialog.Cancel>
+        <Flex direction="column" gap="3">
+          {errorMessage && (
+            <StatusMessage testId={TEST_IDS.errorMessage} role="danger" label={uiText.status.error}>
+              {errorMessage}
+            </StatusMessage>
+          )}
+          <Flex gap="3" justify="end">
+            <AlertDialog.Cancel>
+              <Button
+                data-testid={TEST_IDS.cancelButton}
+                size="3"
+                variant="soft"
+                color="gray"
+                disabled={isBusy}
+              >
+                {text.cancel}
+              </Button>
+            </AlertDialog.Cancel>
             <Button
-              data-testid={TEST_IDS.cancelButton}
+              data-testid={TEST_IDS.restoreButton}
               size="3"
-              variant="soft"
-              color="gray"
-              disabled={isBusy}
+              color="red"
+              disabled={canRestore === false}
+              onClick={() => void onRestore()}
             >
-              {text.cancel}
+              {isRestoring ? text.busy : text.confirm}
             </Button>
-          </AlertDialog.Cancel>
-          <Button
-            data-testid={TEST_IDS.restoreButton}
-            size="3"
-            color="red"
-            disabled={canRestore === false}
-            onClick={() => void onRestore()}
-          >
-            {isRestoring ? text.busy : text.confirm}
-          </Button>
+          </Flex>
         </Flex>
       </AlertDialog.Content>
     </AlertDialog.Root>

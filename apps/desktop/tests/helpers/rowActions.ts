@@ -1,5 +1,5 @@
 import userEvent from "@testing-library/user-event";
-import { ITEM_ROW_ACTIONS_TEST_IDS } from "../../src/renderer/features/inventory/ItemsScreen/components/ItemRowActions/constants";
+import { ITEM_ACTIONS_MENU_TEST_IDS } from "../../src/renderer/features/inventory/ItemsScreen/components/ItemActionsMenu/constants";
 import { screen, within } from "./testIdQueries";
 
 /**
@@ -8,8 +8,8 @@ import { screen, within } from "./testIdQueries";
  * the whole screen.
  */
 export async function chooseRowAction(row: HTMLElement, actionName: string): Promise<void> {
-  await userEvent.click(within(row).getByTestId(ITEM_ROW_ACTIONS_TEST_IDS.moreButton));
+  await userEvent.click(within(row).getByTestId(ITEM_ACTIONS_MENU_TEST_IDS.moreButton));
   await userEvent.click(
-    await screen.findByTestIdWithText(ITEM_ROW_ACTIONS_TEST_IDS.menuItem, actionName),
+    await screen.findByTestIdWithText(ITEM_ACTIONS_MENU_TEST_IDS.menuItem, actionName),
   );
 }

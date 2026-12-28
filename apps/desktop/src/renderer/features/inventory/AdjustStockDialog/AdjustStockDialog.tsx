@@ -107,30 +107,32 @@ export function AdjustStockDialog({
               onChange={(changeEvent) => setNote(changeEvent.target.value)}
             />
           </label>
+        </DialogScrollBody>
+        <Flex direction="column" gap="3">
           {error && (
             <StatusMessage testId={TEST_IDS.errorMessage} role="danger" label={uiText.status.error}>
               {error}
             </StatusMessage>
           )}
-        </DialogScrollBody>
-        <Flex gap="3" justify="end">
-          <Button
-            data-testid={TEST_IDS.cancelButton}
-            variant="soft"
-            color="gray"
-            size="3"
-            onClick={onClose}
-          >
-            {uiText.form.cancel}
-          </Button>
-          <Button
-            data-testid={TEST_IDS.saveButton}
-            size="3"
-            onClick={() => void save()}
-            loading={busy}
-          >
-            {uiText.adjust.save}
-          </Button>
+          <Flex gap="3" justify="end">
+            <Button
+              data-testid={TEST_IDS.cancelButton}
+              variant="soft"
+              color="gray"
+              size="3"
+              onClick={onClose}
+            >
+              {uiText.form.cancel}
+            </Button>
+            <Button
+              data-testid={TEST_IDS.saveButton}
+              size="3"
+              onClick={() => void save()}
+              loading={busy}
+            >
+              {uiText.adjust.save}
+            </Button>
+          </Flex>
         </Flex>
       </Dialog.Content>
     </Dialog.Root>

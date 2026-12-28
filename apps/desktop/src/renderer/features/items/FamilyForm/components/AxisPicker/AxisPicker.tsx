@@ -3,7 +3,7 @@ import { AXIS_KEYS } from "@shopos/core";
 import { StatusMessage } from "../../../../../shared/components/StatusMessage";
 import { fillText } from "../../../../../shared/text/fillText";
 import { uiText } from "../../../../../shared/text/strings";
-import { attributeName } from "./attributeName";
+import { attributeName } from "../../../shared/attributeName";
 import type { IAxisPickerProps } from "./types";
 import { AXIS_PICKER_TEST_IDS as TEST_IDS } from "./constants";
 

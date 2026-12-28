@@ -1,16 +1,19 @@
 import userEvent from "@testing-library/user-event";
-import { DIALOG_SCROLL_BODY_TEST_IDS } from "../../../shared/components/DialogScrollBody/constants";
 import type { FamiliesAddVariantsInput, IFamilyDetail, IVariant } from "@shopos/core";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
-import { uiText } from "../../../shared/text/strings";
-import { AddVariantsForm } from "./AddVariantsForm";
+import { screen, within } from "../../../../../tests/helpers/testIdQueries";
 import { buildVariant } from "../../../../../tests/helpers/variantFixtures";
+import {
+  DIALOG_FIXED_ENDS_CLASS,
+  DIALOG_SCROLL_BODY_TEST_IDS,
+} from "../../../shared/components/DialogScrollBody/constants";
+import { uiText } from "../../../shared/text/strings";
+import { PREVIEW_ROW_TEST_IDS } from "../VariantPreview/components/PreviewRow/constants";
 import { AXIS_VALUE_FIELDS_TEST_IDS } from "./components/AxisValueFields/constants";
 import { VALUES_STEP_TEST_IDS } from "./components/ValuesStep/constants";
-import { PREVIEW_ROW_TEST_IDS } from "../VariantPreview/components/PreviewRow/constants";
 import { ADD_VARIANTS_FORM_TEST_IDS } from "./constants";
-import { screen, within } from "../../../../../tests/helpers/testIdQueries";
+import { AddVariantsForm } from "./AddVariantsForm";
 
 /**
  * Spec 002 T099 (OD-10): Add variants on an existing family. The values it has are prefilled; only
@@ -45,6 +48,7 @@ const PIPES = [
 ];
 
 function renderForm(detail: IFamilyDetail) {
+  const onClose = vi.fn();
   const onSaved = vi.fn();
   const fake = installFakeShopos({
     "families.get": () => detail,
@@ -59,8 +63,8 @@ function renderForm(detail: IFamilyDetail) {
       variants: input.variants.map((variant) => buildVariant({ axes: variant.axes })),
     }),
   });
-  renderWithTheme(<AddVariantsForm familyId="family-pipe" onClose={vi.fn()} onSaved={onSaved} />);
-  return { fake, onSaved };
+  renderWithTheme(<AddVariantsForm familyId="family-pipe" onClose={onClose} onSaved={onSaved} />);
+  return { fake, onClose, onSaved };
 }
 
 const valuesBox = () => screen.findByTestId(AXIS_VALUE_FIELDS_TEST_IDS.valuesInput);
@@ -181,12 +185,23 @@ describe("AddVariantsForm (spec 002 T099)", () => {
     ).toBeNull();
   });
 
-  it("scrolls only its body: the title and Close stay in place", async () => {
-    renderForm(detailOf(["size"], PIPES));
+  it("scrolls only its body: the title, errors, and Close stay in place", async () => {
+    const { onClose } = renderForm(detailOf(["size"], PIPES));
     await valuesBox();
 
+    expect(screen.getByTestId(ADD_VARIANTS_FORM_TEST_IDS.dialog).className).toContain(
+      DIALOG_FIXED_ENDS_CLASS,
+    );
     const body = screen.getByTestId(DIALOG_SCROLL_BODY_TEST_IDS.body);
     expect(body.contains(await valuesBox())).toBe(true);
+    expect(body.contains(screen.getByRole("heading", { name: /Add variants/ }))).toBe(false);
     expect(body.contains(screen.getByTestId(ADD_VARIANTS_FORM_TEST_IDS.closeButton))).toBe(false);
+
+    await userEvent.click(screen.getByTestId(ADD_VARIANTS_FORM_TEST_IDS.addVariantsButton));
+    expect(body.contains(await screen.findByTestId(ADD_VARIANTS_FORM_TEST_IDS.errorMessage))).toBe(
+      false,
+    );
+    await userEvent.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledOnce();
   });
 });
