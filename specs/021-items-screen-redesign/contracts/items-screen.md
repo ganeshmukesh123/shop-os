@@ -23,7 +23,7 @@ What the screen promises: what each part shows, its keys, the words it uses, and
 | family line | "Family · {axes} · {count} items", axes joined as "3 base paints × 2 sizes" |
 | mixed | "mixed units" |
 | price change | "was {price}" |
-| summary | "{n} price changed", "{n} deactivated", "{n} reactivated", "{n} new", joined by " · " |
+| summary | "1 price changed" or "{n} prices changed", "{n} deactivated", "{n} reactivated", "{n} new", "1 other change" or "{n} other changes", joined by " · "; "No changes yet" when none |
 | lock reason | "Items already have stock and bills in {unit}." / "Set when the family was made." |
 | discard | "Discard your changes to {family}?" |
 

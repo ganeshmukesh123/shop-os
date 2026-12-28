@@ -1,5 +1,5 @@
 import type { IFamilyEditSummary } from "@shopos/core";
-import { isFormChanged, summaryOf } from "../../editFamilyDraft";
+import { isFormChanged, readForm, summaryOf } from "../../editFamilyDraft";
 import {
   setItem,
   setNewRow,
@@ -62,13 +62,15 @@ export function useEditFamily(familyId: string, onSaved: () => void) {
     detail,
     form,
     isDirty: isRead && isFormChanged(initialForm, form),
+    hasProblems: isRead && readForm(form, detail).problems.length > 0,
+    hasUnpreviewedNewValues: combinations.hasUnpreviewedNewValues,
     summary: isRead ? summaryOf(form, detail) : NO_CHANGES,
     problems: saving.problems,
     errorText: saving.errorText ?? loaded.loadError,
     isBusy: saving.isBusy,
     isNoneNew: combinations.isNoneNew,
     showCombinations: combinations.showCombinations,
-    save: saving.save,
+    save: () => saving.save(combinations.hasUnpreviewedNewValues),
     ...fieldSetters(loaded.updateForm),
   };
 }

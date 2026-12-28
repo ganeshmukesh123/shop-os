@@ -3,6 +3,7 @@ import type { ErrorCode } from "@shopos/core";
 /** The Edit family form (spec 021 US4, contracts/items-screen.md Words). */
 export const editFamilyText = {
   title: "Edit family: {name}",
+  titleEmpty: "Edit family",
   description: "Change prices, HSN codes and which items are sold, or add new values.",
   loading: "Reading the family…",
   kind: "Kind",
@@ -24,6 +25,7 @@ export const editFamilyText = {
   newValues: "Add {attribute} values",
   newValuesHint: "Separate values with commas",
   showCombinations: "Show combinations",
+  showCombinationsFirst: "Press Show combinations to add these values",
   noneNew: "These values make no new items.",
   columns: {
     active: "Active",

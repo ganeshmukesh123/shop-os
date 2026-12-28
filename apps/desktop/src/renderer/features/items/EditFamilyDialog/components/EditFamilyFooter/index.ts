@@ -1,0 +1,1 @@
+export { EditFamilyFooter } from "./EditFamilyFooter";
