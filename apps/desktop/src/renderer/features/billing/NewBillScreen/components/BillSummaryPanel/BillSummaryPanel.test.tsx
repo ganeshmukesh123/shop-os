@@ -1,3 +1,4 @@
+import { cleanup } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   evaluateDraft,
@@ -5,6 +6,7 @@ import {
   type IDraftBill,
   type IDraftLine,
 } from "@shopos/core";
+import { errorSaidFor } from "../../../../../../../tests/helpers/errorSaidFor";
 import { renderWithTheme } from "../../../../../../../tests/helpers/renderWithTheme";
 import { emptyForm, type IBillForm } from "../../../billForm";
 import { BillSummaryPanel } from "./BillSummaryPanel";
@@ -150,5 +152,25 @@ describe("BillSummaryPanel", () => {
 
     expect(callbacks.onFormChange).toHaveBeenCalledWith({ customerName: "A" });
     expect(callbacks.onDraftChange).toHaveBeenCalledWith({ billDisc: "5" });
+  });
+});
+
+describe("BillSummaryPanel marks the bill discount box that is wrong (issue 269)", () => {
+  const discountBox = () => screen.getByTestId(BILL_SUMMARY_PANEL_TEST_IDS.billDiscountInput);
+
+  it("marks the box and points it at the message when the discount cannot be read", () => {
+    renderPanel(buildForm({ billDisc: "abc" }));
+
+    expect(errorSaidFor(discountBox())).toContain("Enter the bill discount in rupees");
+  });
+
+  it("marks nothing for a good discount, nor when only a line needs fixing", () => {
+    renderPanel(buildForm({ billDisc: "10" }));
+    expect(discountBox().getAttribute("aria-invalid")).toBeNull();
+
+    cleanup();
+    renderPanel(buildForm({ lines: [{ ...PIPE_LINE, qty: "0" }] }));
+
+    expect(discountBox().getAttribute("aria-invalid")).toBeNull();
   });
 });

@@ -1,8 +1,14 @@
-import { forwardRef } from "react";
+import { forwardRef, useId } from "react";
 import { Box, Button, Flex, SegmentedControl, Table, Text, TextField } from "@radix-ui/themes";
-import { formatRupees, type IDraftLine, type IDraftLineResult } from "@shopos/core";
+import {
+  formatRupees,
+  type DraftLineField,
+  type IDraftLine,
+  type IDraftLineResult,
+} from "@shopos/core";
 import { LAYOUT } from "../../../shared/constants/layout";
 import { StatusMessage } from "../../../shared/components/StatusMessage/StatusMessage";
+import { invalidFieldProps } from "../../../shared/forms/invalidFieldProps";
 import { uiText } from "../../../shared/text/strings";
 import { LineUnitCell } from "./components/LineUnitCell";
 import { BILL_LINE_ROW_TEST_IDS as TEST_IDS } from "./constants";
@@ -20,6 +26,9 @@ export const BillLineRow = forwardRef<HTMLInputElement, IProps>(function BillLin
   { line, result, onChange, onRemove, onEnterQty },
   qtyRef,
 ) {
+  const errorId = useId();
+  const marksOf = (field: DraftLineField) =>
+    invalidFieldProps(result.errorField === field, errorId);
   return (
     <>
       <Table.Row align="center">
@@ -41,6 +50,7 @@ export const BillLineRow = forwardRef<HTMLInputElement, IProps>(function BillLin
             aria-label={`${uiText.bill.qty} ${line.name}`}
             value={line.qty}
             placeholder={uiText.placeholders.bill.qty}
+            {...marksOf("qty")}
             onFocus={(focusEvent) => focusEvent.target.select()}
             onChange={(changeEvent) => onChange({ qty: changeEvent.target.value })}
             onKeyDown={(keyboardEvent) => keyboardEvent.key === "Enter" && onEnterQty()}
@@ -54,6 +64,7 @@ export const BillLineRow = forwardRef<HTMLInputElement, IProps>(function BillLin
             aria-label={`${uiText.bill.rate} ${line.name}`}
             value={line.rate}
             placeholder={uiText.placeholders.bill.rate}
+            {...marksOf("rate")}
             onFocus={(focusEvent) => focusEvent.target.select()}
             onChange={(changeEvent) => onChange({ rate: changeEvent.target.value })}
           />
@@ -68,6 +79,7 @@ export const BillLineRow = forwardRef<HTMLInputElement, IProps>(function BillLin
                 aria-label={`${uiText.bill.discount} ${line.name}`}
                 value={line.disc}
                 placeholder={uiText.placeholders.bill.discount}
+                {...marksOf("discount")}
                 onChange={(changeEvent) => onChange({ disc: changeEvent.target.value })}
               />
             </Box>
@@ -107,7 +119,12 @@ export const BillLineRow = forwardRef<HTMLInputElement, IProps>(function BillLin
       {result.error && (
         <Table.Row>
           <Table.Cell colSpan={6}>
-            <StatusMessage testId={TEST_IDS.errorMessage} role="danger" label={uiText.status.error}>
+            <StatusMessage
+              id={errorId}
+              testId={TEST_IDS.errorMessage}
+              role="danger"
+              label={uiText.status.error}
+            >
               {line.name}: {result.error}
             </StatusMessage>
           </Table.Cell>
