@@ -1,11 +1,11 @@
-import type { Connection } from "../db/connection";
-import type { Ctx } from "../db/seed";
+import type { IConnection } from "../db/connection";
+import type { ICtx } from "../db/seed";
 import type { BackupService } from "../services/BackupService";
 
 /** What the running app holds between start-up, the backup timer, restore and quit. */
 export interface IAppState {
-  connection: Connection | null;
-  context: Ctx | null;
+  connection: IConnection | null;
+  context: ICtx | null;
   backup: BackupService | null;
   backupTimer: NodeJS.Timeout | null;
   isQuitting: boolean;

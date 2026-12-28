@@ -1,0 +1,1 @@
+export { useMenuCollapsed } from "./useMenuCollapsed";

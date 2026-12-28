@@ -1,7 +1,7 @@
 import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import type { Handle } from "../../db/connection";
 import { nowMs } from "../../db/ids";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 import { itemBarcode, itemSearchName } from "../../db/variantDetailSchema";
 import type { IMovedBarcode, IMovedSearchName, MovedCodeRow } from "./types";
 
@@ -11,7 +11,7 @@ const sameName = (first: string, second: string) => first.toLowerCase() === seco
 export class VariantCodesRepository {
   constructor(
     private readonly databaseHandle: Handle,
-    private readonly ctx: Ctx,
+    private readonly ctx: ICtx,
   ) {}
 
   /**

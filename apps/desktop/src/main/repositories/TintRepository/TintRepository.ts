@@ -2,18 +2,25 @@ import { and, asc, desc, eq, inArray, max, or, sql } from "drizzle-orm";
 import type { ITintFormula, ITintFormulaLine, ITintShade } from "@shopos/core";
 import type { Handle } from "../../db/connection";
 import { newId, nowMs } from "../../db/ids";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
+import { itemVariant } from "../../db/itemSchema";
 import { tintFormula, tintFormulaLine, tintShade, tintShadePrice } from "../../db/tintSchema";
 
 const SHADE_SEARCH_LIMIT = 50;
 
 export type INewShade = Omit<ITintShade, "id">;
 
+export interface IShadePrice {
+  baseVariantId: string;
+  pricePaise: number;
+  mergedIntoId: string | null;
+}
+
 /** Shades, versioned formulas and tint charges (spec 002 T060, research D11). */
 export class TintRepository {
   constructor(
     private readonly databaseHandle: Handle,
-    private readonly ctx: Ctx,
+    private readonly ctx: ICtx,
   ) {}
 
   private rowBase() {
@@ -168,13 +175,15 @@ export class TintRepository {
   }
 
   /** Every loaded price of a shade, one per base can, most recently saved first (FR-015). */
-  shadePrices(shadeId: string): { baseVariantId: string; pricePaise: number }[] {
+  shadePrices(shadeId: string): IShadePrice[] {
     return this.databaseHandle
       .select({
         baseVariantId: tintShadePrice.baseVariantId,
         pricePaise: tintShadePrice.pricePaise,
+        mergedIntoId: itemVariant.mergedIntoId,
       })
       .from(tintShadePrice)
+      .innerJoin(itemVariant, eq(itemVariant.id, tintShadePrice.baseVariantId))
       .where(and(eq(tintShadePrice.shadeId, shadeId), eq(tintShadePrice.shopId, this.ctx.shopId)))
       .orderBy(desc(tintShadePrice.updatedAt), desc(tintShadePrice.id))
       .all();

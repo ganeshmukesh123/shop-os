@@ -6,6 +6,7 @@ import { uiText } from "../../../../../shared/text/strings";
 import { isEmptyForm } from "../../../billForm";
 import { RoundOffLine } from "../../../RoundOffLine/RoundOffLine";
 import type { IBillSummaryPanelProps } from "./types";
+import { BILL_SUMMARY_PANEL_TEST_IDS as TEST_IDS } from "./constants";
 
 /** Customer, payment, discount, the totals, and the Clear and Save buttons. */
 export function BillSummaryPanel({
@@ -26,6 +27,7 @@ export function BillSummaryPanel({
             {uiText.bill.customerName}
           </Text>
           <TextField.Root
+            data-testid={TEST_IDS.customerNameInput}
             size="3"
             maxLength={80}
             value={form.customerName}
@@ -43,10 +45,18 @@ export function BillSummaryPanel({
               onFormChange({ paymentMode: selectedPaymentMode as PaymentMode })
             }
           >
-            <Select.Trigger aria-labelledby="pay-label" className="shopos-payment-select" />
+            <Select.Trigger
+              data-testid={TEST_IDS.paymentSelect}
+              aria-labelledby="pay-label"
+              className="shopos-payment-select"
+            />
             <Select.Content>
               {PAYMENT_MODES.map((paymentMode) => (
-                <Select.Item key={paymentMode} value={paymentMode}>
+                <Select.Item
+                  data-testid={TEST_IDS.paymentOption}
+                  key={paymentMode}
+                  value={paymentMode}
+                >
                   {uiText.payment[paymentMode]}
                 </Select.Item>
               ))}
@@ -55,8 +65,9 @@ export function BillSummaryPanel({
         </div>
       </Flex>
       <Flex direction="column" gap="2" align="end" minWidth={LAYOUT.formColumnMinWidth}>
-        <Text>
-          {uiText.bill.total}: <b>{formatRupees(evaluation.linesTotalPaise)}</b>
+        <Text data-testid={TEST_IDS.linesTotalText}>
+          {uiText.bill.total}:{" "}
+          <b data-testid={TEST_IDS.linesTotalAmount}>{formatRupees(evaluation.linesTotalPaise)}</b>
         </Text>
         <Flex gap="2" align="center">
           <Text size="2" weight="bold">
@@ -64,6 +75,7 @@ export function BillSummaryPanel({
           </Text>
           <Box width={LAYOUT.discountFieldWidth}>
             <TextField.Root
+              data-testid={TEST_IDS.billDiscountInput}
               size="3"
               inputMode="decimal"
               aria-label={uiText.bill.billDiscount}
@@ -73,6 +85,7 @@ export function BillSummaryPanel({
             />
           </Box>
           <SegmentedControl.Root
+            data-testid={TEST_IDS.billDiscountModeGroup}
             size="2"
             value={form.draft.billDiscMode}
             onValueChange={(selectedDiscountMode) =>
@@ -81,14 +94,18 @@ export function BillSummaryPanel({
             aria-label={uiText.bill.billDiscountType}
           >
             <SegmentedControl.Item value="rupees">₹</SegmentedControl.Item>
-            <SegmentedControl.Item value="percent">%</SegmentedControl.Item>
+            <SegmentedControl.Item data-testid={TEST_IDS.percentDiscountOption} value="percent">
+              %
+            </SegmentedControl.Item>
           </SegmentedControl.Root>
         </Flex>
         {evaluation.billDiscountPaise > 0 && (
-          <Text>-{formatRupees(evaluation.billDiscountPaise)}</Text>
+          <Text data-testid={TEST_IDS.billDiscountText}>
+            -{formatRupees(evaluation.billDiscountPaise)}
+          </Text>
         )}
         <RoundOffLine roundOffPaise={roundedTotal.roundOffPaise} />
-        <Text size="7" weight="bold" aria-live="polite">
+        <Text data-testid={TEST_IDS.grandTotalText} size="7" weight="bold" aria-live="polite">
           {uiText.bill.grandTotal}: {formatRupees(roundedTotal.roundedTotalPaise)}
         </Text>
         {evaluation.errors
@@ -96,12 +113,18 @@ export function BillSummaryPanel({
             (errorMessage) => !errorMessage.startsWith("Fix") && !errorMessage.startsWith("Add"),
           )
           .map((errorMessage) => (
-            <StatusMessage key={errorMessage} role="danger" label={uiText.status.error}>
+            <StatusMessage
+              testId={TEST_IDS.errorMessage}
+              key={errorMessage}
+              role="danger"
+              label={uiText.status.error}
+            >
               {errorMessage}
             </StatusMessage>
           ))}
         <Flex gap="3">
           <Button
+            data-testid={TEST_IDS.clearButton}
             size="3"
             variant="soft"
             color="gray"
@@ -110,7 +133,13 @@ export function BillSummaryPanel({
           >
             {uiText.bill.clear}
           </Button>
-          <Button size="4" onClick={onSave} loading={isSaving} disabled={!evaluation.valid}>
+          <Button
+            data-testid={TEST_IDS.saveButton}
+            size="4"
+            onClick={onSave}
+            loading={isSaving}
+            disabled={!evaluation.valid}
+          >
             {uiText.bill.save} {uiText.bill.saveShortcut}
           </Button>
         </Flex>

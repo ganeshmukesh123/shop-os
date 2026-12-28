@@ -2,12 +2,12 @@ import { BillingService } from "../../src/main/services/BillingService";
 import { InventoryService } from "../../src/main/services/InventoryService";
 import { SettingsService } from "../../src/main/services/SettingsService";
 import { buildHandlersFixture } from "../helpers/handlersFixture";
-import { createTestDb, type TestDb } from "../helpers/testDb";
+import { createTestDb, type ITestDb } from "../helpers/testDb";
 
 const BILLED_AT = new Date(Date.UTC(2026, 10, 16, 9, 30)); // 15:00 in India
 const ONE_HOUR_MS = 3_600_000;
 
-let testDb: TestDb;
+let testDb: ITestDb;
 let settings: SettingsService;
 
 beforeEach(() => {

@@ -60,7 +60,9 @@ window opens  <-----------------------------------+
 ## The walk
 
 Screens: `Ctrl/Cmd` + `1` Items, `2` New bill, `3` Settings, `4` Bills,
-`5` Tinting (W2). Follow the order below: later steps rely on earlier ones, and
+`5` Tinting (W2). `Ctrl/Cmd+B`, or the arrows at the foot of the menu, fold
+the menu to a rail of symbols (hover one for its name) and back; quit and
+start again, and it opens as you left it (spec 019). Follow the order below: later steps rely on earlier ones, and
 the merge in step 4 removes the shared barcode of step 2.
 
 ### 1. Recover the unsaved bill (W1, W11)
@@ -103,31 +105,38 @@ try **Print**, **Save PDF** and **New bill**.
 4. Open 000002, **Cancel bill**, give a reason. The stock comes back, the bill
    stays in the list and its number is not used again.
 
-### 4. Items and stock (W3 to W7, W26, W27, W31 to W34, W40 to W42)
+### 4. Items and stock (W3 to W7, W26, W27, W31 to W34, W40 to W44)
 
 `Ctrl/Cmd+1`.
 
 | Try              | Do                                                  | Expect                                      |
 | ---------------- | --------------------------------------------------- | ------------------------------------------- |
-| Needs correction | tick the box                                        | Putty Knife, at -1                          |
-| Inactive         | tick **Show inactive**                              | Tube Light 40W; **Reactivate** it           |
+| Needs correction | the **Needs correction** tile                       | Putty Knife, at -1; the side menu agrees    |
+| Inactive         | the **Inactive** tile                               | Tube Light 40W; **⋯** → **Reactivate**      |
 | Add item         | **Add item**: `Hose Clamp`, pcs, ₹25, opening 50    | appears in the list                         |
 | Duplicate name   | **Add item** named `Primer 1L`                      | refused; the existing item is shown         |
-| Edit             | change Teflon Tape to ₹18                           | new bills use ₹18; old bills keep ₹15       |
+| Edit             | **⋯** → **Edit** on Teflon Tape, ₹18                | new bills use ₹18; old bills keep ₹15       |
 | Adjust stock     | Putty Knife, **Set stock to** 20, note              | warning clears                              |
-| History          | **History** on LED Bulb 9W                          | opening, receipt, sales                     |
-| Names and codes  | add a search name to Padlock 50mm                   | New bill finds it                           |
-| Units            | **Units** on a House Wire variant                   | roll = 90 m                                 |
-| Add variants     | **Add variants** on a PVC Pipe row                  | add a new size                              |
-| New family       | **New family**                                      | axes, preview, opening stock                |
-| Data issues      | **Data issues**                                     | one open "Shared barcode"                   |
-| Merge            | **Merge** on `Anchor switch 6 A` into the 6A switch | stock moves to the item you keep            |
-| Reverse a merge  | **Merge log**, **Reverse**, reason                  | both items back (allowed for 30 days)       |
-| Labels           | **Labels**: add items, **Export PDF**               | a label sheet                               |
+| History          | **⋯** → **History** on LED Bulb 9W                  | opening, receipt, sales                     |
+| Names and codes  | **⋯** → **Names and codes** on Padlock 50mm         | New bill finds it                           |
+| Units            | **⋯** → **Units** on a House Wire variant           | roll = 90 m                                 |
+| By family        | the list as it opens                                | PVC Pipe is one row: "Family · … · items"   |
+| Open a family    | **▸** on PVC Pipe                                   | its grid; "None" where no item was made     |
+| Cell actions     | click a cell; right-click → **History**             | Edit, then History of that item             |
+| After a save     | right-click a cell → **Adjust stock**, add 5, Save  | PVC Pipe still open, the cell shows +5      |
+| Flat list        | **Flat list** next to the search; restart the app   | one row per item; still Flat list           |
+| Edit family      | **Edit family** on Apex: a price, untick one, `10 L` | footer counts it; **Save changes**; grid shows 10 L |
+| Discard question | in Edit family change a price, press **Esc**        | asks "Discard your changes to …?"           |
+| Add variants     | right-click a PVC Pipe cell → **Add variants**      | add a new size                              |
+| New family       | **More** → **New family**                           | axes, preview, opening stock                |
+| Data issues      | **More** → **Data issues**                          | one open "Shared barcode"                   |
+| Merge            | **⋯** → **Merge** on `Anchor switch 6 A`, keep 6A   | stock moves to the item you keep            |
+| Reverse a merge  | **More** → **Merge log**, **Reverse**, reason       | both items back (allowed for 30 days)       |
+| Labels           | **More** → **Labels**: add items, **Export PDF**    | a label sheet                               |
 
 ### 5. Import a file (W38)
 
-On Items, **Import**, kind **Items**, and choose a `.csv` with this text:
+On Items, **More** → **Import**, kind **Items**, and choose a `.csv` with this text:
 
 ```
 Family,Unit,Price,Opening stock,Category

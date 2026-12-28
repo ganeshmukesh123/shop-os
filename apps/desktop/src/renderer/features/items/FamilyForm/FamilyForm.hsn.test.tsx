@@ -1,10 +1,14 @@
-import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { FamiliesCreateInput, IUnit } from "@shopos/core";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { uiText } from "../../../shared/text/strings";
 import { FamilyForm } from "./FamilyForm";
+import { FAMILY_HEADER_FIELDS_TEST_IDS } from "./components/FamilyHeaderFields/constants";
+import { AXIS_PICKER_TEST_IDS } from "./components/AxisPicker/constants";
+import { FAMILY_FORM_TEST_IDS } from "./constants";
+import { PREVIEW_ROW_TEST_IDS } from "../VariantPreview/components/PreviewRow/constants";
+import { screen } from "../../../../../tests/helpers/testIdQueries";
 
 /** Spec 002 T090 (OD-5): an HSN per kept variant in the family form. */
 const UNITS: IUnit[] = [{ code: "pcs", label: "Pieces", dimension: "count", allowDecimal: false }];
@@ -36,18 +40,45 @@ function renderForm() {
 }
 
 async function fillWithHsn(hsn: string) {
-  await userEvent.type(screen.getByRole("textbox", { name: uiText.family.name }), "PVC Pipe");
-  await userEvent.click(screen.getByRole("combobox", { name: uiText.family.unit }));
-  await userEvent.click(await screen.findByRole("option", { name: "Pieces" }));
-  await userEvent.click(screen.getByRole("checkbox", { name: /^Size$/ }));
   await userEvent.type(
-    screen.getByRole("textbox", { name: "Values for Size, separated by commas" }),
-    "1 in",
+    screen.getByTestId(FAMILY_HEADER_FIELDS_TEST_IDS.familyNameInput),
+    "PVC Pipe",
   );
-  await userEvent.click(screen.getByRole("button", { name: uiText.family.preview }));
-  await userEvent.type(await screen.findByRole("textbox", { name: "Price (₹) for 1 in" }), "120");
-  await userEvent.type(screen.getByRole("textbox", { name: "HSN for 1 in" }), hsn);
-  await userEvent.click(screen.getByRole("button", { name: uiText.family.save }));
+  await userEvent.click(
+    screen.getByTestIdWithRole(FAMILY_HEADER_FIELDS_TEST_IDS.select, {
+      role: "combobox",
+      name: uiText.family.unit,
+    }),
+  );
+  await userEvent.click(
+    await screen.findByTestIdWithRole(FAMILY_HEADER_FIELDS_TEST_IDS.option, {
+      role: "option",
+      name: "Pieces",
+    }),
+  );
+  await userEvent.click(
+    screen.getByTestIdWithRole(AXIS_PICKER_TEST_IDS.axisCheckbox, {
+      role: "checkbox",
+      name: /^Size$/,
+    }),
+  );
+  await userEvent.type(screen.getByTestId(AXIS_PICKER_TEST_IDS.valuesInput), "1 in");
+  await userEvent.click(screen.getByTestId(FAMILY_FORM_TEST_IDS.showCombinationsButton));
+  await userEvent.type(
+    await screen.findByTestIdWithRole(PREVIEW_ROW_TEST_IDS.input, {
+      role: "textbox",
+      name: "Price (₹) for 1 in",
+    }),
+    "120",
+  );
+  await userEvent.type(
+    screen.getByTestIdWithRole(PREVIEW_ROW_TEST_IDS.input, {
+      role: "textbox",
+      name: "HSN for 1 in",
+    }),
+    hsn,
+  );
+  await userEvent.click(screen.getByTestId(FAMILY_FORM_TEST_IDS.saveFamilyButton));
 }
 
 const createCalls = (fake: ReturnType<typeof renderForm>) =>
@@ -69,7 +100,12 @@ describe("FamilyForm HSN (spec 002 T090)", () => {
 
     await fillWithHsn("39");
 
-    expect(await screen.findByText(new RegExp(uiText.family.hsnInvalid))).toBeTruthy();
+    expect(
+      await screen.findByTestIdWithText(
+        FAMILY_FORM_TEST_IDS.errorMessage,
+        new RegExp(uiText.family.hsnInvalid),
+      ),
+    ).toBeTruthy();
     expect(createCalls(fake)).toEqual([]);
   });
 });

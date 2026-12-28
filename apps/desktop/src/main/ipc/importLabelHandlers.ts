@@ -6,12 +6,12 @@ import {
   type IImportLabelCommandMap,
 } from "@shopos/core";
 import { cmd, none } from "./command";
-import type { Handlers, Services, Shell } from "./handlers";
+import type { Handlers, IServices, IShell } from "./handlers";
 
 /** import.* and labels.* (spec 002 T078); the file dialog goes through the injected shell. */
 export function createImportLabelHandlers(
-  { imports, labels }: Services,
-  shell: Shell,
+  { imports, labels }: IServices,
+  shell: IShell,
 ): Pick<Handlers, keyof IImportLabelCommandMap> {
   return {
     "import.pickFile": cmd<"import.pickFile">(none(), async () => ({

@@ -5,13 +5,14 @@ import {
   type ITintResolved,
   type ITintShade,
   type IVariant,
-  type Item,
+  type IItem,
 } from "@shopos/core";
+import { fillText } from "../../../shared/text/fillText";
 import { uiText } from "../../../shared/text/strings";
 import type { ITintedPick } from "../NewBillScreen/hooks/useBillForm/types";
 
 /** A base can as the bill form's Item. */
-export const variantAsItem = (variant: IVariant): Item => ({
+export const variantAsItem = (variant: IVariant): IItem => ({
   id: variant.id,
   name: variant.displayName,
   unit: variant.baseUom,
@@ -28,11 +29,12 @@ export function priceText(resolved: ITintResolved): string {
   const text = uiText.bill.tintPicker;
   const total = formatRupees(resolved.unitPricePaise);
   return resolved.chargePaise > 0
-    ? text.withCharge
-        .replace("{base}", formatRupees(resolved.unitPricePaise - resolved.chargePaise))
-        .replace("{charge}", formatRupees(resolved.chargePaise))
-        .replace("{total}", total)
-    : text.shadePrice.replace("{total}", total);
+    ? fillText(text.withCharge, {
+        base: formatRupees(resolved.unitPricePaise - resolved.chargePaise),
+        charge: formatRupees(resolved.chargePaise),
+        total,
+      })
+    : fillText(text.shadePrice, { total });
 }
 
 /** The words under the bill line: "Sky Blue: Blue 12.5 ml, Black 0.75 ml". */
@@ -46,7 +48,7 @@ export function pickOf(
   can: IVariant | undefined,
   shade: ITintShade | null,
   resolved: ITintResolved | null,
-): { item: Item; pick: ITintedPick } | null {
+): { item: IItem; pick: ITintedPick } | null {
   if (!can || !shade || !resolved) return null;
   return {
     item: variantAsItem(can),

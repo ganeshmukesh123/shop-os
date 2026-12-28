@@ -1,11 +1,11 @@
-import type { Connection } from "../../src/main/db/connection";
+import type { IConnection } from "../../src/main/db/connection";
 import { insertTargetSeriesAndBill } from "../helpers/schemaRows";
 import { createTestDb } from "../helpers/testDb";
 import { upgradeConnectionWithOneBill } from "../helpers/upgradeFixture";
 
 /** Task T080 (migration 0013): round-off and document title on the bill, three new shop settings. */
 describe("upgrading a database for round-off, document title and time zone (FR-010a, FR-015a, FR-019a)", () => {
-  let connection: Connection;
+  let connection: IConnection;
 
   beforeEach(() => {
     connection = upgradeConnectionWithOneBill();

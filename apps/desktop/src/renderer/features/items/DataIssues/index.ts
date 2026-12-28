@@ -1,1 +1,1 @@
-export { DataIssuesButton } from "./DataIssuesButton";
+export { DataIssuesDialog } from "./DataIssuesDialog";

@@ -1,9 +1,9 @@
-import type { IGridCell, Item } from "@shopos/core";
+import type { IGridCell, IItem } from "@shopos/core";
 
 export interface IGridCellProps {
   cell: IGridCell | null;
-  item: Item | undefined;
+  item: IItem | undefined;
   row: number;
   column: number;
-  onPick: (item: Item) => void;
+  onPick: (item: IItem) => void;
 }

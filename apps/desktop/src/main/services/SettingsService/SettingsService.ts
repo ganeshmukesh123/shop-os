@@ -7,27 +7,27 @@ import {
   type ClockWarning,
   type SavedTheme,
   type SettingsSetThemeInput,
-  type ShopProfile,
+  type IShopProfile,
   type ThemePreference,
 } from "@shopos/core";
 import type { DB } from "../../db/connection";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 import { BillClockRepository } from "../../repositories/BillClockRepository";
 import { SettingsRepository } from "../../repositories/SettingsRepository";
 
 export class SettingsService {
   private readonly repo: SettingsRepository;
   private readonly billClock: BillClockRepository;
-  constructor(db: DB, ctx: Ctx) {
+  constructor(db: DB, ctx: ICtx) {
     this.repo = new SettingsRepository(db, ctx);
     this.billClock = new BillClockRepository(db, ctx);
   }
 
-  get(): ShopProfile {
+  get(): IShopProfile {
     return this.repo.get();
   }
 
-  update(raw: ShopProfile): ShopProfile {
+  update(raw: IShopProfile): IShopProfile {
     const input = settingsUpdateInput.parse(raw);
     const templateValidation = validateNumberTemplate(
       input.numberTemplate,

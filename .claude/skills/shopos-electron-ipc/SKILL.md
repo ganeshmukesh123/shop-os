@@ -40,7 +40,7 @@ Then: a test that calls the handler (`tests/integration/ipc.test.ts` style) for 
 
 Owns: the database file, backups, printing (OS dialog, `printToPDF`, later ESC/POS), native dialogs (open, save), auto-update, app lifecycle. Keep `index.ts` to wiring: create window, create services, register handlers, start backup scheduler. Anything bigger moves to its own module.
 
-Hardware and OS access sits behind small interfaces (`HtmlRenderer`, `Shell`) so tests use fakes (architecture 10.5, ports and adapters).
+Hardware and OS access sits behind small interfaces (`IHtmlRenderer`, `IShell`) so tests use fakes (architecture 10.5, ports and adapters).
 
 ## 5. Printing
 

@@ -6,6 +6,7 @@ import { useShadeSearch } from "../../../shared/hooks/useShadeSearch";
 import { uiText } from "../../../shared/text/strings";
 import { FormulaVersions } from "./components/FormulaVersions";
 import { ShadeTable } from "./components/ShadeTable";
+import { SHADE_LIBRARY_TEST_IDS as TEST_IDS } from "./constants";
 
 /** The library and custom shades, found by name or code (spec 002 T066). */
 export function ShadeLibrary() {
@@ -17,6 +18,7 @@ export function ShadeLibrary() {
       <Text as="label" size="2" weight="medium">
         {text.find}
         <TextField.Root
+          data-testid={TEST_IDS.searchInput}
           mt="1"
           size="3"
           value={search.query}
@@ -25,7 +27,11 @@ export function ShadeLibrary() {
         />
       </Text>
       {search.error && (
-        <StatusMessage role="danger" label={uiText.tinting.errorLabel}>
+        <StatusMessage
+          testId={TEST_IDS.errorMessage}
+          role="danger"
+          label={uiText.tinting.errorLabel}
+        >
           {search.error}
         </StatusMessage>
       )}

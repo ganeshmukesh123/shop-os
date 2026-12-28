@@ -17,7 +17,9 @@ export function shadePriceOn(
   const applicablePrice =
     ownPrice ??
     prices.find(
-      (price) => finalSurvivorOf(repositories.families, price.baseVariantId) === baseVariantId,
+      (price) =>
+        price.mergedIntoId !== null &&
+        finalSurvivorOf(repositories.families, price.mergedIntoId) === baseVariantId,
     );
   return applicablePrice?.pricePaise ?? null;
 }

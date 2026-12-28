@@ -1,13 +1,13 @@
-import type { DraftLine, DraftLineResult } from "@shopos/core";
+import type { IDraftLine, IDraftLineResult } from "@shopos/core";
 
 export interface IUnitSelectProps {
-  line: DraftLine;
+  line: IDraftLine;
   chosen: string;
-  onChange: (patch: Partial<DraftLine>) => void;
+  onChange: (patch: Partial<IDraftLine>) => void;
 }
 
 export interface ILineUnitCellProps {
-  line: DraftLine;
-  result: DraftLineResult;
-  onChange: (patch: Partial<DraftLine>) => void;
+  line: IDraftLine;
+  result: IDraftLineResult;
+  onChange: (patch: Partial<IDraftLine>) => void;
 }

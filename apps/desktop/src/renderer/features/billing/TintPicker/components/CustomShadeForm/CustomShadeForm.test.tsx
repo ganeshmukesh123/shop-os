@@ -1,4 +1,3 @@
-import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { IItemSearchRow, ITintShade } from "@shopos/core";
 import { installFakeShopos } from "../../../../../../../tests/helpers/fakeShopos";
@@ -6,6 +5,11 @@ import { buildItem } from "../../../../../../../tests/helpers/itemFixtures";
 import { renderWithTheme } from "../../../../../../../tests/helpers/renderWithTheme";
 import { uiText } from "../../../../../shared/text/strings";
 import { CustomShadeForm } from "./CustomShadeForm";
+import { LABELLED_FIELD_TEST_IDS } from "../LabelledField/constants";
+import { COLORANT_FINDER_TEST_IDS } from "../ColorantFinder/constants";
+import { COLORANT_LINES_TEST_IDS } from "../ColorantLines/constants";
+import { SHADE_FORM_ACTIONS_TEST_IDS } from "../ShadeFormActions/constants";
+import { screen } from "../../../../../../../tests/helpers/testIdQueries";
 
 /** Spec 002 T064 (FR-016): one Save makes one custom shade for Sharma's Royale White 1 L. */
 const text = uiText.bill.tintPicker;
@@ -37,16 +41,26 @@ function renderForm() {
 }
 
 async function addBlue() {
-  await userEvent.type(screen.getByRole("textbox", { name: text.custom.findColorant }), "blue");
-  await userEvent.click(
-    await screen.findByRole("button", { name: `${text.custom.addColorant}: Blue` }),
+  await userEvent.type(
+    screen.getByTestIdWithRole(LABELLED_FIELD_TEST_IDS.input, {
+      role: "textbox",
+      name: text.custom.findColorant,
+    }),
+    "blue",
   );
+  await userEvent.click(await screen.findByTestId(COLORANT_FINDER_TEST_IDS.addColorantButton));
 }
 
 async function fillShade() {
-  await userEvent.type(screen.getByRole("textbox", { name: text.custom.name }), "Sharma off-white");
+  await userEvent.type(
+    screen.getByTestIdWithRole(LABELLED_FIELD_TEST_IDS.input, {
+      role: "textbox",
+      name: text.custom.name,
+    }),
+    "Sharma off-white",
+  );
   await addBlue();
-  await userEvent.type(screen.getByRole("textbox", { name: "ml of Blue" }), "5");
+  await userEvent.type(screen.getByTestId(COLORANT_LINES_TEST_IDS.mlInput), "5");
 }
 
 const saveCalls = (fake: ReturnType<typeof installFakeShopos>) =>
@@ -57,28 +71,24 @@ describe("CustomShadeForm (spec 002 T064)", () => {
     const fake = renderForm();
     await fillShade();
 
-    await userEvent.dblClick(screen.getByRole("button", { name: text.custom.save }));
+    await userEvent.dblClick(screen.getByTestId(SHADE_FORM_ACTIONS_TEST_IDS.saveShadeButton));
 
     expect(saveCalls(fake)).toHaveLength(1);
-    expect(screen.getByRole("button", { name: text.custom.save }).hasAttribute("disabled")).toBe(
-      true,
-    );
-    expect(screen.getByRole("button", { name: text.custom.cancel }).hasAttribute("disabled")).toBe(
-      true,
-    );
+    expect(
+      screen.getByTestId(SHADE_FORM_ACTIONS_TEST_IDS.saveShadeButton).hasAttribute("disabled"),
+    ).toBe(true);
+    expect(
+      screen.getByTestId(SHADE_FORM_ACTIONS_TEST_IDS.backButton).hasAttribute("disabled"),
+    ).toBe(true);
   });
 
   it("removes a colorant added by mistake", async () => {
     renderForm();
     await addBlue();
 
-    await userEvent.click(
-      screen.getByRole("button", {
-        name: text.custom.removeColorant.replace("{colorant}", "Blue"),
-      }),
-    );
+    await userEvent.click(screen.getByTestId(COLORANT_LINES_TEST_IDS.removeButton));
 
-    expect(screen.queryByRole("textbox", { name: "ml of Blue" })).toBeNull();
+    expect(screen.queryByTestId(COLORANT_LINES_TEST_IDS.mlInput)).toBeNull();
   });
 
   it("says when the colorant search fails", async () => {
@@ -96,8 +106,19 @@ describe("CustomShadeForm (spec 002 T064)", () => {
       />,
     );
 
-    await userEvent.type(screen.getByRole("textbox", { name: text.custom.findColorant }), "blue");
+    await userEvent.type(
+      screen.getByTestIdWithRole(LABELLED_FIELD_TEST_IDS.input, {
+        role: "textbox",
+        name: text.custom.findColorant,
+      }),
+      "blue",
+    );
 
-    expect(await screen.findByText("The items could not be read.")).toBeTruthy();
+    expect(
+      await screen.findByTestIdWithText(
+        COLORANT_FINDER_TEST_IDS.errorMessage,
+        "The items could not be read.",
+      ),
+    ).toBeTruthy();
   });
 });

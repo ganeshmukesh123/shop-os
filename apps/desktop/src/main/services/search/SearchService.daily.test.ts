@@ -1,5 +1,5 @@
 import { insertCatalogueRow } from "../../../../tests/helpers/catalogueRows";
-import { createTestDb, type TestDb } from "../../../../tests/helpers/testDb";
+import { createTestDb, type ITestDb } from "../../../../tests/helpers/testDb";
 import { BillingService } from "../BillingService";
 import { InventoryService } from "../InventoryService";
 import { SearchService } from "./SearchService";
@@ -24,7 +24,7 @@ function shop() {
   return { testDb, elbow, search, setNow: (next: Date) => (now = next) };
 }
 
-const statRows = (testDb: TestDb) =>
+const statRows = (testDb: ITestDb) =>
   (
     testDb.sqlite.prepare("select count(*) as rowCount from item_sales_stat").get() as {
       rowCount: number;

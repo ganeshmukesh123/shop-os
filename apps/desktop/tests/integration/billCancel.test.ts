@@ -3,13 +3,13 @@ import { BillRepository } from "../../src/main/repositories/BillRepository";
 import { StockRepository } from "../../src/main/repositories/StockRepository";
 import { BillingService } from "../../src/main/services/BillingService";
 import { InventoryService } from "../../src/main/services/InventoryService";
-import { createTestDb, type TestDb } from "../helpers/testDb";
+import { createTestDb, type ITestDb } from "../helpers/testDb";
 
 // 10:00 UTC is 15:30 in the shop's zone: explicit instants keep the tests machine-independent.
 const SALE_TIME = new Date(Date.UTC(2026, 11, 7, 10, 0));
 const CANCEL_TIME = new Date(Date.UTC(2026, 11, 7, 11, 0));
 
-let testDb: TestDb;
+let testDb: ITestDb;
 let inventory: InventoryService;
 let billing: BillingService;
 let stock: StockRepository;

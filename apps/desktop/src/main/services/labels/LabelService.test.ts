@@ -4,11 +4,11 @@ import path from "node:path";
 import { CoreError } from "@shopos/core";
 import { createTestDb } from "../../../../tests/helpers/testDb";
 import { InventoryService } from "../InventoryService";
-import type { HtmlRenderer } from "../PrintService";
+import type { IHtmlRenderer } from "../PrintService";
 import { LabelService } from "./LabelService";
 
 /** Spec 002 T077: labels for chosen items, exported as a PDF or printed. */
-function labelShop(renderer: Partial<HtmlRenderer> = {}) {
+function labelShop(renderer: Partial<IHtmlRenderer> = {}) {
   const testDb = createTestDb();
   const inventory = new InventoryService(testDb.db, testDb.ctx);
   const items = ["Elbow 1 in", "Tee 1 in"].map(
@@ -16,7 +16,7 @@ function labelShop(renderer: Partial<HtmlRenderer> = {}) {
       inventory.createItem({ name, unit: "pcs", pricePaise: 4_500, openingQtyMilli: 0 }).item,
   );
   const rendered: { html: string; paper: string }[] = [];
-  const fullRenderer: HtmlRenderer = {
+  const fullRenderer: IHtmlRenderer = {
     toPdf: async (html, paper) => {
       rendered.push({ html, paper });
       return Buffer.from("%PDF-labels");

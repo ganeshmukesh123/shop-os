@@ -1,4 +1,3 @@
-import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ITintChargeRow, TintChargesSaveInput } from "@shopos/core";
 import {
@@ -9,6 +8,13 @@ import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { ToastProvider } from "../../../shared/components/Toast";
 import { uiText } from "../../../shared/text/strings";
 import { TintingScreen } from "./TintingScreen";
+import { CHARGE_ROW_TEST_IDS } from "../TintCharges/components/ChargeRow/constants";
+import { TINT_CHARGES_TEST_IDS } from "../TintCharges/constants";
+import { TINTING_SCREEN_TEST_IDS } from "./constants";
+import { CHARGE_UNIT_SELECT_TEST_IDS } from "../TintCharges/components/ChargeUnitSelect/constants";
+import { SHADE_LIBRARY_TEST_IDS } from "../ShadeLibrary/constants";
+import { SHADE_TABLE_TEST_IDS } from "../ShadeLibrary/components/ShadeTable/constants";
+import { screen, within } from "../../../../../tests/helpers/testIdQueries";
 
 /** Spec 002 T066: the tint charge per pack size, and the shade library. */
 function renderScreen(handlers: FakeCommandHandlers = {}) {
@@ -46,13 +52,21 @@ describe("TintingScreen: tint charges (spec 002 T066)", () => {
     const fake = renderScreen();
     const text = uiText.tinting.charges;
 
-    expect(await screen.findByDisplayValue("60.00")).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: text.addRow }));
-    const sizes = screen.getAllByRole("textbox", { name: text.packSize });
-    const charges = screen.getAllByRole("textbox", { name: text.charge });
+    expect(
+      await screen.findByTestIdWithValue(CHARGE_ROW_TEST_IDS.chargeInput, "60.00"),
+    ).toBeTruthy();
+    await userEvent.click(screen.getByTestId(TINT_CHARGES_TEST_IDS.addAPackSizeButton));
+    const sizes = screen.getAllByTestIdWithRole(CHARGE_ROW_TEST_IDS.packSizeInput, {
+      role: "textbox",
+      name: text.packSize,
+    });
+    const charges = screen.getAllByTestIdWithRole(CHARGE_ROW_TEST_IDS.chargeInput, {
+      role: "textbox",
+      name: text.charge,
+    });
     await userEvent.type(sizes[1]!, "10");
     await userEvent.type(charges[1]!, "150");
-    await userEvent.click(screen.getByRole("button", { name: text.save }));
+    await userEvent.click(screen.getByTestId(TINT_CHARGES_TEST_IDS.saveChargesButton));
 
     const sent = fake.calls.find((call) => call.commandName === "tint.charges.save")!
       .input as TintChargesSaveInput;
@@ -64,29 +78,27 @@ describe("TintingScreen: tint charges (spec 002 T066)", () => {
 
   it("keeps an unsaved charge edit when the Shades tab is opened and closed", async () => {
     renderScreen();
-    const charge = await screen.findByDisplayValue("60.00");
+    const charge = await screen.findByTestIdWithValue(CHARGE_ROW_TEST_IDS.chargeInput, "60.00");
 
     await userEvent.clear(charge);
     await userEvent.type(charge, "75");
-    await userEvent.click(
-      screen.getByRole("tab", { name: new RegExp(`^${uiText.tinting.shadesTab}`) }),
-    );
-    await userEvent.click(
-      screen.getByRole("tab", { name: new RegExp(`^${uiText.tinting.chargesTab}`) }),
-    );
+    await userEvent.click(screen.getByTestId(TINTING_SCREEN_TEST_IDS.shadesTab));
+    await userEvent.click(screen.getByTestId(TINTING_SCREEN_TEST_IDS.tintChargesTab));
 
-    expect(await screen.findByDisplayValue("75")).toBeTruthy();
+    expect(await screen.findByTestIdWithValue(CHARGE_ROW_TEST_IDS.chargeInput, "75")).toBeTruthy();
   });
 
   it("does not save a row with no size", async () => {
     const fake = renderScreen();
     const text = uiText.tinting.charges;
-    await screen.findByDisplayValue("60.00");
+    await screen.findByTestIdWithValue(CHARGE_ROW_TEST_IDS.chargeInput, "60.00");
 
-    await userEvent.click(screen.getByRole("button", { name: text.addRow }));
-    await userEvent.click(screen.getByRole("button", { name: text.save }));
+    await userEvent.click(screen.getByTestId(TINT_CHARGES_TEST_IDS.addAPackSizeButton));
+    await userEvent.click(screen.getByTestId(TINT_CHARGES_TEST_IDS.saveChargesButton));
 
-    expect(await screen.findByText(text.incomplete)).toBeTruthy();
+    expect(
+      await screen.findByTestIdWithText(TINT_CHARGES_TEST_IDS.errorMessage, text.incomplete),
+    ).toBeTruthy();
     expect(fake.calls.some((call) => call.commandName === "tint.charges.save")).toBe(false);
   });
 });
@@ -102,16 +114,38 @@ describe("TintingScreen: each charge has its own unit (spec 002 FR-015, decision
       }),
     });
     const text = uiText.tinting.charges;
-    expect(await screen.findByDisplayValue("20.00")).toBeTruthy();
+    expect(
+      await screen.findByTestIdWithValue(CHARGE_ROW_TEST_IDS.chargeInput, "20.00"),
+    ).toBeTruthy();
 
-    await userEvent.click(screen.getByRole("button", { name: text.addRow }));
-    const units = screen.getAllByRole("combobox", { name: text.unit });
+    await userEvent.click(screen.getByTestId(TINT_CHARGES_TEST_IDS.addAPackSizeButton));
+    const units = screen.getAllByTestIdWithRole(CHARGE_UNIT_SELECT_TEST_IDS.unitSelect, {
+      role: "combobox",
+      name: text.unit,
+    });
     expect(units[0]!.textContent).toContain(text.unitLabels.ml);
     await userEvent.click(units[1]!);
-    await userEvent.click(await screen.findByRole("option", { name: text.unitLabels.kg }));
-    await userEvent.type(screen.getAllByRole("textbox", { name: text.packSize })[1]!, "20");
-    await userEvent.type(screen.getAllByRole("textbox", { name: text.charge })[1]!, "100");
-    await userEvent.click(screen.getByRole("button", { name: text.save }));
+    await userEvent.click(
+      await screen.findByTestIdWithRole(CHARGE_UNIT_SELECT_TEST_IDS.unitOption, {
+        role: "option",
+        name: text.unitLabels.kg,
+      }),
+    );
+    await userEvent.type(
+      screen.getAllByTestIdWithRole(CHARGE_ROW_TEST_IDS.packSizeInput, {
+        role: "textbox",
+        name: text.packSize,
+      })[1]!,
+      "20",
+    );
+    await userEvent.type(
+      screen.getAllByTestIdWithRole(CHARGE_ROW_TEST_IDS.chargeInput, {
+        role: "textbox",
+        name: text.charge,
+      })[1]!,
+      "100",
+    );
+    await userEvent.click(screen.getByTestId(TINT_CHARGES_TEST_IDS.saveChargesButton));
 
     expect((saveCalls(fake)[0]!.input as TintChargesSaveInput).rules).toEqual([
       { declaredQtyMilli: 500_000, declaredUom: "ml", chargePaise: 2_000 },
@@ -127,12 +161,18 @@ describe("TintingScreen: charges that did not load (spec 002 FR-015, T066)", () 
         throw Object.assign(new Error("The charges could not be read."), { code: "INTERNAL" });
       },
     });
-    const text = uiText.tinting.charges;
 
-    expect(await screen.findByText("The charges could not be read.")).toBeTruthy();
-    const save = screen.getByRole("button", { name: text.save });
+    expect(
+      await screen.findByTestIdWithText(
+        TINT_CHARGES_TEST_IDS.loadErrorMessage,
+        "The charges could not be read.",
+      ),
+    ).toBeTruthy();
+    const save = screen.getByTestId(TINT_CHARGES_TEST_IDS.saveChargesButton);
     expect(save.hasAttribute("disabled")).toBe(true);
-    expect(screen.getByRole("button", { name: text.addRow }).hasAttribute("disabled")).toBe(true);
+    expect(
+      screen.getByTestId(TINT_CHARGES_TEST_IDS.addAPackSizeButton).hasAttribute("disabled"),
+    ).toBe(true);
     await userEvent.click(save);
     expect(saveCalls(fake)).toHaveLength(0);
   });
@@ -152,18 +192,23 @@ describe("TintingScreen: charges that did not load (spec 002 FR-015, T066)", () 
 
     await userEvent.click(await screen.findByRole("button", { name: text.retry }));
 
-    expect(await screen.findByDisplayValue("60.00")).toBeTruthy();
-    expect(screen.getByRole("button", { name: text.save }).hasAttribute("disabled")).toBe(false);
+    expect(
+      await screen.findByTestIdWithValue(CHARGE_ROW_TEST_IDS.chargeInput, "60.00"),
+    ).toBeTruthy();
+    expect(
+      screen.getByTestId(TINT_CHARGES_TEST_IDS.saveChargesButton).hasAttribute("disabled"),
+    ).toBe(false);
   });
 
   it("blocks Save and Add until the charges have loaded", async () => {
     renderScreen({ "tint.charges.list": () => new Promise<{ rules: ITintChargeRow[] }>(() => {}) });
-    const text = uiText.tinting.charges;
 
-    const save = await screen.findByRole("button", { name: text.save });
+    const save = await screen.findByTestId(TINT_CHARGES_TEST_IDS.saveChargesButton);
 
     expect(save.hasAttribute("disabled")).toBe(true);
-    expect(screen.getByRole("button", { name: text.addRow }).hasAttribute("disabled")).toBe(true);
+    expect(
+      screen.getByTestId(TINT_CHARGES_TEST_IDS.addAPackSizeButton).hasAttribute("disabled"),
+    ).toBe(true);
   });
 });
 
@@ -172,13 +217,16 @@ describe("TintingScreen: shades (spec 002 T066)", () => {
     renderScreen();
     const text = uiText.tinting.shades;
 
-    await userEvent.click(
-      await screen.findByRole("tab", { name: new RegExp(`^${uiText.tinting.shadesTab}`) }),
-    );
-    await userEvent.type(await screen.findByRole("textbox", { name: text.find }), "sky");
+    await userEvent.click(await screen.findByTestId(TINTING_SCREEN_TEST_IDS.shadesTab));
+    await userEvent.type(await screen.findByTestId(SHADE_LIBRARY_TEST_IDS.searchInput), "sky");
 
-    const row = (await screen.findByRole("rowheader", { name: "Sky Blue" })).closest("tr")!;
-    expect(within(row).getByText("C-0001")).toBeTruthy();
-    expect(within(row).getByText(text.customFor.replace("{label}", "Sharma"))).toBeTruthy();
+    const row = (await screen.findByTestId(SHADE_TABLE_TEST_IDS.nameRowHeader)).closest("tr")!;
+    expect(within(row).getByTestIdWithText(SHADE_TABLE_TEST_IDS.codeCell, "C-0001")).toBeTruthy();
+    expect(
+      within(row).getByTestIdWithText(
+        SHADE_TABLE_TEST_IDS.kindCell,
+        text.customFor.replace("{label}", "Sharma"),
+      ),
+    ).toBeTruthy();
   });
 });

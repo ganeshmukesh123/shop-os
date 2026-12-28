@@ -1,8 +1,8 @@
 import { ItemRepository } from "../../src/main/repositories/ItemRepository";
 import { StockRepository } from "../../src/main/repositories/StockRepository";
-import { createTestDb, type TestDb } from "../helpers/testDb";
+import { createTestDb, type ITestDb } from "../helpers/testDb";
 
-let testDb: TestDb;
+let testDb: ITestDb;
 let items: ItemRepository;
 let stock: StockRepository;
 

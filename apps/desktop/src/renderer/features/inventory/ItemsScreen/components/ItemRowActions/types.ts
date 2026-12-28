@@ -1,13 +1,6 @@
-import type { Item } from "@shopos/core";
+import type { IItem } from "@shopos/core";
+import type { IItemActionHandlers } from "../ItemActionsMenu";
 
-export interface IItemRowActionsProps {
-  item: Item;
-  onEdit: () => void;
-  onAdjust: () => void;
-  onUnits: () => void;
-  onMerge: () => void;
-  onNames: () => void;
-  onHistory: () => void;
-  onAddVariants: () => void;
-  onToggleActive: () => void;
+export interface IItemRowActionsProps extends IItemActionHandlers {
+  item: IItem;
 }

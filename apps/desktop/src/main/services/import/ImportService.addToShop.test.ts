@@ -1,4 +1,4 @@
-import { createTestDb, type TestDb } from "../../../../tests/helpers/testDb";
+import { createTestDb, type ITestDb } from "../../../../tests/helpers/testDb";
 import { ImportService } from "./ImportService";
 
 /**
@@ -22,7 +22,7 @@ function importShop() {
   return { testDb, imports: new ImportService(testDb.db, testDb.ctx, { readFile }) };
 }
 
-const countOf = (testDb: TestDb, table: string) =>
+const countOf = (testDb: ITestDb, table: string) =>
   (testDb.sqlite.prepare(`select count(*) as rowCount from ${table}`).get() as { rowCount: number })
     .rowCount;
 

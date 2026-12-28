@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import type { Handle } from "../../db/connection";
 import { bill } from "../../db/schema";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 
 /**
  * The one change a saved bill may ever get: posted to cancelled, with a reason and a time.
@@ -10,7 +10,7 @@ import type { Ctx } from "../../db/seed";
 export class BillCancelRepository {
   constructor(
     private readonly databaseHandle: Handle,
-    private readonly ctx: Ctx,
+    private readonly ctx: ICtx,
   ) {}
 
   /** True when the bill was posted and is now cancelled; false when it was already cancelled or is not this shop's. */

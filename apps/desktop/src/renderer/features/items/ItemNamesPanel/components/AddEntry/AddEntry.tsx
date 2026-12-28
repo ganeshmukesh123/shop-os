@@ -3,6 +3,7 @@ import { Box, Button, Flex, TextField } from "@radix-ui/themes";
 import { StatusMessage } from "../../../../../shared/components/StatusMessage";
 import { uiText } from "../../../../../shared/text/strings";
 import type { IAddEntryProps } from "./types";
+import { ADD_ENTRY_TEST_IDS as TEST_IDS } from "./constants";
 
 /**
  * A box and Add button for one more name or code. A value already listed is refused with a
@@ -26,6 +27,7 @@ export function AddEntry(props: IAddEntryProps) {
       <Flex gap="2">
         <Box flexGrow="1">
           <TextField.Root
+            data-testid={TEST_IDS.input}
             aria-label={props.boxLabel}
             placeholder={props.boxPlaceholder}
             value={draft}
@@ -33,12 +35,21 @@ export function AddEntry(props: IAddEntryProps) {
             onChange={(event) => setDraft(event.target.value)}
           />
         </Box>
-        <Button variant="soft" disabled={props.isDisabled} onClick={add}>
+        <Button
+          data-testid={TEST_IDS.addButton}
+          variant="soft"
+          disabled={props.isDisabled}
+          onClick={add}
+        >
           {props.buttonLabel}
         </Button>
       </Flex>
       {duplicate !== null && props.isListed(duplicate) && (
-        <StatusMessage role="warning" label={uiText.names.duplicateLabel}>
+        <StatusMessage
+          testId={TEST_IDS.duplicateMessage}
+          role="warning"
+          label={uiText.names.duplicateLabel}
+        >
           {props.duplicateText(duplicate)}
         </StatusMessage>
       )}

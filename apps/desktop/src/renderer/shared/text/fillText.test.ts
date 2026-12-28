@@ -15,4 +15,16 @@ describe("fillText", () => {
   it("never fills a placeholder from a built-in object name such as toString", () => {
     expect(fillText("{toString}", {})).toBe("{toString}");
   });
+
+  it("keeps $ replacement sequences as literal text", () => {
+    expect(fillText("Merged into {survivor}", { survivor: "Pipe $& $$ $' 1in" })).toBe(
+      "Merged into Pipe $& $$ $' 1in",
+    );
+  });
+
+  it("fills placeholders in one pass so a value containing {other} is not expanded", () => {
+    expect(fillText("{shade}: {mix}", { shade: "Royale {mix}", mix: "Blue 12 ml" })).toBe(
+      "Royale {mix}: Blue 12 ml",
+    );
+  });
 });

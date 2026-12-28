@@ -3,6 +3,7 @@ import { Toast } from "radix-ui";
 import { StatusMessage } from "../StatusMessage/StatusMessage";
 import type { StatusRole } from "../status.types";
 import { uiText } from "../../text/strings";
+import { TOAST_TEST_IDS as TEST_IDS } from "./constants";
 
 type Kind = "success" | "error";
 
@@ -11,7 +12,7 @@ const TOAST_STATUS: Record<Kind, { role: StatusRole; label: string }> = {
   error: { role: "danger", label: uiText.status.error },
   success: { role: "success", label: uiText.status.done },
 };
-interface Msg {
+interface IMsg {
   id: number;
   kind: Kind;
   text: string;
@@ -21,7 +22,7 @@ export const useToast = () => useContext(Ctx);
 
 /** Global toast host. Kind is always spelled out in text ("Error:"), never colour alone. */
 export function ToastProvider({ children }: { children: ReactNode }) {
-  const [msgs, setMsgs] = useState<Msg[]>([]);
+  const [msgs, setMsgs] = useState<IMsg[]>([]);
   const push = useCallback((kind: Kind, text: string) => {
     setMsgs((previousMessages) => [
       ...previousMessages,
@@ -34,6 +35,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {children}
         {msgs.map((toastMessage) => (
           <Toast.Root
+            data-testid={TEST_IDS.toast}
             key={toastMessage.id}
             // Radix: "foreground" announces at once (errors), "background" waits for a pause (success).
             type={toastMessage.kind === "error" ? "foreground" : "background"}
@@ -47,16 +49,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             className="shopos-toast"
           >
             <StatusMessage
+              testId={TEST_IDS.message}
               role={TOAST_STATUS[toastMessage.kind].role}
               label={TOAST_STATUS[toastMessage.kind].label}
             >
               <Toast.Description asChild>
-                <span>{toastMessage.text}</span>
+                <span data-testid={TEST_IDS.text}>{toastMessage.text}</span>
               </Toast.Description>
             </StatusMessage>
           </Toast.Root>
         ))}
-        <Toast.Viewport className="shopos-toast-viewport" />
+        <Toast.Viewport data-testid={TEST_IDS.viewport} className="shopos-toast-viewport" />
       </Toast.Provider>
     </Ctx.Provider>
   );

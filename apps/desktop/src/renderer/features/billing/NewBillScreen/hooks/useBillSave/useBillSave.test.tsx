@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Theme } from "@radix-ui/themes";
 import { act, renderHook, screen, waitFor } from "@testing-library/react";
-import { evaluateDraft, type Bill, type DraftBill } from "@shopos/core";
+import { evaluateDraft, type IBill, type IDraftBill } from "@shopos/core";
 import {
   installFakeShopos,
   type FakeCommandHandlers,
@@ -10,8 +10,9 @@ import { RADIX_THEME_SETTINGS } from "../../../../../shared/theme/constants";
 import { ToastProvider } from "../../../../../shared/components/Toast";
 import { emptyForm, type IBillForm } from "../../../billForm";
 import { useBillSave } from "./useBillSave";
+import { TOAST_TEST_IDS } from "../../../../../shared/components/Toast/constants";
 
-const SAVED_BILL: Bill = {
+const SAVED_BILL: IBill = {
   id: "bill-1",
   number: "C1/26-27/000001",
   seriesCode: "C1",
@@ -31,7 +32,7 @@ const SAVED_BILL: Bill = {
 
 const SAVE_RESULT = { bill: SAVED_BILL, lines: [], negativeStockItems: [] };
 
-const PIPE_DRAFT: DraftBill = {
+const PIPE_DRAFT: IDraftBill = {
   lines: [
     {
       key: "line-1",
@@ -57,7 +58,7 @@ function Wrapper({ children }: { children: ReactNode }) {
   );
 }
 
-function renderSave(draft: DraftBill, handlers: FakeCommandHandlers, customerName = "") {
+function renderSave(draft: IDraftBill, handlers: FakeCommandHandlers, customerName = "") {
   const fake = installFakeShopos(handlers);
   const onSaved = vi.fn();
   const form: IBillForm = { ...emptyForm(), customerName, draft };
@@ -114,12 +115,14 @@ describe("useBillSave: saving", () => {
 
 describe("useBillSave: when it cannot save", () => {
   it("says what is wrong and sends nothing when the bill is not valid", async () => {
-    const emptyDraft: DraftBill = { lines: [], billDisc: "", billDiscMode: "rupees" };
+    const emptyDraft: IDraftBill = { lines: [], billDisc: "", billDiscMode: "rupees" };
     const { result, onSaved, savedCalls } = renderSave(emptyDraft, {});
 
     await act(async () => result.current.save());
 
-    expect((await screen.findByRole("alert")).textContent).toBe("Error Add at least one item");
+    expect((await screen.findByTestId(TOAST_TEST_IDS.message)).textContent).toBe(
+      "Error Add at least one item",
+    );
     expect(savedCalls()).toHaveLength(0);
     expect(onSaved).not.toHaveBeenCalled();
   });
@@ -132,7 +135,9 @@ describe("useBillSave: when it cannot save", () => {
 
     await act(async () => result.current.save());
 
-    expect((await screen.findByRole("alert")).textContent).toBe("Error The disk is full");
+    expect((await screen.findByTestId(TOAST_TEST_IDS.message)).textContent).toBe(
+      "Error The disk is full",
+    );
     expect(result.current.saved).toBeNull();
     expect(onSaved).not.toHaveBeenCalled();
     expect(result.current.isSaving).toBe(false);

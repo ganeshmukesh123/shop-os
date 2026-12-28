@@ -4,6 +4,8 @@
  */
 export const LAYOUT = {
   navWidth: "200px",
+  /** The side menu folded to its symbols (spec 019): 136 px back for the screen. */
+  navRailWidth: "64px",
   pageNarrow: "640px",
   pageMedium: "900px",
   pageWide: "1000px",

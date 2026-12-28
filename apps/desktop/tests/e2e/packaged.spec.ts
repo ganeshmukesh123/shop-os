@@ -3,6 +3,8 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { expect, test } from "@playwright/test";
 import { addItem, launch } from "./launch";
+import { SIDE_MENU_TEST_IDS } from "../../src/renderer/app/SideMenu/constants";
+import { ITEM_ROW_TEST_IDS } from "../../src/renderer/features/inventory/ItemsScreen/components/ItemList/components/ItemRow/constants";
 
 const MIGRATIONS_FOLDER = path.resolve(__dirname, "../../drizzle");
 
@@ -31,8 +33,13 @@ test("packaged app: is packaged, finds its migrations, migrates and stores a row
     expect(fs.existsSync(path.join(resourcesPath, "drizzle", "meta", "_journal.json"))).toBe(true);
 
     await addItem(page, { name: "Packaged Pipe", price: "100", qty: "10" });
-    await page.getByRole("button", { name: "Items", exact: true }).click();
-    await expect(page.getByRole("row", { name: /Packaged Pipe/ })).toBeVisible();
+    await page
+      .getByTestId(SIDE_MENU_TEST_IDS.entryButton)
+      .filter({ hasText: /^Items/ })
+      .click();
+    await expect(
+      page.getByTestId(ITEM_ROW_TEST_IDS.row).filter({ hasText: /Packaged Pipe/ }),
+    ).toBeVisible();
 
     const databaseFile = path.join(dataDir, "shopos.sqlite");
     expect(fs.existsSync(databaseFile)).toBe(true);

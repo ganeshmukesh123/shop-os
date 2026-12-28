@@ -326,7 +326,7 @@ describe("toFailure", () => {
     });
   });
 
-  it("joins the messages of a validation error as INVALID_FIELD", () => {
+  it("joins the messages of a validation error as INVALID_FIELD, with the first issue's path", () => {
     const parseFailure = z
       .object({ name: z.string().min(1, "Name is required") })
       .safeParse({ name: "" });
@@ -335,6 +335,7 @@ describe("toFailure", () => {
       ok: false,
       code: "INVALID_FIELD",
       message: "Name is required",
+      details: { path: "name" },
     });
   });
 

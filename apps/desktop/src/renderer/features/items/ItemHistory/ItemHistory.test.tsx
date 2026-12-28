@@ -1,10 +1,12 @@
-import { screen, within } from "@testing-library/react";
 import type { IItemHistoryEvent } from "@shopos/core";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
 import { buildItem } from "../../../../../tests/helpers/itemFixtures";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { uiText } from "../../../shared/text/strings";
 import { ItemHistory } from "./ItemHistory";
+import { HISTORY_TABLE_TEST_IDS } from "./components/HistoryTable/constants";
+import { ITEM_HISTORY_TEST_IDS } from "./constants";
+import { screen, within } from "../../../../../tests/helpers/testIdQueries";
 
 /** Spec 002 T096 (OD-7): an item's history in words, with a merged item's rows marked. */
 const PIPE = buildItem({ id: "pipe-a", name: "PVC Pipe 1 inch" });
@@ -38,17 +40,29 @@ describe("ItemHistory (spec 002 T096)", () => {
     const rows = await screen.findAllByRole("row");
     const bill = rows.find((row) => row.textContent?.includes("C1/26-27/000004"))!;
 
-    expect(within(bill).getByText(text.kinds.bill)).toBeTruthy();
-    expect(within(bill).getByText("-1")).toBeTruthy();
-    expect(within(bill).getByText(text.fromMerged)).toBeTruthy();
-    expect(screen.getByText("Delivery")).toBeTruthy();
-    expect(screen.getByText(text.kinds.merge)).toBeTruthy();
+    expect(
+      within(bill).getByTestIdWithText(HISTORY_TABLE_TEST_IDS.kindRowHeader, text.kinds.bill),
+    ).toBeTruthy();
+    expect(
+      within(bill).getByTestIdWithText(HISTORY_TABLE_TEST_IDS.quantityCell, "-1"),
+    ).toBeTruthy();
+    expect(
+      within(bill).getByTestIdWithText(HISTORY_TABLE_TEST_IDS.mergedNoteText, text.fromMerged),
+    ).toBeTruthy();
+    expect(
+      screen.getByTestIdWithText(HISTORY_TABLE_TEST_IDS.referenceCell, "Delivery"),
+    ).toBeTruthy();
+    expect(
+      screen.getByTestIdWithText(HISTORY_TABLE_TEST_IDS.kindRowHeader, text.kinds.merge),
+    ).toBeTruthy();
   });
 
   it("says when the item has no history yet", async () => {
     installFakeShopos({ "items.history": () => ({ events: [] }) });
     renderWithTheme(<ItemHistory item={PIPE} onClose={vi.fn()} />);
 
-    expect(await screen.findByText(uiText.history.empty)).toBeTruthy();
+    expect(
+      await screen.findByTestIdWithText(ITEM_HISTORY_TEST_IDS.emptyText, uiText.history.empty),
+    ).toBeTruthy();
   });
 });

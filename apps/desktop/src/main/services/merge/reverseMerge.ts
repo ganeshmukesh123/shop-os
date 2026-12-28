@@ -5,7 +5,7 @@ import {
   type ItemsMergeReverseInput,
 } from "@shopos/core";
 import type { Handle } from "../../db/connection";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 import { FamilyRepository } from "../../repositories/FamilyRepository";
 import { MergeRepository } from "../../repositories/MergeRepository";
 import {
@@ -16,7 +16,7 @@ import { MERGE_USER_LABEL } from "./constants";
 import { moveLoggedStock } from "./moveLoggedStock";
 
 /** Read the merge to reverse and refuse what D6 forbids. */
-function readReversible(handle: Handle, ctx: Ctx, mergeLogId: string, now: Date) {
+function readReversible(handle: Handle, ctx: ICtx, mergeLogId: string, now: Date) {
   const merges = new MergeRepository(handle, ctx);
   const found = merges.getLog(mergeLogId);
   if (!found || found.mergeLog.action !== "merge") {
@@ -46,7 +46,7 @@ function readReversible(handle: Handle, ctx: Ctx, mergeLogId: string, now: Date)
  */
 export function reverseMerge(
   handle: Handle,
-  ctx: Ctx,
+  ctx: ICtx,
   raw: ItemsMergeReverseInput,
   now: Date,
 ): IMergeLog {

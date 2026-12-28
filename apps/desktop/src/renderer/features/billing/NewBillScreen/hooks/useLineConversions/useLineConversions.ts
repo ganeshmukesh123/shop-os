@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import type { DraftLine } from "@shopos/core";
+import type { IDraftLine } from "@shopos/core";
 import { call } from "../../../../../shared/api/api";
 
 /**
@@ -7,8 +7,8 @@ import { call } from "../../../../../shared/api/api";
  * line. A line with no family (an old draft) gets none; a failed read leaves the base unit only.
  */
 export function useLineConversions(
-  lines: readonly DraftLine[],
-  patchLine: (lineKey: string, patch: Partial<DraftLine>) => void,
+  lines: readonly IDraftLine[],
+  patchLine: (lineKey: string, patch: Partial<IDraftLine>) => void,
 ): void {
   const requested = useRef(new Set<string>());
   useEffect(() => {

@@ -5,7 +5,7 @@ import type { SettingsRepository } from "../../repositories/SettingsRepository";
 import { pageSpec, renderBillHtml } from "../billHtml";
 
 /** The only Electron-specific part, so PrintService can be tested with a fake. */
-export interface HtmlRenderer {
+export interface IHtmlRenderer {
   print(html: string): Promise<{ success: boolean; reason?: string }>;
   toPdf(html: string, paper: "receipt" | "A4" | "A5", widthMm?: number): Promise<Buffer>;
 }
@@ -18,7 +18,7 @@ export class PrintService {
   constructor(
     private readonly bills: Pick<BillRepository, "get">,
     private readonly settings: Pick<SettingsRepository, "get">,
-    private readonly renderer: HtmlRenderer,
+    private readonly renderer: IHtmlRenderer,
   ) {}
 
   private html(id: string, target: PrintTarget) {

@@ -1,9 +1,10 @@
-import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithTheme } from "../../../../../../../tests/helpers/renderWithTheme";
 import { CUSTOM_UNIT_OPTION } from "../../constants";
 import type { IItemFormFields } from "../../useItemFormFields";
 import { ItemUnitFields } from "./ItemUnitFields";
+import { ITEM_UNIT_FIELDS_TEST_IDS } from "./constants";
+import { screen } from "../../../../../../../tests/helpers/testIdQueries";
 
 function buildFields(overrides: Partial<IItemFormFields> = {}): IItemFormFields {
   return {
@@ -26,22 +27,27 @@ function buildFields(overrides: Partial<IItemFormFields> = {}): IItemFormFields 
 }
 
 const decimalCheckbox = () =>
-  screen.getByRole("checkbox", { name: "Allow decimal quantities" }) as HTMLButtonElement;
+  screen.getByTestId(ITEM_UNIT_FIELDS_TEST_IDS.allowDecimalCheckbox) as HTMLButtonElement;
 
 describe("ItemUnitFields", () => {
   it("shows the unit list with the chosen unit, and no custom name field", () => {
     renderWithTheme(<ItemUnitFields fields={buildFields()} />);
 
-    expect(screen.getByRole("combobox", { name: "Unit" }).textContent).toContain("pcs");
-    expect(screen.queryByRole("textbox", { name: "Custom unit name" })).toBeNull();
+    expect(screen.getByTestId(ITEM_UNIT_FIELDS_TEST_IDS.unitSelect).textContent).toContain("pcs");
+    expect(screen.queryByTestId(ITEM_UNIT_FIELDS_TEST_IDS.customUnitNameInput)).toBeNull();
   });
 
   it("reports the unit picked from the list", async () => {
     const fields = buildFields();
     renderWithTheme(<ItemUnitFields fields={fields} />);
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Unit" }));
-    await userEvent.click(await screen.findByRole("option", { name: "metre" }));
+    await userEvent.click(screen.getByTestId(ITEM_UNIT_FIELDS_TEST_IDS.unitSelect));
+    await userEvent.click(
+      await screen.findByTestIdWithRole(ITEM_UNIT_FIELDS_TEST_IDS.unitOption, {
+        role: "option",
+        name: "metre",
+      }),
+    );
 
     expect(fields.chooseUnit).toHaveBeenCalledWith("metre");
   });
@@ -50,7 +56,7 @@ describe("ItemUnitFields", () => {
     const fields = buildFields({ unitChoice: CUSTOM_UNIT_OPTION, unit: "" });
     renderWithTheme(<ItemUnitFields fields={fields} />);
 
-    await userEvent.type(screen.getByRole("textbox", { name: "Custom unit name" }), "b");
+    await userEvent.type(screen.getByTestId(ITEM_UNIT_FIELDS_TEST_IDS.customUnitNameInput), "b");
 
     expect(fields.setCustomUnit).toHaveBeenCalledWith("b");
   });

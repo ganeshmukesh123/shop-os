@@ -1,4 +1,5 @@
 import { Flex, Text } from "@radix-ui/themes";
+import { fillText } from "../../../../../shared/text/fillText";
 import { uiText } from "../../../../../shared/text/strings";
 import { NEW_CODE_SOURCE } from "../../constants";
 import { AddEntry } from "../AddEntry";
@@ -27,7 +28,7 @@ export function BarcodeList({ codes, isDisabled, onChange }: IBarcodeListProps) 
         buttonLabel={text.addCode}
         isDisabled={isDisabled}
         isListed={(code) => codes.some((barcode) => barcode.code === code)}
-        duplicateText={(code) => text.duplicateCode.replace("{value}", code)}
+        duplicateText={(code) => fillText(text.duplicateCode, { value: code })}
         onAdd={(code) => onChange([...codes, { code, source: NEW_CODE_SOURCE }])}
       />
     </Flex>
