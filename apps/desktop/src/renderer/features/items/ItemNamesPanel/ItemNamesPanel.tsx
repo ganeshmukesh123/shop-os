@@ -11,6 +11,30 @@ import { useItemCodes } from "./hooks/useItemCodes";
 import type { IItemNamesPanelProps } from "./types";
 import { ITEM_NAMES_PANEL_TEST_IDS as TEST_IDS } from "./constants";
 
+interface IItemNamesFooterProps {
+  shared: readonly string[];
+  error: string | null;
+  isEditable: boolean;
+  onClose: () => void;
+  onSave: () => void;
+}
+
+function ItemNamesFooter({ shared, error, isEditable, onClose, onSave }: IItemNamesFooterProps) {
+  return (
+    <Flex direction="column" gap="3">
+      <CodeMessages shared={shared} error={error} />
+      <Flex gap="3" justify="end">
+        <Button size="3" variant="soft" color="gray" onClick={onClose}>
+          {uiText.common.close}
+        </Button>
+        <Button data-testid={TEST_IDS.saveButton} size="3" disabled={!isEditable} onClick={onSave}>
+          {uiText.names.save}
+        </Button>
+      </Flex>
+    </Flex>
+  );
+}
+
 /** An item's search names and barcodes (spec 002 T049); a shared code is said after saving. */
 export function ItemNamesPanel({ item, onClose }: IItemNamesPanelProps) {
   const text = uiText.names;
@@ -36,21 +60,14 @@ export function ItemNamesPanel({ item, onClose }: IItemNamesPanelProps) {
             isDisabled={!codes.isEditable}
             onChange={codes.setCodes}
           />
-          <CodeMessages shared={shared} error={codes.error} />
         </DialogScrollBody>
-        <Flex gap="3" justify="end">
-          <Button size="3" variant="soft" color="gray" onClick={onClose}>
-            {uiText.common.close}
-          </Button>
-          <Button
-            data-testid={TEST_IDS.saveButton}
-            size="3"
-            disabled={!codes.isEditable}
-            onClick={() => void codes.save()}
-          >
-            {text.save}
-          </Button>
-        </Flex>
+        <ItemNamesFooter
+          shared={shared}
+          error={codes.error}
+          isEditable={codes.isEditable}
+          onClose={onClose}
+          onSave={() => void codes.save()}
+        />
       </Dialog.Content>
     </Dialog.Root>
   );

@@ -727,7 +727,9 @@ own sales (90-day bill count), since it shows items, not families.
 built from `GROUP BY family_id` over the tile, ordered by the row's name: a
 family's name when it has 2 or more items in the tile, else its one item's.
 Paging and `total` count those groups, so a family is never split across
-pages. Then, for the families on the page:
+pages; `itemTotal` sums the items those rows hold in the same grouped pass
+(so the toolbar shows e.g. "5 items in 2 rows"). Then, for the families on the
+page:
 
 | Query | Gives |
 |---|---|
@@ -745,7 +747,8 @@ tile allActive, 200 rows a page
 
 With a search, the ranked matching items are folded the same way
 (`foldFamilyMatches`): the family row appears once, at its best match, with
-`matchedVariantId` set so the grid can open on that item. The fold uses ids
+`matchedVariantId` kept in the payload for the deferred Items-shortcuts spec
+(unused by the renderer after PR #333). The fold uses ids
 and each family's item count in the tile only; full family rows are read for
 the families on the page, so "mm" matching all 3,000 families reads 200.
 

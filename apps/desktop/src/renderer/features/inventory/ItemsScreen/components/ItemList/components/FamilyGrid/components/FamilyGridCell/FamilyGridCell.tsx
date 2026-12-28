@@ -14,32 +14,27 @@ import { useCellMenu } from "./useCellMenu";
  */
 export function FamilyGridCell(props: IFamilyGridCellProps) {
   const { cell, item, handlers } = props;
-  const { isMenuOpen, setIsMenuOpen, openMenuOnRightClick } = useCellMenu();
+  const { cellRef, openMenuOnRightClick, menuProps } = useCellMenu(handlers.onAdjust);
   return (
     <Flex gap="1" align="center" justify="end" className="shopos-grid-cell-slot">
       {cellStatuses(cell).map((status) => (
         <StatusBadge key={status.word} role={status.role} label={status.word} />
       ))}
       <Button
+        ref={cellRef}
         data-testid={TEST_IDS.cellButton}
         variant="ghost"
         color="gray"
         highContrast
         size="2"
-        autoFocus={props.isFocusedFirst}
         aria-label={cellLabel(cell, item, props.place)}
+        aria-haspopup="menu"
         onClick={handlers.onEdit}
         onContextMenu={openMenuOnRightClick}
       >
         <CellFace cell={cell} item={item} />
       </Button>
-      <ItemActionsMenu
-        {...handlers}
-        item={item}
-        isOpen={isMenuOpen}
-        onOpenChange={setIsMenuOpen}
-        isTriggerHidden
-      />
+      <ItemActionsMenu {...handlers} {...menuProps} item={item} isTriggerHidden />
     </Flex>
   );
 }

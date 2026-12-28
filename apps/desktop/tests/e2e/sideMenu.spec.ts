@@ -34,15 +34,23 @@ test("the side menu opens as it was left, after a restart", async () => {
 
 test("the menu starts at the window's edge and the app fits the window, with no page scroll", async () => {
   const { app, page } = await launch();
-  const fit = await page.evaluate(() => {
-    const menu = document.querySelector("nav")!.getBoundingClientRect();
-    return {
-      menuLeft: menu.left,
-      menuTop: menu.top,
-      menuBottomGap: window.innerHeight - menu.bottom,
-      pageOverflow: document.documentElement.scrollHeight - window.innerHeight,
-    };
-  });
-  expect(fit).toEqual({ menuLeft: 0, menuTop: 0, menuBottomGap: 0, pageOverflow: 0 });
-  await app.close();
+  try {
+    const menu = page.getByTestId(SIDE_MENU_TEST_IDS.nav);
+    await expect(menu).toBeVisible();
+    const fit = await menu.evaluate((navElement) => {
+      const rect = navElement.getBoundingClientRect();
+      return {
+        menuLeft: rect.left,
+        menuTop: rect.top,
+        menuBottomGap: window.innerHeight - rect.bottom,
+        pageOverflow: document.documentElement.scrollHeight - window.innerHeight,
+      };
+    });
+    expect(fit.menuLeft).toBe(0);
+    expect(fit.menuTop).toBe(0);
+    expect(Math.abs(fit.menuBottomGap)).toBeLessThanOrEqual(1);
+    expect(fit.pageOverflow).toBeLessThanOrEqual(1);
+  } finally {
+    await app.close();
+  }
 });

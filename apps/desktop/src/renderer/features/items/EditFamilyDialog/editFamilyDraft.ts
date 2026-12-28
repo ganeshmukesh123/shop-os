@@ -1,4 +1,6 @@
 import {
+  FAMILY_NAME_MAX_LENGTH,
+  HSN_PATTERN,
   describeEditSummary,
   diffFamilyEdit,
   paiseToInput,
@@ -6,6 +8,7 @@ import {
   unitLockReason,
   type FamiliesSaveEditInput,
   type IFamilyDetail,
+  type IFamilyEditDiff,
   type IFamilyEditDraft,
   type IFamilyEditState,
   type IFamilyEditSummary,
@@ -16,7 +19,6 @@ import { uiText } from "../../../shared/text/strings";
 import { axisValuesOf, existingValuesText } from "../AddVariantsForm/addVariantsDraft";
 import { readNewRows } from "./readNewRows";
 import type { IEditFamilyForm, IEditItemRow, IRowProblem } from "./types";
-import { HSN_PATTERN } from "../FamilyForm/useFamilyForm/familyDraft";
 
 const ROW_ERRORS = uiText.editFamily.rowErrors;
 
@@ -38,7 +40,7 @@ export function formFromDetail(detail: IFamilyDetail): IEditFamilyForm {
     name: detail.family.name,
     categoryId: detail.family.categoryId ?? "",
     brandId: detail.family.brandId ?? "",
-    items: detail.variants.map(toItemRow),
+    items: detail.variants.filter((variant) => variant.mergedIntoId === null).map(toItemRow),
     newValuesText: Object.fromEntries(detail.family.axisKeys.map((key) => [key, ""])),
     newRows: [],
   };
@@ -63,6 +65,16 @@ export function savedStateOf(detail: IFamilyDetail): IFamilyEditState {
   };
 }
 
+function readNameProblems(trimmedName: string): IRowProblem[] {
+  if (trimmedName.length === 0) {
+    return [{ rowKey: "family", field: "name", message: ROW_ERRORS.nameRequired }];
+  }
+  if (trimmedName.length > FAMILY_NAME_MAX_LENGTH) {
+    return [{ rowKey: "family", field: "name", message: ROW_ERRORS.nameTooLong }];
+  }
+  return [];
+}
+
 /** One existing item read from its text; a mistyped price counts as the saved one until fixed. */
 function readItem(item: IEditItemRow) {
   const pricePaise = parseRupees(item.priceText);
@@ -83,12 +95,13 @@ function readItem(item: IEditItemRow) {
 
 /** The draft core diffs, and each row's problem in the order the rows are shown. */
 export function readForm(form: IEditFamilyForm, detail: IFamilyDetail) {
+  const trimmedName = form.name.trim();
   const readItems = form.items.map(readItem);
   const allowsDecimal = detail.variants[0]?.allowDecimal ?? false;
   const newRows = readNewRows(form.newRows, allowsDecimal);
   const draft: IFamilyEditDraft = {
     family: {
-      name: form.name.trim(),
+      name: trimmedName,
       categoryId: form.categoryId || null,
       brandId: form.brandId || null,
       spec: detail.family.spec,
@@ -96,7 +109,11 @@ export function readForm(form: IEditFamilyForm, detail: IFamilyDetail) {
     items: readItems.map((readOne) => readOne.draftItem),
     newItems: newRows.newItems,
   };
-  const problems = [...readItems.flatMap((readOne) => readOne.problems), ...newRows.problems];
+  const problems = [
+    ...readNameProblems(trimmedName),
+    ...readItems.flatMap((readOne) => readOne.problems),
+    ...newRows.problems,
+  ];
   return { draft, problems };
 }
 
@@ -107,15 +124,26 @@ export function summaryOf(form: IEditFamilyForm, detail: IFamilyDetail): IFamily
 
 const editedParts = (form: IEditFamilyForm) =>
   JSON.stringify([
-    form.name,
+    form.name.trim(),
     form.categoryId,
     form.brandId,
-    form.items.map((item) => [item.priceText, item.hsnText, item.isActive]),
-    form.newValuesText,
-    form.newRows,
+    form.items.map((item) => [
+      parseRupees(item.priceText) ?? item.priceText,
+      item.hsnText.trim(),
+      item.isActive,
+    ]),
+    Object.fromEntries(
+      Object.entries(form.newValuesText).map(([key, value]) => [key, value.trim()]),
+    ),
+    form.newRows.map((row) => [
+      row.axisSignature,
+      parseRupees(row.priceText) ?? row.priceText,
+      row.openingText.trim(),
+      row.hsnText.trim(),
+    ]),
   ]);
 
-/** Whether anything was typed since the form opened; stock read again does not count (FR-020). */
+/** Whether any parsed value or typed text changed since open; reloaded stock does not count (FR-020). */
 export const isFormChanged = (initial: IEditFamilyForm, form: IEditFamilyForm): boolean =>
   editedParts(initial) !== editedParts(form);
 
@@ -132,57 +160,66 @@ export function previewValuesOf(
   return axisValuesOf(axisKeys, allText);
 }
 
-/** The values the new items add per attribute, for the command's newValues. */
-function newValuesOf(detail: IFamilyDetail, draft: IFamilyEditDraft): Record<string, string[]> {
-  const valuesFor = (key: string) => {
-    const saved = new Set(detail.variants.map((variant) => variant.axes[key]));
-    const typed = draft.newItems.map((newItem) => newItem.axes[key] ?? "");
-    return [...new Set(typed)].filter((value) => value !== "" && saved.has(value) === false);
-  };
-  return Object.fromEntries(
-    detail.family.axisKeys
-      .map((key) => [key, valuesFor(key)] as const)
-      .filter(([, values]) => values.length > 0),
-  );
-}
-
-/** The families.saveEdit input: only the details and items that differ from the saved family. */
-export function buildSaveEditInput(
-  detail: IFamilyDetail,
-  draft: IFamilyEditDraft,
-): FamiliesSaveEditInput {
-  const diff = diffFamilyEdit(savedStateOf(detail), draft);
+function buildItemChanges(draft: IFamilyEditDraft, diff: IFamilyEditDiff) {
   const priceById = new Map(diff.priceChanges.map((change) => [change.variantId, change.nowPaise]));
   const hsnById = new Map(diff.hsnChanges.map((change) => [change.variantId, change.hsnCode]));
   const activeById = new Map([
     ...diff.deactivated.map((id) => [id, false] as const),
     ...diff.reactivated.map((id) => [id, true] as const),
   ]);
-  const changedIds = draft.items
+  return draft.items
     .map((item) => item.variantId)
-    .filter((id) => priceById.has(id) || hsnById.has(id) || activeById.has(id));
-  const itemChanges = changedIds.map((variantId) => ({
-    variantId,
-    ...(priceById.has(variantId) ? { pricePaise: priceById.get(variantId) } : {}),
-    ...(hsnById.has(variantId) ? { hsnCode: hsnById.get(variantId) } : {}),
-    ...(activeById.has(variantId) ? { isActive: activeById.get(variantId) } : {}),
-  }));
+    .filter((id) => priceById.has(id) || hsnById.has(id) || activeById.has(id))
+    .map((variantId) => ({
+      variantId,
+      ...(priceById.has(variantId) ? { pricePaise: priceById.get(variantId) } : {}),
+      ...(hsnById.has(variantId) ? { hsnCode: hsnById.get(variantId) } : {}),
+      ...(activeById.has(variantId) ? { isActive: activeById.get(variantId) } : {}),
+    }));
+}
+
+/**
+ * Guarded families.saveEdit builder: returns `{ problems, input: null }` when any field is invalid
+ * so placeholder zeros can never be sent over IPC.
+ */
+export function buildSaveEditInput(
+  form: IEditFamilyForm,
+  detail: IFamilyDetail,
+): { problems: IRowProblem[]; input: FamiliesSaveEditInput | null } {
+  const { draft, problems } = readForm(form, detail);
+  if (problems.length > 0) {
+    return { problems, input: null };
+  }
+  const diff = diffFamilyEdit(savedStateOf(detail), draft);
   return {
-    familyId: detail.family.id,
-    family: diff.familyChanges,
-    itemChanges,
-    newValues: newValuesOf(detail, draft),
-    newItems: diff.newItems,
+    problems: [],
+    input: {
+      familyId: detail.family.id,
+      family: diff.familyChanges,
+      itemChanges: buildItemChanges(draft, diff),
+      newItems: diff.newItems,
+    },
   };
 }
 
 /**
- * Why kind and unit cannot change (research D5). families.get carries no bill count, so stock on
- * any item stands for "in use".
+ * Why kind and unit cannot change (research D5, O4). families.get carries no bill count, so stock
+ * on any item stands for "in use".
  */
 export function lockReasonOf(detail: IFamilyDetail): string {
   const hasStock = detail.variants.some((variant) => variant.stockMilli !== 0);
   const reason = unitLockReason({ hasStock, hasBills: false });
-  const unit = detail.variants[0]?.baseUom ?? "";
+  const unit = familyUnitOf(detail);
   return fillText(uiText.editFamily.lockReason[reason], { unit });
+}
+
+export function familyUnitOf(detail: IFamilyDetail): string {
+  const units = new Set(detail.variants.map((variant) => variant.baseUom));
+  if (units.size > 1) return uiText.editFamily.mixedUnits;
+  return [...units][0] ?? uiText.editFamily.noValue;
+}
+
+export function hasPriceChange(priceText: string, wasPaise: number): boolean {
+  const parsed = parseRupees(priceText);
+  return parsed !== null && parsed !== wasPaise;
 }

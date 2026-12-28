@@ -1,12 +1,13 @@
 import { useState } from "react";
 
-/**
- * Which family's grid is open on Items (spec 021 US3): one at a time, so the list stays short.
- * It stays open across reloads, so a saved change keeps the cashier where they were (FR-012).
- */
-export function useOpenFamily() {
-  const [openFamilyId, setOpenFamilyId] = useState<string | null>(null);
+const closed = (filterKey: string) => ({ filterKey, familyId: null as string | null });
+
+/** One open family grid on Items (US3): kept across reloads (FR-012), reset on filter change. */
+export function useOpenFamily(filterKey = "") {
+  const [state, setState] = useState(() => closed(filterKey));
+  if (state.filterKey !== filterKey) setState(closed(filterKey));
+  const active = state.filterKey === filterKey ? state : closed(filterKey);
   const toggleFamily = (familyId: string) =>
-    setOpenFamilyId((current) => (current === familyId ? null : familyId));
-  return { openFamilyId, toggleFamily };
+    setState(active.familyId === familyId ? closed(filterKey) : { filterKey, familyId });
+  return { openFamilyId: active.familyId, toggleFamily };
 }

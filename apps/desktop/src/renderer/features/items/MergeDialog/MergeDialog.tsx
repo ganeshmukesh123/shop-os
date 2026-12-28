@@ -3,13 +3,47 @@ import {
   DialogScrollBody,
 } from "../../../shared/components/DialogScrollBody";
 import { Button, Dialog, Flex } from "@radix-ui/themes";
+import { StatusMessage } from "../../../shared/components/StatusMessage";
 import { uiText } from "../../../shared/text/strings";
 import { MergePreview } from "./components/MergePreview";
 import { ReasonField } from "./components/ReasonField";
+import { REASON_FIELD_TEST_IDS } from "./components/ReasonField/constants";
 import { SurvivorPicker } from "./components/SurvivorPicker";
 import { useMergeForm } from "./hooks/useMergeForm";
 import type { IMergeDialogProps } from "./types";
 import { MERGE_DIALOG_TEST_IDS as TEST_IDS } from "./constants";
+
+interface IMergeDialogFooterProps {
+  error: string | null;
+  isBusy: boolean;
+  onClose: () => void;
+  onMerge: () => void;
+}
+
+function MergeDialogFooter({ error, isBusy, onClose, onMerge }: IMergeDialogFooterProps) {
+  const text = uiText.merge;
+  return (
+    <Flex direction="column" gap="3">
+      {error && (
+        <StatusMessage
+          testId={REASON_FIELD_TEST_IDS.errorMessage}
+          role="danger"
+          label={text.errorLabel}
+        >
+          {error}
+        </StatusMessage>
+      )}
+      <Flex gap="3" justify="end">
+        <Button size="3" variant="soft" color="gray" onClick={onClose}>
+          {uiText.common.close}
+        </Button>
+        <Button data-testid={TEST_IDS.mergeButton} size="3" loading={isBusy} onClick={onMerge}>
+          {text.merge}
+        </Button>
+      </Flex>
+    </Flex>
+  );
+}
 
 /**
  * Merge a duplicate into the item to keep (spec 002 T051, research D6): pick it, see what moves,
@@ -34,21 +68,14 @@ export function MergeDialog({ item, onClose, onMerged }: IMergeDialogProps) {
             onChoose={form.setSurvivorId}
           />
           {form.survivor && <MergePreview merged={item} survivor={form.survivor} />}
-          <ReasonField reason={form.reason} error={form.error} onReason={form.setReason} />
+          <ReasonField reason={form.reason} onReason={form.setReason} />
         </DialogScrollBody>
-        <Flex gap="3" justify="end">
-          <Button size="3" variant="soft" color="gray" onClick={onClose}>
-            {uiText.common.close}
-          </Button>
-          <Button
-            data-testid={TEST_IDS.mergeButton}
-            size="3"
-            loading={form.isBusy}
-            onClick={() => void form.merge()}
-          >
-            {text.merge}
-          </Button>
-        </Flex>
+        <MergeDialogFooter
+          error={form.error}
+          isBusy={form.isBusy}
+          onClose={onClose}
+          onMerge={() => void form.merge()}
+        />
       </Dialog.Content>
     </Dialog.Root>
   );

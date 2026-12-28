@@ -259,23 +259,23 @@ US2).
 ```
 ItemTiles --choose--> chosenTile --+
 search box ---------> query -------+--> useItemRows --> items.listRows
-                                                   +--> useItemCounts --> items.counts
-items.listRows {tile:"inactive", view:"flat", limit:200, offset:0}
+view switch --------> view --------+--> useItemCounts --> items.counts
+items.listRows {tile:"inactive", view:"byFamily", limit:200, offset:0}
   -> { rows:[Tube Light 40W], total:1 }    the "Inactive 1" tile agrees
 ```
 
 | # | Tag | Code | What happens |
 |---|---|---|---|
-| 1 | UI | `ui/features/inventory/ItemsScreen/ItemsScreen.tsx` | A composition: `chosenTile` (starts at "All active items") and `query` in state → `useItemsList({ tile, query })` (`ItemsScreen/hooks/useItemsList`), which joins `useItemRows` and `useItemCounts` |
+| 1 | UI | `ui/features/inventory/ItemsScreen/ItemsScreen.tsx` | A composition: `chosenTile` (starts at "All active items"), `query`, and `view` (`useItemsView`, `"byFamily"` or `"flat"`) → `useItemsList({ tile, query, view })` (`ItemsScreen/hooks/useItemsList`), which joins `useItemRows` and `useItemCounts` |
 | 2 | UI | `ItemsScreen/components/ItemTiles/ItemTiles.tsx` | Four tile buttons with their counts; the chosen one is `solid` and `aria-pressed="true"`; a count shows "–" until it loads |
-| 3 | UI | `inventory/hooks/useItemRows/useItemRows.ts` | Effect on tile, query or `tick`: IPC `items.listRows {tile, view:"flat", query, limit:200, offset:0}` |
+| 3 | UI | `inventory/hooks/useItemRows/useItemRows.ts` | Effect on tile, view, query or `tick`: IPC `items.listRows {tile, view, query, limit:200, offset:0}` |
 | 4 | IPC | `main/ipc/itemListHandlers.ts:11` | Zod `itemsListRowsInput` (tile and view from fixed lists, query ≤80, limit 1..500) |
 | 5 | SVC | `main/services/itemList/ItemListService.ts` `listRows` | No query: repository `listItemRows`. With a query, `matchingIdsInTile`: `SearchService.searchVariants(query)` (the bill's index and ranking: names, item codes, search names, typos; one row per matching item, each ranked by its own sales, core `rankPreparedVariantMatches`) kept if in `listTileIds(tile)`, then `findIdsContaining(query, tile)`; the page of ids → `listItemRowsByIds`; `total` is the count of ids |
 | 6 | REPO | `main/repositories/ItemListRepository/ItemListRepository.ts` | `listItemRows`: `WHERE` from `tileCondition` (research D10; merged-away items are in no tile), A to Z, `count(*)` for `total`. `findIdsContaining`: name, item code or a search name `LIKE %term%` with `%`/`_` escaped, `COLLATE NOCASE`, A to Z. `listItemRowsByIds`: one page's rows, in the order given |
 | 7 | REPO | same, `countTiles` (`:53`) | `items.counts`: active, active below zero, families with two or more active items, inactive |
 | 8 | UI | `ItemsScreen/listedItems/listedItems.ts` | `itemRowsOf` keeps the item rows; `toListedItem` gives the `Item` the row actions and dialogs take |
 | 9 | UI | `useItemsList` `reload` | After any change on the screen (edit, adjust, deactivate, merge, import), the list **and** the counts reload (FR-003) |
-| 10 | UI | `ItemsScreen/components/ItemList/` (`ItemRow`, `ItemRowDetail`) | Table Item, Price (₹), Stock. Each row has two lines: the name; then "ITM-0009 · pcs", plus "Needs correction: stock below zero" (orange, and the stock in orange) or "Inactive" in words. Price "35.10" without ₹ (`formatPaiseNoSymbol`), stock "205 pcs". Then the row's actions (`ItemsScreen/components/ItemRowActions/ItemRowActions.tsx:27-56`, each handler built by `hooks/useItemActionHandlers`, which also saves Deactivate and Reactivate): an **Adjust stock** button, and a **⋯** menu (Radix `DropdownMenu`, labelled "More actions for {item}") with Edit, Units (W32), Names and codes (W31), History (W41), Add variants (W27; only on a row that has a family, but its dialog can save only for a family with attributes), Merge (W33), then Deactivate or Reactivate. The menu's entries are built by `buildMenuEntries` (`:7-20`) |
+| 10 | UI | `ItemsScreen/components/ItemList/` (`ItemRow`, `ItemRowDetail`) | Table Item, Price (₹), Stock. Each row has two lines: the name; then "ITM-0009 · pcs", plus "Needs correction: stock below zero" (orange, and the stock in orange) or "Inactive" in words. Price "35.10" without ₹ (`formatPaiseNoSymbol`), stock "205 pcs". Then the row's actions (`ItemsScreen/components/ItemRowActions/ItemRowActions.tsx:11-19`, each handler built by `hooks/useItemActionHandlers`, which also saves Deactivate and Reactivate): an **Adjust stock** button, and `ItemsScreen/components/ItemActionsMenu/ItemActionsMenu.tsx` for the **⋯** menu (Radix `DropdownMenu`, labelled "More actions for {item}") with Edit, Units (W32), Names and codes (W31), History (W41), Add variants (W27; only on a row that has a family, but its dialog can save only for a family with attributes), Merge (W33), then Deactivate or Reactivate. The menu's entries are built by `buildMenuEntries`. The dialogs they open live in `ItemsScreenDialogs` (state in `useItemsScreenDialogs`) |
 | 11 | UI | `ItemListToolbar` | The search box and "29 items in 27 rows" (no keyboard shortcuts on Items for now) |
 | 12 | UI | `ItemsScreen.tsx` empty text | No rows: "No items match." with a search, else the tile's own sentence ("No item needs correction.") |
 
@@ -286,10 +286,10 @@ lists only the putty items below zero.
 The Items search and the **bill** search (W28) use the same in-memory index,
 so a word that finds an item on a bill finds it here. The Items list then
 adds items whose name, code or search name merely contains the text ("mm"
-finds "PVC Pipe 12mm"). They differ in what they show: the bill folds a
-family into one row ranked by the family's sales, the Items list shows each
-item ranked by its own (until spec 021 PR 3 adds family rows). Inactive
-items are not in the index, so "Inactive" uses the contains step only.
+finds "PVC Pipe 12mm"). In **By family** view, families of 2 or more items
+fold into one `FamilyRow` (clicking it expands `FamilyGrid` underneath); in
+**Flat list** view, each item appears as its own row ranked by its own sales.
+Inactive items are not in the index, so "Inactive" uses the contains step only.
 
 The header also holds the 002 buttons (`ItemsScreen/components/ItemsScreenHeader/ItemsScreenHeader.tsx:14-24`): Import
 (W38, W39), Labels (W40), Data issues (W42), Merge log (W34), New family
@@ -297,14 +297,14 @@ The header also holds the 002 buttons (`ItemsScreen/components/ItemsScreenHeader
 
 | Case | What happens | User sees |
 |---|---|---|
-| Typing fast | One request per keystroke; older answers ignored by the `live` flag | only the latest results |
-| No items at all | `items.length === 0`, no filter | "No items yet. Add your first item." |
+| Typing fast | One request per keystroke; older answers ignored by the `isCurrent` flag | only the latest results |
+| No items at all | `rows.length === 0`, no filter | "No items yet. Add your first item." |
 | No match | same, with a query or filter | "No items match." |
 | More than 200 matches | only the first 200 rows; `total` is the true count | "350 items", 200 rows |
 | Typed `%` or `_` | escaped, matched literally | items containing `%` |
 | A search matching 40,000 items | ids only in memory; one page of rows read | "40,000 items", 200 rows |
 | Search with another tile chosen | the index's matches, kept only if in the tile | "putty" + Needs correction: 1 row |
-| Request fails | `useItemRows` catches it and empties the rows; no error is shown | the empty text, no message (known gap) |
+| Request fails | `useItemRows` catches it and empties the rows (`useItemCounts` sets `null`); no error banner yet | the empty text, no message (known gap; tracked follow-up to surface read-hook errors via `StatusMessage` instead of showing the empty-shop state) |
 
 ---
 
@@ -1654,8 +1654,8 @@ families.saveEdit --> Zod (strict) --> FamilyService.saveEdit
 | 5 | SVC | `familySaveEdit.ts:142` | A new name another family has → `DUPLICATE_NAME` |
 | 6 | SVC | `saveEditChecks.ts:54` `checkReactivations` | Reactivating a merged-away item → `MERGED` with `{ rowKey: <item id>, field: "isActive" }` |
 | 7 | SVC | `saveEditChecks.ts:23` `checkNewItems` | A combination the family has, or one listed twice → `DUPLICATE_SIGNATURE`; part of a piece on a whole-number unit → `INVALID_QUANTITY`; both with `{ rowKey: <axis signature>, field }` |
-| 8 | REPO | `familySaveEdit.ts:94` `writeDiff` | Family details; prices and HSN; deactivate and reactivate; then `insertVariants` (W26 step 11): new items copy the unit and paint fields of the family's first item (`toNewVariant`, `:67`), with an `opening` movement where stock is above zero |
-| 9 | SVC | `FamilyService.ts:164` | **COMMIT**; if anything changed, the search index re-reads the family (W28), so "ultima 10 l" finds the new item. An edit that changes nothing writes nothing |
+| 8 | REPO | `familySaveEdit.ts:94` `writeDiff` | Family details; prices and HSN; deactivate and reactivate; then `insertVariants` (W26 step 11): new items copy unit settings from the live template (`toNewVariant`, `:67`; paint items supply their own `declaredQtyMilli`/`declaredUom`), with an `opening` movement where stock is above zero |
+| 9 | SVC | `FamilyService.ts:164` | **COMMIT**; if anything changed, `refreshFamilySearch` re-reads the family (W28; errors mark search for rebuild). An edit that changes nothing writes nothing |
 
 Saved bills keep their lines and rates: a new price applies to bills saved afterwards
 (constitution I; `FamilyService.saveEdit.test.ts`).

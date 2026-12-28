@@ -51,7 +51,7 @@ Example, the design's shop: `{ allActive: 214, needsCorrection: 3, families: 18,
 | `stockMilli` | integer or null | 30000 (null when units are mixed, research D9) |
 | `unit` | text or null | pcs |
 | `needsCorrectionCount` | integer | 0 |
-| `matchedVariantId` | id or null | with a search term, the item that matched, so the grid opens at it |
+| `matchedVariantId` | id or null | with a search term, the item that matched (kept in the IPC payload for the deferred Items-shortcuts spec; unused by the renderer after PR #333) |
 
 The line "Family · 3 base paints × 2 sizes · 6 items" is made by core `describeFamilyRow(axes, itemCount)`, not stored; each axis is passed with its words for one and many (`{ one: "base paint", many: "base paints" }`). The stock total comes from core `familyStockTotal` over the stock summed per unit: one unit gives a total, mixed units give none (research D9).
 
@@ -63,9 +63,8 @@ The line "Family · 3 base paints × 2 sizes · 6 items" is made by core `descri
 |---|---|---|
 | `familyId` | id | must exist and not be merged |
 | `family` | `name?`, `categoryId?`, `brandId?`, `spec?` | as `families.update`: name 1 to 120 characters, unique among families |
-| `itemChanges[]` | `variantId`, `pricePaise?`, `hsnCode?`, `isActive?` | each variant must belong to the family; price a whole number of paise ≥ 0; HSN as `variants.update` checks it; reactivating a merged item refused with `MERGED` |
-| `newValues` | `{ [axisKey]: string[] }` | values not already on that axis; an existing value is never removed or renamed |
-| `newItems[]` | `axes`, `pricePaise`, `openingQtyMilli?`, `hsnCode?` | one per new combination; price required; the combination must not exist (`DUPLICATE_SIGNATURE`); opening stock ≥ 0, whole for a no-decimal unit |
+| `itemChanges[]` | `variantId`, `pricePaise?`, `hsnCode?`, `isActive?` | each variant must belong to the family and appear once; price a whole number of paise ≥ 0; HSN as `variants.update` checks it; reactivating a merged item refused with `MERGED` |
+| `newItems[]` | `axes`, `pricePaise`, `openingQtyMilli?`, `hsnCode?` | one per new combination (axis values trimmed, non-empty); price required; the combination must not exist (`DUPLICATE_SIGNATURE`); opening stock ≥ 0, whole for a no-decimal unit |
 
 Kind and unit are not in the input (research D5).
 

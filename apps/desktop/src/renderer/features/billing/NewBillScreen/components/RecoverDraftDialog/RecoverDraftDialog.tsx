@@ -20,7 +20,9 @@ export function RecoverDraftDialog({ draftForm, onDiscard, onContinue }: IRecove
         maxWidth="440px"
       >
         <Dialog.Title data-testid={TEST_IDS.titleHeading}>{uiText.bill.recoverTitle}</Dialog.Title>
-        <Dialog.Description>{uiText.bill.recoverBody}</Dialog.Description>
+        <Dialog.Description size="2" mb="3">
+          {uiText.bill.recoverBody}
+        </Dialog.Description>
         <DialogScrollBody>
           <StatusMessage testId={TEST_IDS.draftMessage} role="neutral" label={uiText.status.draft}>
             {fillText(lineCount === 1 ? uiText.bill.draftLineOne : uiText.bill.draftLineOther, {
