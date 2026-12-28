@@ -1,3 +1,7 @@
+import {
+  DIALOG_FIXED_ENDS_CLASS,
+  DialogScrollBody,
+} from "../../../shared/components/DialogScrollBody";
 import { Button, Dialog, Flex, Text } from "@radix-ui/themes";
 import { StatusMessage } from "../../../shared/components/StatusMessage";
 import { fillText } from "../../../shared/text/fillText";
@@ -11,19 +15,21 @@ export function VariantGrid({ familyId, title, onPick, onClose }: IVariantGridPr
   const { grid, error } = useFamilyGrid(familyId);
   return (
     <Dialog.Root open onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <Dialog.Content maxWidth="900px">
+      <Dialog.Content className={DIALOG_FIXED_ENDS_CLASS} maxWidth="900px">
         <Dialog.Title>{fillText(uiText.bill.grid.title, { family: title })}</Dialog.Title>
         <Dialog.Description size="2" mb="3">
           {uiText.bill.grid.familyRow}
         </Dialog.Description>
-        {error && (
-          <StatusMessage role="danger" label={uiText.status.error}>
-            {error}
-          </StatusMessage>
-        )}
-        {!grid && !error && <Text>{uiText.common.loading}…</Text>}
-        {grid && <GridTabs tabs={grid.tabs} items={grid.items} onPick={onPick} />}
-        <Flex justify="end" mt="3">
+        <DialogScrollBody>
+          {error && (
+            <StatusMessage role="danger" label={uiText.status.error}>
+              {error}
+            </StatusMessage>
+          )}
+          {!grid && !error && <Text>{uiText.common.loading}…</Text>}
+          {grid && <GridTabs tabs={grid.tabs} items={grid.items} onPick={onPick} />}
+        </DialogScrollBody>
+        <Flex justify="end">
           <Button size="3" variant="soft" color="gray" onClick={onClose}>
             {uiText.common.close}
           </Button>

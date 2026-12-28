@@ -17,7 +17,7 @@ const FooterError = ({ errorText }: { errorText: string | null }) =>
 export function EditFamilyFooter(props: IEditFamilyFooterProps) {
   const { errorText, summaryText, canSave, isBusy, onClose, onSave } = props;
   return (
-    <Flex direction="column" gap="3" pt="4">
+    <Flex direction="column" gap="3">
       <FooterError errorText={errorText} />
       <Flex gap="3" align="center" justify="between">
         <Text data-testid={TEST_IDS.summaryText} size="2" color="gray" role="status">

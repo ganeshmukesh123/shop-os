@@ -23,7 +23,7 @@ interface IFamilyFormFooterProps {
 function FamilyFormFooter({ form, onClose, onOpenExisting }: IFamilyFormFooterProps) {
   const text = uiText.family;
   return (
-    <Flex direction="column" gap="3" pt="4">
+    <Flex direction="column" gap="3">
       {form.errors.length > 0 && (
         <StatusMessage testId={TEST_IDS.errorMessage} role="danger" label={text.errorLabel}>
           {form.errors.join(" ")}
@@ -64,36 +64,34 @@ interface IFamilyFormBodyProps {
 
 function FamilyFormBody({ form, categories, brands, units }: IFamilyFormBodyProps) {
   return (
-    <DialogScrollBody>
-      <Flex direction="column" gap="4">
-        <FamilyHeaderFields {...form} categories={categories} brands={brands} units={units} />
-        <PaintFields kind={form.kind} paint={form.paint} units={units} onChange={form.setPaint} />
-        <AxisPicker
-          axisKeys={form.axisKeys}
-          axisValuesText={form.axisValuesText}
-          axisLimitReason={form.axisLimitReason}
-          onToggle={form.toggleAxis}
-          onValuesChange={form.setAxisValuesText}
-        />
-        <Flex>
-          <Button
-            data-testid={TEST_IDS.showCombinationsButton}
-            size="3"
-            variant="soft"
-            onClick={() => void form.preview()}
-          >
-            {uiText.family.preview}
-          </Button>
-        </Flex>
-        <VariantPreview
-          rows={form.rows}
-          unit={form.unit}
-          onToggle={form.toggleRow}
-          onPrice={form.setRowPrice}
-          onOpening={form.setRowOpening}
-          onHsn={form.setRowHsn}
-        />
+    <DialogScrollBody gap="4">
+      <FamilyHeaderFields {...form} categories={categories} brands={brands} units={units} />
+      <PaintFields kind={form.kind} paint={form.paint} units={units} onChange={form.setPaint} />
+      <AxisPicker
+        axisKeys={form.axisKeys}
+        axisValuesText={form.axisValuesText}
+        axisLimitReason={form.axisLimitReason}
+        onToggle={form.toggleAxis}
+        onValuesChange={form.setAxisValuesText}
+      />
+      <Flex>
+        <Button
+          data-testid={TEST_IDS.showCombinationsButton}
+          size="3"
+          variant="soft"
+          onClick={() => void form.preview()}
+        >
+          {uiText.family.preview}
+        </Button>
       </Flex>
+      <VariantPreview
+        rows={form.rows}
+        unit={form.unit}
+        onToggle={form.toggleRow}
+        onPrice={form.setRowPrice}
+        onOpening={form.setRowOpening}
+        onHsn={form.setRowHsn}
+      />
     </DialogScrollBody>
   );
 }

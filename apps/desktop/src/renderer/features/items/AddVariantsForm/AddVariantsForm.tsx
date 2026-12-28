@@ -24,7 +24,7 @@ function AddVariantsFooter(props: IAddVariantsFooterProps) {
   const { errors, hasAttributes, isBusy, onClose, onSave } = props;
   const text = uiText.family;
   return (
-    <Flex direction="column" gap="3" pt="4">
+    <Flex direction="column" gap="3">
       {errors.length > 0 && (
         <StatusMessage testId={TEST_IDS.errorMessage} role="danger" label={text.errorLabel}>
           {errors.join(" ")}
@@ -64,34 +64,32 @@ function AddVariantsBody({
 }) {
   const text = uiText.family;
   return (
-    <DialogScrollBody>
-      <Flex direction="column" gap="4">
-        {form.detail && (
-          <ValuesStep
-            axisKeys={form.axisKeys}
-            valuesText={form.valuesText}
-            onChange={form.setValues}
-            onPreview={() => void form.preview()}
-          />
-        )}
-        {form.isNoneNew && (
-          <StatusMessage
-            testId={TEST_IDS.noneNewMessage}
-            role="neutral"
-            label={text.addVariants.noneNewLabel}
-          >
-            {text.addVariants.noneNew}
-          </StatusMessage>
-        )}
-        <VariantPreview
-          rows={form.rows}
-          unit={unit}
-          onToggle={form.toggleRow}
-          onPrice={form.setRowPrice}
-          onOpening={form.setRowOpening}
-          onHsn={form.setRowHsn}
+    <DialogScrollBody gap="4">
+      {form.detail && (
+        <ValuesStep
+          axisKeys={form.axisKeys}
+          valuesText={form.valuesText}
+          onChange={form.setValues}
+          onPreview={() => void form.preview()}
         />
-      </Flex>
+      )}
+      {form.isNoneNew && (
+        <StatusMessage
+          testId={TEST_IDS.noneNewMessage}
+          role="neutral"
+          label={text.addVariants.noneNewLabel}
+        >
+          {text.addVariants.noneNew}
+        </StatusMessage>
+      )}
+      <VariantPreview
+        rows={form.rows}
+        unit={unit}
+        onToggle={form.toggleRow}
+        onPrice={form.setRowPrice}
+        onOpening={form.setRowOpening}
+        onHsn={form.setRowHsn}
+      />
     </DialogScrollBody>
   );
 }

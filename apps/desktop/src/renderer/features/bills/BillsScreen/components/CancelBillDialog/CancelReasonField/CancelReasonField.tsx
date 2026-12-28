@@ -7,7 +7,7 @@ import { CANCEL_REASON_FIELD_TEST_IDS as TEST_IDS } from "./constants";
 /** The required "Reason" field, focused when the dialog opens. */
 export function CancelReasonField({ reason, onChange, isDisabled }: ICancelReasonFieldProps) {
   return (
-    <Flex direction="column" gap="1" mt="3">
+    <Flex direction="column" gap="1">
       <Text as="label" htmlFor="cancel-reason" size="2" weight="bold">
         {uiText.bills.cancel.reason}
       </Text>

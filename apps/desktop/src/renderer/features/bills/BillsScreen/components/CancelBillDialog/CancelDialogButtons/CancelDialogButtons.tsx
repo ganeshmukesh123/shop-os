@@ -7,7 +7,7 @@ import { CANCEL_DIALOG_BUTTONS_TEST_IDS as TEST_IDS } from "./constants";
 export function CancelDialogButtons({ isBusy, canCancel, onConfirm }: ICancelDialogButtonsProps) {
   const text = uiText.bills.cancel;
   return (
-    <Flex gap="3" mt="4" justify="end">
+    <Flex gap="3" justify="end">
       <AlertDialog.Cancel>
         <Button
           data-testid={TEST_IDS.keepBillButton}

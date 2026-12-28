@@ -10,6 +10,25 @@ const RENDERER_FOLDER = path.resolve(
 const INLINE_STYLE = /\bstyle\s*=\s*\{/;
 const HARD_CODED_COLOUR = /(["'`(\s:])#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/;
 const PIXEL_FONT_SIZE = /font-size:\s*(?:\d+\.?\d*|\.\d+)px/;
+const DIALOG_CONTENT = /<(?:Alert)?Dialog\.Content\b/g;
+const DIALOG_FIXED_ENDS = /\bDIALOG_FIXED_ENDS_CLASS\b/g;
+const DIALOG_SCROLL_BODY = /<DialogScrollBody\b/g;
+/** A question and two buttons, with nothing between them to scroll. */
+const DIALOGS_WITH_NO_BODY = ["DiscardChangesDialog.tsx"];
+
+const countMatches = (text: string, pattern: RegExp) => text.match(pattern)?.length ?? 0;
+
+/** A dialog file complies only when every Dialog.Content pairs DIALOG_FIXED_ENDS_CLASS and <DialogScrollBody>. */
+function hasFixedEndsScrollContract(source: string): boolean {
+  const contents = countMatches(source, DIALOG_CONTENT);
+  if (contents === 0) return true;
+  // Exclude the import specifier from DIALOG_FIXED_ENDS_CLASS count so every Content tag uses it.
+  const withoutImports = source.replace(/^import[\s\S]*?;\s*$/gm, "");
+  return (
+    countMatches(withoutImports, DIALOG_FIXED_ENDS) >= contents &&
+    countMatches(withoutImports, DIALOG_SCROLL_BODY) >= contents
+  );
+}
 
 function sourceFilesIn(folder: string): string[] {
   return fs.readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
@@ -44,6 +63,20 @@ describe("renderer style rules (design guidelines section 8, constitution X)", (
   it("has no pixel font size: sizes come from Radix size props", () => {
     expect(filesMatching(PIXEL_FONT_SIZE)).toEqual([]);
   });
+
+  it("scrolls every dialog's body inside the dialog, with its title and buttons in place", () => {
+    const isDialogWithBody = (file: string) =>
+      /(?<!\.test)\.tsx$/.test(file) &&
+      DIALOGS_WITH_NO_BODY.every((name) => file.endsWith(name) === false);
+    const dialogs = filesMatching(DIALOG_CONTENT, isDialogWithBody);
+    const broken = dialogs.filter((relativePath) => {
+      const source = fs.readFileSync(path.join(RENDERER_FOLDER, relativePath), "utf8");
+      return hasFixedEndsScrollContract(source) === false;
+    });
+
+    expect(dialogs.length).toBeGreaterThan(15);
+    expect(broken).toEqual([]);
+  });
 });
 
 describe("the style rule detectors", () => {
@@ -68,4 +101,16 @@ describe("the style rule detectors", () => {
       expect(PIXEL_FONT_SIZE.test(source) || INLINE_STYLE.test(source)).toBe(false);
     },
   );
+
+  it("catches a dialog missing DIALOG_FIXED_ENDS_CLASS or <DialogScrollBody>", () => {
+    const importOnly =
+      'import { DIALOG_FIXED_ENDS_CLASS, DialogScrollBody } from "./DialogScrollBody";\n<Dialog.Content><p>hi</p></Dialog.Content>';
+    const bodyOnly = "<Dialog.Content><DialogScrollBody>hi</DialogScrollBody></Dialog.Content>";
+    const valid =
+      "<Dialog.Content className={DIALOG_FIXED_ENDS_CLASS}><DialogScrollBody>hi</DialogScrollBody></Dialog.Content>";
+
+    expect(hasFixedEndsScrollContract(importOnly)).toBe(false);
+    expect(hasFixedEndsScrollContract(bodyOnly)).toBe(false);
+    expect(hasFixedEndsScrollContract(valid)).toBe(true);
+  });
 });
