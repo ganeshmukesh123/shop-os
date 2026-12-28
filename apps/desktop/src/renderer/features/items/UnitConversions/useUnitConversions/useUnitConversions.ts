@@ -6,18 +6,31 @@ import type { IConversionRow, IUseUnitConversionsOptions } from "./types";
 /** The logic of the other-units panel (spec 002 T037): edit rows, then variants.setConversions. */
 export function useUnitConversions({ variantId, conversions }: IUseUnitConversionsOptions) {
   const [rows, setRows] = useState<IConversionRow[]>(() => toRows(conversions));
-  const [errors, setErrors] = useState<string[]>([]);
+  const [isValidationShown, setIsValidationShown] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
   const [isSaved, setIsSaved] = useState(false);
 
-  const updateRow = (key: string, change: Partial<IConversionRow>) => {
+  const applyRows = (nextRows: IConversionRow[]) => {
     setIsSaved(false);
-    setRows((current) => current.map((row) => (row.key === key ? { ...row, ...change } : row)));
+    setServerError(null);
+    setRows(nextRows);
+    if (isValidationShown && buildConversions(nextRows).errors.length === 0) {
+      setIsValidationShown(false);
+    }
   };
+
+  const updateRow = (key: string, change: Partial<IConversionRow>) =>
+    applyRows(rows.map((row) => (row.key === key ? { ...row, ...change } : row)));
 
   const save = async () => {
     const draft = buildConversions(rows);
-    setErrors(draft.errors);
-    if (draft.errors.length > 0) return;
+    if (draft.errors.length > 0) {
+      setServerError(null);
+      setIsValidationShown(true);
+      return;
+    }
+    setIsValidationShown(false);
+    setServerError(null);
     try {
       const saved = await call("variants.setConversions", {
         variantId,
@@ -26,17 +39,24 @@ export function useUnitConversions({ variantId, conversions }: IUseUnitConversio
       setRows(toRows(saved.conversions));
       setIsSaved(true);
     } catch (caughtError) {
-      setErrors([messageOf(caughtError)]);
+      setServerError(messageOf(caughtError));
     }
   };
+
+  // While a validation refusal is active, both messages and row marks follow the current rows.
+  const validation = isValidationShown ? buildConversions(rows) : null;
+  const serverErrors = serverError ? [serverError] : [];
+  const errors = validation ? validation.errors : serverErrors;
+  const issues = validation ? validation.issues : {};
 
   return {
     rows,
     errors,
+    issues,
     isSaved,
     save,
-    addRow: () => setRows((current) => [...current, emptyRow()]),
-    removeRow: (key: string) => setRows((current) => current.filter((row) => row.key !== key)),
+    addRow: () => applyRows([...rows, emptyRow()]),
+    removeRow: (key: string) => applyRows(rows.filter((row) => row.key !== key)),
     setUnit: (key: string, uomCode: string) => updateRow(key, { uomCode }),
     setHolds: (key: string, holdsText: string) => updateRow(key, { holdsText }),
   };

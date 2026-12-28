@@ -1375,7 +1375,7 @@ holds 90" → **Save**. Then on a bill, pick **roll** on the line.
 | # | Tag | Code | What happens |
 |---|---|---|---|
 | 1 | UI | `items/UnitsDialog/useItemConversions.ts:11` | IPC `families.get` → this item's conversions |
-| 2 | UI | `items/UnitConversions/useUnitConversions/useUnitConversions.ts:22` | IPC `variants.setConversions {variantId, conversions:[{uomCode:"roll", factorMilli:90000}]}` |
+| 2 | UI | `items/UnitConversions/useUnitConversions/useUnitConversions.ts:35` | Refused rows mark their missing/repeated unit or bad quantity `aria-invalid` (`buildConversions`). IPC `variants.setConversions {variantId, conversions:[{uomCode:"roll", factorMilli:90000}]}` |
 | 3 | SVC | `FamilyService.ts:172` | **BEGIN**; the base unit listed → `BASE_UNIT_LISTED`; a unit the shop lacks → `UNKNOWN_UNIT`; `ConversionRepository.replace`; **COMMIT** |
 | 4 | UI | `billing/NewBillScreen/hooks/useLineConversions/useLineConversions.ts:20` | On the bill, each new line reads its item's conversions once (`families.get`); the line gets a unit choice |
 | 5 | CORE | `core/draftBill.ts:95-110` | "2" roll → 2 × 90 = 180 m shown beside the line "(180 metre)"; the rate stays **per metre**, so the amount is 180 × ₹120.50 |
@@ -1507,7 +1507,7 @@ under the search → tap one.
 | # | Tag | Code | What happens |
 |---|---|---|---|
 | 1 | UI | `tinting/TintCharges/hooks/useChargeRules/useChargeRules.ts:19` | IPC `tint.charges.list`. Editing is **locked** until it loads; a failure shows Retry |
-| 2 | UI | `TintCharges/hooks/useTintCharges/useTintCharges.ts:31` | Each row: size, unit (L, ml, kg…), charge. Incomplete → message. IPC `tint.charges.save {rules}` |
+| 2 | UI | `TintCharges/hooks/useTintCharges/useTintCharges.ts:46` | Each row: size, unit (L, ml, kg…), charge. Incomplete → message, and the size or charge box still wrong is marked `aria-invalid` (`evaluateChargeRows`). IPC `tint.charges.save {rules}` |
 | 3 | SVC | `TintService.ts:127` → `TintChargeRepository.ts:40` | **BEGIN**; delete every rule, insert the new list; **COMMIT** |
 
 The lock matters: save **replaces** every rule, so saving rows that never

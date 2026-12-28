@@ -1,10 +1,11 @@
+import { useId } from "react";
 import { Button, Flex, Heading } from "@radix-ui/themes";
 import { StatusMessage } from "../../../shared/components/StatusMessage";
 import { uiText } from "../../../shared/text/strings";
 import { ConversionRowFields } from "./components/ConversionRowFields";
+import { UNIT_CONVERSIONS_TEST_IDS as TEST_IDS } from "./constants";
 import type { IUnitConversionsProps } from "./types";
 import { useUnitConversions } from "./useUnitConversions";
-import { UNIT_CONVERSIONS_TEST_IDS as TEST_IDS } from "./constants";
 
 /** A variant's other units, such as a roll of 90 m of wire (spec 002 T037, FR-004). */
 export function UnitConversions({
@@ -14,6 +15,7 @@ export function UnitConversions({
   conversions,
 }: IUnitConversionsProps) {
   const panel = useUnitConversions({ variantId, conversions });
+  const errorsId = useId();
   const text = uiText.family.units;
   const unitOptions = units.filter((unit) => unit.code !== baseUnit);
   return (
@@ -23,6 +25,8 @@ export function UnitConversions({
         <ConversionRowFields
           key={row.key}
           row={row}
+          issues={panel.issues[row.key] ?? {}}
+          errorId={errorsId}
           baseUnit={baseUnit}
           unitOptions={unitOptions}
           onUnit={(uomCode) => panel.setUnit(row.key, uomCode)}
@@ -33,6 +37,7 @@ export function UnitConversions({
       {panel.errors.length > 0 && (
         <StatusMessage
           testId={TEST_IDS.errorMessage}
+          id={errorsId}
           role="danger"
           label={uiText.family.errorLabel}
         >
@@ -45,7 +50,7 @@ export function UnitConversions({
         </StatusMessage>
       )}
       <Flex gap="3">
-        <Button variant="soft" onClick={panel.addRow}>
+        <Button data-testid={TEST_IDS.addUnitButton} variant="soft" onClick={panel.addRow}>
           {text.add}
         </Button>
         <Button data-testid={TEST_IDS.saveUnitsButton} onClick={() => void panel.save()}>

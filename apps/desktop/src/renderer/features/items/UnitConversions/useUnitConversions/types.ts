@@ -7,6 +7,12 @@ export interface IConversionRow {
   holdsText: string;
 }
 
+/** The boxes of one row a save refused. */
+export interface IConversionRowIssues {
+  isUnitInvalid?: true;
+  isHoldsInvalid?: true;
+}
+
 export interface IUseUnitConversionsOptions {
   variantId: string;
   conversions: readonly IUnitConversion[];
