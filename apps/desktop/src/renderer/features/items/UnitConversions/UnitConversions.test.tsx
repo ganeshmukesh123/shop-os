@@ -1,5 +1,6 @@
 import userEvent from "@testing-library/user-event";
 import type { IUnit, VariantsSetConversionsInput } from "@shopos/core";
+import { errorSaidFor } from "../../../../../tests/helpers/errorSaidFor";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { uiText } from "../../../shared/text/strings";
@@ -99,5 +100,83 @@ describe("UnitConversions (spec 002 T037)", () => {
     await userEvent.click(screen.getByTestId(UNIT_CONVERSIONS_TEST_IDS.saveUnitsButton));
 
     expect(sentInputs()).toEqual([{ variantId: "wire", conversions: [] }]);
+  });
+});
+
+describe("UnitConversions marks the box that is wrong (issue 269)", () => {
+  it("marks a quantity that is 0, points at the message, and clears when it is fixed", async () => {
+    renderConversions();
+    const holds = screen.getByTestIdWithRole(CONVERSION_ROW_FIELDS_TEST_IDS.holdsInput, {
+      role: "textbox",
+      name: "Holds (metre) for roll",
+    });
+    expect(holds.getAttribute("aria-invalid")).toBeNull();
+
+    await userEvent.clear(holds);
+    await userEvent.type(holds, "0");
+    await userEvent.click(screen.getByTestId(UNIT_CONVERSIONS_TEST_IDS.saveUnitsButton));
+
+    expect(errorSaidFor(holds)).toContain("roll");
+    await userEvent.clear(holds);
+    await userEvent.type(holds, "90");
+    expect(holds.getAttribute("aria-invalid")).toBeNull();
+    expect(screen.queryByTestId(UNIT_CONVERSIONS_TEST_IDS.errorMessage)).toBeNull();
+  });
+
+  it("updates the error message when a missing unit is chosen so aria-describedby matches", async () => {
+    renderConversions();
+    await userEvent.click(screen.getByTestId(UNIT_CONVERSIONS_TEST_IDS.addUnitButton));
+    await userEvent.click(screen.getByTestId(UNIT_CONVERSIONS_TEST_IDS.saveUnitsButton));
+
+    const newUnit = screen.getByTestIdWithRole(CONVERSION_ROW_FIELDS_TEST_IDS.unitSelect, {
+      role: "combobox",
+      name: /new unit/i,
+    });
+    expect(errorSaidFor(newUnit)).toContain(uiText.family.units.unitRequired);
+
+    await userEvent.click(newUnit);
+    await userEvent.click(
+      await screen.findByTestIdWithRole(CONVERSION_ROW_FIELDS_TEST_IDS.unitOption, {
+        role: "option",
+        name: "Box",
+      }),
+    );
+
+    const boxHolds = screen.getByTestIdWithRole(CONVERSION_ROW_FIELDS_TEST_IDS.holdsInput, {
+      role: "textbox",
+      name: "Holds (metre) for box",
+    });
+    expect(errorSaidFor(boxHolds)).toContain("box");
+    expect(errorSaidFor(boxHolds)).not.toContain(uiText.family.units.unitRequired);
+  });
+
+  it("never marks boxes as invalid for a server save error", async () => {
+    installFakeShopos({
+      "variants.setConversions": () => {
+        throw new Error("Database busy");
+      },
+    });
+    renderWithTheme(
+      <UnitConversions
+        variantId="wire"
+        baseUnit="metre"
+        units={UNITS}
+        conversions={[{ variantId: "wire", uomCode: "roll", factorMilli: 90_000 }]}
+      />,
+    );
+
+    await userEvent.click(screen.getByTestId(UNIT_CONVERSIONS_TEST_IDS.saveUnitsButton));
+    expect(
+      (await screen.findByTestId(UNIT_CONVERSIONS_TEST_IDS.errorMessage)).textContent,
+    ).toContain("Database busy");
+
+    const holds = screen.getByTestId(CONVERSION_ROW_FIELDS_TEST_IDS.holdsInput);
+    expect(holds.getAttribute("aria-invalid")).toBeNull();
+    await userEvent.click(screen.getByTestId(UNIT_CONVERSIONS_TEST_IDS.addUnitButton));
+    const newUnit = screen.getByTestIdWithRole(CONVERSION_ROW_FIELDS_TEST_IDS.unitSelect, {
+      role: "combobox",
+      name: /new unit/i,
+    });
+    expect(newUnit.getAttribute("aria-invalid")).toBeNull();
   });
 });
