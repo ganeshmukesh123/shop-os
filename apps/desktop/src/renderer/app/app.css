@@ -5,6 +5,13 @@
  */
 
 /* App shell (App.tsx) */
+/* The app fills its window: no browser default margin (8px) around it, which also made the
+   100vh shell 16px taller than the window. */
+html,
+body {
+  margin: 0;
+}
+
 .shopos-nav {
   border-right: 1px solid var(--gray-6);
   background: var(--gray-2);

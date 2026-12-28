@@ -31,3 +31,26 @@ test("the side menu opens as it was left, after a restart", async () => {
   await expect(menuToggle(third.page)).toHaveAttribute("aria-label", "Collapse menu");
   await third.app.close();
 });
+
+test("the menu starts at the window's edge and the app fits the window, with no page scroll", async () => {
+  const { app, page } = await launch();
+  try {
+    const menu = page.getByTestId(SIDE_MENU_TEST_IDS.nav);
+    await expect(menu).toBeVisible();
+    const fit = await menu.evaluate((navElement) => {
+      const rect = navElement.getBoundingClientRect();
+      return {
+        menuLeft: rect.left,
+        menuTop: rect.top,
+        menuBottomGap: window.innerHeight - rect.bottom,
+        pageOverflow: document.documentElement.scrollHeight - window.innerHeight,
+      };
+    });
+    expect(fit.menuLeft).toBe(0);
+    expect(fit.menuTop).toBe(0);
+    expect(Math.abs(fit.menuBottomGap)).toBeLessThanOrEqual(1);
+    expect(fit.pageOverflow).toBeLessThanOrEqual(1);
+  } finally {
+    await app.close();
+  }
+});
