@@ -2,6 +2,10 @@ import userEvent from "@testing-library/user-event";
 import type { IMergeListRow, ItemsMergeReverseInput } from "@shopos/core";
 import { errorSaidFor } from "../../../../../tests/helpers/errorSaidFor";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
+import {
+  MORNING_IN_KOLKATA_MS,
+  NEW_YORK_SETTINGS,
+} from "../../../../../tests/helpers/shopTimeZone";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { uiText } from "../../../shared/text/strings";
 import { MergeLogDialog } from "./MergeLogDialog";
@@ -133,5 +137,24 @@ describe("MergeLogDialog says when the reason is missing (issue 269)", () => {
     expect(errorSaidFor(reasonBox())).toContain(uiText.mergeLog.reasonRequired);
     await userEvent.type(reasonBox(), "Mistake");
     expect(reasonBox().getAttribute("aria-invalid")).toBeNull();
+  });
+});
+
+describe("MergeLogDialog dates (issue 269)", () => {
+  it("shows the day of each merge in the shop's own zone", async () => {
+    installFakeShopos({
+      "items.merge.list": () => ({
+        merges: [mergeRow("morning", "Pipe 3in", { createdAt: MORNING_IN_KOLKATA_MS })],
+        total: 1,
+      }),
+      ...NEW_YORK_SETTINGS,
+    });
+    renderWithTheme(<MergeLogDialog onClose={vi.fn()} onReversed={vi.fn()} />);
+
+    const row = await rowOf("Pipe 3in");
+
+    expect(
+      await within(row).findByTestIdWithText(MERGE_LOG_ROW_TEST_IDS.dateCell, "2026-11-28"),
+    ).toBeTruthy();
   });
 });

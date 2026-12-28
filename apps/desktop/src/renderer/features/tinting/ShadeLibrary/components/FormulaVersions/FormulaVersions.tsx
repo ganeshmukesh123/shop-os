@@ -1,7 +1,7 @@
 import { Flex, Text } from "@radix-ui/themes";
 import { businessDateOf, tintMixText, type ITintFormulaVersion } from "@shopos/core";
 import { StatusMessage } from "../../../../../shared/components/StatusMessage";
-import { SHOP_TIME_ZONE } from "../../../../../shared/constants/shopTimeZone";
+import { useShopTimeZone } from "../../../../../shared/hooks/useShopTimeZone";
 import { fillText } from "../../../../../shared/text/fillText";
 import { uiText } from "../../../../../shared/text/strings";
 import { useFormulaVersions } from "../../hooks/useFormulaVersions";
@@ -18,12 +18,13 @@ const isCurrent = (formula: ITintFormulaVersion, all: readonly ITintFormulaVersi
 export function FormulaVersions({ shade }: IFormulaVersionsProps) {
   const text = uiText.tinting.shades;
   const { formulas, error } = useFormulaVersions(shade.id);
+  const timeZone = useShopTimeZone();
   const lineOf = (formula: ITintFormulaVersion) =>
     [
       fillText(text.versionLine, { base: formula.baseName, version: formula.version }),
       isCurrent(formula, formulas) ? `(${text.current})` : "",
       `: ${tintMixText(formula.lines)},`,
-      fillText(text.savedOn, { date: businessDateOf(formula.createdAt, SHOP_TIME_ZONE) }),
+      fillText(text.savedOn, { date: businessDateOf(formula.createdAt, timeZone) }),
     ].join(" ");
   return (
     <Flex direction="column" gap="2">

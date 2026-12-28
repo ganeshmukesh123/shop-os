@@ -1119,6 +1119,7 @@ renderer/
     |-- constants/layout.ts  sizes Radix tokens cannot express
     |-- forms/invalidFieldProps.ts  aria-invalid + aria-describedby
     |-- hooks/useShadeSearch/  shade search for desk and library
+    |-- hooks/useShopTimeZone/ the Settings zone, for dates on screens
     |-- text/strings.ts   uiText: every visible string (+ fillText);
     |                     002 texts in their own files (familyText.ts...)
     `-- theme/            ThemeProvider, ThemePicker, preference,

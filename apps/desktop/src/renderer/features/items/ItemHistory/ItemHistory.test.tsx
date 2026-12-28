@@ -1,5 +1,6 @@
 import type { IItemHistoryEvent } from "@shopos/core";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
+import { NEW_YORK_SETTINGS } from "../../../../../tests/helpers/shopTimeZone";
 import { buildItem } from "../../../../../tests/helpers/itemFixtures";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { uiText } from "../../../shared/text/strings";
@@ -64,5 +65,26 @@ describe("ItemHistory (spec 002 T096)", () => {
     expect(
       await screen.findByTestIdWithText(ITEM_HISTORY_TEST_IDS.emptyText, uiText.history.empty),
     ).toBeTruthy();
+  });
+});
+
+describe("ItemHistory dates (issue 269)", () => {
+  it("shows the date in Kolkata unless the shop's zone is another", async () => {
+    installFakeShopos({ "items.history": () => ({ events: EVENTS }) });
+    renderWithTheme(<ItemHistory item={PIPE} onClose={vi.fn()} />);
+
+    expect(
+      (await screen.findAllByTestIdWithText(HISTORY_TABLE_TEST_IDS.dateCell, "2026-11-29")).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it("shows the date in the shop's own zone: 10:00 in Kolkata is still the 28th in New York", async () => {
+    installFakeShopos({ "items.history": () => ({ events: EVENTS }), ...NEW_YORK_SETTINGS });
+    renderWithTheme(<ItemHistory item={PIPE} onClose={vi.fn()} />);
+
+    expect(
+      (await screen.findAllByTestIdWithText(HISTORY_TABLE_TEST_IDS.dateCell, "2026-11-28")).length,
+    ).toBeGreaterThan(0);
+    expect(screen.queryByTestIdWithText(HISTORY_TABLE_TEST_IDS.dateCell, "2026-11-29")).toBeNull();
   });
 });

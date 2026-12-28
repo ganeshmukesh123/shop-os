@@ -4,6 +4,7 @@ import {
 } from "../../../shared/components/DialogScrollBody";
 import { Dialog, Text } from "@radix-ui/themes";
 import { StatusMessage } from "../../../shared/components/StatusMessage";
+import { useShopTimeZone } from "../../../shared/hooks/useShopTimeZone";
 import { uiText } from "../../../shared/text/strings";
 import { MergeLogTable } from "./components/MergeLogTable";
 import { useMergeLog } from "./hooks/useMergeLog";
@@ -14,6 +15,7 @@ import type { IMergeLogDialogProps } from "./types";
 export function MergeLogDialog({ onClose, onReversed }: IMergeLogDialogProps) {
   const text = uiText.mergeLog;
   const log = useMergeLog();
+  const timeZone = useShopTimeZone();
   const reversal = useReverseMerge(() => {
     void log.load();
     onReversed();
@@ -32,7 +34,7 @@ export function MergeLogDialog({ onClose, onReversed }: IMergeLogDialogProps) {
               {error}
             </StatusMessage>
           )}
-          <MergeLogTable merges={log.merges} reversal={reversal} />
+          <MergeLogTable merges={log.merges} reversal={reversal} timeZone={timeZone} />
           {log.merges.length === 0 && <Text color="gray">{text.empty}</Text>}
         </DialogScrollBody>
       </Dialog.Content>

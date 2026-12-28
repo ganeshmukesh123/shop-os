@@ -1,6 +1,10 @@
 import userEvent from "@testing-library/user-event";
 import type { ITintRepeat, IVariant } from "@shopos/core";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
+import {
+  MORNING_IN_KOLKATA_MS,
+  NEW_YORK_SETTINGS,
+} from "../../../../../tests/helpers/shopTimeZone";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { uiText } from "../../../shared/text/strings";
 import { RepeatShades } from "./RepeatShades";
@@ -77,6 +81,23 @@ describe("RepeatShades (spec 002 T065)", () => {
       screen.getByTestIdWithText(
         REPEAT_SHADES_TEST_IDS.errorMessage,
         uiText.bill.repeat.errorLabel,
+      ),
+    ).toBeTruthy();
+  });
+
+  it("says when the shade was last billed in the shop's own zone (issue 269)", async () => {
+    installFakeShopos({
+      "tint.repeat.list": () => ({
+        shades: [{ ...BILLED_SKY, lastBilledAt: MORNING_IN_KOLKATA_MS }],
+      }),
+      ...NEW_YORK_SETTINGS,
+    });
+    renderWithTheme(<RepeatShades customerName="sharma" onAdd={vi.fn()} />);
+
+    expect(
+      await screen.findByTestIdWithText(
+        REPEAT_SHADES_TEST_IDS.shadeButton,
+        /last billed 2026-11-28/,
       ),
     ).toBeTruthy();
   });

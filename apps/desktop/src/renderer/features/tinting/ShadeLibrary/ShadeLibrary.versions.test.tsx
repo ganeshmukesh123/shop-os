@@ -1,6 +1,7 @@
 import userEvent from "@testing-library/user-event";
 import type { ITintFormulaVersion } from "@shopos/core";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
+import { NEW_YORK_SETTINGS } from "../../../../../tests/helpers/shopTimeZone";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { uiText } from "../../../shared/text/strings";
 import { ShadeLibrary } from "./ShadeLibrary";
@@ -54,5 +55,34 @@ describe("ShadeLibrary versions (spec 002 T096)", () => {
     expect(items[0]!.textContent).toContain("Blue 13 ml");
     expect(items[0]!.textContent).toContain(text.current);
     expect(items[1]!.textContent).not.toContain(text.current);
+  });
+
+  it("says when each version was saved in the shop's own zone (issue 269)", async () => {
+    installFakeShopos({
+      "tint.shades.search": () => ({
+        shades: [
+          {
+            id: "sky",
+            shadeCode: "SB-01",
+            shadeName: "Sky Blue",
+            brandId: null,
+            shadeCard: null,
+            source: "library",
+            customerLabel: null,
+            siteLabel: null,
+          },
+        ],
+      }),
+      "tint.formulas.list": () => ({ formulas: [version(1, 12_500)] }),
+      ...NEW_YORK_SETTINGS,
+    });
+    renderWithTheme(<ShadeLibrary />);
+
+    await userEvent.type(screen.getByTestId(SHADE_LIBRARY_TEST_IDS.searchInput), "sky");
+    await userEvent.click(await screen.findByTestId(SHADE_TABLE_TEST_IDS.versionsButton));
+
+    expect(
+      await screen.findByTestIdWithText(FORMULA_VERSIONS_TEST_IDS.versionItem, /saved 2026-11-28/),
+    ).toBeTruthy();
   });
 });

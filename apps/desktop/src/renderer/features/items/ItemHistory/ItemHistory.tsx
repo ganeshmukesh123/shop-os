@@ -5,6 +5,7 @@ import {
 import { Dialog, Text } from "@radix-ui/themes";
 import { StatusMessage } from "../../../shared/components/StatusMessage";
 import { useReturnFocus } from "../../../shared/hooks/useReturnFocus";
+import { useShopTimeZone } from "../../../shared/hooks/useShopTimeZone";
 import { fillText } from "../../../shared/text/fillText";
 import { uiText } from "../../../shared/text/strings";
 import { HistoryTable } from "./components/HistoryTable";
@@ -16,6 +17,7 @@ import { ITEM_HISTORY_TEST_IDS as TEST_IDS } from "./constants";
 export function ItemHistory({ item, onClose }: IItemHistoryProps) {
   const text = uiText.history;
   const { events, error } = useItemHistory(item.id);
+  const timeZone = useShopTimeZone();
   const returnFocus = useReturnFocus();
   return (
     <Dialog.Root open onOpenChange={(isOpen) => !isOpen && onClose()}>
@@ -39,7 +41,9 @@ export function ItemHistory({ item, onClose }: IItemHistoryProps) {
               {text.empty}
             </Text>
           )}
-          {events && events.length > 0 && <HistoryTable events={events} variantId={item.id} />}
+          {events && events.length > 0 && (
+            <HistoryTable events={events} variantId={item.id} timeZone={timeZone} />
+          )}
         </DialogScrollBody>
       </Dialog.Content>
     </Dialog.Root>
