@@ -1,15 +1,16 @@
-import { useRef, useState } from "react";
-import { parseQuantity, type ITintShade, type Item } from "@shopos/core";
+import { useId, useRef, useState } from "react";
+import type { IItem, ITintShade } from "@shopos/core";
 import { call, messageOf } from "../../../../../shared/api/api";
 import { uiText } from "../../../../../shared/text/strings";
 import { useColorantSearch } from "../useColorantSearch";
+import { amountMilliOf, missingShadeFields } from "./missingShadeFields";
 import type { ICustomShadeDraft, IDraftColorant } from "./types";
 
 /** The colorant lines in thousandths of a ml, or null if any amount is missing or not above 0. */
 function linesOf(colorants: readonly IDraftColorant[]) {
   const lines = colorants.map((colorant) => ({
     colorantVariantId: colorant.item.id,
-    qtyMilli: parseQuantity(colorant.amountText) ?? 0,
+    qtyMilli: amountMilliOf(colorant.amountText),
   }));
   return lines.length > 0 && lines.every((line) => line.qtyMilli > 0) ? lines : null;
 }
@@ -33,21 +34,29 @@ export function useCustomShade(
   customerName: string,
   onSaved: (shade: ITintShade) => void,
 ) {
+  const errorId = useId();
   const search = useColorantSearch();
   const [draft, setDraft] = useState<ICustomShadeDraft>(() => emptyDraftFor(customerName));
   const [error, setError] = useState<string | null>(null);
+  const [isIncomplete, setIsIncomplete] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   // Read at once by a second click, before the disabled button has rendered: one shade per Save
   const isSavingNow = useRef(false);
-  const change = (patch: Partial<ICustomShadeDraft>) =>
+  const change = (patch: Partial<ICustomShadeDraft>) => {
     setDraft((current) => ({ ...current, ...patch }));
+    if (isIncomplete) {
+      setIsIncomplete(false);
+      setError(null);
+    }
+  };
 
   const save = async () => {
     const lines = linesOf(draft.colorants);
-    const isIncomplete = draft.name.trim() === "" || lines === null;
-    if (isIncomplete) {
+    if (draft.name.trim() === "" || lines === null) {
+      setIsIncomplete(true);
       return setError(uiText.bill.tintPicker.custom.incomplete);
     }
+    setIsIncomplete(false);
     if (isSavingNow.current) {
       return undefined;
     }
@@ -65,9 +74,21 @@ export function useCustomShade(
     return undefined;
   };
 
-  const addColorant = (item: Item) =>
+  const addColorant = (item: IItem) =>
     change({ colorants: [...draft.colorants, { item, amountText: "" }] });
   const removeColorant = (itemId: string) =>
     change({ colorants: draft.colorants.filter((colorant) => colorant.item.id !== itemId) });
-  return { search, draft, change, addColorant, removeColorant, error, isSaving, save };
+  const missing = missingShadeFields(draft, isIncomplete);
+  return {
+    search,
+    draft,
+    change,
+    addColorant,
+    removeColorant,
+    error,
+    errorId,
+    missing,
+    isSaving,
+    save,
+  };
 }

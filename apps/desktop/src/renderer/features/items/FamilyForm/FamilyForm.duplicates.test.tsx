@@ -1,10 +1,12 @@
-import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ILikelyDuplicate, IUnit, ItemsCheckDuplicatesInput } from "@shopos/core";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { uiText } from "../../../shared/text/strings";
 import { FamilyForm } from "./FamilyForm";
+import { DUPLICATE_WARNING_TEST_IDS } from "./components/DuplicateWarning/constants";
+import { screen } from "../../../../../tests/helpers/testIdQueries";
+import { fillAndSave } from "../../../../../tests/helpers/familyFormSteps";
 
 /** Spec 002 T050 (FR-008, US2 scenario 4): likely duplicates are shown before the family is saved. */
 const UNITS: IUnit[] = [{ code: "pcs", label: "Pieces", dimension: "count", allowDecimal: false }];
@@ -49,20 +51,6 @@ function renderWithExisting(candidates = [EXISTING]) {
   return { fake, onSaved, onOpenExisting };
 }
 
-async function fillAndSave() {
-  await userEvent.type(screen.getByRole("textbox", { name: uiText.family.name }), "Pipe PVC");
-  await userEvent.click(screen.getByRole("combobox", { name: uiText.family.unit }));
-  await userEvent.click(await screen.findByRole("option", { name: "Pieces" }));
-  await userEvent.click(screen.getByRole("checkbox", { name: /^Size$/ }));
-  await userEvent.type(
-    screen.getByRole("textbox", { name: "Values for Size, separated by commas" }),
-    "1 in",
-  );
-  await userEvent.click(screen.getByRole("button", { name: uiText.family.preview }));
-  await userEvent.type(await screen.findByRole("textbox", { name: "Price (₹) for 1 in" }), "120");
-  await userEvent.click(screen.getByRole("button", { name: uiText.family.save }));
-}
-
 const created = (fake: ReturnType<typeof renderWithExisting>["fake"]) =>
   fake.calls.filter((sent) => sent.commandName === "families.create");
 
@@ -75,10 +63,14 @@ describe("FamilyForm likely duplicates (spec 002 T050)", () => {
     const checked = fake.calls.find((sent) => sent.commandName === "items.checkDuplicates")!
       .input as ItemsCheckDuplicatesInput;
     expect(checked.draft).toMatchObject({ name: "Pipe PVC 1 in", axisSignature: "size=1 in" });
-    await screen.findByText(uiText.family.duplicates.intro);
-    expect(screen.getByText(/PVC Pipe 1 in \(/).textContent).toBe(
-      `PVC Pipe 1 in (${uiText.family.duplicates.reasons.similar_name})`,
+    await screen.findByTestIdWithText(
+      DUPLICATE_WARNING_TEST_IDS.introText,
+      uiText.family.duplicates.intro,
     );
+    expect(
+      screen.getByTestIdWithText(DUPLICATE_WARNING_TEST_IDS.matchText, /PVC Pipe 1 in \(/)
+        .textContent,
+    ).toBe(`PVC Pipe 1 in (${uiText.family.duplicates.reasons.similar_name})`);
     expect(created(fake)).toEqual([]);
   });
 
@@ -86,9 +78,7 @@ describe("FamilyForm likely duplicates (spec 002 T050)", () => {
     const { fake, onSaved } = renderWithExisting();
     await fillAndSave();
 
-    await userEvent.click(
-      await screen.findByRole("button", { name: uiText.family.duplicates.saveAnyway }),
-    );
+    await userEvent.click(await screen.findByTestId(DUPLICATE_WARNING_TEST_IDS.saveAnywayButton));
 
     expect(created(fake)).toHaveLength(1);
     expect(onSaved).toHaveBeenCalled();
@@ -98,11 +88,7 @@ describe("FamilyForm likely duplicates (spec 002 T050)", () => {
     const { onOpenExisting } = renderWithExisting();
     await fillAndSave();
 
-    await userEvent.click(
-      await screen.findByRole("button", {
-        name: `${uiText.family.duplicates.openExisting}: PVC Pipe 1 in`,
-      }),
-    );
+    await userEvent.click(await screen.findByTestId(DUPLICATE_WARNING_TEST_IDS.openExistingButton));
 
     expect(onOpenExisting).toHaveBeenCalledWith(EXISTING);
   });

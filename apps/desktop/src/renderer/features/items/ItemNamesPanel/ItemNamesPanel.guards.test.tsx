@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type {
   IFamilyDetail,
@@ -13,6 +13,11 @@ import { buildItem } from "../../../../../tests/helpers/itemFixtures";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { uiText } from "../../../shared/text/strings";
 import { ItemNamesPanel } from "./ItemNamesPanel";
+import { ITEM_NAMES_PANEL_TEST_IDS } from "./constants";
+import { ADD_ENTRY_TEST_IDS } from "./components/AddEntry/constants";
+import { CODE_MESSAGES_TEST_IDS } from "./components/CodeMessages/constants";
+import { CODE_ROW_TEST_IDS } from "./components/CodeRow/constants";
+import { screen } from "../../../../../tests/helpers/testIdQueries";
 
 /**
  * Spec 002 T049, PRD FR-ITM-006/007: the panel saves full lists, so it must never save before the
@@ -40,8 +45,12 @@ function renderPanel(handlers: FakeCommandHandlers) {
   return fake;
 }
 
-const saveButton = () => screen.getByRole("button", { name: uiText.names.save });
-const nameBox = () => screen.getByRole("textbox", { name: uiText.names.newName });
+const saveButton = () => screen.getByTestId(ITEM_NAMES_PANEL_TEST_IDS.saveButton);
+const nameBox = () =>
+  screen.getByTestIdWithRole(ADD_ENTRY_TEST_IDS.input, {
+    role: "textbox",
+    name: uiText.names.newName,
+  });
 const sentInput = <TInput,>(fake: ReturnType<typeof renderPanel>, commandName: string) =>
   fake.calls.find((call) => call.commandName === commandName)?.input as TInput;
 
@@ -61,7 +70,12 @@ describe("ItemNamesPanel guards (spec 002 T049, PRD FR-ITM-006)", () => {
       },
     });
 
-    expect(await screen.findByText("Could not read the item")).toBeTruthy();
+    expect(
+      await screen.findByTestIdWithText(
+        CODE_MESSAGES_TEST_IDS.errorMessage,
+        "Could not read the item",
+      ),
+    ).toBeTruthy();
     expect(saveButton()).toHaveProperty("disabled", true);
     expect(fake.calls.some((call) => call.commandName === "variants.setSearchNames")).toBe(false);
   });
@@ -74,29 +88,57 @@ describe("ItemNamesPanel guards (spec 002 T049, PRD FR-ITM-006)", () => {
           failSave = reject;
         }),
     });
-    await screen.findByText("bend");
+    await screen.findByTestIdWithText(CODE_ROW_TEST_IDS.valueText, "bend");
 
     await userEvent.click(saveButton());
     expect(nameBox()).toHaveProperty("disabled", true);
     expect(saveButton()).toHaveProperty("disabled", true);
     failSave(new Error("Disk is full"));
 
-    expect(await screen.findByText("Disk is full")).toBeTruthy();
+    expect(
+      await screen.findByTestIdWithText(CODE_MESSAGES_TEST_IDS.errorMessage, "Disk is full"),
+    ).toBeTruthy();
     await waitFor(() => expect(nameBox()).toHaveProperty("disabled", false));
   });
 
   it("refuses a code already listed, and a name already listed in any case", async () => {
     const fake = renderPanel({});
-    await screen.findByText("bend");
+    await screen.findByTestIdWithText(CODE_ROW_TEST_IDS.valueText, "bend");
 
     await userEvent.type(nameBox(), "Bend");
-    await userEvent.click(screen.getByRole("button", { name: uiText.names.addName }));
-    await userEvent.type(screen.getByRole("textbox", { name: uiText.names.newCode }), "OLD-1");
-    await userEvent.click(screen.getByRole("button", { name: uiText.names.addCode }));
+    await userEvent.click(
+      screen.getByTestIdWithRole(ADD_ENTRY_TEST_IDS.addButton, {
+        role: "button",
+        name: uiText.names.addName,
+      }),
+    );
+    await userEvent.type(
+      screen.getByTestIdWithRole(ADD_ENTRY_TEST_IDS.input, {
+        role: "textbox",
+        name: uiText.names.newCode,
+      }),
+      "OLD-1",
+    );
+    await userEvent.click(
+      screen.getByTestIdWithRole(ADD_ENTRY_TEST_IDS.addButton, {
+        role: "button",
+        name: uiText.names.addCode,
+      }),
+    );
     await userEvent.click(saveButton());
 
-    expect(screen.getByText(uiText.names.duplicateName.replace("{value}", "Bend"))).toBeTruthy();
-    expect(screen.getByText(uiText.names.duplicateCode.replace("{value}", "OLD-1"))).toBeTruthy();
+    expect(
+      screen.getByTestIdWithText(
+        ADD_ENTRY_TEST_IDS.duplicateMessage,
+        uiText.names.duplicateName.replace("{value}", "Bend"),
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByTestIdWithText(
+        ADD_ENTRY_TEST_IDS.duplicateMessage,
+        uiText.names.duplicateCode.replace("{value}", "OLD-1"),
+      ),
+    ).toBeTruthy();
     expect(sentInput<VariantsSetSearchNamesInput>(fake, "variants.setSearchNames").names).toEqual([
       { name: "bend", language: "en", kind: "trade" },
     ]);
@@ -117,10 +159,15 @@ describe("ItemNamesPanel guards (spec 002 T049, PRD FR-ITM-006)", () => {
 
   it("adds nothing for an empty box", async () => {
     const fake = renderPanel({});
-    await screen.findByText("bend");
+    await screen.findByTestIdWithText(CODE_ROW_TEST_IDS.valueText, "bend");
 
     await userEvent.type(nameBox(), "   ");
-    await userEvent.click(screen.getByRole("button", { name: uiText.names.addName }));
+    await userEvent.click(
+      screen.getByTestIdWithRole(ADD_ENTRY_TEST_IDS.addButton, {
+        role: "button",
+        name: uiText.names.addName,
+      }),
+    );
     await userEvent.click(saveButton());
 
     expect(sentInput<VariantsSetSearchNamesInput>(fake, "variants.setSearchNames").names).toEqual([
@@ -130,16 +177,30 @@ describe("ItemNamesPanel guards (spec 002 T049, PRD FR-ITM-006)", () => {
 
   it("drops the already-listed warning once the listed row is removed", async () => {
     renderPanel({});
-    await screen.findByText("bend");
+    await screen.findByTestIdWithText(CODE_ROW_TEST_IDS.valueText, "bend");
     const warning = uiText.names.duplicateCode.replace("{value}", "OLD-1");
 
-    await userEvent.type(screen.getByRole("textbox", { name: uiText.names.newCode }), "OLD-1");
-    await userEvent.click(screen.getByRole("button", { name: uiText.names.addCode }));
-    expect(screen.getByText(warning)).toBeTruthy();
+    await userEvent.type(
+      screen.getByTestIdWithRole(ADD_ENTRY_TEST_IDS.input, {
+        role: "textbox",
+        name: uiText.names.newCode,
+      }),
+      "OLD-1",
+    );
     await userEvent.click(
-      screen.getByRole("button", { name: uiText.names.remove.replace("{value}", "OLD-1") }),
+      screen.getByTestIdWithRole(ADD_ENTRY_TEST_IDS.addButton, {
+        role: "button",
+        name: uiText.names.addCode,
+      }),
+    );
+    expect(screen.getByTestIdWithText(ADD_ENTRY_TEST_IDS.duplicateMessage, warning)).toBeTruthy();
+    await userEvent.click(
+      screen.getByTestIdWithRole(CODE_ROW_TEST_IDS.removeButton, {
+        role: "button",
+        name: uiText.names.remove.replace("{value}", "OLD-1"),
+      }),
     );
 
-    expect(screen.queryByText(warning)).toBeNull();
+    expect(screen.queryByTestIdWithText(ADD_ENTRY_TEST_IDS.duplicateMessage, warning)).toBeNull();
   });
 });

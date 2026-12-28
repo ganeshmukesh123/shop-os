@@ -25,6 +25,8 @@ export function MergeLogTable({ merges, reversal, timeZone }: IMergeLogTableProp
             timeZone={timeZone}
             isReversing={reversal.reversingId === merge.id}
             reason={reversal.reason}
+            isReasonMissing={reversal.isReasonMissing}
+            errorId={reversal.errorId}
             onStartReverse={() => reversal.start(merge.id)}
             onReason={reversal.setReason}
             onConfirm={() => void reversal.confirm()}

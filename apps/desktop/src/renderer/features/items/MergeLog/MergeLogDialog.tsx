@@ -1,3 +1,7 @@
+import {
+  DIALOG_FIXED_ENDS_CLASS,
+  DialogScrollBody,
+} from "../../../shared/components/DialogScrollBody";
 import { Dialog, Text } from "@radix-ui/themes";
 import { StatusMessage } from "../../../shared/components/StatusMessage";
 import { useShopTimeZone } from "../../../shared/hooks/useShopTimeZone";
@@ -19,18 +23,20 @@ export function MergeLogDialog({ onClose, onReversed }: IMergeLogDialogProps) {
   const error = reversal.error ?? log.error;
   return (
     <Dialog.Root open onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <Dialog.Content maxWidth="820px">
+      <Dialog.Content className={DIALOG_FIXED_ENDS_CLASS} maxWidth="820px">
         <Dialog.Title>{text.title}</Dialog.Title>
         <Dialog.Description size="2" mb="3">
           {text.description}
         </Dialog.Description>
-        {error && (
-          <StatusMessage role="danger" label={text.errorLabel}>
-            {error}
-          </StatusMessage>
-        )}
-        <MergeLogTable merges={log.merges} reversal={reversal} timeZone={timeZone} />
-        {log.merges.length === 0 && <Text color="gray">{text.empty}</Text>}
+        <DialogScrollBody>
+          {error && (
+            <StatusMessage id={reversal.errorId} role="danger" label={text.errorLabel}>
+              {error}
+            </StatusMessage>
+          )}
+          <MergeLogTable merges={log.merges} reversal={reversal} timeZone={timeZone} />
+          {log.merges.length === 0 && <Text color="gray">{text.empty}</Text>}
+        </DialogScrollBody>
       </Dialog.Content>
     </Dialog.Root>
   );

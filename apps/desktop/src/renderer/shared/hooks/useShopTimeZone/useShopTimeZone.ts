@@ -13,8 +13,14 @@ export function useShopTimeZone(): string {
     let isCurrent = true;
     call("settings.get", {})
       .then((profile) => {
-        const isUsable = isCurrent && isValidTimeZone(profile.timeZone);
-        return isUsable && setTimeZone(profile.timeZone);
+        if (!isCurrent) return;
+        if (isValidTimeZone(profile.timeZone)) {
+          setTimeZone(profile.timeZone);
+        } else {
+          console.warn(
+            `Ignoring unknown shop time zone "${profile.timeZone}"; using ${DEFAULT_TIME_ZONE}`,
+          );
+        }
       })
       .catch(() => undefined);
     return () => {

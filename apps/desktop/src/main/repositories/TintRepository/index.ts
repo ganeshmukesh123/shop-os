@@ -1,3 +1,3 @@
 export { TintRepository } from "./TintRepository";
-export type { INewShade } from "./TintRepository";
+export type { INewShade, IShadePrice } from "./TintRepository";
 export { TintChargeRepository } from "./TintChargeRepository";

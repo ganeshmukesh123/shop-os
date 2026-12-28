@@ -1,5 +1,5 @@
 import type { BrowserWindow, Dialog } from "electron";
-import type { Shell } from "../ipc/handlers";
+import type { IShell } from "../ipc/handlers";
 import { restoreBackup } from "../services/BackupService";
 import { restoreWithNumbering, type IRestoreNumberingPlan } from "../services/RestoreNumbering";
 import { stopBackupTimer, type IAppState } from "./appState";
@@ -48,7 +48,7 @@ function restoreAndRelaunch(
 }
 
 /** The things only the Electron shell can do (native dialogs, restart), as the handlers expect them. */
-export function createShell(dependencies: IShellDependencies): Shell {
+export function createShell(dependencies: IShellDependencies): IShell {
   const { dialog, getFocusedWindow } = dependencies;
   const scheduleLater = dependencies.scheduleLater ?? setTimeout;
   return {

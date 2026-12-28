@@ -1,8 +1,9 @@
-import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithTheme } from "../../../../../../../tests/helpers/renderWithTheme";
 import type { IBillForm } from "../../../billForm";
 import { RecoverDraftDialog } from "./RecoverDraftDialog";
+import { RECOVER_DRAFT_DIALOG_TEST_IDS } from "./constants";
+import { screen } from "../../../../../../../tests/helpers/testIdQueries";
 
 function buildDraftForm(lineNames: string[]): IBillForm {
   return {
@@ -37,9 +38,18 @@ describe("RecoverDraftDialog", () => {
       />,
     );
 
-    expect(screen.getByText("Unsaved bill found")).toBeTruthy();
-    expect(screen.getByText("Draft")).toBeTruthy();
-    expect(screen.getByText(/2 lines: Pipe 20mm, Elbow/)).toBeTruthy();
+    expect(
+      screen.getByTestIdWithText(RECOVER_DRAFT_DIALOG_TEST_IDS.titleHeading, "Unsaved bill found"),
+    ).toBeTruthy();
+    expect(
+      screen.getByTestIdWithText(RECOVER_DRAFT_DIALOG_TEST_IDS.draftMessage, "Draft"),
+    ).toBeTruthy();
+    expect(
+      screen.getByTestIdWithText(
+        RECOVER_DRAFT_DIALOG_TEST_IDS.draftMessage,
+        /2 lines: Pipe 20mm, Elbow/,
+      ),
+    ).toBeTruthy();
   });
 
   it("uses the singular for a one-line bill", () => {
@@ -51,7 +61,9 @@ describe("RecoverDraftDialog", () => {
       />,
     );
 
-    expect(screen.getByText(/1 line: Pipe 20mm/)).toBeTruthy();
+    expect(
+      screen.getByTestIdWithText(RECOVER_DRAFT_DIALOG_TEST_IDS.draftMessage, /1 line: Pipe 20mm/),
+    ).toBeTruthy();
   });
 
   it("calls onContinue when Continue bill is pressed and onDiscard for Discard", async () => {
@@ -65,8 +77,8 @@ describe("RecoverDraftDialog", () => {
       />,
     );
 
-    await userEvent.click(screen.getByRole("button", { name: "Continue bill" }));
-    await userEvent.click(screen.getByRole("button", { name: "Discard" }));
+    await userEvent.click(screen.getByTestId(RECOVER_DRAFT_DIALOG_TEST_IDS.continueButton));
+    await userEvent.click(screen.getByTestId(RECOVER_DRAFT_DIALOG_TEST_IDS.discardButton));
 
     expect(onContinue).toHaveBeenCalledTimes(1);
     expect(onDiscard).toHaveBeenCalledTimes(1);

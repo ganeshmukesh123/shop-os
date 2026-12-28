@@ -3,7 +3,7 @@ import type { ExceptionsListInput, IExceptionEvent } from "@shopos/core";
 import type { Handle } from "../../db/connection";
 import { newId, nowMs } from "../../db/ids";
 import { exceptionEvent } from "../../db/mergeLogSchema";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 
 /** One data issue to record, about one or more variants (data-model "exception_event"). */
 export interface INewException {
@@ -17,7 +17,7 @@ export interface INewException {
 export class ExceptionRepository {
   constructor(
     private readonly databaseHandle: Handle,
-    private readonly ctx: Ctx,
+    private readonly ctx: ICtx,
   ) {}
 
   /** Record the issue unless one of the same kind and detail is still open. True when recorded. */

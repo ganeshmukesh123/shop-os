@@ -4,6 +4,7 @@ import { uiText } from "../../../shared/text/strings";
 import { ConversionRowFields } from "./components/ConversionRowFields";
 import type { IUnitConversionsProps } from "./types";
 import { useUnitConversions } from "./useUnitConversions";
+import { UNIT_CONVERSIONS_TEST_IDS as TEST_IDS } from "./constants";
 
 /** A variant's other units, such as a roll of 90 m of wire (spec 002 T037, FR-004). */
 export function UnitConversions({
@@ -30,12 +31,16 @@ export function UnitConversions({
         />
       ))}
       {panel.errors.length > 0 && (
-        <StatusMessage role="danger" label={uiText.family.errorLabel}>
+        <StatusMessage
+          testId={TEST_IDS.errorMessage}
+          role="danger"
+          label={uiText.family.errorLabel}
+        >
           {panel.errors.join(" ")}
         </StatusMessage>
       )}
       {panel.isSaved && (
-        <StatusMessage role="success" label={text.savedLabel}>
+        <StatusMessage testId={TEST_IDS.savedMessage} role="success" label={text.savedLabel}>
           {text.saved}
         </StatusMessage>
       )}
@@ -43,7 +48,9 @@ export function UnitConversions({
         <Button variant="soft" onClick={panel.addRow}>
           {text.add}
         </Button>
-        <Button onClick={() => void panel.save()}>{text.save}</Button>
+        <Button data-testid={TEST_IDS.saveUnitsButton} onClick={() => void panel.save()}>
+          {text.save}
+        </Button>
       </Flex>
     </Flex>
   );

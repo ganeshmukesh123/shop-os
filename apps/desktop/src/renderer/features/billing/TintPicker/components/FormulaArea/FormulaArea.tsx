@@ -5,6 +5,7 @@ import { CustomShadeForm } from "../CustomShadeForm";
 import { FormulaProblem } from "../FormulaProblem";
 import { MixPanel } from "../MixPanel";
 import type { IFormulaAreaProps } from "./types";
+import { FORMULA_AREA_TEST_IDS as TEST_IDS } from "./constants";
 
 /** Under the choices: the mix and Add, or why there is none, or the custom shade form (T064). */
 export function FormulaArea({ desk, customerName, onAdd }: IFormulaAreaProps) {
@@ -30,7 +31,12 @@ export function FormulaArea({ desk, customerName, onAdd }: IFormulaAreaProps) {
   // A can chosen but no shade yet: the shop's first custom shade is made from here too
   return desk.choice.packId && desk.choice.shade === null ? (
     <Flex>
-      <Button size="3" variant="soft" onClick={() => setIsCustom(true)}>
+      <Button
+        data-testid={TEST_IDS.customShadeButton}
+        size="3"
+        variant="soft"
+        onClick={() => setIsCustom(true)}
+      >
         {uiText.bill.tintPicker.customShade}
       </Button>
     </Flex>

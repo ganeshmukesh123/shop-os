@@ -11,7 +11,7 @@ import {
 } from "@shopos/core";
 import type { ZodTypeAny } from "zod";
 import { cmd, none } from "./command";
-import type { Handlers, Services, Shell } from "./handlers";
+import type { Handlers, IServices, IShell } from "./handlers";
 import { assertPlanIsConfirmed, planRestoreFor, toRestorePreview } from "./restoreCommands";
 
 /** settings.*, backup.* and system.* (theme commands excepted: they live in handlers.ts). */
@@ -23,7 +23,10 @@ export type SystemCommandName = Exclude<
 type BackupCommandName = Extract<SystemCommandName, `backup.${string}`>;
 
 /** backup.*: the backups and the restore, which never trusts a plan from the renderer. */
-function createBackupHandlers(services: Services, shell: Shell): Pick<Handlers, BackupCommandName> {
+function createBackupHandlers(
+  services: IServices,
+  shell: IShell,
+): Pick<Handlers, BackupCommandName> {
   return {
     "backup.run": cmd<"backup.run">(none(), () => services.backup.run()),
     "backup.status": cmd<"backup.status">(none(), () => services.backup.status()),
@@ -46,8 +49,8 @@ function createBackupHandlers(services: Services, shell: Shell): Pick<Handlers, 
 }
 
 export function createSystemHandlers(
-  services: Services,
-  shell: Shell,
+  services: IServices,
+  shell: IShell,
 ): Pick<Handlers, SystemCommandName> {
   return {
     "settings.get": cmd<"settings.get">(none(), () => services.settings.get()),

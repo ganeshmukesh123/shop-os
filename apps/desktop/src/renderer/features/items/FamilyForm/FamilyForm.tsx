@@ -1,4 +1,8 @@
-import { Button, Dialog, Flex } from "@radix-ui/themes";
+import { Box, Button, Dialog, Flex } from "@radix-ui/themes";
+import {
+  DIALOG_FIXED_ENDS_CLASS,
+  DialogScrollBody,
+} from "../../../shared/components/DialogScrollBody";
 import { StatusMessage } from "../../../shared/components/StatusMessage";
 import { uiText } from "../../../shared/text/strings";
 import { VariantPreview } from "../VariantPreview";
@@ -6,8 +10,91 @@ import { AxisPicker } from "./components/AxisPicker";
 import { DuplicateWarning } from "./components/DuplicateWarning";
 import { FamilyHeaderFields } from "./components/FamilyHeaderFields";
 import { PaintFields } from "./components/PaintFields";
+import { FAMILY_FORM_TEST_IDS as TEST_IDS } from "./constants";
 import type { IFamilyFormProps } from "./types";
 import { useFamilyForm } from "./useFamilyForm";
+
+interface IFamilyFormFooterProps {
+  form: ReturnType<typeof useFamilyForm>;
+  onClose: () => void;
+  onOpenExisting?: IFamilyFormProps["onOpenExisting"];
+}
+
+function FamilyFormFooter({ form, onClose, onOpenExisting }: IFamilyFormFooterProps) {
+  const text = uiText.family;
+  return (
+    <Flex direction="column" gap="3">
+      {form.errors.length > 0 && (
+        <StatusMessage testId={TEST_IDS.errorMessage} role="danger" label={text.errorLabel}>
+          {form.errors.join(" ")}
+        </StatusMessage>
+      )}
+      {form.duplicates.length > 0 && (
+        <Box className="shopos-dialog-footer-alert">
+          <DuplicateWarning
+            duplicates={form.duplicates}
+            onSaveAnyway={form.saveAnyway}
+            onOpenExisting={onOpenExisting}
+          />
+        </Box>
+      )}
+      <Flex gap="3" justify="end">
+        <Button size="3" variant="soft" color="gray" onClick={onClose}>
+          {uiText.common.close}
+        </Button>
+        <Button
+          data-testid={TEST_IDS.saveFamilyButton}
+          size="3"
+          loading={form.isBusy}
+          onClick={() => void form.save()}
+        >
+          {text.save}
+        </Button>
+      </Flex>
+    </Flex>
+  );
+}
+
+interface IFamilyFormBodyProps {
+  form: ReturnType<typeof useFamilyForm>;
+  categories: IFamilyFormProps["categories"];
+  brands: IFamilyFormProps["brands"];
+  units: IFamilyFormProps["units"];
+}
+
+function FamilyFormBody({ form, categories, brands, units }: IFamilyFormBodyProps) {
+  return (
+    <DialogScrollBody gap="4">
+      <FamilyHeaderFields {...form} categories={categories} brands={brands} units={units} />
+      <PaintFields kind={form.kind} paint={form.paint} units={units} onChange={form.setPaint} />
+      <AxisPicker
+        axisKeys={form.axisKeys}
+        axisValuesText={form.axisValuesText}
+        axisLimitReason={form.axisLimitReason}
+        onToggle={form.toggleAxis}
+        onValuesChange={form.setAxisValuesText}
+      />
+      <Flex>
+        <Button
+          data-testid={TEST_IDS.showCombinationsButton}
+          size="3"
+          variant="soft"
+          onClick={() => void form.preview()}
+        >
+          {uiText.family.preview}
+        </Button>
+      </Flex>
+      <VariantPreview
+        rows={form.rows}
+        unit={form.unit}
+        onToggle={form.toggleRow}
+        onPrice={form.setRowPrice}
+        onOpening={form.setRowOpening}
+        onHsn={form.setRowHsn}
+      />
+    </DialogScrollBody>
+  );
+}
 
 /**
  * A new item family (spec 002 T036, quickstart scenario 1): its own fields, up to 4 attributes,
@@ -19,55 +106,17 @@ export function FamilyForm(props: IFamilyFormProps) {
   const text = uiText.family;
   return (
     <Dialog.Root open onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <Dialog.Content maxWidth="760px">
+      <Dialog.Content
+        className={DIALOG_FIXED_ENDS_CLASS}
+        data-testid={TEST_IDS.dialog}
+        maxWidth="760px"
+      >
         <Dialog.Title>{text.addTitle}</Dialog.Title>
         <Dialog.Description size="2" mb="3">
           {text.requiredNote}
         </Dialog.Description>
-        <Flex direction="column" gap="4">
-          <FamilyHeaderFields {...form} categories={categories} brands={brands} units={units} />
-          <PaintFields kind={form.kind} paint={form.paint} units={units} onChange={form.setPaint} />
-          <AxisPicker
-            axisKeys={form.axisKeys}
-            axisValuesText={form.axisValuesText}
-            axisLimitReason={form.axisLimitReason}
-            onToggle={form.toggleAxis}
-            onValuesChange={form.setAxisValuesText}
-          />
-          <Flex>
-            <Button size="3" variant="soft" onClick={() => void form.preview()}>
-              {text.preview}
-            </Button>
-          </Flex>
-          <VariantPreview
-            rows={form.rows}
-            unit={form.unit}
-            onToggle={form.toggleRow}
-            onPrice={form.setRowPrice}
-            onOpening={form.setRowOpening}
-            onHsn={form.setRowHsn}
-          />
-          {form.errors.length > 0 && (
-            <StatusMessage role="danger" label={text.errorLabel}>
-              {form.errors.join(" ")}
-            </StatusMessage>
-          )}
-          {form.duplicates.length > 0 && (
-            <DuplicateWarning
-              duplicates={form.duplicates}
-              onSaveAnyway={form.saveAnyway}
-              onOpenExisting={onOpenExisting}
-            />
-          )}
-          <Flex gap="3" justify="end">
-            <Button size="3" variant="soft" color="gray" onClick={onClose}>
-              {uiText.common.close}
-            </Button>
-            <Button size="3" loading={form.isBusy} onClick={() => void form.save()}>
-              {text.save}
-            </Button>
-          </Flex>
-        </Flex>
+        <FamilyFormBody form={form} categories={categories} brands={brands} units={units} />
+        <FamilyFormFooter form={form} onClose={onClose} onOpenExisting={onOpenExisting} />
       </Dialog.Content>
     </Dialog.Root>
   );

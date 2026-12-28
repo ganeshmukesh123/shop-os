@@ -1,4 +1,3 @@
-import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ITintRepeat, IVariant } from "@shopos/core";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
@@ -9,6 +8,8 @@ import {
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { uiText } from "../../../shared/text/strings";
 import { RepeatShades } from "./RepeatShades";
+import { REPEAT_SHADES_TEST_IDS } from "./constants";
+import { screen } from "../../../../../tests/helpers/testIdQueries";
 
 /** Spec 002 T065 (FR-016): "same as last time" never bills a tinted can at the plain base price. */
 const PASTEL = {
@@ -51,9 +52,14 @@ describe("RepeatShades (spec 002 T065)", () => {
     const onAdd = vi.fn();
     renderWithTheme(<RepeatShades customerName="sharma" onAdd={onAdd} />);
 
-    await userEvent.click(await screen.findByRole("button", { name: /Sky Blue/ }));
+    await userEvent.click(await screen.findByTestId(REPEAT_SHADES_TEST_IDS.shadeButton));
 
-    expect(await screen.findByText("The tint charges could not be read.")).toBeTruthy();
+    expect(
+      await screen.findByTestIdWithText(
+        REPEAT_SHADES_TEST_IDS.errorMessage,
+        "The tint charges could not be read.",
+      ),
+    ).toBeTruthy();
     expect(onAdd).not.toHaveBeenCalled();
   });
 
@@ -65,8 +71,18 @@ describe("RepeatShades (spec 002 T065)", () => {
     });
     renderWithTheme(<RepeatShades customerName="sharma" onAdd={vi.fn()} />);
 
-    expect(await screen.findByText("The database is busy.")).toBeTruthy();
-    expect(screen.getByText(uiText.bill.repeat.errorLabel)).toBeTruthy();
+    expect(
+      await screen.findByTestIdWithText(
+        REPEAT_SHADES_TEST_IDS.errorMessage,
+        "The database is busy.",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByTestIdWithText(
+        REPEAT_SHADES_TEST_IDS.errorMessage,
+        uiText.bill.repeat.errorLabel,
+      ),
+    ).toBeTruthy();
   });
 
   it("says when the shade was last billed in the shop's own zone (issue 269)", async () => {
@@ -78,6 +94,11 @@ describe("RepeatShades (spec 002 T065)", () => {
     });
     renderWithTheme(<RepeatShades customerName="sharma" onAdd={vi.fn()} />);
 
-    expect(await screen.findByText(/last billed 2026-11-28/)).toBeTruthy();
+    expect(
+      await screen.findByTestIdWithText(
+        REPEAT_SHADES_TEST_IDS.shadeButton,
+        /last billed 2026-11-28/,
+      ),
+    ).toBeTruthy();
   });
 });

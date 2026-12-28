@@ -2,8 +2,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { CoreError } from "@shopos/core";
-import { openDatabase, type Connection } from "../../src/main/db/connection";
-import { ensureSeed, type Ctx } from "../../src/main/db/seed";
+import { openDatabase, type IConnection } from "../../src/main/db/connection";
+import { ensureSeed, type ICtx } from "../../src/main/db/seed";
 import { BackupService, restoreBackup } from "../../src/main/services/BackupService";
 import { BillingService } from "../../src/main/services/BillingService";
 import { InventoryService } from "../../src/main/services/InventoryService";
@@ -21,7 +21,7 @@ const NOW = new Date(Date.UTC(2026, 10, 21, 10, 0));
 const NEXT_YEAR = new Date(Date.UTC(2027, 4, 11, 10, 0));
 
 // Every connection and temp folder a test opens is released after it, pass or fail.
-const openedConnections: Connection[] = [];
+const openedConnections: IConnection[] = [];
 const createdFolders: string[] = [];
 
 function tempFolder(prefix: string): string {
@@ -30,7 +30,7 @@ function tempFolder(prefix: string): string {
   return folder;
 }
 
-function openTracked(databasePath: string, options: { migrationsFolder: string }): Connection {
+function openTracked(databasePath: string, options: { migrationsFolder: string }): IConnection {
   const connection = openDatabase(databasePath, options);
   openedConnections.push(connection);
   return connection;
@@ -45,8 +45,8 @@ afterEach(() => {
 });
 
 interface IShop {
-  connection: Connection;
-  ctx: Ctx;
+  connection: IConnection;
+  ctx: ICtx;
   itemId: string;
   backupFolder: string;
 }
@@ -389,6 +389,6 @@ describe("restoring a backup never reuses a bill number (task T082 and T083, FR-
   });
 });
 
-function firstItemId(connection: Connection): string {
+function firstItemId(connection: IConnection): string {
   return (connection.sqlite.prepare("select id from item_variant").get() as { id: string }).id;
 }

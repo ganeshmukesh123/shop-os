@@ -1,4 +1,5 @@
 import { Button, Flex, Text } from "@radix-ui/themes";
+import { fillText } from "../../../../../shared/text/fillText";
 import { uiText } from "../../../../../shared/text/strings";
 import type { IChosenItemsProps } from "./types";
 
@@ -7,7 +8,7 @@ export function ChosenItems({ items, onRemove }: IChosenItemsProps) {
   const text = uiText.labels;
   return (
     <Flex direction="column" gap="2">
-      <Text weight="bold">{text.chosen.replace("{count}", String(items.length))}</Text>
+      <Text weight="bold">{fillText(text.chosen, { count: items.length })}</Text>
       <Flex gap="2" wrap="wrap">
         {items.map((item) => (
           <Button

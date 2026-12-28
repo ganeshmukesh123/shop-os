@@ -1,10 +1,19 @@
-import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
 import { buildBill, buildBillLine } from "../../../../../tests/helpers/billFixtures";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { ToastProvider } from "../../../shared/components/Toast";
 import { BillsScreen } from "./BillsScreen";
+import { BILL_ROW_TEST_IDS } from "./components/BillRow/constants";
+import { BILL_ACTIONS_TEST_IDS } from "../../billing/BillView/components/BillActions/constants";
+import { CANCEL_REASON_FIELD_TEST_IDS } from "./components/CancelBillDialog/CancelReasonField/constants";
+import { CANCEL_BILL_DIALOG_TEST_IDS } from "./components/CancelBillDialog/constants";
+import { CANCEL_DIALOG_BUTTONS_TEST_IDS } from "./components/CancelBillDialog/CancelDialogButtons/constants";
+import { CANCELLED_BANNER_TEST_IDS } from "../../billing/BillView/components/CancelledBanner/constants";
+import { RESTORE_BACKUP_DIALOG_TEST_IDS } from "../../settings/SettingsScreen/components/RestoreBackupDialog/constants";
+import { BILL_HEADER_TEST_IDS } from "../../billing/BillView/components/BillHeader/constants";
+import { BILL_VIEW_LINES_TABLE_TEST_IDS } from "../../billing/BillView/components/BillLinesTable/constants";
+import { screen, within } from "../../../../../tests/helpers/testIdQueries";
 
 const SAVED_BILL = buildBill();
 const CANCELLED_BILL = buildBill({
@@ -28,39 +37,56 @@ function renderOpenedBill(bill = SAVED_BILL) {
 }
 
 const openBill = async () =>
-  userEvent.click(await screen.findByRole("button", { name: "C1/26-27/000001" }));
+  userEvent.click(await screen.findByTestId(BILL_ROW_TEST_IDS.openButton));
 
 describe("Bills screen: cancelling an opened bill (spec US3 scenario 5)", () => {
   it("cancels with a reason and then shows the CANCELLED banner with the reason", async () => {
     renderOpenedBill();
     await openBill();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Cancel bill" }));
-    await userEvent.type(screen.getByRole("textbox", { name: "Reason (required)" }), "Wrong item");
+    await userEvent.click(await screen.findByTestId(BILL_ACTIONS_TEST_IDS.cancelBillButton));
+    await userEvent.type(
+      screen.getByTestId(CANCEL_REASON_FIELD_TEST_IDS.reasonInput),
+      "Wrong item",
+    );
     await userEvent.click(
-      within(screen.getByRole("alertdialog")).getByRole("button", { name: "Cancel bill" }),
+      within(
+        screen.getByTestIdWithRole(CANCEL_BILL_DIALOG_TEST_IDS.dialog, { role: "alertdialog" }),
+      ).getByTestId(CANCEL_DIALOG_BUTTONS_TEST_IDS.cancelBillButton),
     );
 
-    expect(await screen.findByText(/This bill was cancelled\. Reason: Wrong item\./)).toBeTruthy();
+    expect(
+      await screen.findByTestIdWithText(
+        CANCELLED_BANNER_TEST_IDS.cancelledMessage,
+        /This bill was cancelled\. Reason: Wrong item\./,
+      ),
+    ).toBeTruthy();
     expect(screen.getAllByText("Cancelled").length).toBeGreaterThan(0);
-    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(screen.queryByTestId(RESTORE_BACKUP_DIALOG_TEST_IDS.dialog)).toBeNull();
   });
 
   it("offers no cancel on a bill that is already cancelled, and keeps its number and lines", async () => {
     renderOpenedBill(CANCELLED_BILL);
     await openBill();
 
-    expect(await screen.findByText(/This bill was cancelled/)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Cancel bill" })).toBeNull();
-    expect(screen.getByRole("heading", { name: "Bill: C1/26-27/000001" })).toBeTruthy();
-    expect(screen.getByText("Pipe 20mm")).toBeTruthy();
+    expect(
+      await screen.findByTestIdWithText(
+        CANCELLED_BANNER_TEST_IDS.cancelledMessage,
+        /This bill was cancelled/,
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByTestId(CANCEL_DIALOG_BUTTONS_TEST_IDS.cancelBillButton)).toBeNull();
+    expect(screen.getByTestId(BILL_HEADER_TEST_IDS.titleHeading)).toBeTruthy();
+    expect(
+      screen.getByTestIdWithText(BILL_VIEW_LINES_TABLE_TEST_IDS.nameCell, "Pipe 20mm"),
+    ).toBeTruthy();
   });
 
   it("shows no edit or delete control on a saved bill (constitution I)", async () => {
     renderOpenedBill();
     await openBill();
 
-    await screen.findByRole("button", { name: "Print" });
+    await screen.findByTestId(BILL_ACTIONS_TEST_IDS.printButton);
 
     expect(screen.queryByRole("button", { name: /edit|delete|remove/i })).toBeNull();
   });

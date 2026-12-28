@@ -1,8 +1,8 @@
 import { act, renderHook } from "@testing-library/react";
-import type { Item } from "@shopos/core";
+import type { IItem } from "@shopos/core";
 import { useBillForm } from "./useBillForm";
 
-const PIPE: Item = {
+const PIPE: IItem = {
   id: "item-1",
   name: "Pipe 20mm",
   unit: "pcs",
@@ -13,7 +13,7 @@ const PIPE: Item = {
   needsCorrection: false,
 };
 
-const ELBOW: Item = { ...PIPE, id: "item-2", name: "Elbow", pricePaise: 4500 };
+const ELBOW: IItem = { ...PIPE, id: "item-2", name: "Elbow", pricePaise: 4500 };
 
 function renderBillForm() {
   const onLineToFocus = vi.fn();

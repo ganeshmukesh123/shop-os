@@ -1,10 +1,14 @@
-import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { IFamilyDetail, ITintResolved, IVariant, TintResolveInput } from "@shopos/core";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { uiText } from "../../../shared/text/strings";
 import { TintPicker } from "./TintPicker";
+import { SHADE_FINDER_TEST_IDS } from "./components/ShadeFinder/constants";
+import { CHOICE_LIST_TEST_IDS } from "./components/ChoiceList/constants";
+import { MIX_PANEL_TEST_IDS } from "./components/MixPanel/constants";
+import { FORMULA_PROBLEM_TEST_IDS } from "./components/FormulaProblem/constants";
+import { screen } from "../../../../../tests/helpers/testIdQueries";
 
 /** Spec 002 T064 (FR-014, FR-015, quickstart 3 steps 1 and 3): the tinting desk on the bill. */
 const variant = (id: string, displayName: string, axes: Record<string, string>) =>
@@ -67,10 +71,16 @@ function renderPicker() {
 }
 
 async function choose(pack: string) {
-  const text = uiText.bill.tintPicker;
-  await userEvent.type(await screen.findByRole("textbox", { name: text.findShade }), "sky");
-  await userEvent.click(await screen.findByRole("radio", { name: /Sky Blue/ }));
-  await userEvent.click(screen.getByRole("radio", { name: pack }));
+  await userEvent.type(await screen.findByTestId(SHADE_FINDER_TEST_IDS.searchInput), "sky");
+  await userEvent.click(
+    await screen.findByTestIdWithRole(CHOICE_LIST_TEST_IDS.choiceOption, {
+      role: "radio",
+      name: /Sky Blue/,
+    }),
+  );
+  await userEvent.click(
+    screen.getByTestIdWithRole(CHOICE_LIST_TEST_IDS.choiceOption, { role: "radio", name: pack }),
+  );
 }
 
 describe("TintPicker (spec 002 T064)", () => {
@@ -79,10 +89,19 @@ describe("TintPicker (spec 002 T064)", () => {
 
     await choose("Royale Pastel 4 L");
 
-    expect(await screen.findByText("Blue 12.5 ml")).toBeTruthy();
-    expect(screen.getByText("Black 0.75 ml")).toBeTruthy();
-    expect(screen.getByText("₹1,450.00 + tint ₹60.00 = ₹1,510.00")).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: uiText.bill.tintPicker.add }));
+    expect(
+      await screen.findByTestIdWithText(MIX_PANEL_TEST_IDS.colorantText, "Blue 12.5 ml"),
+    ).toBeTruthy();
+    expect(
+      screen.getByTestIdWithText(MIX_PANEL_TEST_IDS.colorantText, "Black 0.75 ml"),
+    ).toBeTruthy();
+    expect(
+      screen.getByTestIdWithText(
+        MIX_PANEL_TEST_IDS.priceText,
+        "₹1,450.00 + tint ₹60.00 = ₹1,510.00",
+      ),
+    ).toBeTruthy();
+    await userEvent.click(screen.getByTestId(MIX_PANEL_TEST_IDS.addToBillButton));
     expect(onAdd).toHaveBeenCalledWith(
       expect.objectContaining({ id: "pastel-4l", name: "Royale Pastel 4 L" }),
       {
@@ -96,13 +115,20 @@ describe("TintPicker (spec 002 T064)", () => {
   it("still adds the chosen shade after a new search leaves it out of the list", async () => {
     const onAdd = renderPicker();
     await choose("Royale Pastel 4 L");
-    expect(await screen.findByText("Blue 12.5 ml")).toBeTruthy();
+    expect(
+      await screen.findByTestIdWithText(MIX_PANEL_TEST_IDS.colorantText, "Blue 12.5 ml"),
+    ).toBeTruthy();
 
-    const finder = screen.getByRole("textbox", { name: uiText.bill.tintPicker.findShade });
+    const finder = screen.getByTestId(SHADE_FINDER_TEST_IDS.searchInput);
     await userEvent.clear(finder);
     await userEvent.type(finder, "rose");
-    expect(await screen.findByText(uiText.bill.tintPicker.noShades)).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: uiText.bill.tintPicker.add }));
+    expect(
+      await screen.findByTestIdWithText(
+        CHOICE_LIST_TEST_IDS.emptyText,
+        uiText.bill.tintPicker.noShades,
+      ),
+    ).toBeTruthy();
+    await userEvent.click(screen.getByTestId(MIX_PANEL_TEST_IDS.addToBillButton));
 
     expect(onAdd).toHaveBeenCalledWith(
       expect.objectContaining({ id: "pastel-4l" }),
@@ -115,8 +141,13 @@ describe("TintPicker (spec 002 T064)", () => {
 
     await choose("Royale White 1 L");
 
-    expect(await screen.findByText(uiText.bill.tintPicker.noFormula)).toBeTruthy();
-    expect(screen.getByRole("button", { name: uiText.bill.tintPicker.customShade })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: uiText.bill.tintPicker.add })).toBeNull();
+    expect(
+      await screen.findByTestIdWithText(
+        FORMULA_PROBLEM_TEST_IDS.problemMessage,
+        uiText.bill.tintPicker.noFormula,
+      ),
+    ).toBeTruthy();
+    expect(screen.getByTestId(FORMULA_PROBLEM_TEST_IDS.customShadeButton)).toBeTruthy();
+    expect(screen.queryByTestId(MIX_PANEL_TEST_IDS.addToBillButton)).toBeNull();
   });
 });

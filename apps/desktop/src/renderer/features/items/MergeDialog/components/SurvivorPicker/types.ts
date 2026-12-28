@@ -1,9 +1,11 @@
-import type { Item } from "@shopos/core";
+import type { IItem } from "@shopos/core";
 
 export interface ISurvivorPickerProps {
   query: string;
-  matches: readonly Item[];
+  matches: readonly IItem[];
   survivorId: string;
+  isInvalid?: boolean;
+  errorId?: string;
   onQuery: (query: string) => void;
   onChoose: (survivorId: string) => void;
 }

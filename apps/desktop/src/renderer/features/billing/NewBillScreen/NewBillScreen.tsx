@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Flex, Heading } from "@radix-ui/themes";
-import type { IItemSearchRow, Item } from "@shopos/core";
+import type { IItemSearchRow, IItem } from "@shopos/core";
 import { LAYOUT } from "../../../shared/constants/layout";
 import { uiText } from "../../../shared/text/strings";
 import { call } from "../../../shared/api/api";
@@ -21,6 +21,7 @@ import { BillSummaryPanel } from "./components/BillSummaryPanel";
 import { RecoverDraftDialog } from "./components/RecoverDraftDialog";
 import { useRoundedTotal } from "../RoundOffLine/useRoundedTotal";
 import { BarcodeChooser } from "../BarcodeChooser";
+import { NEW_BILL_SCREEN_TEST_IDS as TEST_IDS } from "./constants";
 
 export function NewBillScreen() {
   const [ready, setReady] = useState(false);
@@ -59,7 +60,7 @@ export function NewBillScreen() {
   }, [saved, ready]);
 
   const addItemAndClearSearch = useCallback(
-    (item: Item) => {
+    (item: IItem) => {
       addItem(item);
       clearSearch();
     },
@@ -84,7 +85,9 @@ export function NewBillScreen() {
 
   return (
     <Flex direction="column" gap="3" maxWidth={LAYOUT.pageWide}>
-      <Heading size="6">{uiText.bill.title}</Heading>
+      <Heading data-testid={TEST_IDS.titleHeading} size="6">
+        {uiText.bill.title}
+      </Heading>
 
       <BillSearchBox
         ref={searchRef}

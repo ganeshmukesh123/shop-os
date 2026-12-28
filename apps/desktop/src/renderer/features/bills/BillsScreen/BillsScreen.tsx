@@ -7,7 +7,7 @@ import { uiText } from "../../../shared/text/strings";
 import { BillsFilters } from "./components/BillsFilters";
 import { BillsTable } from "./components/BillsTable";
 import { OpenBill } from "./components/OpenBill";
-import { BILLS_PAGE_LIMIT } from "./constants";
+import { BILLS_PAGE_LIMIT, BILLS_SCREEN_TEST_IDS } from "./constants";
 import { useBillGaps } from "./hooks/useBillGaps";
 import { useBills } from "./hooks/useBills";
 import type { IBillFilter } from "./types";
@@ -61,19 +61,27 @@ export function BillsScreen() {
   if (openBillId) return <OpenBill billId={openBillId} onBack={backToList} />;
   return (
     <Flex direction="column" gap="3" maxWidth={LAYOUT.pageWide}>
-      <Heading size="6">{uiText.bills.title}</Heading>
+      <Heading data-testid={BILLS_SCREEN_TEST_IDS.titleHeading} size="6">
+        {uiText.bills.title}
+      </Heading>
       <BillsFilters filter={filter} onChange={setFilter} />
-      <Text size="2" color="gray">
+      <Text data-testid={BILLS_SCREEN_TEST_IDS.countText} size="2" color="gray">
         {isLoaded ? countText : uiText.common.loading}
       </Text>
       {error && (
-        <StatusMessage role="danger" label={uiText.status.error}>
+        <StatusMessage
+          testId={BILLS_SCREEN_TEST_IDS.errorMessage}
+          role="danger"
+          label={uiText.status.error}
+        >
           {error}
         </StatusMessage>
       )}
       {isLoaded && <BillsTable bills={bills} gaps={shownGaps} onOpen={setOpenBillId} />}
       {isLoaded && !error && bills.length === 0 && (
-        <Text color="gray">{emptyListText(isFiltered)}</Text>
+        <Text data-testid={BILLS_SCREEN_TEST_IDS.emptyText} color="gray">
+          {emptyListText(isFiltered)}
+        </Text>
       )}
     </Flex>
   );

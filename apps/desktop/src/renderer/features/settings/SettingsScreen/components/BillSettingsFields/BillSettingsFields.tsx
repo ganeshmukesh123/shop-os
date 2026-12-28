@@ -9,6 +9,7 @@ import {
   ZONE_HELP_ID,
 } from "./BillSettingsFields.constants";
 import type { IBillSettingsFieldsProps } from "./BillSettingsFields.types";
+import { BILL_SETTINGS_FIELDS_TEST_IDS as TEST_IDS } from "./constants";
 
 /** The settings that shape every bill (FR-010a, FR-015a, FR-019a). Pure: the screen owns the state. */
 export function BillSettingsFields({ settings, onChange }: IBillSettingsFieldsProps) {
@@ -23,6 +24,7 @@ export function BillSettingsFields({ settings, onChange }: IBillSettingsFieldsPr
           <label htmlFor="bill-doc-title">{text.docTitle}</label>
         </Text>
         <TextField.Root
+          data-testid={TEST_IDS.titleInput}
           id="bill-doc-title"
           required
           aria-describedby="bill-doc-title-help"
@@ -41,6 +43,7 @@ export function BillSettingsFields({ settings, onChange }: IBillSettingsFieldsPr
         <Text as="label" size="2" weight="bold">
           <Flex gap="2" align="center">
             <Switch
+              data-testid={TEST_IDS.roundOffSwitch}
               size="3"
               checked={settings.roundBillTotal}
               onCheckedChange={(isOn) => onChange({ roundBillTotal: isOn })}
@@ -58,6 +61,7 @@ export function BillSettingsFields({ settings, onChange }: IBillSettingsFieldsPr
           <label htmlFor="bill-time-zone">{text.timeZone}</label>
         </Text>
         <TextField.Root
+          data-testid={TEST_IDS.timeZoneInput}
           id="bill-time-zone"
           required
           aria-invalid={isZoneUnknown}
@@ -74,7 +78,7 @@ export function BillSettingsFields({ settings, onChange }: IBillSettingsFieldsPr
       </div>
       {isZoneUnknown && (
         <div id={ZONE_ERROR_ID}>
-          <StatusMessage role="danger" label={uiText.status.error}>
+          <StatusMessage testId={TEST_IDS.errorMessage} role="danger" label={uiText.status.error}>
             {text.timeZoneUnknown}
           </StatusMessage>
         </div>
@@ -90,7 +94,7 @@ export function BillSettingsFields({ settings, onChange }: IBillSettingsFieldsPr
           onValueChange={(chosenPaper) => onChange({ receiptWidth: chosenPaper as ReceiptWidth })}
         >
           {PAPER_CHOICES.map((paper) => (
-            <RadioGroup.Item key={paper} value={paper}>
+            <RadioGroup.Item data-testid={TEST_IDS.paperOption} key={paper} value={paper}>
               {text.paper[paper]}
             </RadioGroup.Item>
           ))}

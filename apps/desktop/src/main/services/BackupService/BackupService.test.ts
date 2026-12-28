@@ -7,9 +7,9 @@ import { BackupService, restoreBackup, validateBackupFile } from "./BackupServic
 import { BillingService } from "../BillingService";
 import { InventoryService } from "../InventoryService";
 import { SettingsService } from "../SettingsService";
-import { createTestDb, type TestDb } from "../../../../tests/helpers/testDb";
+import { createTestDb, type ITestDb } from "../../../../tests/helpers/testDb";
 
-let testDb: TestDb;
+let testDb: ITestDb;
 let dir: string;
 let backup: BackupService;
 
