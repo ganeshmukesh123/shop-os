@@ -18,6 +18,7 @@ export function ColorantFinder({ form }: IColorantFinderProps) {
         value={form.search.query}
         placeholder={uiText.placeholders.tint.colorant}
         onChange={form.search.setQuery}
+        errorId={form.missing.isColorantMissing ? form.errorId : undefined}
       />
       {form.search.error && (
         <StatusMessage

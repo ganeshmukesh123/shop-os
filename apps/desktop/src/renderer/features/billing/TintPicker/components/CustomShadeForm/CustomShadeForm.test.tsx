@@ -1,5 +1,6 @@
 import userEvent from "@testing-library/user-event";
 import type { IItemSearchRow, ITintShade } from "@shopos/core";
+import { errorSaidFor } from "../../../../../../../tests/helpers/errorSaidFor";
 import { installFakeShopos } from "../../../../../../../tests/helpers/fakeShopos";
 import { buildItem } from "../../../../../../../tests/helpers/itemFixtures";
 import { renderWithTheme } from "../../../../../../../tests/helpers/renderWithTheme";
@@ -120,5 +121,40 @@ describe("CustomShadeForm (spec 002 T064)", () => {
         "The items could not be read.",
       ),
     ).toBeTruthy();
+  });
+});
+
+describe("CustomShadeForm says which fields are missing (issue 269)", () => {
+  const field = (name: string) =>
+    screen.getByTestIdWithRole(LABELLED_FIELD_TEST_IDS.input, { role: "textbox", name });
+  const mlBox = () => screen.getByTestId(COLORANT_LINES_TEST_IDS.mlInput);
+  const save = () =>
+    userEvent.click(screen.getByTestId(SHADE_FORM_ACTIONS_TEST_IDS.saveShadeButton));
+
+  it("marks the empty name and the colorant search when Save has nothing", async () => {
+    renderForm();
+    expect(field(text.custom.name).getAttribute("aria-invalid")).toBeNull();
+
+    await save();
+
+    expect(errorSaidFor(field(text.custom.name))).toContain(text.custom.incomplete);
+    expect(errorSaidFor(field(text.custom.findColorant))).toContain(text.custom.incomplete);
+    expect(field(text.custom.customer).getAttribute("aria-invalid")).toBeNull();
+  });
+
+  it("marks a colorant with no amount, clears on edit, and does not re-mark mid-edit", async () => {
+    renderForm();
+    await userEvent.type(field(text.custom.name), "Sharma off-white");
+    await addBlue();
+
+    await save();
+
+    expect(errorSaidFor(mlBox())).toContain(text.custom.incomplete);
+    expect(field(text.custom.name).getAttribute("aria-invalid")).toBeNull();
+    expect(field(text.custom.findColorant).getAttribute("aria-invalid")).toBeNull();
+    await userEvent.type(mlBox(), "5");
+    expect(mlBox().getAttribute("aria-invalid")).toBeNull();
+    await userEvent.clear(mlBox());
+    expect(mlBox().getAttribute("aria-invalid")).toBeNull();
   });
 });

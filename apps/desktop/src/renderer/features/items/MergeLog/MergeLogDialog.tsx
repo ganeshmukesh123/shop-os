@@ -28,7 +28,7 @@ export function MergeLogDialog({ onClose, onReversed }: IMergeLogDialogProps) {
         </Dialog.Description>
         <DialogScrollBody>
           {error && (
-            <StatusMessage role="danger" label={text.errorLabel}>
+            <StatusMessage id={reversal.errorId} role="danger" label={text.errorLabel}>
               {error}
             </StatusMessage>
           )}

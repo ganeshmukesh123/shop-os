@@ -5,12 +5,23 @@ import type { IShadeFormActionsProps } from "./types";
 import { SHADE_FORM_ACTIONS_TEST_IDS as TEST_IDS } from "./constants";
 
 /** What went wrong, if anything, then Back and Save shade (T064). */
-export function ShadeFormActions({ error, isSaving, onCancel, onSave }: IShadeFormActionsProps) {
+export function ShadeFormActions({
+  error,
+  errorId,
+  isSaving,
+  onCancel,
+  onSave,
+}: IShadeFormActionsProps) {
   const text = uiText.bill.tintPicker;
   return (
     <Flex direction="column" gap="3">
       {error && (
-        <StatusMessage testId={TEST_IDS.errorMessage} role="danger" label={text.errorLabel}>
+        <StatusMessage
+          id={errorId}
+          testId={TEST_IDS.errorMessage}
+          role="danger"
+          label={text.errorLabel}
+        >
           {error}
         </StatusMessage>
       )}

@@ -116,6 +116,8 @@ export const uiText = {
     quantity: "Quantity",
     note: "Note (required)",
     save: "Save adjustment",
+    quantityError: "Enter a quantity, for example 5 or 2.5",
+    noteError: "A note is required",
   },
   bill: {
     grid: billGridText,

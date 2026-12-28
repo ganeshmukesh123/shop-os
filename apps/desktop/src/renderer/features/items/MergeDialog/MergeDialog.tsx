@@ -16,17 +16,19 @@ import { MERGE_DIALOG_TEST_IDS as TEST_IDS } from "./constants";
 
 interface IMergeDialogFooterProps {
   error: string | null;
+  errorId: string;
   isBusy: boolean;
   onClose: () => void;
   onMerge: () => void;
 }
 
-function MergeDialogFooter({ error, isBusy, onClose, onMerge }: IMergeDialogFooterProps) {
+function MergeDialogFooter({ error, errorId, isBusy, onClose, onMerge }: IMergeDialogFooterProps) {
   const text = uiText.merge;
   return (
     <Flex direction="column" gap="3">
       {error && (
         <StatusMessage
+          id={errorId}
           testId={REASON_FIELD_TEST_IDS.errorMessage}
           role="danger"
           label={text.errorLabel}
@@ -65,14 +67,22 @@ export function MergeDialog({ item, onClose, onMerged }: IMergeDialogProps) {
             query={form.query}
             matches={form.matches}
             survivorId={form.survivor?.id ?? ""}
+            isInvalid={form.invalidField === "survivor"}
+            errorId={form.errorId}
             onQuery={(nextQuery) => void form.setQuery(nextQuery)}
             onChoose={form.setSurvivorId}
           />
           {form.survivor && <MergePreview merged={item} survivor={form.survivor} />}
-          <ReasonField reason={form.reason} onReason={form.setReason} />
+          <ReasonField
+            reason={form.reason}
+            isInvalid={form.invalidField === "reason"}
+            errorId={form.errorId}
+            onReason={form.setReason}
+          />
         </DialogScrollBody>
         <MergeDialogFooter
           error={form.error}
+          errorId={form.errorId}
           isBusy={form.isBusy}
           onClose={onClose}
           onMerge={() => void form.merge()}

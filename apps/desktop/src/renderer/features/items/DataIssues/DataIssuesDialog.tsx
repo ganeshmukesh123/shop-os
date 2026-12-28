@@ -29,7 +29,7 @@ export function DataIssuesDialog({ onClose }: IDataIssuesDialogProps) {
         </Dialog.Description>
         <DialogScrollBody>
           {error && (
-            <StatusMessage role="danger" label={text.errorLabel}>
+            <StatusMessage id={resolving.errorId} role="danger" label={text.errorLabel}>
               {error}
             </StatusMessage>
           )}

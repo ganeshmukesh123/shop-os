@@ -1,11 +1,13 @@
 import { Button, Flex, Text, TextField } from "@radix-ui/themes";
 import type { IExceptionEvent } from "@shopos/core";
+import { invalidFieldProps } from "../../../../../shared/forms/invalidFieldProps";
 import { uiText } from "../../../../../shared/text/strings";
 import type { IResolveCellProps } from "./types";
 import { RESOLVE_CELL_TEST_IDS as TEST_IDS } from "./constants";
 
 /** The note of a resolved issue, or Resolve, or the open note box (spec 002 T052). */
-export function ResolveCell({ event, isResolving, note, ...actions }: IResolveCellProps) {
+export function ResolveCell(props: IResolveCellProps) {
+  const { event, isResolving, note, isNoteMissing, errorId, ...actions } = props;
   const text = uiText.dataIssues;
   if (event.status === "resolved")
     return (
@@ -20,6 +22,7 @@ export function ResolveCell({ event, isResolving, note, ...actions }: IResolveCe
         aria-label={text.note}
         placeholder={uiText.placeholders.dataIssues.note}
         value={note}
+        {...invalidFieldProps(isNoteMissing, errorId)}
         onChange={(changeEvent) => actions.onNote(changeEvent.target.value)}
       />
       <Button data-testid={TEST_IDS.markResolvedButton} size="2" onClick={actions.onConfirm}>

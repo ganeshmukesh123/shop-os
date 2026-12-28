@@ -1,7 +1,9 @@
 import userEvent from "@testing-library/user-event";
 import type { ExceptionsListInput, ExceptionsResolveInput, IExceptionEvent } from "@shopos/core";
+import { errorSaidFor } from "../../../../../tests/helpers/errorSaidFor";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
+import { uiText } from "../../../shared/text/strings";
 import { DataIssuesDialog } from "./DataIssuesDialog";
 import { DATA_ISSUES_DIALOG_TEST_IDS } from "./constants";
 import { ISSUE_TABLE_TEST_IDS } from "./components/IssueTable/constants";
@@ -81,5 +83,21 @@ describe("DataIssuesDialog (spec 002 T052)", () => {
         "Relabelled the grey one",
       ),
     ).toBeTruthy();
+  });
+});
+
+describe("DataIssuesDialog says when the note is missing (issue 269)", () => {
+  it("marks the empty note box after Mark resolved, and clears on edit", async () => {
+    await openIssues();
+    const row = (await screen.findByTestId(ISSUE_TABLE_TEST_IDS.kindRowHeader)).closest("tr")!;
+    await userEvent.click(within(row).getByTestId(RESOLVE_CELL_TEST_IDS.resolveButton));
+    const noteBox = () => within(row).getByTestId(RESOLVE_CELL_TEST_IDS.noteInput);
+    expect(noteBox().getAttribute("aria-invalid")).toBeNull();
+
+    await userEvent.click(within(row).getByTestId(RESOLVE_CELL_TEST_IDS.markResolvedButton));
+
+    expect(errorSaidFor(noteBox())).toContain(uiText.dataIssues.noteRequired);
+    await userEvent.type(noteBox(), "Fixed");
+    expect(noteBox().getAttribute("aria-invalid")).toBeNull();
   });
 });

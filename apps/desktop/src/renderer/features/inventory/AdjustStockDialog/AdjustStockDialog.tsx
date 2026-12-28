@@ -2,15 +2,17 @@ import {
   DIALOG_FIXED_ENDS_CLASS,
   DialogScrollBody,
 } from "../../../shared/components/DialogScrollBody";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Button, Dialog, Flex, RadioGroup, Text, TextArea, TextField } from "@radix-ui/themes";
-import { formatQuantity, parseQuantity, type IItem } from "@shopos/core";
+import { formatQuantity, type IItem } from "@shopos/core";
 import { StatusMessage } from "../../../shared/components/StatusMessage/StatusMessage";
 import { useReturnFocus } from "../../../shared/hooks/useReturnFocus";
 import { uiText } from "../../../shared/text/strings";
 import { call, messageOf } from "../../../shared/api/api";
 import { useToast } from "../../../shared/components/Toast";
+import { invalidFieldProps } from "../../../shared/forms/invalidFieldProps";
 import { ADJUST_STOCK_DIALOG_TEST_IDS as TEST_IDS } from "./constants";
+import { readAdjustQuantity } from "./readAdjustQuantity";
 
 export function AdjustStockDialog({
   item,
@@ -21,26 +23,40 @@ export function AdjustStockDialog({
   onClose: () => void;
   onDone: () => void;
 }) {
+  const errorId = useId();
   const toast = useToast();
   const [mode, setMode] = useState<"add" | "set">("add");
   const returnFocus = useReturnFocus();
   const [qty, setQty] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [invalidField, setInvalidField] = useState<"quantity" | "note" | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const quantityMilli = readAdjustQuantity(mode, qty);
+  const clearInvalid = (field: "quantity" | "note") => {
+    if (invalidField === field) {
+      setInvalidField(null);
+      setError(null);
+    }
+  };
+
   async function save() {
-    // "add" may be negative to remove stock: a leading minus is allowed only in add mode.
-    const neg = mode === "add" && qty.trim().startsWith("-");
-    const parsed = parseQuantity(neg ? qty.trim().slice(1) : qty);
-    if (parsed === null) return setError("Enter a quantity, for example 5 or 2.5");
-    if (!note.trim()) return setError("A note is required");
+    if (quantityMilli === null) {
+      setInvalidField("quantity");
+      return setError(uiText.adjust.quantityError);
+    }
+    if (!note.trim()) {
+      setInvalidField("note");
+      return setError(uiText.adjust.noteError);
+    }
+    setInvalidField(null);
     setBusy(true);
     try {
       await call("stock.adjust", {
         itemId: item.id,
         mode,
-        quantityMilli: neg ? -parsed : parsed,
+        quantityMilli,
         note,
       });
       toast("success", `${item.name}: stock updated`);
@@ -69,7 +85,10 @@ export function AdjustStockDialog({
         <DialogScrollBody gap="3">
           <RadioGroup.Root
             value={mode}
-            onValueChange={(selectedMode) => setMode(selectedMode as "add" | "set")}
+            onValueChange={(selectedMode) => {
+              setMode(selectedMode as "add" | "set");
+              clearInvalid("quantity");
+            }}
             aria-label={uiText.adjust.mode}
           >
             <RadioGroup.Item data-testid={TEST_IDS.addOption} value="add">
@@ -90,7 +109,11 @@ export function AdjustStockDialog({
               inputMode="decimal"
               value={qty}
               placeholder={uiText.placeholders.item.adjustQuantity}
-              onChange={(changeEvent) => setQty(changeEvent.target.value)}
+              {...invalidFieldProps(invalidField === "quantity", errorId)}
+              onChange={(changeEvent) => {
+                setQty(changeEvent.target.value);
+                clearInvalid("quantity");
+              }}
               onKeyDown={(keyboardEvent) => keyboardEvent.key === "Enter" && void save()}
             />
           </label>
@@ -104,13 +127,22 @@ export function AdjustStockDialog({
               maxLength={200}
               value={note}
               placeholder={uiText.placeholders.item.adjustNote}
-              onChange={(changeEvent) => setNote(changeEvent.target.value)}
+              {...invalidFieldProps(invalidField === "note", errorId)}
+              onChange={(changeEvent) => {
+                setNote(changeEvent.target.value);
+                clearInvalid("note");
+              }}
             />
           </label>
         </DialogScrollBody>
         <Flex direction="column" gap="3">
           {error && (
-            <StatusMessage testId={TEST_IDS.errorMessage} role="danger" label={uiText.status.error}>
+            <StatusMessage
+              id={errorId}
+              testId={TEST_IDS.errorMessage}
+              role="danger"
+              label={uiText.status.error}
+            >
               {error}
             </StatusMessage>
           )}

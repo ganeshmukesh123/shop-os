@@ -33,6 +33,8 @@ export function IssueTable({ events, resolving, emptyText }: IIssueTableProps) {
                 event={event}
                 isResolving={resolving.resolvingId === event.id}
                 note={resolving.note}
+                isNoteMissing={resolving.isNoteMissing}
+                errorId={resolving.errorId}
                 onStart={() => resolving.start(event.id)}
                 onNote={resolving.setNote}
                 onConfirm={() => void resolving.confirm()}

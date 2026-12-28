@@ -1,13 +1,14 @@
 import { Box, Button, Flex, Text, TextField } from "@radix-ui/themes";
 import { StatusBadge } from "../../../../../shared/components/StatusBadge";
 import { LAYOUT } from "../../../../../shared/constants/layout";
+import { invalidFieldProps } from "../../../../../shared/forms/invalidFieldProps";
 import { fillText } from "../../../../../shared/text/fillText";
 import { uiText } from "../../../../../shared/text/strings";
 import type { IReasonBoxProps, IReverseCellProps } from "./types";
 import { REVERSE_CELL_TEST_IDS as TEST_IDS } from "./constants";
 
 /** The box for why the merge is reversed, and the button that confirms it. */
-function ReasonBox({ reason, onReason, onConfirm }: IReasonBoxProps) {
+function ReasonBox({ reason, isReasonMissing, errorId, onReason, onConfirm }: IReasonBoxProps) {
   const text = uiText.mergeLog;
   return (
     <Flex gap="2" align="center" wrap="wrap">
@@ -17,6 +18,7 @@ function ReasonBox({ reason, onReason, onConfirm }: IReasonBoxProps) {
           aria-label={text.reason}
           placeholder={uiText.placeholders.merge.reverseReason}
           value={reason}
+          {...invalidFieldProps(isReasonMissing, errorId)}
           onChange={(event) => onReason(event.target.value)}
         />
       </Box>
@@ -38,6 +40,8 @@ export function ReverseCell({
   daysLeft,
   isReversing,
   reason,
+  isReasonMissing,
+  errorId,
   ...actions
 }: IReverseCellProps) {
   const text = uiText.mergeLog;
@@ -51,7 +55,13 @@ export function ReverseCell({
     );
   const daysText = daysLeft === 1 ? text.oneDayLeft : fillText(text.daysLeft, { days: daysLeft });
   return isReversing ? (
-    <ReasonBox reason={reason} onReason={actions.onReason} onConfirm={actions.onConfirm} />
+    <ReasonBox
+      reason={reason}
+      isReasonMissing={isReasonMissing}
+      errorId={errorId}
+      onReason={actions.onReason}
+      onConfirm={actions.onConfirm}
+    />
   ) : (
     <Flex gap="2" align="center">
       <Button

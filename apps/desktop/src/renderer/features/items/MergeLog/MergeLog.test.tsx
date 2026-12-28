@@ -1,5 +1,6 @@
 import userEvent from "@testing-library/user-event";
 import type { IMergeListRow, ItemsMergeReverseInput } from "@shopos/core";
+import { errorSaidFor } from "../../../../../tests/helpers/errorSaidFor";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { uiText } from "../../../shared/text/strings";
@@ -116,5 +117,21 @@ describe("reversalDaysLeft (spec 002 T051)", () => {
     expect(reversalDaysLeft(NOW + 29.5 * DAY_MS, NOW)).toBe(30);
     expect(reversalDaysLeft(NOW - 1, NOW)).toBe(0);
     expect(reversalDaysLeft(null, NOW)).toBe(0);
+  });
+});
+
+describe("MergeLogDialog says when the reason is missing (issue 269)", () => {
+  it("marks the empty reason box after Confirm, and clears on edit", async () => {
+    await openLog();
+    const row = await rowOf("Pipe PVC one inch");
+    await userEvent.click(within(row).getByTestId(REVERSE_CELL_TEST_IDS.reverseButton));
+    const reasonBox = () => within(row).getByTestId(REVERSE_CELL_TEST_IDS.reasonInput);
+    expect(reasonBox().getAttribute("aria-invalid")).toBeNull();
+
+    await userEvent.click(within(row).getByTestId(REVERSE_CELL_TEST_IDS.confirmReverseButton));
+
+    expect(errorSaidFor(reasonBox())).toContain(uiText.mergeLog.reasonRequired);
+    await userEvent.type(reasonBox(), "Mistake");
+    expect(reasonBox().getAttribute("aria-invalid")).toBeNull();
   });
 });

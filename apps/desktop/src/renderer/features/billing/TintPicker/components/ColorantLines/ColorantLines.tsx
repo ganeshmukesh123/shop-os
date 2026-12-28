@@ -1,4 +1,5 @@
 import { Button, Flex, Text, TextField } from "@radix-ui/themes";
+import { invalidFieldProps } from "../../../../../shared/forms/invalidFieldProps";
 import { fillText } from "../../../../../shared/text/fillText";
 import { uiText } from "../../../../../shared/text/strings";
 import { ColorantFinder } from "../ColorantFinder";
@@ -25,6 +26,7 @@ export function ColorantLines({ form }: IColorantLinesProps) {
             inputMode="decimal"
             value={amountText}
             placeholder={uiText.placeholders.tint.colorantAmount}
+            {...invalidFieldProps(form.missing.isAmountMissing(amountText), form.errorId)}
             onChange={(event) => setAmount(item.id, event.target.value)}
           />
           <Button

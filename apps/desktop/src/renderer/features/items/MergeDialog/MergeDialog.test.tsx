@@ -1,5 +1,6 @@
 import userEvent from "@testing-library/user-event";
 import type { IItem, ItemsMergeInput } from "@shopos/core";
+import { errorSaidFor } from "../../../../../tests/helpers/errorSaidFor";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
 import { buildItem } from "../../../../../tests/helpers/itemFixtures";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
@@ -86,5 +87,45 @@ describe("MergeDialog (spec 002 T051)", () => {
     expect(onMerged).toHaveBeenCalledWith(
       expect.objectContaining({ id: "pipe-a", stockMilli: 14_000 }),
     );
+  });
+});
+
+describe("MergeDialog marks missing survivor and reason fields (issue 269)", () => {
+  const mergeButton = () => screen.getByTestId(MERGE_DIALOG_TEST_IDS.mergeButton);
+  const searchBox = () => screen.getByTestId(SURVIVOR_PICKER_TEST_IDS.searchInput);
+  const reasonBox = () => screen.getByTestId(REASON_FIELD_TEST_IDS.reasonInput);
+
+  it("marks the survivor search when Merge is clicked with no matches, then clears on typing", async () => {
+    renderMergeDialog();
+    expect(searchBox().getAttribute("aria-invalid")).toBeNull();
+
+    await userEvent.click(mergeButton());
+
+    expect(errorSaidFor(searchBox())).toContain(uiText.merge.survivorRequired);
+    expect(reasonBox().getAttribute("aria-invalid")).toBeNull();
+
+    await userEvent.type(searchBox(), "pipe");
+    expect(searchBox().getAttribute("aria-invalid")).toBeNull();
+  });
+
+  it("marks the survivor radio group when matches are shown but none is chosen, then marks missing reason", async () => {
+    renderMergeDialog();
+    await userEvent.type(searchBox(), "pipe");
+    await screen.findByTestId(SURVIVOR_PICKER_TEST_IDS.itemOption);
+
+    await userEvent.click(mergeButton());
+
+    const radioGroup = screen.getByTestId(SURVIVOR_PICKER_TEST_IDS.radioGroup);
+    expect(errorSaidFor(radioGroup)).toContain(uiText.merge.survivorRequired);
+    expect(searchBox().getAttribute("aria-invalid")).toBeNull();
+
+    await userEvent.click(screen.getByTestId(SURVIVOR_PICKER_TEST_IDS.itemOption));
+    expect(radioGroup.getAttribute("aria-invalid")).toBeNull();
+
+    await userEvent.click(mergeButton());
+    expect(errorSaidFor(reasonBox())).toContain(uiText.merge.reasonRequired);
+
+    await userEvent.type(reasonBox(), "Entered twice");
+    expect(reasonBox().getAttribute("aria-invalid")).toBeNull();
   });
 });
