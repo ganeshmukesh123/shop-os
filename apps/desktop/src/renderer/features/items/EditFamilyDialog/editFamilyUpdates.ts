@@ -1,5 +1,6 @@
 import type { IFamilyDetail, IVariantCombinationPreview } from "@shopos/core";
-import { newCombinations } from "../AddVariantsForm/addVariantsDraft";
+import { axisValuesOf, newCombinations } from "../AddVariantsForm/addVariantsDraft";
+import { existingValuesByAxis } from "../shared/familyFields";
 import type { IEditFamilyForm, IEditItemRow, IEditNewRow } from "./types";
 
 export type ItemChange = Partial<Pick<IEditItemRow, "priceText" | "hsnText" | "isActive">>;
@@ -74,4 +75,20 @@ export function withCurrentStock(form: IEditFamilyForm, detail: IFamilyDetail): 
       stockMilli: stockById.get(item.variantId) ?? item.stockMilli,
     })),
   };
+}
+
+/**
+ * Canonical key of typed attribute values not already on the family, or "" when none.
+ * Used to spot new values the owner typed without pressing "Show combinations".
+ */
+export function pendingNewValuesKey(form: IEditFamilyForm, detail: IFamilyDetail): string {
+  const existing = existingValuesByAxis(detail.family.axisKeys, detail.variants);
+  const typed = axisValuesOf(detail.family.axisKeys, form.newValuesText);
+  const added = Object.entries(typed)
+    .map(([key, values]) => {
+      const saved = new Set(existing[key]);
+      return [key, values.filter((value) => saved.has(value) === false)] as const;
+    })
+    .filter(([, values]) => values.length > 0);
+  return added.length > 0 ? JSON.stringify(added) : "";
 }

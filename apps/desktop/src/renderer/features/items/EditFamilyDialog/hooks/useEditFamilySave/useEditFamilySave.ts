@@ -37,6 +37,25 @@ async function sendSaveEdit(
   }
 }
 
+type ValidatedSave = { input: FamiliesSaveEditInput } | { input: null; feedback: ISaveFeedback };
+
+function validateBeforeSave(
+  form: IEditFamilyForm,
+  detail: IFamilyDetail,
+  hasUnpreviewedNewValues: boolean,
+): ValidatedSave {
+  if (hasUnpreviewedNewValues) {
+    return {
+      feedback: { problems: [], errorText: uiText.editFamily.showCombinationsFirst },
+      input: null,
+    };
+  }
+  const { problems, input } = buildSaveEditInput(form, detail);
+  return input === null
+    ? { feedback: { problems, errorText: uiText.editFamily.fixRows }, input: null }
+    : { input };
+}
+
 /** Save the whole form with families.saveEdit, all or nothing (spec 021 FR-017). */
 export function useEditFamilySave(options: IEditFamilySaveOptions) {
   const { familyId, detail, form, onSaved, reloadStock, clearLoadError } = options;
@@ -46,20 +65,20 @@ export function useEditFamilySave(options: IEditFamilySaveOptions) {
 
   useEffect(() => setFeedback(NO_FEEDBACK), [familyId]);
 
-  /** True once saved; a mistyped row is named and nothing is sent. Ignores re-entrant calls. */
-  const save = async (): Promise<boolean> => {
+  /** True once saved; un-previewed values or mistyped rows refuse and send nothing. */
+  const save = async (hasUnpreviewedNewValues = false): Promise<boolean> => {
     if (detail === null || form === null || isSavingRef.current) return false;
     clearLoadError();
-    const { problems, input } = buildSaveEditInput(form, detail);
-    if (input === null) {
-      setFeedback({ problems, errorText: uiText.editFamily.fixRows });
+    const validated = validateBeforeSave(form, detail, hasUnpreviewedNewValues);
+    if (validated.input === null) {
+      setFeedback(validated.feedback);
       return false;
     }
     setFeedback(NO_FEEDBACK);
     isSavingRef.current = true;
     setIsBusy(true);
     try {
-      return await sendSaveEdit(input, onSaved, async (refused) => {
+      return await sendSaveEdit(validated.input, onSaved, async (refused) => {
         setFeedback(refused);
         await reloadStock();
       });
