@@ -1,16 +1,18 @@
-import { Table } from "@radix-ui/themes";
+import { Table, VisuallyHidden } from "@radix-ui/themes";
 import { moveFocusInGrid } from "../../../../../../../../../shared/grid/moveFocusInGrid";
 import { FAMILY_GRID_TEST_IDS as TEST_IDS } from "../../constants";
 import { FamilyGridSlot } from "../FamilyGridSlot";
 import type { IFamilyGridTableProps } from "./types";
 
 /** One tab of a family: attribute 1 down the side, attribute 2 across (research D6, D15). */
-export function FamilyGridTable({ tab, ...slotProps }: IFamilyGridTableProps) {
+export function FamilyGridTable({ tab, rowAxisTitle, ...slotProps }: IFamilyGridTableProps) {
   return (
     <Table.Root size="1" variant="ghost" onKeyDown={moveFocusInGrid}>
       <Table.Header>
         <Table.Row>
-          <Table.ColumnHeaderCell />
+          <Table.ColumnHeaderCell>
+            <VisuallyHidden>{rowAxisTitle}</VisuallyHidden>
+          </Table.ColumnHeaderCell>
           {tab.columnValues.map((columnValue) => (
             <Table.ColumnHeaderCell data-testid={TEST_IDS.columnHeader} key={columnValue}>
               {columnValue}

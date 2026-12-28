@@ -1,3 +1,4 @@
+import { hasPaintFields } from "../../shared/familyFields";
 import { parseQuantity, type FamilyKind, type PetroleumClass } from "@shopos/core";
 import { uiText } from "../../../../shared/text/strings";
 import type { IPaintFields } from "./types";
@@ -14,9 +15,6 @@ export const EMPTY_PAINT_FIELDS: IPaintFields = {
   warrantyText: "",
   isSerialTracked: false,
 };
-
-/** Paint, base paint, colorant and thinner carry the paint fields (FR-009); general items do not. */
-export const hasPaintFields = (kind: FamilyKind) => kind !== "general";
 
 function readWarranty(warrantyText: string): number | null | "invalid" {
   if (warrantyText.trim() === "") return null;

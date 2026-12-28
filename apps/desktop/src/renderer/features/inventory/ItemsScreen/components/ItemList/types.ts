@@ -10,5 +10,5 @@ export interface IItemListProps {
   onEditFamily: (familyId: string) => void;
   /** The grid under an open family row */
   renderGrid: (row: IItemListFamilyRow) => ReactNode;
-  listRef?: Ref<HTMLTableElement>;
+  listRef?: Ref<HTMLDivElement>;
 }

@@ -10,9 +10,12 @@ const APEX_EDIT = {
     { variantId: "apx1-4", pricePaise: 36_000 },
     { variantId: "apx99-4", isActive: false },
   ],
-  newValues: { pack_size: [" 10 L "] },
   newItems: [
-    { axes: { base_type: "APX1", pack_size: "10 L" }, pricePaise: 145_000, openingQtyMilli: 2_000 },
+    {
+      axes: { base_type: " APX1 ", pack_size: " 10 L " },
+      pricePaise: 145_000,
+      openingQtyMilli: 2_000,
+    },
   ],
 };
 
@@ -22,11 +25,11 @@ const issuePaths = (input: unknown) => {
 };
 
 describe("familiesSaveEditInput", () => {
-  it("accepts the design's edit, trimming the name and the new values", () => {
+  it("accepts the design's edit, trimming the name and new item axis values", () => {
     const parsed = familiesSaveEditInput.parse(APEX_EDIT);
 
     expect(parsed.family.name).toBe("Apex Ultima");
-    expect(parsed.newValues).toEqual({ pack_size: ["10 L"] });
+    expect(parsed.newItems[0]?.axes).toEqual({ base_type: "APX1", pack_size: "10 L" });
   });
 
   it("fills an edit that changes nothing with empty parts", () => {
@@ -34,7 +37,6 @@ describe("familiesSaveEditInput", () => {
       familyId: "family-apex",
       family: {},
       itemChanges: [],
-      newValues: {},
       newItems: [],
     });
   });
@@ -60,21 +62,25 @@ describe("familiesSaveEditInput", () => {
     ).toEqual(["family.name", "itemChanges.0.pricePaise", "newItems.0.openingQtyMilli"]);
   });
 
-  it("refuses a kind or a unit, which Edit family never changes (research D5)", () => {
+  it("refuses a kind, a unit, or unknown top-level keys like unused newValues", () => {
     expect(issuePaths({ ...APEX_EDIT, family: { kind: "base_paint" } })).toEqual(["family"]);
     expect(
       issuePaths({ ...APEX_EDIT, newItems: [{ ...APEX_EDIT.newItems[0], baseUom: "litre" }] }),
     ).toEqual(["newItems.0"]);
+    expect(issuePaths({ ...APEX_EDIT, newValues: { pack_size: ["10 L"] } })).toEqual([""]);
   });
 
-  it("refuses an empty new value and an HSN that is not 4, 6 or 8 digits", () => {
+  it("refuses duplicate variantIds, blank axis values, and an HSN that is not 4, 6 or 8 digits", () => {
     expect(
       issuePaths({
         ...APEX_EDIT,
-        newValues: { pack_size: ["  "] },
-        itemChanges: [{ variantId: "apx1-4", hsnCode: "32" }],
+        itemChanges: [
+          { variantId: "apx1-4", hsnCode: "32" },
+          { variantId: "apx1-4", pricePaise: 37_000 },
+        ],
+        newItems: [{ axes: { pack_size: "  " }, pricePaise: 145_000 }],
       }),
-    ).toEqual(["itemChanges.0.hsnCode", "newValues.pack_size.0"]);
+    ).toEqual(["itemChanges.0.hsnCode", "itemChanges", "newItems.0.axes.pack_size"]);
   });
 
   it("is a command of the contract", () => {

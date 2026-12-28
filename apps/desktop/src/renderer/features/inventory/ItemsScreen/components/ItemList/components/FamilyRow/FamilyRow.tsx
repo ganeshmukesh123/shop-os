@@ -12,11 +12,19 @@ import { useEscapeToToggle } from "./useEscapeToToggle";
  */
 export function FamilyRow({ row, isOpen, onToggle, onEditFamily, children }: IFamilyRowProps) {
   const { toggleRef, returnOnEscape } = useEscapeToToggle();
+  const gridId = `family-row-grid-${row.familyId}`;
+  const nameProps = { row, isOpen, gridId, onToggle, toggleRef };
+  const gridCellProps = {
+    id: gridId,
+    "data-testid": TEST_IDS.gridCell,
+    colSpan: GRID_COLUMN_SPAN,
+    onKeyDown: returnOnEscape,
+  };
   return (
     <>
       <Table.Row data-testid={TEST_IDS.row}>
         <Table.RowHeaderCell>
-          <FamilyRowName row={row} isOpen={isOpen} onToggle={onToggle} toggleRef={toggleRef} />
+          <FamilyRowName {...nameProps} />
         </Table.RowHeaderCell>
         <Table.Cell justify="end">
           <Text data-testid={TEST_IDS.priceText} size="2">
@@ -41,9 +49,7 @@ export function FamilyRow({ row, isOpen, onToggle, onEditFamily, children }: IFa
       </Table.Row>
       {isOpen && (
         <Table.Row>
-          <Table.Cell colSpan={GRID_COLUMN_SPAN} onKeyDown={returnOnEscape}>
-            {children}
-          </Table.Cell>
+          <Table.Cell {...gridCellProps}>{children}</Table.Cell>
         </Table.Row>
       )}
     </>

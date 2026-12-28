@@ -1,4 +1,5 @@
 import { Dialog } from "@radix-ui/themes";
+import { useReturnFocus } from "../../../shared/hooks/useReturnFocus";
 import { fillText } from "../../../shared/text/fillText";
 import { uiText } from "../../../shared/text/strings";
 import { useCatalogueLists } from "../hooks/useCatalogueLists";
@@ -13,6 +14,17 @@ import type { IEditFamilyDialogProps } from "./types";
 
 const TEXT = uiText.editFamily;
 
+const titleOf = (familyName: string) =>
+  familyName ? fillText(TEXT.title, { name: familyName }) : TEXT.titleEmpty;
+
+const footerSummaryOf = (
+  summary: ReturnType<typeof useEditFamily>["summary"],
+  hasUnpreviewedNewValues: boolean,
+) =>
+  summary.hasChanges === false && hasUnpreviewedNewValues
+    ? TEXT.showCombinationsFirst
+    : summaryText(summary);
+
 /**
  * Edit family (spec 021 US4): the family's details, values and items in one form, saved all
  * together; Esc or Close with changes asks first (FR-020).
@@ -20,22 +32,27 @@ const TEXT = uiText.editFamily;
 export function EditFamilyDialog({ familyId, onClose, onSaved }: IEditFamilyDialogProps) {
   const edit = useEditFamily(familyId, onSaved);
   const lists = useCatalogueLists(true);
-  const guard = useDiscardGuard(edit.isDirty, onClose);
-  const { detail, form } = edit;
-  const familyName = detail?.family.name ?? "";
+  const returnFocus = useReturnFocus();
+  const guard = useDiscardGuard(edit.isDirty, edit.isBusy, onClose);
+  const familyName = edit.detail?.family.name ?? "";
+  const canSave = edit.summary.hasChanges || edit.hasProblems;
   return (
     <>
       <Dialog.Root open onOpenChange={(isOpen) => isOpen || guard.requestClose()}>
-        <Dialog.Content data-testid={TEST_IDS.dialog} maxWidth={DIALOG_MAX_WIDTH}>
-          <Dialog.Title>{fillText(TEXT.title, { name: familyName })}</Dialog.Title>
+        <Dialog.Content
+          onCloseAutoFocus={returnFocus}
+          data-testid={TEST_IDS.dialog}
+          maxWidth={DIALOG_MAX_WIDTH}
+        >
+          <Dialog.Title>{titleOf(familyName)}</Dialog.Title>
           <Dialog.Description size="2" mb="3">
             {TEXT.description}
           </Dialog.Description>
-          <EditFamilyBody detail={detail} form={form} edit={edit} lists={lists} />
+          <EditFamilyBody edit={edit} lists={lists} hasLoadError={edit.errorText !== null} />
           <EditFamilyFooter
-            summaryText={summaryText(edit.summary)}
-            errorText={edit.errorText}
-            canSave={edit.isDirty}
+            summaryText={footerSummaryOf(edit.summary, edit.hasUnpreviewedNewValues)}
+            errorText={edit.errorText ?? lists.error}
+            canSave={canSave}
             isBusy={edit.isBusy}
             onClose={guard.requestClose}
             onSave={() => void edit.save()}

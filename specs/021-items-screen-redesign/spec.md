@@ -165,7 +165,7 @@ From a family's row the owner opens "Edit family" and, in one form, renames it, 
 **Edit family (US4)**
 
 - **FR-013**: "Edit family" MUST open a form showing the family's name, kind, unit, category, brand, its paint and safety fields, its attributes with their values, and a table of its items (active tick, name, price, stock, HSN).
-- **FR-014**: The form MUST let the owner change the family name, category, brand and paint and safety fields; each item's price, HSN and active tick; and add new values to an attribute, which adds one new item per new combination, each needing a price and taking an optional opening stock (FR-ITM-002, FR-ITM-003).
+- **FR-014**: The form MUST let the owner change the family name, category and brand (paint and safety fields stay shown as saved and are edited per item); each item's price, HSN and active tick; and add new values to an attribute, which adds one new item per new combination, each needing a price and taking an optional opening stock (FR-ITM-002, FR-ITM-003).
 - **FR-015**: Kind and unit MUST be shown read-only in Edit family, with the reason ("items already have stock and bills in pcs", or that they were set when the family was made); no command changes them today (plan research D5). Existing attribute values MUST NOT be removed or renamed, and existing items' stock MUST be read-only (changed only through Adjust stock, which records a movement).
 - **FR-016**: Before saving, the form MUST show each changed price with its old value ("was ₹345.00") and a summary of the changes ("1 price changed · 1 deactivated · 3 new").
 - **FR-017**: Save MUST apply every change in the form together or none of them. A refused change MUST name its row and field, and nothing MUST be saved.

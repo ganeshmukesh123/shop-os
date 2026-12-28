@@ -1,26 +1,30 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
-interface IOpenFamily {
-  familyId: string;
-  /** The item a search matched, focused when the grid opens */
-  focusVariantId: string | null;
-}
+const closed = (filterKey: string) => ({
+  filterKey,
+  familyId: null as string | null,
+  focusVariantId: null as string | null,
+  focusSeq: 0,
+});
 
-/**
- * Which family's grid is open on Items (spec 021 US3): one at a time, so the list stays short.
- * It stays open across reloads, so a saved change keeps the cashier where they were (FR-012).
- */
-export function useOpenFamily() {
-  const [openFamily, setOpenFamily] = useState<IOpenFamily | null>(null);
-  const toggleFamily = (familyId: string) =>
-    setOpenFamily((current) =>
-      current?.familyId === familyId ? null : { familyId, focusVariantId: null },
-    );
+/** One open family grid on Items (US3): kept across reloads (FR-012), reset on filter change. */
+export function useOpenFamily(filterKey = "") {
+  const [state, setState] = useState(() => closed(filterKey));
+  const seqRef = useRef(0);
+  if (state.filterKey !== filterKey) setState(closed(filterKey));
+  const active = state.filterKey === filterKey ? state : closed(filterKey);
   const openAt = (familyId: string, focusVariantId: string) =>
-    setOpenFamily({ familyId, focusVariantId });
+    setState({ filterKey, familyId, focusVariantId, focusSeq: ++seqRef.current });
+  const toggleFamily = (familyId: string) =>
+    setState(
+      active.familyId === familyId
+        ? closed(filterKey)
+        : { filterKey, familyId, focusVariantId: null, focusSeq: ++seqRef.current },
+    );
   return {
-    openFamilyId: openFamily?.familyId ?? null,
-    focusVariantId: openFamily?.focusVariantId ?? null,
+    openFamilyId: active.familyId,
+    focusVariantId: active.focusVariantId,
+    focusSeq: active.focusSeq,
     toggleFamily,
     openAt,
   };

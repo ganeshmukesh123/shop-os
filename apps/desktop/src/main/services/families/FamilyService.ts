@@ -34,12 +34,13 @@ import { SearchNameRepository } from "../../repositories/SearchNameRepository";
 import { ItemRepository } from "../../repositories/ItemRepository";
 import type { SearchService } from "../search";
 import { insertVariants } from "./familyWrites";
-import { saveFamilyEdit } from "./familySaveEdit";
+import { refreshFamilySearch, saveFamilyEdit } from "./familySaveEdit";
 import { toVariantPatch } from "./variantPatch";
 import { refuseMergedReactivation } from "../mergedItem";
 
 /** The search index's refresh, so a new or renamed variant is found at once (research D4). */
-export type ISearchRefresher = Pick<SearchService, "refreshVariant">;
+export type ISearchRefresher = Pick<SearchService, "refreshVariant"> &
+  Partial<Pick<SearchService, "markForRebuild">>;
 
 const notFound = (what: string) => new CoreError("NOT_FOUND", `That ${what} is not here any more`);
 
@@ -131,7 +132,7 @@ export class FamilyService {
     if (patch.name) this.assertFreeName(families, patch.name, id);
     const family = families.updateFamily(id, patch);
     if (!family) throw notFound("family");
-    this.refreshFamily(families, family.id);
+    refreshFamilySearch(this.search, families, family.id);
     return { family };
   }
 
@@ -161,7 +162,7 @@ export class FamilyService {
     );
     const families = new FamilyRepository(this.db, this.ctx);
     if (isChanged) {
-      this.refreshFamily(families, input.familyId);
+      refreshFamilySearch(this.search, families, input.familyId);
     }
     return {
       family: families.getFamily(input.familyId)!,
@@ -217,10 +218,5 @@ export class FamilyService {
     if (families.hasFamilyNamed(name, excludeId)) {
       throw new CoreError("DUPLICATE_NAME", `A family called ${name} already exists`);
     }
-  }
-
-  private refreshFamily(families: FamilyRepository, familyId: string): void {
-    const [firstVariant] = families.listVariants(familyId);
-    if (firstVariant) this.search?.refreshVariant(firstVariant.id);
   }
 }
