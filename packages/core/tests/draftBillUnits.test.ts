@@ -51,6 +51,7 @@ describe("evaluateDraft with an alternate unit (spec 002 T039)", () => {
 
     expect(evaluation.valid).toBe(false);
     expect(evaluation.lines[0]!.error).toMatch(/whole number of thousandths/);
+    expect(evaluation.lines[0]!.errorField).toBe("qty");
   });
 
   it("bills in the base unit when no other unit is chosen, as before", () => {
@@ -69,6 +70,7 @@ describe("evaluateDraft with an alternate unit (spec 002 T039)", () => {
     const evaluation = evaluate({ ...WIRE, enteredUom: "box" });
 
     expect(evaluation.lines[0]!.error).toBe("This item is not sold in box");
+    expect(evaluation.lines[0]!.errorField).toBeUndefined();
   });
 
   it("checks whole numbers against the base unit: half a box of 5 pcs is 2.5 pcs, refused", () => {
@@ -82,5 +84,6 @@ describe("evaluateDraft with an alternate unit (spec 002 T039)", () => {
     });
 
     expect(evaluation.lines[0]!.error).toBe("This unit accepts whole numbers only");
+    expect(evaluation.lines[0]!.errorField).toBe("qty");
   });
 });

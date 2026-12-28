@@ -35,9 +35,14 @@ export interface IDraftBill {
   billDiscMode: "rupees" | "percent";
 }
 
+/** The boxes of a bill line a typed value can be wrong in. */
+export type DraftLineField = "qty" | "rate" | "discount";
+
 export interface IDraftLineResult {
   amountPaise: number | null;
   error: string | null;
+  /** The box the error is about; absent when it is about the line as a whole (an amount too large) */
+  errorField?: DraftLineField;
   /** The quantity in the item's own unit, for "2 roll (180 m)"; present when the line is valid */
   baseQtyMilli?: number;
 }
@@ -56,6 +61,8 @@ export interface IDraftEvaluation {
   billDiscountPaise: number;
   grandTotalPaise: number;
   errors: string[];
+  /** Error for the bill discount box, or null when the bill discount is fine. */
+  billDiscountError: string | null;
   valid: boolean;
   /** Wire-format lines, present only when the whole bill is valid. */
   input: DraftInputLine[] | null;
@@ -91,15 +98,21 @@ function lineDiscount(
  * The typed quantity in the item's own unit: unchanged for the base unit, else converted exactly
  * with the chosen unit's factor (spec 002 T039; the main process converts again when saving).
  */
-function baseQuantity(draftLine: IDraftLine, enteredMilli: number): number | string {
+function baseQuantity(
+  draftLine: IDraftLine,
+  enteredMilli: number,
+): number | { error: string; errorField?: DraftLineField } {
   const chosen = draftLine.enteredUom;
   if (!chosen || chosen === draftLine.unit) return enteredMilli;
   const conversion = draftLine.conversions?.find((candidate) => candidate.uomCode === chosen);
-  if (!conversion) return `This item is not sold in ${chosen}`;
+  if (!conversion) return { error: `This item is not sold in ${chosen}` };
   try {
     return convertToBaseMilli(enteredMilli, conversion.factorMilli);
   } catch (caughtError) {
-    return caughtError instanceof CoreError ? caughtError.message : "Invalid quantity";
+    return {
+      error: caughtError instanceof CoreError ? caughtError.message : "Invalid quantity",
+      errorField: "qty",
+    };
   }
 }
 
@@ -118,19 +131,20 @@ export function evaluateDraft(draftBill: IDraftBill): IDraftEvaluation {
 
   const lines: IDraftLineResult[] = draftBill.lines.map((draftLine) => {
     const enteredMilli = parseQuantity(draftLine.qty);
-    if (enteredMilli === null || enteredMilli <= 0) return fail("Quantity must be more than 0");
+    if (enteredMilli === null || enteredMilli <= 0)
+      return fail("Quantity must be more than 0", "qty");
     const converted = baseQuantity(draftLine, enteredMilli);
-    if (typeof converted === "string") return fail(converted);
+    if (typeof converted !== "number") return fail(converted.error, converted.errorField);
     const quantityMilli = converted;
     if (!isValidQuantity(quantityMilli, draftLine.allowsDecimal))
-      return fail("This unit accepts whole numbers only");
+      return fail("This unit accepts whole numbers only", "qty");
     const rate = parseRupees(draftLine.rate);
-    if (rate === null) return fail("Enter the rate in rupees");
+    if (rate === null) return fail("Enter the rate in rupees", "rate");
     try {
       // Inside the try: an amount too large to hold exactly must become a line error, never a throw.
       const gross = mulQtyRate(quantityMilli, rate);
       const disc = lineDiscount(draftLine, gross);
-      if ("error" in disc) return fail(disc.error);
+      if ("error" in disc) return fail(disc.error, "discount");
       const amount = computeLine({
         quantityMilli: quantityMilli,
         ratePaise: rate,
@@ -150,9 +164,9 @@ export function evaluateDraft(draftBill: IDraftBill): IDraftEvaluation {
     }
   });
 
-  function fail(error: string): IDraftLineResult {
+  function fail(error: string, errorField?: DraftLineField): IDraftLineResult {
     allLinesOk = false;
-    return { amountPaise: null, error };
+    return { amountPaise: null, error, ...(errorField ? { errorField } : {}) };
   }
 
   const linesTotalPaise = lines.reduce(
@@ -160,16 +174,22 @@ export function evaluateDraft(draftBill: IDraftBill): IDraftEvaluation {
     0,
   );
   let billDiscountPaise = 0;
+  let billDiscountError: string | null = null;
+  const refuseBillDiscount = (error: string) => {
+    errors.push(error);
+    billDiscountError = error;
+  };
   if (draftBill.billDisc.trim() !== "") {
     if (draftBill.billDiscMode === "percent") {
       const bp = parsePercentBp(draftBill.billDisc);
-      if (bp === null) errors.push("Bill discount % must be 0 to 100");
+      if (bp === null) refuseBillDiscount("Bill discount % must be 0 to 100");
       else billDiscountPaise = discountFromPercent(linesTotalPaise, bp);
     } else {
       const enteredBillDiscountPaise = parseRupees(draftBill.billDisc);
-      if (enteredBillDiscountPaise === null) errors.push("Enter the bill discount in rupees");
+      if (enteredBillDiscountPaise === null)
+        refuseBillDiscount("Enter the bill discount in rupees");
       else if (enteredBillDiscountPaise > linesTotalPaise)
-        errors.push("Bill discount cannot be more than the total");
+        refuseBillDiscount("Bill discount cannot be more than the total");
       else billDiscountPaise = enteredBillDiscountPaise;
     }
   }
@@ -184,6 +204,7 @@ export function evaluateDraft(draftBill: IDraftBill): IDraftEvaluation {
     billDiscountPaise,
     grandTotalPaise: linesTotalPaise - billDiscountPaise,
     errors,
+    billDiscountError,
     valid,
     input: valid ? inputs : null,
   };
