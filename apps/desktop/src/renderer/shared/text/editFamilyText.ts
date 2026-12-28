@@ -38,6 +38,8 @@ export const editFamilyText = {
   hsnLabel: "HSN of {item}",
   openingLabel: "Opening stock of {item}",
   was: "was {price}",
+  inactive: "Inactive",
+  willReactivate: "will be sold again",
   willBeInactive: "will be inactive",
 
   newWord: "new",

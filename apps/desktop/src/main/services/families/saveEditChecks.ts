@@ -81,15 +81,24 @@ export function checkNewItems(
 }
 
 /** A merged-away item stays inactive: only reversing the merge brings it back (spec 002 D6). */
-export function checkReactivations(
+export function checkMergedItems(
   variants: readonly IVariant[],
-  reactivatedIds: readonly string[],
+  changes: ParsedFamiliesSaveEditInput["itemChanges"],
 ): void {
-  const mergedItem = variants.find(
-    (variant) => reactivatedIds.includes(variant.id) && variant.mergedIntoId !== null,
+  const mergedIds = new Set(
+    variants.filter((variant) => variant.mergedIntoId !== null).map((variant) => variant.id),
   );
-  if (mergedItem) {
-    const msg = "This item was merged into another; reverse the merge instead";
-    throw rowRefusal("MERGED", msg, mergedItem.id, "isActive");
-  }
+  const change = changes.find((item) => mergedIds.has(item.variantId));
+  if (!change) return;
+  const field = change.isActive !== undefined ? "isActive" : mergedValueField(change);
+  throw rowRefusal(
+    "MERGED",
+    "This item was merged into another. Reverse the merge before editing it.",
+    change.variantId,
+    field,
+  );
+}
+
+function mergedValueField(change: ParsedFamiliesSaveEditInput["itemChanges"][number]) {
+  return change.pricePaise !== undefined ? "pricePaise" : "hsnCode";
 }
