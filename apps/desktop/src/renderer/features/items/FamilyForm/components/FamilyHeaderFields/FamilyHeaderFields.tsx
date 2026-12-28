@@ -1,6 +1,7 @@
 import { LabelledSelect, namedOptions, NONE_OPTION as none } from "../../../shared/LabelledSelect";
 import { Flex, Text, TextField } from "@radix-ui/themes";
 import { FAMILY_NAME_MAX_LENGTH, FAMILY_KINDS, type FamilyKind } from "@shopos/core";
+import { invalidFieldProps } from "../../../../../shared/forms/invalidFieldProps";
 import { uiText } from "../../../../../shared/text/strings";
 import type { IFamilyHeaderFieldsProps } from "./types";
 import { FAMILY_HEADER_FIELDS_TEST_IDS as TEST_IDS } from "./constants";
@@ -22,6 +23,7 @@ export function FamilyHeaderFields(props: IFamilyHeaderFieldsProps) {
           maxLength={FAMILY_NAME_MAX_LENGTH}
           aria-label={text.name}
           value={props.name}
+          {...invalidFieldProps(Boolean(props.isNameInvalid && props.errorId), props.errorId ?? "")}
           placeholder={uiText.placeholders.family.name}
           onChange={(changeEvent) => props.setName(changeEvent.target.value)}
         />
@@ -38,6 +40,8 @@ export function FamilyHeaderFields(props: IFamilyHeaderFieldsProps) {
           testIds={TEST_IDS}
           label={text.unit}
           value={props.unit}
+          isInvalid={props.isUnitInvalid}
+          errorId={props.errorId}
           options={[none, ...props.units.map((unit) => ({ value: unit.code, label: unit.label }))]}
           onChange={props.setUnit}
         />

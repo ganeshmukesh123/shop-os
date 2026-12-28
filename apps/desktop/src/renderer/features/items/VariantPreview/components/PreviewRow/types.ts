@@ -10,4 +10,6 @@ export interface IPreviewCellProps {
   value: string;
   isDisabled: boolean;
   onChange: (value: string) => void;
+  /** Set while the box is wrong: the id of the message that says why */
+  errorId?: string;
 }

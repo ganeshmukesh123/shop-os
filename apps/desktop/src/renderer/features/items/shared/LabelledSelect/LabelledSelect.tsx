@@ -1,9 +1,20 @@
 import { Box, Select, Text } from "@radix-ui/themes";
-import type { ILabelledSelectProps } from "./types";
+import { invalidFieldProps } from "../../../../shared/forms/invalidFieldProps";
 import { uiText } from "../../../../shared/text/strings";
+import type { ILabelledSelectProps } from "./types";
+
 export const NONE_OPTION = { value: "none", label: uiText.family.none };
 const NONE = NONE_OPTION.value;
-export function LabelledSelect({ testIds, label, value, options, onChange }: ILabelledSelectProps) {
+
+export function LabelledSelect({
+  testIds,
+  label,
+  value,
+  options,
+  isInvalid = false,
+  errorId,
+  onChange,
+}: ILabelledSelectProps) {
   return (
     <Box flexGrow="1" asChild>
       <label>
@@ -18,6 +29,7 @@ export function LabelledSelect({ testIds, label, value, options, onChange }: ILa
             data-testid={testIds.select}
             className="shopos-full-width"
             aria-label={label}
+            {...invalidFieldProps(Boolean(isInvalid && errorId), errorId ?? "")}
           />
           <Select.Content>
             {options.map((option) => (

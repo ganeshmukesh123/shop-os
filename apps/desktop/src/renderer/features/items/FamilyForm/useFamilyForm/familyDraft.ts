@@ -9,7 +9,7 @@ import {
 } from "@shopos/core";
 import { uiText } from "../../../../shared/text/strings";
 import { paintErrors, paintVariantFields } from "./paintDraft";
-import type { IFamilyFormState, IPreviewRow } from "./types";
+import type { IFamilyFormState, IPreviewRow, IPreviewRowIssues } from "./types";
 
 const WHOLE_UNIT_MILLI = 1000;
 
@@ -41,16 +41,24 @@ export function readRow<Row extends IReadRowInput>(row: Row, allowDecimal: boole
   };
 }
 
+/** Which boxes of one parsed combination row are invalid (single source of truth). */
+export function issuesOfReadRow(read: IReadRow): IPreviewRowIssues {
+  return {
+    ...(read.pricePaise === null ? { isPriceInvalid: true } : {}),
+    ...(read.openingQtyMilli === null ? { isOpeningInvalid: true } : {}),
+    ...(read.hsnCode !== null && !HSN_PATTERN.test(read.hsnCode) ? { isHsnInvalid: true } : {}),
+  };
+}
+
 /** What is wrong with the ticked rows: none ticked, a price, opening stock or HSN mistyped. */
 export function rowErrors(readRows: readonly IReadRow[]): string[] {
   const text = uiText.family;
+  const rowIssues = readRows.map(issuesOfReadRow);
   return [
     readRows.length === 0 ? text.noneChosen : null,
-    readRows.some(({ pricePaise }) => pricePaise === null) ? text.priceInvalid : null,
-    readRows.some(({ openingQtyMilli }) => openingQtyMilli === null) ? text.openingInvalid : null,
-    readRows.some(({ hsnCode }) => hsnCode !== null && !HSN_PATTERN.test(hsnCode))
-      ? text.hsnInvalid
-      : null,
+    rowIssues.some((issues) => issues.isPriceInvalid) ? text.priceInvalid : null,
+    rowIssues.some((issues) => issues.isOpeningInvalid) ? text.openingInvalid : null,
+    rowIssues.some((issues) => issues.isHsnInvalid) ? text.hsnInvalid : null,
   ].filter((message): message is NonNullable<typeof message> => message !== null);
 }
 

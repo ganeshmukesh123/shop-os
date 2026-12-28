@@ -12,6 +12,20 @@ export interface IPreviewRow {
   hsnText: string;
 }
 
+/** The boxes of one kept combination that a save refused. */
+export interface IPreviewRowIssues {
+  isPriceInvalid?: true;
+  isOpeningInvalid?: true;
+  isHsnInvalid?: true;
+}
+
+/** Which header and combination-row fields are invalid against the displayed errors. */
+export interface IFamilyFieldIssues {
+  isNameInvalid: boolean;
+  isUnitInvalid: boolean;
+  rowIssues: Record<string, IPreviewRowIssues>;
+}
+
 /** Paint, warranty and serial fields, as typed; every kept variant gets them (T079). */
 export interface IPaintFields {
   petroleumClass: PetroleumClass | "";
@@ -42,6 +56,7 @@ export interface IFamilyForm extends IFamilyFormState {
   axisValuesText: Record<string, string>;
   axisLimitReason: string | null;
   errors: string[];
+  issues: IFamilyFieldIssues;
   isBusy: boolean;
   setName: (name: string) => void;
   setKind: (kind: FamilyKind) => void;

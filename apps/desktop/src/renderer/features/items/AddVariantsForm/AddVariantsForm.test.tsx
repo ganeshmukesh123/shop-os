@@ -1,5 +1,6 @@
 import userEvent from "@testing-library/user-event";
 import type { FamiliesAddVariantsInput, IFamilyDetail, IVariant } from "@shopos/core";
+import { errorSaidFor } from "../../../../../tests/helpers/errorSaidFor";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { screen, within } from "../../../../../tests/helpers/testIdQueries";
@@ -203,5 +204,55 @@ describe("AddVariantsForm (spec 002 T099)", () => {
     );
     await userEvent.keyboard("{Escape}");
     expect(onClose).toHaveBeenCalledOnce();
+  });
+});
+
+describe("AddVariantsForm marks the box that is wrong (issue 269)", () => {
+  it("marks the price of a new combination that has none, and clears it when typed", async () => {
+    renderForm(detailOf(["size"], PIPES));
+    await userEvent.type(await valuesBox(), ", 2 in");
+    await userEvent.click(screen.getByTestId(VALUES_STEP_TEST_IDS.showCombinationsButton));
+    const priceBox = await screen.findByTestIdWithRole(PREVIEW_ROW_TEST_IDS.input, {
+      role: "textbox",
+      name: "Price (₹) for 2 in",
+    });
+    expect(priceBox.getAttribute("aria-invalid")).toBeNull();
+
+    await userEvent.click(screen.getByTestId(ADD_VARIANTS_FORM_TEST_IDS.addVariantsButton));
+
+    expect(errorSaidFor(priceBox)).toContain(uiText.family.priceInvalid);
+    await userEvent.type(priceBox, "150");
+    expect(priceBox.getAttribute("aria-invalid")).toBeNull();
+  });
+
+  it("never marks row inputs when Save fails with an unrelated server error", async () => {
+    installFakeShopos({
+      "families.get": () => detailOf(["size"], PIPES),
+      "families.previewVariants": (input) => ({
+        combinations: (input.axisValues.size ?? []).map((size) => ({
+          axes: { size },
+          axisSignature: `size=${size}`,
+          displayName: size,
+        })),
+      }),
+      "families.addVariants": () => {
+        throw new Error("Could not save variants");
+      },
+    });
+    renderWithTheme(<AddVariantsForm familyId="family-pipe" onClose={vi.fn()} onSaved={vi.fn()} />);
+    await userEvent.type(await valuesBox(), ", 2 in");
+    await userEvent.click(screen.getByTestId(VALUES_STEP_TEST_IDS.showCombinationsButton));
+    const priceBox = await screen.findByTestIdWithRole(PREVIEW_ROW_TEST_IDS.input, {
+      role: "textbox",
+      name: "Price (₹) for 2 in",
+    });
+    await userEvent.type(priceBox, "150");
+    await userEvent.click(screen.getByTestId(ADD_VARIANTS_FORM_TEST_IDS.addVariantsButton));
+
+    expect(
+      (await screen.findByTestId(ADD_VARIANTS_FORM_TEST_IDS.errorMessage)).textContent,
+    ).toContain("Could not save variants");
+    await userEvent.clear(priceBox);
+    expect(priceBox.getAttribute("aria-invalid")).toBeNull();
   });
 });

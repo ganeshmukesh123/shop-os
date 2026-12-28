@@ -1,5 +1,6 @@
 import userEvent from "@testing-library/user-event";
 import type { FamiliesCreateInput, IUnit } from "@shopos/core";
+import { errorSaidFor } from "../../../../../tests/helpers/errorSaidFor";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { screen } from "../../../../../tests/helpers/testIdQueries";
@@ -194,5 +195,90 @@ describe("FamilyForm (spec 002 T036)", () => {
     ).toBe(false);
     await userEvent.keyboard("{Escape}");
     expect(onClose).toHaveBeenCalledOnce();
+  });
+});
+
+describe("FamilyForm marks the fields that are wrong (issue 269)", () => {
+  const nameBox = () =>
+    screen.getByTestIdWithRole(FAMILY_HEADER_FIELDS_TEST_IDS.familyNameInput, {
+      role: "textbox",
+      name: uiText.family.name,
+    });
+  const unitBox = () =>
+    screen.getByTestIdWithRole(FAMILY_HEADER_FIELDS_TEST_IDS.select, {
+      role: "combobox",
+      name: uiText.family.unit,
+    });
+  const save = () => userEvent.click(screen.getByTestId(FAMILY_FORM_TEST_IDS.saveFamilyButton));
+
+  it("marks the empty name and unit when saved empty, and the name clears when typed", async () => {
+    renderFamilyForm();
+    expect(nameBox().getAttribute("aria-invalid")).toBeNull();
+
+    await save();
+
+    expect(errorSaidFor(nameBox())).toContain(uiText.family.nameRequired);
+    expect(errorSaidFor(unitBox())).toContain(uiText.family.unitRequired);
+    await userEvent.type(nameBox(), "PVC Pipe");
+    expect(nameBox().getAttribute("aria-invalid")).toBeNull();
+    expect(unitBox().getAttribute("aria-invalid")).toBe("true");
+  });
+
+  it("marks the price of each kept combination that has none, and clears it when typed", async () => {
+    renderFamilyForm();
+    await userEvent.type(nameBox(), "PVC Pipe");
+    await userEvent.click(unitBox());
+    await userEvent.click(
+      await screen.findByTestIdWithRole(FAMILY_HEADER_FIELDS_TEST_IDS.option, {
+        role: "option",
+        name: "Pieces",
+      }),
+    );
+    await userEvent.click(
+      screen.getByTestIdWithRole(AXIS_PICKER_TEST_IDS.axisCheckbox, {
+        role: "checkbox",
+        name: "Size",
+      }),
+    );
+    await userEvent.type(screen.getByTestId(AXIS_PICKER_TEST_IDS.valuesInput), "1 in, 2 in");
+    await userEvent.click(screen.getByTestId(FAMILY_FORM_TEST_IDS.showCombinationsButton));
+    await screen.findByTestIdWithRole(PREVIEW_ROW_TEST_IDS.keepCheckbox, {
+      role: "checkbox",
+      name: "Keep 2 in",
+    });
+
+    await save();
+
+    const priceOf = (variant: string) =>
+      screen.getByTestIdWithRole(PREVIEW_ROW_TEST_IDS.input, {
+        role: "textbox",
+        name: `Price (₹) for ${variant}`,
+      });
+    expect(errorSaidFor(priceOf("1 in"))).toContain(uiText.family.priceInvalid);
+    expect(errorSaidFor(priceOf("2 in"))).toContain(uiText.family.priceInvalid);
+    await userEvent.type(priceOf("1 in"), "120");
+    expect(priceOf("1 in").getAttribute("aria-invalid")).toBeNull();
+    expect(priceOf("2 in").getAttribute("aria-invalid")).toBe("true");
+  });
+
+  it("never marks name or unit when preview fails before Save", async () => {
+    renderFamilyForm({
+      "families.previewVariants": () => {
+        throw new Error("Too many combinations");
+      },
+    });
+    await userEvent.click(
+      screen.getByTestIdWithRole(AXIS_PICKER_TEST_IDS.axisCheckbox, {
+        role: "checkbox",
+        name: "Size",
+      }),
+    );
+    await userEvent.click(screen.getByTestId(FAMILY_FORM_TEST_IDS.showCombinationsButton));
+
+    expect((await screen.findByTestId(FAMILY_FORM_TEST_IDS.errorMessage)).textContent).toContain(
+      "Too many combinations",
+    );
+    expect(nameBox().getAttribute("aria-invalid")).toBeNull();
+    expect(unitBox().getAttribute("aria-invalid")).toBeNull();
   });
 });

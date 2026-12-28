@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { call, messageOf } from "../../../../shared/api/api";
 import { buildCreateInput } from "./familyDraft";
+import { familyFieldIssues } from "./familyIssues";
 import { EMPTY_PAINT_FIELDS } from "./paintDraft";
 import type { IFamilyForm, IPaintFields, IUseFamilyFormOptions } from "./types";
 import { useAxisPicker } from "./useAxisPicker";
@@ -40,5 +41,9 @@ export function useFamilyForm({ onSaved }: IUseFamilyFormOptions): IFamilyForm {
     }
   };
 
-  return { ...fields, ...axes, ...table, ...saving, paint, setPaint, errors, preview };
+  const issues = familyFieldIssues(
+    { name: fields.name, unit: fields.unit, rows: table.rows },
+    errors,
+  );
+  return { ...fields, ...axes, ...table, ...saving, paint, setPaint, errors, issues, preview };
 }

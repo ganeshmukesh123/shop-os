@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { Button, Dialog, Flex } from "@radix-ui/themes";
 import {
   DIALOG_FIXED_ENDS_CLASS,
@@ -14,6 +15,7 @@ import type { IAddVariantsFormProps } from "./types";
 
 interface IAddVariantsFooterProps {
   errors: readonly string[];
+  errorId: string;
   hasAttributes: boolean;
   isBusy: boolean;
   onClose: () => void;
@@ -21,12 +23,17 @@ interface IAddVariantsFooterProps {
 }
 
 function AddVariantsFooter(props: IAddVariantsFooterProps) {
-  const { errors, hasAttributes, isBusy, onClose, onSave } = props;
+  const { errors, errorId, hasAttributes, isBusy, onClose, onSave } = props;
   const text = uiText.family;
   return (
     <Flex direction="column" gap="3">
       {errors.length > 0 && (
-        <StatusMessage testId={TEST_IDS.errorMessage} role="danger" label={text.errorLabel}>
+        <StatusMessage
+          testId={TEST_IDS.errorMessage}
+          id={errorId}
+          role="danger"
+          label={text.errorLabel}
+        >
           {errors.join(" ")}
         </StatusMessage>
       )}
@@ -58,9 +65,11 @@ function AddVariantsFooter(props: IAddVariantsFooterProps) {
 function AddVariantsBody({
   form,
   unit,
+  errorId,
 }: {
   form: ReturnType<typeof useAddVariants>;
   unit: string;
+  errorId: string;
 }) {
   const text = uiText.family;
   return (
@@ -85,6 +94,8 @@ function AddVariantsBody({
       <VariantPreview
         rows={form.rows}
         unit={unit}
+        issues={form.rowIssues}
+        errorId={errorId}
         onToggle={form.toggleRow}
         onPrice={form.setRowPrice}
         onOpening={form.setRowOpening}
@@ -100,6 +111,7 @@ function AddVariantsBody({
  */
 export function AddVariantsForm({ familyId, onClose, onSaved }: IAddVariantsFormProps) {
   const form = useAddVariants(familyId, onSaved);
+  const errorId = useId();
   const text = uiText.family;
   const familyName = form.detail?.family.name ?? "";
   const unit = form.detail?.variants[0]?.baseUom ?? "";
@@ -114,9 +126,10 @@ export function AddVariantsForm({ familyId, onClose, onSaved }: IAddVariantsForm
         <Dialog.Description size="2" mb="3">
           {text.addVariants.description}
         </Dialog.Description>
-        <AddVariantsBody form={form} unit={unit} />
+        <AddVariantsBody form={form} unit={unit} errorId={errorId} />
         <AddVariantsFooter
           errors={form.errors}
+          errorId={errorId}
           hasAttributes={form.axisKeys.length > 0}
           isBusy={form.isBusy}
           onClose={onClose}
