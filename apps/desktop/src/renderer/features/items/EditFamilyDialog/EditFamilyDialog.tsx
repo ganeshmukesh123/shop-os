@@ -1,4 +1,8 @@
 import { Dialog } from "@radix-ui/themes";
+import {
+  DIALOG_FIXED_ENDS_CLASS,
+  DialogScrollBody,
+} from "../../../shared/components/DialogScrollBody";
 import { useReturnFocus } from "../../../shared/hooks/useReturnFocus";
 import { fillText } from "../../../shared/text/fillText";
 import { uiText } from "../../../shared/text/strings";
@@ -25,17 +29,21 @@ const footerSummaryOf = (
     ? TEXT.showCombinationsFirst
     : summaryText(summary);
 
-/**
- * Edit family (spec 021 US4): the family's details, values and items in one form, saved all
- * together; Esc or Close with changes asks first (FR-020).
- */
-export function EditFamilyDialog({ familyId, onClose, onSaved }: IEditFamilyDialogProps) {
+function useEditFamilyDialogState({ familyId, onClose, onSaved }: IEditFamilyDialogProps) {
   const edit = useEditFamily(familyId, onSaved);
   const lists = useCatalogueLists(true);
   const returnFocus = useReturnFocus();
   const guard = useDiscardGuard(edit.isDirty, edit.isBusy, onClose);
   const familyName = edit.detail?.family.name ?? "";
-  const canSave = edit.summary.hasChanges || edit.hasProblems;
+  return { edit, lists, returnFocus, guard, familyName };
+}
+
+/**
+ * Edit family (spec 021 US4): the family's details, values and items in one form, saved all
+ * together; Esc or Close with changes asks first (FR-020).
+ */
+export function EditFamilyDialog(props: IEditFamilyDialogProps) {
+  const { edit, lists, returnFocus, guard, familyName } = useEditFamilyDialogState(props);
   return (
     <>
       <Dialog.Root open onOpenChange={(isOpen) => isOpen || guard.requestClose()}>
@@ -43,16 +51,19 @@ export function EditFamilyDialog({ familyId, onClose, onSaved }: IEditFamilyDial
           onCloseAutoFocus={returnFocus}
           data-testid={TEST_IDS.dialog}
           maxWidth={DIALOG_MAX_WIDTH}
+          className={DIALOG_FIXED_ENDS_CLASS}
         >
           <Dialog.Title>{titleOf(familyName)}</Dialog.Title>
           <Dialog.Description size="2" mb="3">
             {TEXT.description}
           </Dialog.Description>
-          <EditFamilyBody edit={edit} lists={lists} hasLoadError={edit.errorText !== null} />
+          <DialogScrollBody>
+            <EditFamilyBody edit={edit} lists={lists} hasLoadError={edit.errorText !== null} />
+          </DialogScrollBody>
           <EditFamilyFooter
             summaryText={footerSummaryOf(edit.summary, edit.hasUnpreviewedNewValues)}
             errorText={edit.errorText ?? lists.error}
-            canSave={canSave}
+            canSave={edit.summary.hasChanges || edit.hasProblems}
             isBusy={edit.isBusy}
             onClose={guard.requestClose}
             onSave={() => void edit.save()}
@@ -62,7 +73,7 @@ export function EditFamilyDialog({ familyId, onClose, onSaved }: IEditFamilyDial
       <DiscardChangesDialog
         isOpen={guard.isAsking}
         familyName={familyName}
-        onDiscard={onClose}
+        onDiscard={props.onClose}
         onKeepEditing={guard.keepEditing}
       />
     </>

@@ -111,6 +111,7 @@ The left navigation folds to a 64 px rail of symbols (Radix Icons) and back, by 
 | Choice of a few | `SegmentedControl` or `RadioGroup` | Payment mode, discount type |
 | Choice of many | `Select` | Unit, print target |
 | Dialog | `Dialog` | Title, one sentence of body, actions at bottom right |
+| Long form dialog (Edit family, New family, Add variants) | `Dialog` + shared `DialogScrollBody` | Title and actions stay in place; only the body between them scrolls, with a line above and below it. Height capped to the window |
 | Notice | `Callout` or the shared message pattern (section 5.1) | |
 | Toast | Radix `Toast` through the shared toast helper | Saved, copied; auto-hide; never the only record of an error |
 | Table | `Table` | Compact rows on the counter; sticky header for long lists |

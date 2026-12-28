@@ -16,6 +16,7 @@ import { FAMILY_ROW_TEST_IDS } from "../../src/renderer/features/inventory/Items
 import { FAMILY_ATTRIBUTE_VALUES_TEST_IDS } from "../../src/renderer/features/items/EditFamilyDialog/components/FamilyAttributeValues/constants";
 import { FAMILY_ITEMS_TABLE_TEST_IDS } from "../../src/renderer/features/items/EditFamilyDialog/components/FamilyItemsTable/constants";
 import { EDIT_FAMILY_DIALOG_TEST_IDS } from "../../src/renderer/features/items/EditFamilyDialog/constants";
+import { DIALOG_SCROLL_BODY_TEST_IDS } from "../../src/renderer/shared/components/DialogScrollBody/constants";
 import { createFamilyOnScreen } from "./familyOnScreen";
 
 /**
@@ -204,6 +205,26 @@ test("Edit family: 3 prices and a new size in one save, then the grid shows it",
     const started = Date.now();
     await page.getByTestId(FAMILY_ROW_TEST_IDS.editFamilyButton).click();
     const dialog = page.getByTestId(EDIT_FAMILY_DIALOG_TEST_IDS.dialog);
+    await expect(dialog.getByTestId(EDIT_FAMILY_DIALOG_TEST_IDS.saveButton)).toBeVisible();
+    await page.setViewportSize({ width: 1366, height: 768 });
+    const scrollBody = dialog.getByTestId(DIALOG_SCROLL_BODY_TEST_IDS.body);
+    await scrollBody.evaluate((element) => {
+      element.scrollTop = element.scrollHeight;
+    });
+    const saveBox = await dialog.getByTestId(EDIT_FAMILY_DIALOG_TEST_IDS.saveButton).boundingBox();
+    const headingBox = await dialog.getByRole("heading", { name: /Edit family/ }).boundingBox();
+    expect(headingBox).not.toBeNull();
+    expect(saveBox).not.toBeNull();
+    expect(headingBox!.y).toBeGreaterThanOrEqual(0);
+    expect(saveBox!.y + saveBox!.height).toBeLessThanOrEqual(768);
+    const hasOuterScroll = await dialog.evaluate((element) => {
+      const overlay = element.closest(".rt-BaseDialogScroll");
+      return overlay ? overlay.scrollHeight > overlay.clientHeight + 1 : false;
+    });
+    expect(hasOuterScroll).toBe(false);
+    await scrollBody.evaluate((element) => {
+      element.scrollTop = 0;
+    });
     for (const size of ["0.5 in", "0.75 in", "1 in"]) {
       await dialog
         .getByTestId(FAMILY_ITEMS_TABLE_TEST_IDS.priceInput)

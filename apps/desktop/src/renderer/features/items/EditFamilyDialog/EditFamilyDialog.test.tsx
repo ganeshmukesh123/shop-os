@@ -5,6 +5,10 @@ import { apexDetail, tenLitreCombinations } from "../../../../../tests/helpers/e
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { screen } from "../../../../../tests/helpers/testIdQueries";
+import {
+  DIALOG_FIXED_ENDS_CLASS,
+  DIALOG_SCROLL_BODY_TEST_IDS,
+} from "../../../shared/components/DialogScrollBody/constants";
 import { FAMILY_ATTRIBUTE_VALUES_TEST_IDS } from "./components/FamilyAttributeValues/constants";
 import { FAMILY_ITEMS_TABLE_TEST_IDS } from "./components/FamilyItemsTable/constants";
 import { EDIT_FAMILY_DIALOG_TEST_IDS as TEST_IDS } from "./constants";
@@ -228,5 +232,17 @@ describe("EditFamilyDialog (spec 021 US4)", () => {
       "A family called Apex Ultima already exists",
     );
     expect(onSaved).not.toHaveBeenCalled();
+  });
+
+  it("scrolls only its body: the title and the footer stay in place", async () => {
+    await openDialog();
+
+    expect(screen.getByTestId(TEST_IDS.dialog).className).toContain(DIALOG_FIXED_ENDS_CLASS);
+    const body = screen.getByTestId(DIALOG_SCROLL_BODY_TEST_IDS.body);
+    expect(body.contains(screen.getAllByTestId(FAMILY_ITEMS_TABLE_TEST_IDS.priceInput)[0]!)).toBe(
+      true,
+    );
+    expect(body.contains(screen.getByTestId(TEST_IDS.saveButton))).toBe(false);
+    expect(body.contains(screen.getByRole("heading", { name: /Edit family/ }))).toBe(false);
   });
 });
