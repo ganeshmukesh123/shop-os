@@ -1,5 +1,6 @@
 import { Button, Flex, Text } from "@radix-ui/themes";
 import { formatQuantity } from "@shopos/core";
+import { fillText } from "../../../../../shared/text/fillText";
 import { uiText } from "../../../../../shared/text/strings";
 import { amountText, priceText } from "../../tintPick";
 import type { IMixPanelProps } from "./types";
@@ -19,7 +20,7 @@ export function MixPanel({ resolved, onAdd }: IMixPanelProps) {
             weight="bold"
           >{`${line.name} ${amountText(line.qtyMilli)}`}</Text>
           <Text size="2" color="gray">
-            {text.inStock.replace("{stock}", formatQuantity(line.stockMilli))}
+            {fillText(text.inStock, { stock: formatQuantity(line.stockMilli) })}
           </Text>
         </Flex>
       ))}

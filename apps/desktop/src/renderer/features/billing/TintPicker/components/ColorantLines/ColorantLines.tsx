@@ -1,4 +1,5 @@
 import { Button, Flex, Text, TextField } from "@radix-ui/themes";
+import { fillText } from "../../../../../shared/text/fillText";
 import { uiText } from "../../../../../shared/text/strings";
 import { ColorantFinder } from "../ColorantFinder";
 import type { IColorantLinesProps } from "./types";
@@ -20,7 +21,7 @@ export function ColorantLines({ form }: IColorantLinesProps) {
           <Text weight="medium">{item.name}</Text>
           <TextField.Root
             data-testid={TEST_IDS.mlInput}
-            aria-label={text.amountFor.replace("{colorant}", item.name)}
+            aria-label={fillText(text.amountFor, { colorant: item.name })}
             inputMode="decimal"
             value={amountText}
             placeholder={uiText.placeholders.tint.colorantAmount}
@@ -31,7 +32,7 @@ export function ColorantLines({ form }: IColorantLinesProps) {
             size="2"
             variant="ghost"
             color="gray"
-            aria-label={text.removeColorant.replace("{colorant}", item.name)}
+            aria-label={fillText(text.removeColorant, { colorant: item.name })}
             onClick={() => form.removeColorant(item.id)}
           >
             {text.remove}

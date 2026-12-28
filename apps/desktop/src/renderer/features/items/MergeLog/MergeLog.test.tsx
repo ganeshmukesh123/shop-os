@@ -42,6 +42,7 @@ function mergeRow(
 
 const ROWS = [
   mergeRow("open", "Pipe PVC one inch", {}),
+  mergeRow("soon", "Pipe 2in", { reversibleUntil: NOW + DAY_MS / 2 }),
   mergeRow("undone", "Pipe 1in", { isReversed: true }),
   mergeRow("closed", "PVC pipe 1", { reversibleUntil: NOW - DAY_MS, createdAt: NOW - 31 * DAY_MS }),
 ];
@@ -72,6 +73,12 @@ describe("MergeLogDialog (spec 002 T051)", () => {
       within(await rowOf("Pipe PVC one inch")).getByTestIdWithText(
         REVERSE_CELL_TEST_IDS.daysLeftText,
         "20 days left",
+      ),
+    ).toBeTruthy();
+    expect(
+      within(await rowOf("Pipe 2in")).getByTestIdWithText(
+        REVERSE_CELL_TEST_IDS.daysLeftText,
+        uiText.mergeLog.oneDayLeft,
       ),
     ).toBeTruthy();
     expect(

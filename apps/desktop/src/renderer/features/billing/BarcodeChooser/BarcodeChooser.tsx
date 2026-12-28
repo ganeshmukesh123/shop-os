@@ -4,6 +4,7 @@ import {
 } from "../../../shared/components/DialogScrollBody";
 import { Button, Dialog } from "@radix-ui/themes";
 import { formatRupees } from "@shopos/core";
+import { fillText } from "../../../shared/text/fillText";
 import { uiText } from "../../../shared/text/strings";
 import type { IBarcodeChooserProps } from "./types";
 import { BARCODE_CHOOSER_TEST_IDS as TEST_IDS } from "./constants";
@@ -18,7 +19,7 @@ export function BarcodeChooser({ code, items, onChoose, onClose }: IBarcodeChoos
         data-testid={TEST_IDS.dialog}
         maxWidth="480px"
       >
-        <Dialog.Title>{text.title.replace("{code}", code)}</Dialog.Title>
+        <Dialog.Title>{fillText(text.title, { code })}</Dialog.Title>
         <Dialog.Description size="2" mb="3">
           {text.description}
         </Dialog.Description>

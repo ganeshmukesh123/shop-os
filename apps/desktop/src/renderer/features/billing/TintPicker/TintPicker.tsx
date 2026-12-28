@@ -4,6 +4,7 @@ import {
 } from "../../../shared/components/DialogScrollBody";
 import { Dialog } from "@radix-ui/themes";
 import { StatusMessage } from "../../../shared/components/StatusMessage";
+import { fillText } from "../../../shared/text/fillText";
 import { uiText } from "../../../shared/text/strings";
 import { ChoiceList } from "./components/ChoiceList";
 import { FormulaArea } from "./components/FormulaArea";
@@ -26,7 +27,7 @@ export function TintPicker(props: ITintPickerProps) {
   return (
     <Dialog.Root open onOpenChange={(isOpen) => !isOpen && onClose()}>
       <Dialog.Content className={DIALOG_FIXED_ENDS_CLASS} maxWidth="640px">
-        <Dialog.Title>{text.title.replace("{product}", title)}</Dialog.Title>
+        <Dialog.Title>{fillText(text.title, { product: title })}</Dialog.Title>
         <Dialog.Description size="2" mb="3">
           {text.description}
         </Dialog.Description>

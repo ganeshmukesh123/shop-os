@@ -4,6 +4,7 @@ import {
 } from "../../../shared/components/DialogScrollBody";
 import { Button, Dialog, Flex } from "@radix-ui/themes";
 import { StatusMessage } from "../../../shared/components/StatusMessage";
+import { fillText } from "../../../shared/text/fillText";
 import { uiText } from "../../../shared/text/strings";
 import { MergePreview } from "./components/MergePreview";
 import { ReasonField } from "./components/ReasonField";
@@ -55,7 +56,7 @@ export function MergeDialog({ item, onClose, onMerged }: IMergeDialogProps) {
   return (
     <Dialog.Root open onOpenChange={(isOpen) => !isOpen && onClose()}>
       <Dialog.Content className={DIALOG_FIXED_ENDS_CLASS} maxWidth="560px">
-        <Dialog.Title>{text.title.replace("{item}", item.name)}</Dialog.Title>
+        <Dialog.Title>{fillText(text.title, { item: item.name })}</Dialog.Title>
         <Dialog.Description size="2" mb="3">
           {text.description}
         </Dialog.Description>
