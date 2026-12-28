@@ -1,4 +1,3 @@
-import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type {
   IFamilyDetail,
@@ -13,6 +12,16 @@ import { buildItem } from "../../../../../tests/helpers/itemFixtures";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { uiText } from "../../../shared/text/strings";
 import { TintPicker } from "./TintPicker";
+import { SHADE_FINDER_TEST_IDS } from "./components/ShadeFinder/constants";
+import { CHOICE_LIST_TEST_IDS } from "./components/ChoiceList/constants";
+import { FORMULA_PROBLEM_TEST_IDS } from "./components/FormulaProblem/constants";
+import { LABELLED_FIELD_TEST_IDS } from "./components/LabelledField/constants";
+import { COLORANT_FINDER_TEST_IDS } from "./components/ColorantFinder/constants";
+import { COLORANT_LINES_TEST_IDS } from "./components/ColorantLines/constants";
+import { SHADE_FORM_ACTIONS_TEST_IDS } from "./components/ShadeFormActions/constants";
+import { MIX_PANEL_TEST_IDS } from "./components/MixPanel/constants";
+import { FORMULA_AREA_TEST_IDS } from "./components/FormulaArea/constants";
+import { screen } from "../../../../../tests/helpers/testIdQueries";
 
 /** Spec 002 T064 (FR-016, quickstart 3 step 3): a custom shade when the pack has no formula. */
 const WHITE = {
@@ -106,21 +115,38 @@ describe("TintPicker custom shade (spec 002 T064)", () => {
   it("saves a custom shade for Sharma with 5 ml Blue on the chosen can, then shows its mix", async () => {
     const fake = renderPicker();
     const text = uiText.bill.tintPicker;
-    await userEvent.type(await screen.findByRole("textbox", { name: text.findShade }), "sky");
-    await userEvent.click(await screen.findByRole("radio", { name: /Sky Blue/ }));
-    await userEvent.click(screen.getByRole("radio", { name: "Royale White 1 L" }));
-    await userEvent.click(await screen.findByRole("button", { name: text.customShade }));
+    await userEvent.type(await screen.findByTestId(SHADE_FINDER_TEST_IDS.searchInput), "sky");
+    await userEvent.click(
+      await screen.findByTestIdWithRole(CHOICE_LIST_TEST_IDS.choiceOption, {
+        role: "radio",
+        name: /Sky Blue/,
+      }),
+    );
+    await userEvent.click(
+      screen.getByTestIdWithRole(CHOICE_LIST_TEST_IDS.choiceOption, {
+        role: "radio",
+        name: "Royale White 1 L",
+      }),
+    );
+    await userEvent.click(await screen.findByTestId(FORMULA_PROBLEM_TEST_IDS.customShadeButton));
 
     await userEvent.type(
-      screen.getByRole("textbox", { name: text.custom.name }),
+      screen.getByTestIdWithRole(LABELLED_FIELD_TEST_IDS.input, {
+        role: "textbox",
+        name: text.custom.name,
+      }),
       "Sharma off-white",
     );
-    await userEvent.type(screen.getByRole("textbox", { name: text.custom.findColorant }), "blue");
-    await userEvent.click(
-      await screen.findByRole("button", { name: `${text.custom.addColorant}: Blue` }),
+    await userEvent.type(
+      screen.getByTestIdWithRole(LABELLED_FIELD_TEST_IDS.input, {
+        role: "textbox",
+        name: text.custom.findColorant,
+      }),
+      "blue",
     );
-    await userEvent.type(screen.getByRole("textbox", { name: "ml of Blue" }), "5");
-    await userEvent.click(screen.getByRole("button", { name: text.custom.save }));
+    await userEvent.click(await screen.findByTestId(COLORANT_FINDER_TEST_IDS.addColorantButton));
+    await userEvent.type(screen.getByTestId(COLORANT_LINES_TEST_IDS.mlInput), "5");
+    await userEvent.click(screen.getByTestId(SHADE_FORM_ACTIONS_TEST_IDS.saveShadeButton));
 
     const sent = fake.calls.find((call) => call.commandName === "tint.customShade.save")!
       .input as TintCustomShadeSaveInput;
@@ -130,32 +156,52 @@ describe("TintPicker custom shade (spec 002 T064)", () => {
       baseVariantId: "white-1l",
       lines: [{ colorantVariantId: "blue", qtyMilli: 5_000 }],
     });
-    expect(await screen.findByText("Blue 5 ml")).toBeTruthy();
-    expect(screen.getByRole("button", { name: text.add })).toBeTruthy();
+    expect(
+      await screen.findByTestIdWithText(MIX_PANEL_TEST_IDS.colorantText, "Blue 5 ml"),
+    ).toBeTruthy();
+    expect(screen.getByTestId(MIX_PANEL_TEST_IDS.addToBillButton)).toBeTruthy();
   });
 
   it("offers a custom shade when no shade is chosen yet, so the first shade can be made here", async () => {
     renderPicker();
 
-    await userEvent.click(await screen.findByRole("radio", { name: "Royale White 1 L" }));
-    await userEvent.click(
-      await screen.findByRole("button", { name: uiText.bill.tintPicker.customShade }),
-    );
+    await userEvent.click(await screen.findByTestId(CHOICE_LIST_TEST_IDS.choiceOption));
+    await userEvent.click(await screen.findByTestId(FORMULA_AREA_TEST_IDS.customShadeButton));
 
-    expect(screen.getByRole("textbox", { name: uiText.bill.tintPicker.custom.name })).toBeTruthy();
+    expect(
+      screen.getByTestIdWithRole(LABELLED_FIELD_TEST_IDS.input, {
+        role: "textbox",
+        name: uiText.bill.tintPicker.custom.name,
+      }),
+    ).toBeTruthy();
   });
 
   it("does not save a shade without a name or a colorant amount", async () => {
     const fake = renderPicker();
     const text = uiText.bill.tintPicker;
-    await userEvent.type(await screen.findByRole("textbox", { name: text.findShade }), "sky");
-    await userEvent.click(await screen.findByRole("radio", { name: /Sky Blue/ }));
-    await userEvent.click(screen.getByRole("radio", { name: "Royale White 1 L" }));
-    await userEvent.click(await screen.findByRole("button", { name: text.customShade }));
+    await userEvent.type(await screen.findByTestId(SHADE_FINDER_TEST_IDS.searchInput), "sky");
+    await userEvent.click(
+      await screen.findByTestIdWithRole(CHOICE_LIST_TEST_IDS.choiceOption, {
+        role: "radio",
+        name: /Sky Blue/,
+      }),
+    );
+    await userEvent.click(
+      screen.getByTestIdWithRole(CHOICE_LIST_TEST_IDS.choiceOption, {
+        role: "radio",
+        name: "Royale White 1 L",
+      }),
+    );
+    await userEvent.click(await screen.findByTestId(FORMULA_PROBLEM_TEST_IDS.customShadeButton));
 
-    await userEvent.click(screen.getByRole("button", { name: text.custom.save }));
+    await userEvent.click(screen.getByTestId(SHADE_FORM_ACTIONS_TEST_IDS.saveShadeButton));
 
-    expect(await screen.findByText(text.custom.incomplete)).toBeTruthy();
+    expect(
+      await screen.findByTestIdWithText(
+        SHADE_FORM_ACTIONS_TEST_IDS.errorMessage,
+        text.custom.incomplete,
+      ),
+    ).toBeTruthy();
     expect(fake.calls.some((call) => call.commandName === "tint.customShade.save")).toBe(false);
   });
 });

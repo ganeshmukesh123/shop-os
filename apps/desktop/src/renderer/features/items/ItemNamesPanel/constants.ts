@@ -6,3 +6,8 @@ export const NEW_NAME_DEFAULTS: Pick<ISearchName, "language" | "kind"> = {
   kind: "alias",
 };
 export const NEW_CODE_SOURCE: IBarcode["source"] = "manufacturer";
+
+/** Ids the tests use to find this component's elements (shopos-testing, "Finding elements"). */
+export const ITEM_NAMES_PANEL_TEST_IDS = {
+  saveButton: "item-names-panel-save-button",
+} as const;

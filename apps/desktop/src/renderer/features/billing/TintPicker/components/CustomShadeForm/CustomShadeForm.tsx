@@ -22,6 +22,7 @@ export function CustomShadeForm({
       <ColorantLines form={form} />
       <ShadeFormActions
         error={form.error}
+        errorId={form.errorId}
         isSaving={form.isSaving}
         onCancel={onCancel}
         onSave={() => void form.save()}

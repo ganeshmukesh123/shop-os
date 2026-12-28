@@ -1,7 +1,7 @@
-import type { Bill, BillLine, PrintTarget, ShopProfile } from "@shopos/core";
+import type { IBill, IBillLine, PrintTarget, IShopProfile } from "@shopos/core";
 import { renderBillHtml } from "./billHtml";
 
-const profile: ShopProfile = {
+const profile: IShopProfile = {
   name: "Prabhat Hardware",
   address: "12 Main Road",
   phone: "9876543210",
@@ -15,7 +15,7 @@ const profile: ShopProfile = {
   timeZone: "Asia/Kolkata",
 };
 
-const postedBill: Bill = {
+const postedBill: IBill = {
   id: "bill-1",
   number: "C1/26-27/000123",
   seriesCode: "C1",
@@ -33,7 +33,7 @@ const postedBill: Bill = {
   roundOffPaise: 0,
 };
 
-const billLines: BillLine[] = [
+const billLines: IBillLine[] = [
   {
     id: "line-1",
     billId: "bill-1",
@@ -48,7 +48,7 @@ const billLines: BillLine[] = [
   },
 ];
 
-const cancelledBillWith = (cancelReason: string | null): Bill => ({
+const cancelledBillWith = (cancelReason: string | null): IBill => ({
   ...postedBill,
   status: "cancelled",
   cancelReason,
@@ -125,7 +125,7 @@ describe("a normal bill on paper stays as it was (T065)", () => {
   });
 
   it("ignores stale cancel details on a bill that is still posted", () => {
-    const stalePostedBill: Bill = { ...postedBill, cancelReason: "left over" };
+    const stalePostedBill: IBill = { ...postedBill, cancelReason: "left over" };
 
     expect(renderBillHtml(stalePostedBill, billLines, profile, "receipt")).toBe(
       renderBillHtml(postedBill, billLines, profile, "receipt"),

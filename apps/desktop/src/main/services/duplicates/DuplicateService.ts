@@ -4,14 +4,14 @@ import {
   type ItemsCheckDuplicatesInput,
 } from "@shopos/core";
 import type { DB } from "../../db/connection";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 import { DuplicateCandidateRepository } from "../../repositories/DuplicateCandidateRepository";
 
 /** items.checkDuplicates (spec 002 T047, FR-008): likely duplicates shown before an item is saved. */
 export class DuplicateService {
   constructor(
     private readonly db: DB,
-    private readonly ctx: Ctx,
+    private readonly ctx: ICtx,
   ) {}
 
   check({ draft }: ItemsCheckDuplicatesInput): { candidates: ILikelyDuplicate[] } {

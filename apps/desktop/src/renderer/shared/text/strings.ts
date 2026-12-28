@@ -3,6 +3,9 @@ import { billBarcodeText, billTintText } from "./billBarcodeText";
 import { billRepeatText } from "./billRepeatText";
 import { billTintPickerText } from "./billTintPickerText";
 import { familyText } from "./familyText";
+import { familyRowText } from "./familyRowText";
+import { editFamilyText } from "./editFamilyText";
+import { itemListText } from "./itemListText";
 import { dataIssuesText } from "./dataIssuesText";
 import { mergeLogText } from "./mergeLogText";
 import { mergeText } from "./mergeText";
@@ -16,7 +19,12 @@ import { tintingText } from "./tintingText";
 /** All screen text lives here so Hindi can be added later. */
 export const uiText = {
   appName: "Shop OS",
+  /** Stands in for the name in the folded side menu (spec 019). */
+  appShortName: "SO",
   family: familyText,
+  itemList: itemListText,
+  familyRow: familyRowText,
+  editFamily: editFamilyText,
   merge: mergeText,
   mergeLog: mergeLogText,
   dataIssues: dataIssuesText,
@@ -32,6 +40,9 @@ export const uiText = {
     bills: "Bills",
     tinting: "Tinting",
     settings: "Settings",
+    collapse: "Collapse menu",
+    expand: "Expand menu",
+    withCount: "{screen}, {count}",
   },
   bills: {
     title: "Bills",
@@ -65,21 +76,12 @@ export const uiText = {
   },
   items: {
     title: "Items",
-    search: "Search items by name",
     add: "Add item",
-    showInactive: "Show inactive",
     needsCorrection: "Needs correction",
-    empty: "No items yet. Add your first item.",
-    name: "Name",
-    unit: "Unit",
-    price: "Price (₹)",
-    stock: "Stock",
-    status: "Status",
-    negative: "Negative stock: needs correction",
-    inactive: "Inactive",
-    active: "Active",
     edit: "Edit",
     adjust: "Adjust stock",
+    moreActions: "More actions for {item}",
+    more: "More",
     deactivate: "Deactivate",
     reactivate: "Reactivate",
   },
@@ -114,6 +116,8 @@ export const uiText = {
     quantity: "Quantity",
     note: "Note (required)",
     save: "Save adjustment",
+    quantityError: "Enter a quantity, for example 5 or 2.5",
+    noteError: "A note is required",
   },
   bill: {
     grid: billGridText,

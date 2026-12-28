@@ -1,9 +1,9 @@
 import { and, desc, eq, gte, inArray, lte, sql, type SQL } from "drizzle-orm";
 import { CoreError } from "@shopos/core";
-import type { Bill, BillsListInput, PaymentMode } from "@shopos/core";
+import type { IBill, BillsListInput, PaymentMode } from "@shopos/core";
 import type { Handle } from "../../db/connection";
 import { bill, billTender } from "../../db/schema";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 import { toBill } from "../BillRepository";
 
 /** The most bills one page may hold, whatever the caller asks for (matches the command's limit). */
@@ -21,7 +21,7 @@ const escapeLike = (rawText: string): string =>
 export class BillSearchRepository {
   constructor(
     private readonly databaseHandle: Handle,
-    private readonly ctx: Ctx,
+    private readonly ctx: ICtx,
   ) {}
 
   /** The conditions for a bill search: this shop's bills that match every filter that was given. */
@@ -61,7 +61,7 @@ export class BillSearchRepository {
    * Search the saved bills, newest first, one page at a time (FR-016). `total` counts every match,
    * not just this page. A search term is plain text: %, _ and \ match themselves.
    */
-  list(filter: BillsListInput): { bills: Bill[]; total: number } {
+  list(filter: BillsListInput): { bills: IBill[]; total: number } {
     const isInvalidLimit = Number.isInteger(filter.limit) === false || filter.limit <= 0;
     if (isInvalidLimit) {
       throw new CoreError("INVALID_FIELD", "Bill page limit must be a positive integer");

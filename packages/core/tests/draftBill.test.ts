@@ -1,6 +1,6 @@
-import { evaluateDraft, parsePercentBp, type DraftBill, type DraftLine } from "../src/draftBill";
+import { evaluateDraft, parsePercentBp, type IDraftBill, type IDraftLine } from "../src/draftBill";
 
-const line = (over: Partial<DraftLine> = {}): DraftLine => ({
+const line = (over: Partial<IDraftLine> = {}): IDraftLine => ({
   key: "k",
   itemId: "i1",
   name: "Pipe",
@@ -12,7 +12,7 @@ const line = (over: Partial<DraftLine> = {}): DraftLine => ({
   discMode: "rupees",
   ...over,
 });
-const bill = (lines: DraftLine[], over: Partial<DraftBill> = {}): DraftBill => ({
+const bill = (lines: IDraftLine[], over: Partial<IDraftBill> = {}): IDraftBill => ({
   lines,
   billDisc: "",
   billDiscMode: "rupees",

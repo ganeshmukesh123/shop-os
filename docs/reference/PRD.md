@@ -183,6 +183,9 @@ The MVP targets daily problems that leak money and daily friction at the counter
 | FR-TNT-007 | Tinted paint is non-returnable by default; any return needs owner approval and goes to a "tinted returns" location at a reduced value. | M | MVP |
 | FR-TNT-008 | Colorant stock in ml with low-level alerts; canister refills recorded as stock movements; monthly colorant usage vs formula usage to spot waste. | S | V2 |
 | FR-TNT-009 | Import formula files or job logs from the tinting machine. | C | Later |
+| FR-TNT-010 | Plain can: a base or ready paint can is billed at its normal price with no tint and no shade. | M | MVP |
+| FR-TNT-011 | Machine tint on a can: staff pick the can and a shade from the brand's shade list (adding a missing shade at the counter) and type the tinting machine's final amount for the whole can. One base can leaves stock; colorant stock is not changed; the shade is kept on the bill; the line is non-returnable by default (FR-TNT-007). | M | MVP |
+| FR-TNT-012 | Tint only: for a customer's own paint, staff pick the shade and type the machine's amount with no can. No stock changes; the shade is kept on the bill. | M | MVP |
 
 To confirm with your brand rep or local Legal Metrology office: tinting inside the sealed base can and selling it whole is common practice, but how the rules treat in-shop tinting is not yet confirmed.
 

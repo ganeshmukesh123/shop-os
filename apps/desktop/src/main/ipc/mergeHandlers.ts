@@ -13,7 +13,7 @@ import {
   type ItemsLookupBarcodeInput,
 } from "@shopos/core";
 import { cmd } from "./command";
-import type { Handlers, Services } from "./handlers";
+import type { Handlers, IServices } from "./handlers";
 
 /** Spec 002 T047: barcode lookup, the duplicate check, merges and their log, and data issues. */
 export function createMergeHandlers({
@@ -23,7 +23,7 @@ export function createMergeHandlers({
   merges,
   variantCodes,
   history,
-}: Services): Pick<Handlers, keyof IMergeCommandMap> {
+}: IServices): Pick<Handlers, keyof IMergeCommandMap> {
   return {
     "items.lookupBarcode": cmd<"items.lookupBarcode">(
       itemsLookupBarcodeInput,

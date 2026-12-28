@@ -1,10 +1,12 @@
-import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
 import { buildItem } from "../../../../../tests/helpers/itemFixtures";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { uiText } from "../../../shared/text/strings";
 import { UnitsDialog } from "./UnitsDialog";
+import { CONVERSION_ROW_FIELDS_TEST_IDS } from "../UnitConversions/components/ConversionRowFields/constants";
+import { UNITS_DIALOG_TEST_IDS } from "./constants";
+import { screen } from "../../../../../tests/helpers/testIdQueries";
 
 /** Spec 002 T037 wired in: an item's other units, opened from its row on the Items screen. */
 const WIRE = buildItem({ id: "wire", name: "Copper Wire", unit: "metre", familyId: "family-wire" });
@@ -46,7 +48,12 @@ describe("UnitsDialog (spec 002 T037)", () => {
   it("shows this item's other units only, with the example", async () => {
     const fake = renderDialog();
 
-    expect(await screen.findByText("1 roll = 90 metre")).toBeTruthy();
+    expect(
+      await screen.findByTestIdWithText(
+        CONVERSION_ROW_FIELDS_TEST_IDS.exampleText,
+        "1 roll = 90 metre",
+      ),
+    ).toBeTruthy();
     expect(screen.queryByText(/1 box/)).toBeNull();
     expect(fake.calls[0]).toEqual({ commandName: "families.get", input: { id: "family-wire" } });
   });
@@ -55,7 +62,10 @@ describe("UnitsDialog (spec 002 T037)", () => {
     renderDialog();
 
     expect(
-      await screen.findByRole("dialog", { name: `${uiText.family.units.title}: Copper Wire` }),
+      await screen.findByTestIdWithRole(UNITS_DIALOG_TEST_IDS.dialog, {
+        role: "dialog",
+        name: `${uiText.family.units.title}: Copper Wire`,
+      }),
     ).toBeTruthy();
   });
 
@@ -83,7 +93,7 @@ describe("UnitsDialog (spec 002 T037)", () => {
     const onClose = vi.fn();
     renderWithTheme(<UnitsDialog item={WIRE} onClose={onClose} />);
 
-    await userEvent.click(await screen.findByRole("button", { name: uiText.common.close }));
+    await userEvent.click(await screen.findByTestId(UNITS_DIALOG_TEST_IDS.closeButton));
 
     expect(onClose).toHaveBeenCalled();
   });

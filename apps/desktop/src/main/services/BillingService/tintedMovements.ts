@@ -1,6 +1,6 @@
 import { assertQuantity } from "@shopos/core";
 import type { Handle } from "../../db/connection";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 import { BillTintRepository } from "../../repositories/BillTintRepository";
 import { FamilyRepository } from "../../repositories/FamilyRepository";
 import { ItemRepository } from "../../repositories/ItemRepository";
@@ -15,7 +15,7 @@ import type { ITintedLine } from "./tintedLines";
  */
 export function writeTintedLine(
   handle: Handle,
-  ctx: Ctx,
+  ctx: ICtx,
   saved: { billId: string; billLineId: string; cansMilli: number },
   tinted: ITintedLine,
 ): string[] {

@@ -1,11 +1,13 @@
-import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { BillsSaveInput, ITintRepeat, ITintResolved, IVariant } from "@shopos/core";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { ToastProvider } from "../../../shared/components/Toast";
-import { uiText } from "../../../shared/text/strings";
 import { NewBillScreen } from "./NewBillScreen";
+import { BILL_SUMMARY_PANEL_TEST_IDS } from "./components/BillSummaryPanel/constants";
+import { REPEAT_SHADES_TEST_IDS } from "../RepeatShades/constants";
+import { BILL_LINE_ROW_TEST_IDS } from "../BillLineRow/constants";
+import { screen } from "../../../../../tests/helpers/testIdQueries";
 
 /** Spec 002 T065 (FR-016, quickstart 3 step 4): a customer's shades; one tap adds the same mix. */
 const PASTEL = {
@@ -75,15 +77,18 @@ describe("bill screen: repeat shades (spec 002 T065)", () => {
     );
 
     await userEvent.type(
-      await screen.findByRole("textbox", { name: uiText.bill.customerName }),
+      await screen.findByTestId(BILL_SUMMARY_PANEL_TEST_IDS.customerNameInput),
       "sharma",
     );
-    await userEvent.click(
-      await screen.findByRole("button", { name: /Sky Blue, Royale Pastel 4 L/ }),
-    );
-    await userEvent.click(await screen.findByRole("button", { name: /Save bill/ }));
+    await userEvent.click(await screen.findByTestId(REPEAT_SHADES_TEST_IDS.shadeButton));
+    await userEvent.click(await screen.findByTestId(BILL_SUMMARY_PANEL_TEST_IDS.saveButton));
 
-    expect(await screen.findByText("Sky Blue: Blue 12.5 ml, Black 0.75 ml")).toBeTruthy();
+    expect(
+      await screen.findByTestIdWithText(
+        BILL_LINE_ROW_TEST_IDS.tintText,
+        "Sky Blue: Blue 12.5 ml, Black 0.75 ml",
+      ),
+    ).toBeTruthy();
     const sent = fake.calls.find((call) => call.commandName === "bills.save")!
       .input as BillsSaveInput;
     expect(sent.lines).toEqual([

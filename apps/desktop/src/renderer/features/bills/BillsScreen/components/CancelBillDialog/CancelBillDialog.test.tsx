@@ -1,11 +1,16 @@
 import { useState } from "react";
-import { screen, waitFor } from "@testing-library/react";
+import { waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { Bill } from "@shopos/core";
+import type { IBill } from "@shopos/core";
 import { installFakeShopos } from "../../../../../../../tests/helpers/fakeShopos";
 import { buildBill } from "../../../../../../../tests/helpers/billFixtures";
 import { renderWithTheme } from "../../../../../../../tests/helpers/renderWithTheme";
 import { CancelBillDialog } from "./CancelBillDialog";
+import { CANCEL_BILL_DIALOG_TEST_IDS } from "./constants";
+import { CANCEL_DIALOG_BUTTONS_TEST_IDS } from "./CancelDialogButtons/constants";
+import { CANCEL_REASON_FIELD_TEST_IDS } from "./CancelReasonField/constants";
+import { RESTORE_BACKUP_DIALOG_TEST_IDS } from "../../../../settings/SettingsScreen/components/RestoreBackupDialog/constants";
+import { screen } from "../../../../../../../tests/helpers/testIdQueries";
 
 /** Stands in for BillView: a button that opens the dialog, as the bill view's Cancel bill does. */
 function DialogOpener() {
@@ -33,7 +38,9 @@ const CANCELLED_BILL = buildBill({
 });
 
 function renderDialog(
-  cancelHandler: () => { bill: Bill } | Promise<{ bill: Bill }> = () => ({ bill: CANCELLED_BILL }),
+  cancelHandler: () => { bill: IBill } | Promise<{ bill: IBill }> = () => ({
+    bill: CANCELLED_BILL,
+  }),
 ) {
   const fakeShopos = installFakeShopos({ "bills.cancel": cancelHandler });
   const onClose = vi.fn();
@@ -45,15 +52,25 @@ function renderDialog(
 }
 
 const confirmButton = () =>
-  screen.getByRole("button", { name: "Cancel bill" }) as HTMLButtonElement;
-const reasonField = () => screen.getByRole("textbox", { name: "Reason (required)" });
+  screen.getByTestId(CANCEL_DIALOG_BUTTONS_TEST_IDS.cancelBillButton) as HTMLButtonElement;
+const reasonField = () => screen.getByTestId(CANCEL_REASON_FIELD_TEST_IDS.reasonInput);
 
 describe("CancelBillDialog (spec US3, FR-017)", () => {
   it("names the bill and says what cancelling does before anything is done", () => {
     renderDialog();
 
-    expect(screen.getByRole("alertdialog", { name: "Cancel bill C1/26-27/000001" })).toBeTruthy();
-    expect(screen.getByText(/stock of every line is put back/)).toBeTruthy();
+    expect(
+      screen.getByTestIdWithRole(CANCEL_BILL_DIALOG_TEST_IDS.dialog, {
+        role: "alertdialog",
+        name: "Cancel bill C1/26-27/000001",
+      }),
+    ).toBeTruthy();
+    expect(
+      screen.getByTestIdWithText(
+        CANCEL_BILL_DIALOG_TEST_IDS.effectText,
+        /stock of every line is put back/,
+      ),
+    ).toBeTruthy();
   });
 
   it("will not cancel until a reason is typed, and spaces alone are not a reason", async () => {
@@ -88,7 +105,7 @@ describe("CancelBillDialog (spec US3, FR-017)", () => {
     await userEvent.type(reasonField(), "Wrong item");
     await userEvent.click(confirmButton());
 
-    expect((await screen.findByRole("alert")).textContent).toBe(
+    expect((await screen.findByTestId(CANCEL_BILL_DIALOG_TEST_IDS.errorMessage)).textContent).toBe(
       "Error This bill is already cancelled",
     );
     expect((reasonField() as HTMLInputElement).value).toBe("Wrong item");
@@ -98,14 +115,14 @@ describe("CancelBillDialog (spec US3, FR-017)", () => {
   it("closes without cancelling when the owner keeps the bill", async () => {
     const { fakeShopos, onClose } = renderDialog();
 
-    await userEvent.click(screen.getByRole("button", { name: "Keep bill" }));
+    await userEvent.click(screen.getByTestId(CANCEL_DIALOG_BUTTONS_TEST_IDS.keepBillButton));
 
     expect(onClose).toHaveBeenCalled();
     expect(fakeShopos.calls).toHaveLength(0);
   });
 
   it("sends one cancel for bill C1/26-27/000001 even when Cancel bill is clicked twice", async () => {
-    const { fakeShopos } = renderDialog(() => new Promise<{ bill: Bill }>(() => undefined));
+    const { fakeShopos } = renderDialog(() => new Promise<{ bill: IBill }>(() => undefined));
 
     await userEvent.type(reasonField(), "Wrong item");
     await userEvent.click(confirmButton());
@@ -122,16 +139,21 @@ describe("CancelBillDialog focus (keyboard-first counter)", () => {
 
   it.each([
     ["Escape", () => userEvent.keyboard("{Escape}")],
-    ["Keep bill", () => userEvent.click(screen.getByRole("button", { name: "Keep bill" }))],
+    [
+      "Keep bill",
+      () => userEvent.click(screen.getByTestId(CANCEL_DIALOG_BUTTONS_TEST_IDS.keepBillButton)),
+    ],
   ])("gives focus back to the button that opened it after %s", async (_closeWay, closeDialog) => {
     installFakeShopos({ "bills.cancel": () => ({ bill: CANCELLED_BILL }) });
     renderWithTheme(<DialogOpener />);
 
     await userEvent.click(openerButton());
-    await screen.findByRole("alertdialog");
+    await screen.findByTestIdWithRole(CANCEL_BILL_DIALOG_TEST_IDS.dialog, { role: "alertdialog" });
     await closeDialog();
 
-    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    await waitFor(() =>
+      expect(screen.queryByTestId(RESTORE_BACKUP_DIALOG_TEST_IDS.dialog)).toBeNull(),
+    );
     await waitFor(() => expect(document.activeElement).toBe(openerButton()));
   });
 });

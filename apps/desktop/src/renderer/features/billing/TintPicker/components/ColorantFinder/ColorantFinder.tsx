@@ -1,15 +1,13 @@
 import { Button, Flex } from "@radix-ui/themes";
 import { StatusMessage } from "../../../../../shared/components/StatusMessage";
 import { uiText } from "../../../../../shared/text/strings";
-import { CUSTOM_SHADE_ERROR_ID } from "../../constants";
-import { missingShadeFields } from "../../hooks/useCustomShade";
 import { LabelledField } from "../LabelledField";
 import type { IColorantFinderProps } from "./types";
+import { COLORANT_FINDER_TEST_IDS as TEST_IDS } from "./constants";
 
 /** Type a colorant's name and add it to the shade (T064). */
 export function ColorantFinder({ form }: IColorantFinderProps) {
   const text = uiText.bill.tintPicker.custom;
-  const { isColorantMissing } = missingShadeFields(form.draft, form.error);
   const unused = form.search.matches.filter(
     (match) => !form.draft.colorants.some((colorant) => colorant.item.id === match.id),
   );
@@ -20,16 +18,21 @@ export function ColorantFinder({ form }: IColorantFinderProps) {
         value={form.search.query}
         placeholder={uiText.placeholders.tint.colorant}
         onChange={form.search.setQuery}
-        errorId={isColorantMissing ? CUSTOM_SHADE_ERROR_ID : undefined}
+        errorId={form.missing.isColorantMissing ? form.errorId : undefined}
       />
       {form.search.error && (
-        <StatusMessage role="danger" label={uiText.bill.tintPicker.errorLabel}>
+        <StatusMessage
+          testId={TEST_IDS.errorMessage}
+          role="danger"
+          label={uiText.bill.tintPicker.errorLabel}
+        >
           {form.search.error}
         </StatusMessage>
       )}
       <Flex gap="2" wrap="wrap">
         {unused.map((match) => (
           <Button
+            data-testid={TEST_IDS.addColorantButton}
             key={match.id}
             size="2"
             variant="soft"

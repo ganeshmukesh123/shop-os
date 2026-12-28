@@ -11,20 +11,23 @@ import { useRestoreBackup } from "./components/RestoreBackupDialog/useRestoreBac
 import { ShopProfileFields } from "./components/ShopProfileFields/ShopProfileFields";
 import { checkNumberTemplate } from "./numberTemplateCheck";
 import { useSettingsScreen } from "./useSettingsScreen";
+import { SETTINGS_SCREEN_TEST_IDS as TEST_IDS } from "./constants";
 
 export function SettingsScreen() {
   const { preference: themePreference, setPreference: setThemePreference } = useThemePreference();
   const settings = useSettingsScreen();
   const { shopProfile } = settings;
   const restoreBackup = useRestoreBackup(shopProfile, settings.toast);
-  if (!shopProfile) return <Text>{uiText.common.loading}…</Text>;
+  if (!shopProfile) return <Text data-testid={TEST_IDS.loadingText}>{uiText.common.loading}…</Text>;
 
   const templateCheck = checkNumberTemplate(shopProfile, new Date());
   const canSave = templateCheck.ok && !!shopProfile.name.trim() && isBillSettingsValid(shopProfile);
 
   return (
     <Flex direction="column" gap="3" maxWidth={LAYOUT.pageNarrow}>
-      <Heading size="6">{uiText.settings.title}</Heading>
+      <Heading data-testid={TEST_IDS.titleHeading} size="6">
+        {uiText.settings.title}
+      </Heading>
       <Heading size="3">{uiText.settings.shop}</Heading>
       <ShopProfileFields
         profile={shopProfile}
@@ -33,7 +36,12 @@ export function SettingsScreen() {
       />
       <BillSettingsFields settings={shopProfile} onChange={settings.change} />
       <Flex>
-        <Button size="3" onClick={() => void settings.save(shopProfile)} disabled={!canSave}>
+        <Button
+          data-testid={TEST_IDS.saveButton}
+          size="3"
+          onClick={() => void settings.save(shopProfile)}
+          disabled={!canSave}
+        >
           {uiText.settings.save}
         </Button>
       </Flex>

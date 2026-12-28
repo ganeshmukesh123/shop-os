@@ -1,13 +1,10 @@
 import { uiText } from "../../../../../shared/text/strings";
-import { CUSTOM_SHADE_ERROR_ID } from "../../constants";
-import { missingShadeFields } from "../../hooks/useCustomShade";
 import { LabelledField } from "../LabelledField";
 import type { IShadeLabelFieldsProps } from "./types";
 
 /** The shade's name, and whose it is: the customer and the site (T064). */
 export function ShadeLabelFields({ form }: IShadeLabelFieldsProps) {
   const text = uiText.bill.tintPicker.custom;
-  const { isNameMissing } = missingShadeFields(form.draft, form.error);
   return (
     <>
       <LabelledField
@@ -15,7 +12,7 @@ export function ShadeLabelFields({ form }: IShadeLabelFieldsProps) {
         value={form.draft.name}
         placeholder={uiText.placeholders.tint.shadeName}
         onChange={(name) => form.change({ name })}
-        errorId={isNameMissing ? CUSTOM_SHADE_ERROR_ID : undefined}
+        errorId={form.missing.isNameMissing ? form.errorId : undefined}
       />
       <LabelledField
         label={text.customer}

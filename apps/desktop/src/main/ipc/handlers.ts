@@ -11,8 +11,9 @@ import {
   itemsUpdateInput,
   settingsSetThemeInput,
   stockAdjustInput,
-  type CommandMap,
+  type ICommandMap,
   type IFamilyCommandMap,
+  type IItemListCommandMap,
   type IMergeCommandMap,
   type ITintCommandMap,
   type IImportLabelCommandMap,
@@ -24,6 +25,7 @@ import type { BillingService } from "../services/BillingService";
 import type { CatalogueService } from "../services/catalogue";
 import type { FamilyService } from "../services/families";
 import type { InventoryService } from "../services/InventoryService";
+import type { ItemListService } from "../services/itemList";
 import {
   salesCountsRefreshedAfter,
   searchRefreshedAfter,
@@ -34,6 +36,7 @@ import type { IRestoreNumberingPlan } from "../services/RestoreNumbering";
 import type { SettingsService } from "../services/SettingsService";
 import { cmd, none } from "./command";
 import { createFamilyHandlers } from "./familyHandlers";
+import { createItemListHandlers } from "./itemListHandlers";
 import { createMergeHandlers } from "./mergeHandlers";
 import { createTintHandlers } from "./tintHandlers";
 import { createImportLabelHandlers } from "./importLabelHandlers";
@@ -51,8 +54,10 @@ import { createSystemHandlers, type SystemCommandName } from "./systemHandlers";
 // Kept here so callers that import toFailure from handlers still work.
 export { toFailure } from "./command";
 
-export interface Services {
+export interface IServices {
   inventory: InventoryService;
+  /** Spec 021: the Items screen's tiles and paged rows */
+  itemList: ItemListService;
   /** The in-memory item search (spec 002 research D4), kept current by the item commands. */
   search: SearchService;
   /** Spec 002 US1: categories, brands and units; families and their variants */
@@ -78,7 +83,7 @@ export interface Services {
 }
 
 /** Things only the Electron shell can do (dialogs, restart). Injected so handlers stay testable. */
-export interface Shell {
+export interface IShell {
   pickFolder(): Promise<string | null>;
   pickBackupFile(): Promise<string | null>;
   pickPdfPath(defaultName: string): Promise<string | null>;
@@ -89,7 +94,7 @@ export interface Shell {
 }
 
 export type Handlers = {
-  [K in CommandName]: (input: unknown) => Promise<Result<CommandMap[K][1]>>;
+  [K in CommandName]: (input: unknown) => Promise<Result<ICommandMap[K][1]>>;
 };
 
 type ItemCommandName = "items.list" | "items.create" | "items.update" | "stock.adjust";
@@ -100,12 +105,13 @@ type BillCommandName = Exclude<
   | SystemCommandName
   | ThemeCommandName
   | keyof IFamilyCommandMap
+  | keyof IItemListCommandMap
   | keyof IMergeCommandMap
   | keyof ITintCommandMap
   | keyof IImportLabelCommandMap
 >;
 
-function createItemHandlers(services: Services): Pick<Handlers, ItemCommandName> {
+function createItemHandlers(services: IServices): Pick<Handlers, ItemCommandName> {
   return {
     "items.list": cmd<"items.list">(itemsListInput, (commandInput) =>
       services.inventory.listItems(commandInput),
@@ -122,7 +128,7 @@ function createItemHandlers(services: Services): Pick<Handlers, ItemCommandName>
   };
 }
 
-function createBillHandlers(services: Services): Pick<Handlers, BillCommandName> {
+function createBillHandlers(services: IServices): Pick<Handlers, BillCommandName> {
   return {
     "bills.draft.save": cmd<"bills.draft.save">(
       draftSaveInput,
@@ -161,12 +167,13 @@ function createBillHandlers(services: Services): Pick<Handlers, BillCommandName>
 }
 
 /** One handler per command in contracts/ipc-commands.md. */
-export function createHandlers(services: Services, shell: Shell): Handlers {
+export function createHandlers(services: IServices, shell: IShell): Handlers {
   return {
     ...createItemHandlers(services),
     ...createBillHandlers(services),
     ...createSystemHandlers(services, shell),
     ...createFamilyHandlers(services),
+    ...createItemListHandlers(services),
     ...createMergeHandlers(services),
     ...createTintHandlers(services),
     ...createImportLabelHandlers(services, shell),

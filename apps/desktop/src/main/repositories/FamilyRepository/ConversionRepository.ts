@@ -3,13 +3,13 @@ import type { IUnitConversion } from "@shopos/core";
 import type { Handle } from "../../db/connection";
 import { newId, nowMs } from "../../db/ids";
 import { unitConversion } from "../../db/variantDetailSchema";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 
 /** A variant's alternate units (spec 002 data-model.md "unit_conversion"). */
 export class ConversionRepository {
   constructor(
     private readonly databaseHandle: Handle,
-    private readonly ctx: Ctx,
+    private readonly ctx: ICtx,
   ) {}
 
   listFor(variantIds: readonly string[]): IUnitConversion[] {

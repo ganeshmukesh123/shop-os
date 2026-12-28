@@ -1,4 +1,3 @@
-import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type {
   IFamilyDetail,
@@ -10,6 +9,11 @@ import { buildItem } from "../../../../../tests/helpers/itemFixtures";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { uiText } from "../../../shared/text/strings";
 import { ItemNamesPanel } from "./ItemNamesPanel";
+import { CODE_ROW_TEST_IDS } from "./components/CodeRow/constants";
+import { ADD_ENTRY_TEST_IDS } from "./components/AddEntry/constants";
+import { ITEM_NAMES_PANEL_TEST_IDS } from "./constants";
+import { CODE_MESSAGES_TEST_IDS } from "./components/CodeMessages/constants";
+import { screen } from "../../../../../tests/helpers/testIdQueries";
 
 /** Spec 002 T049 (FR-007, EC-07): an item's search names and barcodes, with a shared-code warning. */
 const ELBOW = buildItem({ id: "elbow", name: "Elbow 1 inch", familyId: "elbow-family" });
@@ -41,26 +45,50 @@ describe("ItemNamesPanel (spec 002 T049)", () => {
   it("shows the item's names with their language and kind, and its codes with their source", async () => {
     renderPanel();
 
-    expect(await screen.findByText("bend")).toBeTruthy();
+    expect(await screen.findByTestIdWithText(CODE_ROW_TEST_IDS.valueText, "bend")).toBeTruthy();
     expect(
-      screen.getByText(`${uiText.names.languages.en}, ${uiText.names.kinds.trade}`),
+      screen.getByTestIdWithText(
+        CODE_ROW_TEST_IDS.detailText,
+        `${uiText.names.languages.en}, ${uiText.names.kinds.trade}`,
+      ),
     ).toBeTruthy();
-    expect(screen.getByText("OLD-1")).toBeTruthy();
-    expect(screen.getByText(uiText.names.sources.shop_label)).toBeTruthy();
+    expect(screen.getByTestIdWithText(CODE_ROW_TEST_IDS.valueText, "OLD-1")).toBeTruthy();
+    expect(
+      screen.getByTestIdWithText(CODE_ROW_TEST_IDS.detailText, uiText.names.sources.shop_label),
+    ).toBeTruthy();
   });
 
   it("saves an added name and code, then says which other item shares the code", async () => {
     const fake = renderPanel();
-    await screen.findByText("bend");
+    await screen.findByTestIdWithText(CODE_ROW_TEST_IDS.valueText, "bend");
 
-    await userEvent.type(screen.getByRole("textbox", { name: uiText.names.newName }), "nali");
-    await userEvent.click(screen.getByRole("button", { name: uiText.names.addName }));
     await userEvent.type(
-      screen.getByRole("textbox", { name: uiText.names.newCode }),
+      screen.getByTestIdWithRole(ADD_ENTRY_TEST_IDS.input, {
+        role: "textbox",
+        name: uiText.names.newName,
+      }),
+      "nali",
+    );
+    await userEvent.click(
+      screen.getByTestIdWithRole(ADD_ENTRY_TEST_IDS.addButton, {
+        role: "button",
+        name: uiText.names.addName,
+      }),
+    );
+    await userEvent.type(
+      screen.getByTestIdWithRole(ADD_ENTRY_TEST_IDS.input, {
+        role: "textbox",
+        name: uiText.names.newCode,
+      }),
       "8901234567890",
     );
-    await userEvent.click(screen.getByRole("button", { name: uiText.names.addCode }));
-    await userEvent.click(screen.getByRole("button", { name: uiText.names.save }));
+    await userEvent.click(
+      screen.getByTestIdWithRole(ADD_ENTRY_TEST_IDS.addButton, {
+        role: "button",
+        name: uiText.names.addCode,
+      }),
+    );
+    await userEvent.click(screen.getByTestId(ITEM_NAMES_PANEL_TEST_IDS.saveButton));
 
     expect(sentInput<VariantsSetSearchNamesInput>(fake, "variants.setSearchNames")).toEqual({
       variantIds: ["elbow"],
@@ -77,7 +105,8 @@ describe("ItemNamesPanel (spec 002 T049)", () => {
       ],
     });
     expect(
-      await screen.findByText(
+      await screen.findByTestIdWithText(
+        CODE_MESSAGES_TEST_IDS.sharedMessage,
         uiText.names.sharedWith.replace("{code}", "8901234567890").replace("{items}", "Elbow grey"),
       ),
     ).toBeTruthy();
@@ -85,12 +114,15 @@ describe("ItemNamesPanel (spec 002 T049)", () => {
 
   it("leaves out a removed name", async () => {
     const fake = renderPanel();
-    await screen.findByText("bend");
+    await screen.findByTestIdWithText(CODE_ROW_TEST_IDS.valueText, "bend");
 
     await userEvent.click(
-      screen.getByRole("button", { name: uiText.names.remove.replace("{value}", "bend") }),
+      screen.getByTestIdWithRole(CODE_ROW_TEST_IDS.removeButton, {
+        role: "button",
+        name: uiText.names.remove.replace("{value}", "bend"),
+      }),
     );
-    await userEvent.click(screen.getByRole("button", { name: uiText.names.save }));
+    await userEvent.click(screen.getByTestId(ITEM_NAMES_PANEL_TEST_IDS.saveButton));
 
     expect(sentInput<VariantsSetSearchNamesInput>(fake, "variants.setSearchNames").names).toEqual(
       [],

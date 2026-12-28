@@ -1,5 +1,7 @@
+import { insertCatalogueRow } from "../../../../tests/helpers/catalogueRows";
 import { createTestDb } from "../../../../tests/helpers/testDb";
 import { tintShop } from "../../../../tests/helpers/tintShop";
+import { MergeService } from "../../services/merge";
 import { TintRepository } from "./TintRepository";
 
 const LIBRARY_SHADE = {
@@ -56,5 +58,74 @@ describe("TintRepository", () => {
     repository.insertFormula({ ...recipe, baseVariantId: white1l.id });
 
     expect(repository.formulasFor(shade.id, [pastel4l.id])).toEqual([localFormula]);
+  });
+
+  it("returns shade prices for the current shop ordered by updatedAt desc, then id desc, with mergedIntoId", () => {
+    const { testDb, families, pastel4l, white1l } = tintShop();
+    const repository = new TintRepository(testDb.db, testDb.ctx);
+    const shade = repository.insertShade({
+      ...LIBRARY_SHADE,
+      shadeName: "Sky Blue",
+      shadeCode: "SKY-02",
+    });
+    const extraCan = (name: string) =>
+      families.create({
+        family: { name, kind: "base_paint", spec: {}, axisKeys: ["pack_size"] },
+        variants: [
+          {
+            axes: { pack_size: "4 L" },
+            baseUom: "pcs",
+            allowDecimal: false,
+            sellingPricePaise: 145_000,
+            openingQtyMilli: 0,
+            declaredQtyMilli: 4_000,
+            declaredUom: "litre",
+            petroleumClass: "B",
+            sealedPackOnly: true,
+            isSerialTracked: false,
+          },
+        ],
+      }).variants[0]!;
+    const mergedCan = extraCan("Old Royale");
+    const tiedNewerIdCan = extraCan("Royale Shelf 2");
+    new MergeService(testDb.db, testDb.ctx).merge({
+      survivorId: pastel4l.id,
+      mergedId: mergedCan.id,
+      reason: "Entered twice",
+    });
+    insertCatalogueRow(testDb.sqlite, "tint_shade_price", {
+      id: "0193b5a2-0000-7000-8000-000000000001",
+      shade_id: shade.id,
+      base_variant_id: mergedCan.id,
+      price_paise: 155_000,
+      updated_at: 10,
+    });
+    insertCatalogueRow(testDb.sqlite, "tint_shade_price", {
+      id: "0193b5a2-0000-7000-8000-000000000002",
+      shade_id: shade.id,
+      base_variant_id: tiedNewerIdCan.id,
+      price_paise: 156_000,
+      updated_at: 10,
+    });
+    insertCatalogueRow(testDb.sqlite, "tint_shade_price", {
+      id: "0193b5a2-0000-7000-8000-000000000003",
+      shade_id: shade.id,
+      base_variant_id: pastel4l.id,
+      price_paise: 160_000,
+      updated_at: 20,
+    });
+    insertCatalogueRow(testDb.sqlite, "tint_shade_price", {
+      shop_id: "other-shop",
+      shade_id: shade.id,
+      base_variant_id: white1l.id,
+      price_paise: 999_000,
+      updated_at: 99,
+    });
+
+    expect(repository.shadePrices(shade.id)).toEqual([
+      { baseVariantId: pastel4l.id, pricePaise: 160_000, mergedIntoId: null },
+      { baseVariantId: tiedNewerIdCan.id, pricePaise: 156_000, mergedIntoId: null },
+      { baseVariantId: mergedCan.id, pricePaise: 155_000, mergedIntoId: pastel4l.id },
+    ]);
   });
 });

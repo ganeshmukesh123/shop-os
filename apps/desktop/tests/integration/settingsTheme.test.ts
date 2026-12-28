@@ -1,10 +1,10 @@
 import { SettingsService } from "../../src/main/services/SettingsService";
 import { createHandlers } from "../../src/main/ipc/handlers";
-import { createTestDb, type TestDb } from "../helpers/testDb";
+import { createTestDb, type ITestDb } from "../helpers/testDb";
 
 // Spec 018 T035: the theme choice lives in the database, not in the page's localStorage, so the
 // move to a private protocol (PR C, a new storage origin) cannot lose it.
-let testDb: TestDb;
+let testDb: ITestDb;
 beforeEach(() => {
   testDb = createTestDb();
 });

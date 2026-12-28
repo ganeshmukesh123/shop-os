@@ -2,8 +2,12 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "@playwright/test";
+import { SIDE_MENU_TEST_IDS } from "../../src/renderer/app/SideMenu/constants";
+import { ITEMS_SCREEN_TEST_IDS } from "../../src/renderer/features/inventory/ItemsScreen/constants";
+import { ITEM_FORM_TEST_IDS } from "../../src/renderer/features/inventory/ItemForm/constants";
+import { ITEM_UNIT_FIELDS_TEST_IDS } from "../../src/renderer/features/inventory/ItemForm/components/ItemUnitFields/constants";
 
-export interface Launched {
+export interface ILaunched {
   app: ElectronApplication;
   page: Page;
   dataDir: string;
@@ -16,7 +20,7 @@ export interface Launched {
  */
 export async function launch(
   dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "shopos-e2e-")),
-): Promise<Launched> {
+): Promise<ILaunched> {
   // CI on Linux may need Chromium's sandbox switched off (open item O1 in specs/017.../research.md);
   // off by default so local runs keep the real sandbox.
   const sandboxArguments = process.env.SHOPOS_E2E_NO_SANDBOX === "1" ? ["--no-sandbox"] : [];
@@ -55,14 +59,21 @@ export async function addItem(
   page: Page,
   itemInput: { name: string; unit?: string; price: string; qty?: string },
 ) {
-  await page.getByRole("button", { name: "Items", exact: true }).click();
-  await page.getByRole("button", { name: "Add item" }).click();
-  await page.getByLabel("Item name").fill(itemInput.name);
+  await page
+    .getByTestId(SIDE_MENU_TEST_IDS.entryButton)
+    .filter({ hasText: /^Items/ })
+    .click();
+  await page.getByTestId(ITEMS_SCREEN_TEST_IDS.addButton).click();
+  await page.getByTestId(ITEM_FORM_TEST_IDS.itemNameInput).fill(itemInput.name);
   if (itemInput.unit && itemInput.unit !== "pcs") {
-    await page.getByRole("combobox", { name: "Unit" }).click();
-    await page.getByRole("option", { name: itemInput.unit, exact: true }).click();
+    await page.getByTestId(ITEM_UNIT_FIELDS_TEST_IDS.unitSelect).click();
+    await page
+      .getByTestId(ITEM_UNIT_FIELDS_TEST_IDS.unitOption)
+      .filter({ hasText: new RegExp(`^${itemInput.unit}$`) })
+      .click();
   }
-  await page.getByLabel("Selling price").fill(itemInput.price);
-  if (itemInput.qty) await page.getByLabel("Opening quantity").fill(itemInput.qty);
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByTestId(ITEM_FORM_TEST_IDS.sellingPriceInput).fill(itemInput.price);
+  if (itemInput.qty)
+    await page.getByTestId(ITEM_FORM_TEST_IDS.openingQuantityInput).fill(itemInput.qty);
+  await page.getByTestId(ITEM_FORM_TEST_IDS.saveButton).click();
 }

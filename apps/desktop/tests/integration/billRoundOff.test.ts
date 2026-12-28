@@ -2,13 +2,13 @@ import { BillRepository } from "../../src/main/repositories/BillRepository";
 import { BillingService } from "../../src/main/services/BillingService";
 import { InventoryService } from "../../src/main/services/InventoryService";
 import { SettingsService } from "../../src/main/services/SettingsService";
-import { createTestDb, type TestDb } from "../helpers/testDb";
+import { createTestDb, type ITestDb } from "../helpers/testDb";
 
 const WORKING_DAY = new Date(Date.UTC(2026, 11, 7, 10, 0));
 // 00:10 IST on 1 April 2027 is 18:40 UTC on 31 March: still 31 March in Los Angeles.
 const JUST_AFTER_MIDNIGHT_IN_INDIA = new Date(Date.UTC(2027, 2, 31, 18, 40));
 
-let testDb: TestDb;
+let testDb: ITestDb;
 let billing: BillingService;
 let settings: SettingsService;
 let pipeItemId: string;

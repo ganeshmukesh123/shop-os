@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Bill, PrintTarget } from "@shopos/core";
+import type { IBill, PrintTarget } from "@shopos/core";
 import { ApiError, call, messageOf } from "../../../../shared/api/api";
 import { useToast } from "../../../../shared/components/Toast";
 import { uiText } from "../../../../shared/text/strings";
@@ -12,7 +12,7 @@ const printFailureText = (caughtError: unknown): string =>
     : `${messageOf(caughtError)} ${uiText.bill.printFailedHint}`;
 
 /** Print and Save PDF for a saved bill. A failure is shown beside the buttons; the bill stays saved. */
-export function useBillActions(bill: Bill, target: PrintTarget): IBillActions {
+export function useBillActions(bill: IBill, target: PrintTarget): IBillActions {
   const toast = useToast();
   const [busy, setBusy] = useState<BillAction | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);

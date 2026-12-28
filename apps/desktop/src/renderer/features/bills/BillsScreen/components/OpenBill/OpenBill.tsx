@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Bill } from "@shopos/core";
+import type { IBill } from "@shopos/core";
 import { BillView } from "../../../../billing/BillView";
 import { useOpenBill } from "../../hooks/useOpenBill";
 import { CancelBillDialog } from "../CancelBillDialog";
@@ -13,7 +13,7 @@ import type { IOpenBillProps } from "./types";
 export function OpenBill({ billId, onBack }: IOpenBillProps) {
   const { opened, error } = useOpenBill(billId);
   const [isCancelling, setIsCancelling] = useState(false);
-  const [cancelledBill, setCancelledBill] = useState<Bill | null>(null);
+  const [cancelledBill, setCancelledBill] = useState<IBill | null>(null);
   if (!opened) return <OpenBillPending error={error} onBack={onBack} />;
   const shownBill = cancelledBill ?? opened.bill;
   return (

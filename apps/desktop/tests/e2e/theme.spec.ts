@@ -2,20 +2,34 @@ import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { launch } from "./launch";
+import { SIDE_MENU_TEST_IDS } from "../../src/renderer/app/SideMenu/constants";
+import { THEME_PICKER_TEST_IDS } from "../../src/renderer/shared/theme/ThemePicker/constants";
 
 test("document colour scheme follows the chosen appearance", async () => {
   const { app, page } = await launch();
   try {
-    await page.getByRole("button", { name: "Settings", exact: true }).click();
+    await page
+      .getByTestId(SIDE_MENU_TEST_IDS.entryButton)
+      .filter({ hasText: /^Settings/ })
+      .click();
     const documentRoot = page.locator("html");
 
-    await page.getByRole("radio", { name: "Dark" }).click();
+    await page
+      .getByTestId(THEME_PICKER_TEST_IDS.themeOption)
+      .and(page.getByRole("radio", { name: "Dark" }))
+      .click();
     await expect(documentRoot).toHaveCSS("color-scheme", "dark");
 
     await page.reload();
     await expect(documentRoot).toHaveCSS("color-scheme", "dark");
-    await page.getByRole("button", { name: "Settings", exact: true }).click();
-    await page.getByRole("radio", { name: "Light" }).click();
+    await page
+      .getByTestId(SIDE_MENU_TEST_IDS.entryButton)
+      .filter({ hasText: /^Settings/ })
+      .click();
+    await page
+      .getByTestId(THEME_PICKER_TEST_IDS.themeOption)
+      .and(page.getByRole("radio", { name: "Light" }))
+      .click();
     await expect(documentRoot).toHaveCSS("color-scheme", "light");
     await expect(documentRoot).not.toHaveAttribute("style", /color-scheme/);
   } finally {
@@ -34,8 +48,14 @@ function readSavedTheme(dataDir: string): string {
 test("the theme survives losing the page's local storage", async () => {
   const { app, page, dataDir } = await launch();
   try {
-    await page.getByRole("button", { name: "Settings", exact: true }).click();
-    await page.getByRole("radio", { name: "Dark" }).click();
+    await page
+      .getByTestId(SIDE_MENU_TEST_IDS.entryButton)
+      .filter({ hasText: /^Settings/ })
+      .click();
+    await page
+      .getByTestId(THEME_PICKER_TEST_IDS.themeOption)
+      .and(page.getByRole("radio", { name: "Dark" }))
+      .click();
     await expect.poll(() => readSavedTheme(dataDir)).toBe("dark");
 
     await page.evaluate(() => window.localStorage.clear());

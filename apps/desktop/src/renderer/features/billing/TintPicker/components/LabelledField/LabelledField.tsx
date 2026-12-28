@@ -1,6 +1,7 @@
 import { Text, TextField } from "@radix-ui/themes";
 import { invalidFieldProps } from "../../../../../shared/forms/invalidFieldProps";
 import type { ILabelledFieldProps } from "./types";
+import { LABELLED_FIELD_TEST_IDS as TEST_IDS } from "./constants";
 
 /** A large text box with its label above it. */
 export function LabelledField(props: ILabelledFieldProps) {
@@ -9,6 +10,7 @@ export function LabelledField(props: ILabelledFieldProps) {
     <Text as="label" size="2" weight="medium">
       {label}
       <TextField.Root
+        data-testid={TEST_IDS.input}
         mt="1"
         size="3"
         value={value}

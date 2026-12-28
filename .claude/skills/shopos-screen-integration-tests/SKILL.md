@@ -58,7 +58,9 @@ it("IT-BIL-01 saves 2 pipes at ₹120 as one bill, one line, one tender and one 
   await saveWithKeyboard(); // Ctrl+S, as the cashier does
 
   // Screen: the number came from the real series.
-  expect(await screen.findByRole("heading", { name: "Bill saved: C1/26-27/000001" })).toBeTruthy();
+  expect(
+    await screen.findByTestIdWithText(BILL_HEADER_TEST_IDS.titleHeading, "Bill saved: C1/26-27/000001"),
+  ).toBeTruthy();
   // Rows: what was committed, in integer paise and thousandths.
   expect(readBills(realShopos)).toMatchObject([
     { seq: 1, subtotal_paise: 24_000, total_paise: 24_000 },
@@ -103,7 +105,7 @@ Each test asserts **both** sides: what the screen shows and which rows exist. `s
 | Financial-year boundary                 | `freezeShopClock(LAST_MINUTE_OF_FY)` (31 Mar 23:59 IST), save, then `vi.setSystemTime(FIRST_MINUTE_OF_NEXT_FY)` and save again: `C1/26-27/000001` then `C1/27-28/000001`.                                                                                                                                            |
 | Restore                                 | Pass a `fixtureOptions` object to `installRealShopos`, make the backup, then set `fixtureOptions.pickedBackupFile`: the fixture reads it when the dialog asks. Assert `fixture.shellCalls.restoredPlans` (`gap`, `nextBillNo`) and that live rows are unchanged before the restart.                                  |
 | A failed backup                         | A missing folder is created again, and a read-only folder does nothing when CI runs as root, so make the backup itself fail: `vi.spyOn(realShopos.fixture.testDb.sqlite, "backup").mockRejectedValueOnce(new Error("Could not write backup"))`, with `vi.restoreAllMocks()` in `afterEach`.                          |
-| Two buttons with one name               | Scope the query: `within(screen.getByRole("main"))` for the screen, `within(screen.getByRole("navigation", { name: "Main" }))` for the side menu.                                                                                                                                                                    |
+| Several elements with one id (rows, options) | Scope first: `within(screen.getByTestId(BILL_VIEW_LINES_TABLE_TEST_IDS.lineRow))`, or pick by what the row shows: `getByTestIdWithText(ID, "Pipe 20mm")`. `screen` and `within` come from `tests/helpers/testIdQueries.ts`. |
 
 ## 5. Pitfalls found while writing these
 

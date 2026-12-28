@@ -4,6 +4,7 @@ export interface IReverseCellProps {
   isReversing: boolean;
   reason: string;
   isReasonMissing: boolean;
+  errorId: string;
   onStartReverse: () => void;
   onReason: (reason: string) => void;
   onConfirm: () => void;
@@ -11,5 +12,5 @@ export interface IReverseCellProps {
 
 export type IReasonBoxProps = Pick<
   IReverseCellProps,
-  "reason" | "isReasonMissing" | "onReason" | "onConfirm"
+  "reason" | "isReasonMissing" | "errorId" | "onReason" | "onConfirm"
 >;

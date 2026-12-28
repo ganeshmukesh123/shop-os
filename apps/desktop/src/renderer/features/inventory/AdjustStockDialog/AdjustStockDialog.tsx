@@ -1,12 +1,17 @@
-import { useState } from "react";
+import {
+  DIALOG_FIXED_ENDS_CLASS,
+  DialogScrollBody,
+} from "../../../shared/components/DialogScrollBody";
+import { useId, useState } from "react";
 import { Button, Dialog, Flex, RadioGroup, Text, TextArea, TextField } from "@radix-ui/themes";
-import { formatQuantity, type Item } from "@shopos/core";
+import { formatQuantity, type IItem } from "@shopos/core";
 import { StatusMessage } from "../../../shared/components/StatusMessage/StatusMessage";
+import { useReturnFocus } from "../../../shared/hooks/useReturnFocus";
 import { uiText } from "../../../shared/text/strings";
 import { call, messageOf } from "../../../shared/api/api";
 import { useToast } from "../../../shared/components/Toast";
 import { invalidFieldProps } from "../../../shared/forms/invalidFieldProps";
-import { ADJUST_ERROR_ID, ADJUST_NOTE_ERROR, ADJUST_QUANTITY_ERROR } from "./constants";
+import { ADJUST_STOCK_DIALOG_TEST_IDS as TEST_IDS } from "./constants";
 import { readAdjustQuantity } from "./readAdjustQuantity";
 
 export function AdjustStockDialog({
@@ -14,24 +19,38 @@ export function AdjustStockDialog({
   onClose,
   onDone,
 }: {
-  item: Item;
+  item: IItem;
   onClose: () => void;
   onDone: () => void;
 }) {
+  const errorId = useId();
   const toast = useToast();
   const [mode, setMode] = useState<"add" | "set">("add");
+  const returnFocus = useReturnFocus();
   const [qty, setQty] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [invalidField, setInvalidField] = useState<"quantity" | "note" | null>(null);
   const [busy, setBusy] = useState(false);
 
   const quantityMilli = readAdjustQuantity(mode, qty);
-  const isQuantityInvalid = error === ADJUST_QUANTITY_ERROR && quantityMilli === null;
-  const isNoteInvalid = error === ADJUST_NOTE_ERROR && note.trim() === "";
+  const clearInvalid = (field: "quantity" | "note") => {
+    if (invalidField === field) {
+      setInvalidField(null);
+      setError(null);
+    }
+  };
 
   async function save() {
-    if (quantityMilli === null) return setError(ADJUST_QUANTITY_ERROR);
-    if (!note.trim()) return setError(ADJUST_NOTE_ERROR);
+    if (quantityMilli === null) {
+      setInvalidField("quantity");
+      return setError(uiText.adjust.quantityError);
+    }
+    if (!note.trim()) {
+      setInvalidField("note");
+      return setError(uiText.adjust.noteError);
+    }
+    setInvalidField(null);
     setBusy(true);
     try {
       await call("stock.adjust", {
@@ -51,34 +70,50 @@ export function AdjustStockDialog({
 
   return (
     <Dialog.Root open onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <Dialog.Content maxWidth="440px">
+      <Dialog.Content
+        className={DIALOG_FIXED_ENDS_CLASS}
+        onCloseAutoFocus={returnFocus}
+        data-testid={TEST_IDS.dialog}
+        maxWidth="440px"
+      >
         <Dialog.Title>
           {uiText.adjust.title}: {item.name}
         </Dialog.Title>
-        <Dialog.Description size="2" mb="3">
+        <Dialog.Description data-testid={TEST_IDS.currentStockText} size="2" mb="3">
           Current stock: {formatQuantity(item.stockMilli)} {item.unit}
         </Dialog.Description>
-        <Flex direction="column" gap="3">
+        <DialogScrollBody gap="3">
           <RadioGroup.Root
             value={mode}
-            onValueChange={(selectedMode) => setMode(selectedMode as "add" | "set")}
+            onValueChange={(selectedMode) => {
+              setMode(selectedMode as "add" | "set");
+              clearInvalid("quantity");
+            }}
             aria-label={uiText.adjust.mode}
           >
-            <RadioGroup.Item value="add">{uiText.adjust.add}</RadioGroup.Item>
-            <RadioGroup.Item value="set">{uiText.adjust.set}</RadioGroup.Item>
+            <RadioGroup.Item data-testid={TEST_IDS.addOption} value="add">
+              {uiText.adjust.add}
+            </RadioGroup.Item>
+            <RadioGroup.Item data-testid={TEST_IDS.setOption} value="set">
+              {uiText.adjust.set}
+            </RadioGroup.Item>
           </RadioGroup.Root>
           <label>
             <Text as="div" size="2" weight="bold" mb="1">
               {uiText.adjust.quantity} ({item.unit})
             </Text>
             <TextField.Root
+              data-testid={TEST_IDS.quantityInput}
               size="3"
               autoFocus
               inputMode="decimal"
               value={qty}
               placeholder={uiText.placeholders.item.adjustQuantity}
-              {...invalidFieldProps(isQuantityInvalid, ADJUST_ERROR_ID)}
-              onChange={(changeEvent) => setQty(changeEvent.target.value)}
+              {...invalidFieldProps(invalidField === "quantity", errorId)}
+              onChange={(changeEvent) => {
+                setQty(changeEvent.target.value);
+                clearInvalid("quantity");
+              }}
               onKeyDown={(keyboardEvent) => keyboardEvent.key === "Enter" && void save()}
             />
           </label>
@@ -87,27 +122,49 @@ export function AdjustStockDialog({
               {uiText.adjust.note}
             </Text>
             <TextArea
+              data-testid={TEST_IDS.noteInput}
               size="3"
               maxLength={200}
               value={note}
               placeholder={uiText.placeholders.item.adjustNote}
-              {...invalidFieldProps(isNoteInvalid, ADJUST_ERROR_ID)}
-              onChange={(changeEvent) => setNote(changeEvent.target.value)}
+              {...invalidFieldProps(invalidField === "note", errorId)}
+              onChange={(changeEvent) => {
+                setNote(changeEvent.target.value);
+                clearInvalid("note");
+              }}
             />
           </label>
+        </DialogScrollBody>
+        <Flex direction="column" gap="3">
           {error && (
-            <StatusMessage id={ADJUST_ERROR_ID} role="danger" label={uiText.status.error}>
+            <StatusMessage
+              id={errorId}
+              testId={TEST_IDS.errorMessage}
+              role="danger"
+              label={uiText.status.error}
+            >
               {error}
             </StatusMessage>
           )}
-        </Flex>
-        <Flex gap="3" mt="4" justify="end">
-          <Button variant="soft" color="gray" size="3" onClick={onClose}>
-            {uiText.form.cancel}
-          </Button>
-          <Button size="3" onClick={() => void save()} loading={busy}>
-            {uiText.adjust.save}
-          </Button>
+          <Flex gap="3" justify="end">
+            <Button
+              data-testid={TEST_IDS.cancelButton}
+              variant="soft"
+              color="gray"
+              size="3"
+              onClick={onClose}
+            >
+              {uiText.form.cancel}
+            </Button>
+            <Button
+              data-testid={TEST_IDS.saveButton}
+              size="3"
+              onClick={() => void save()}
+              loading={busy}
+            >
+              {uiText.adjust.save}
+            </Button>
+          </Flex>
         </Flex>
       </Dialog.Content>
     </Dialog.Root>

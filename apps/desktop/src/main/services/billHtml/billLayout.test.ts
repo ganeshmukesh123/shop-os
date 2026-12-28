@@ -1,7 +1,7 @@
-import type { Bill, BillLine, ShopProfile } from "@shopos/core";
+import type { IBill, IBillLine, IShopProfile } from "@shopos/core";
 import { renderBillHtml } from "./billHtml";
 
-const profile: ShopProfile = {
+const profile: IShopProfile = {
   name: "Prabhat Hardware",
   address: "12 Main Road",
   phone: "9876543210",
@@ -14,7 +14,7 @@ const profile: ShopProfile = {
   roundBillTotal: true,
   timeZone: "Asia/Kolkata",
 };
-const bill: Bill = {
+const bill: IBill = {
   id: "b1",
   number: "C1/26-27/000123",
   seriesCode: "C1",
@@ -31,7 +31,7 @@ const bill: Bill = {
   cancelReason: null,
   cancelledAt: null,
 };
-const line = (lineNumber: number, over: Partial<BillLine> = {}): BillLine => ({
+const line = (lineNumber: number, over: Partial<IBillLine> = {}): IBillLine => ({
   id: `l${lineNumber}`,
   billId: "b1",
   lineNo: lineNumber,

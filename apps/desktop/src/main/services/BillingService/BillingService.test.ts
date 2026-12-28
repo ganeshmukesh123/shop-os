@@ -4,7 +4,7 @@ import { InventoryService } from "../InventoryService";
 import { SettingsService } from "../SettingsService";
 import { BillRepository } from "../../repositories/BillRepository";
 import { StockRepository } from "../../repositories/StockRepository";
-import { createTestDb, type TestDb } from "../../../../tests/helpers/testDb";
+import { createTestDb, type ITestDb } from "../../../../tests/helpers/testDb";
 
 // Explicit UTC instants: the bill's date and financial year come from the shop's zone (IST), so the
 // tests must not depend on the zone of the machine running them. 10:00 UTC is 15:30 IST.
@@ -12,7 +12,7 @@ const WORKING_DAY = new Date(Date.UTC(2026, 11, 7, 10, 0));
 const LAST_DAY_OF_FINANCIAL_YEAR = new Date(Date.UTC(2027, 2, 31, 10, 0));
 const FIRST_DAY_OF_NEXT_YEAR = new Date(Date.UTC(2027, 3, 1, 10, 0));
 
-let testDb: TestDb;
+let testDb: ITestDb;
 let inv: InventoryService;
 let billing: BillingService;
 

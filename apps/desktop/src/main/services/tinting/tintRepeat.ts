@@ -1,6 +1,6 @@
 import type { ITintFormula, ITintRepeat, TintRepeatListInput } from "@shopos/core";
 import type { Handle } from "../../db/connection";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 import { BillTintRepository } from "../../repositories/BillTintRepository";
 import { FamilyRepository } from "../../repositories/FamilyRepository";
 import { TintRepository } from "../../repositories/TintRepository";
@@ -21,7 +21,7 @@ const currentByBase = (formulas: readonly ITintFormula[]) =>
  */
 function billedRepeats(
   handle: Handle,
-  ctx: Ctx,
+  ctx: ICtx,
   customerName: string,
   formulaIds: readonly string[],
 ): ITintRepeat[] {
@@ -65,7 +65,7 @@ function billedRepeats(
  * tint.repeat.list (spec 002 T058, FR-016): the shades a customer or site had, newest first. A
  * billed shade repeats its saved line; a custom shade never billed uses its current formula.
  */
-export function repeatList(handle: Handle, ctx: Ctx, input: TintRepeatListInput): ITintRepeat[] {
+export function repeatList(handle: Handle, ctx: ICtx, input: TintRepeatListInput): ITintRepeat[] {
   const customerName = input.customerName?.trim() ?? "";
   const siteLabel = input.siteLabel?.trim() ?? "";
   if (customerName === "" && siteLabel === "") return [];

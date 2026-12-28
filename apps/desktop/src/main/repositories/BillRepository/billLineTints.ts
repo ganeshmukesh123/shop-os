@@ -1,5 +1,5 @@
 import { asc, inArray, sql } from "drizzle-orm";
-import type { BillLine } from "@shopos/core";
+import type { IBillLine } from "@shopos/core";
 import type { Handle } from "../../db/connection";
 import type { billLine } from "../../db/schema";
 import { billLineTint } from "../../db/tintSchema";
@@ -28,10 +28,10 @@ export function colorantsOfLines(handle: Handle, lineIds: readonly string[]): Co
 
 /** A tinted line carries its colorants per can (spec 002 T067); an ordinary one is unchanged. */
 export const withTint = (
-  line: BillLine,
+  line: IBillLine,
   lineRow: typeof billLine.$inferSelect,
   colorantsOf: ColorantsByLine,
-): BillLine =>
+): IBillLine =>
   lineRow.tintFormulaId
     ? { ...line, tint: { colorants: colorantsOf.get(lineRow.id) ?? [] } }
     : line;

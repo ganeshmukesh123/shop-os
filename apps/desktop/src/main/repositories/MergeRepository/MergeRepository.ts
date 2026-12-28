@@ -4,7 +4,7 @@ import type { Handle } from "../../db/connection";
 import { newId, nowMs } from "../../db/ids";
 import { itemVariant } from "../../db/itemSchema";
 import { itemMergeLog } from "../../db/mergeLogSchema";
-import type { Ctx } from "../../db/seed";
+import type { ICtx } from "../../db/seed";
 import { stockMovement } from "../../db/stockSchema";
 import { itemBatch } from "../../db/variantDetailSchema";
 import { toMergeLog } from "./mergeLogRows";
@@ -19,7 +19,7 @@ export type INewMergeLog = Omit<IMergeLog, "id" | "createdAt">;
 export class MergeRepository {
   constructor(
     private readonly databaseHandle: Handle,
-    private readonly ctx: Ctx,
+    private readonly ctx: ICtx,
   ) {}
 
   /** The variant's non-zero balance in each location and batch, signed (negative stock stays negative). */

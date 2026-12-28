@@ -4,11 +4,11 @@ import path from "node:path";
 import { createAppState, type IAppState } from "../../src/main/app/appState";
 import { SettingsRepository } from "../../src/main/repositories/SettingsRepository";
 import { BackupService } from "../../src/main/services/BackupService";
-import { createTestDb, type TestDb } from "./testDb";
+import { createTestDb, type ITestDb } from "./testDb";
 
 export interface IAppStateFixture {
   state: IAppState;
-  testDb: TestDb;
+  testDb: ITestDb;
   backupFolder: string;
 }
 

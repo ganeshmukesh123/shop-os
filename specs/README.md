@@ -22,6 +22,9 @@ One folder per feature. Order is a proposal; dependencies are listed in each spe
 | 016 | [Cross-cutting quality requirements](016-quality-nfr/spec.md) | NFR-001 to 016 | spec written |
 | 017 | [GitHub workflow: CI and merge protection](017-ci-github-workflow/spec.md) | Constitution VI, PR rules | spec, plan, research, tasks written; packages installed; baseline measured |
 | 018 | [Electron hardening: security and performance](018-electron-hardening/spec.md) | NFR-008, NFR-002, NFR-007 | PR A (sender check, permissions, navigation) merged; PR B (fuses, DevTools-port block, menu) built and checked on Mac 2026-11-27, Windows not yet run; PR C (private protocol) waits for the T029 spike and the T035 theme move; US5 and US7 deferred |
+| 019 | [App navigation: collapsible left pane](019-app-navigation/spec.md) | NFR-010, NFR-011, NFR-012, NFR-013 | Built 2026-12-06 (owner request, Items redesign step 3): T001-T022 done; symbols from Radix Icons (owner, 2026-12-06) |
+| 020 | [Machine-tinted paint](020-machine-tinted-paint/spec.md) | TNT-010 to 012, ITM-012 | spec written (019 is used by the side-menu work) |
+| 021 | [Items screen redesign: tiles, two-line rows, family grid, Edit family](021-items-screen-redesign/spec.md) | FR-ITM-001, FR-ITM-002, FR-ITM-003, FR-ITM-007, FR-STK-007, FR-BIL-002, FR-BIL-003, NFR-010 to NFR-013 | Built 2026-12-07 (owner request, Items redesign step 4, design G): T001–T059 done in #311–#337 (T048a paint/safety edit scope pending owner decision); quickstart 1–13 checked (`quickstart.md`); SC-002 amended by the owner (design spacing over density, 8 rows); keyboard shortcuts on Items deferred to their own spec; pre-go-live field checks (packaged offline quickstart incl. edited-Apex bill UI check, restore drill, counter run, and research O2 Windows on-disk timing) remain open |
 
 ## Dependency Architecture (Strict DAG)
 

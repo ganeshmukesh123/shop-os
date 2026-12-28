@@ -1,5 +1,6 @@
 export interface IReasonFieldProps {
   reason: string;
-  error: string | null;
+  isInvalid?: boolean;
+  errorId?: string;
   onReason: (reason: string) => void;
 }

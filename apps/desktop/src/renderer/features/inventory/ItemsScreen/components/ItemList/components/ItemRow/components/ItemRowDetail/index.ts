@@ -1,0 +1,1 @@
+export { ItemRowDetail } from "./ItemRowDetail";

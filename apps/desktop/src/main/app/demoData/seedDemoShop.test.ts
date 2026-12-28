@@ -1,18 +1,18 @@
 import { checkInvariant, signedQuantityMilli } from "@shopos/core";
-import { createTestDb, type TestDb } from "../../../../tests/helpers/testDb";
+import { createTestDb, type ITestDb } from "../../../../tests/helpers/testDb";
 import { seedDemoShop } from "./seedDemoShop";
 
 // 10:00 UTC on 5 Dec 2026 is 15:30 in the shop (IST); the demo bills fall in the ten days before.
 const SEED_TIME = new Date(Date.UTC(2026, 11, 5, 10, 0));
 
-const countRows = (testDb: TestDb, tableName: string, where = "1 = 1"): number =>
+const countRows = (testDb: ITestDb, tableName: string, where = "1 = 1"): number =>
   (
     testDb.sqlite.prepare(`select count(*) as rowCount from ${tableName} where ${where}`).get() as {
       rowCount: number;
     }
   ).rowCount;
 
-function findLedgerBreaks(testDb: TestDb) {
+function findLedgerBreaks(testDb: ITestDb) {
   const cachedRows = testDb.sqlite
     .prepare("select id as itemId, stock_milli as stockMilli from item_variant")
     .all() as { itemId: string; stockMilli: number }[];

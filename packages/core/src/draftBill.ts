@@ -1,11 +1,11 @@
 import { CoreError } from "./errors";
-import { computeBill, computeLine, discountFromPercent, type LineInput } from "./billing";
+import { computeBill, computeLine, discountFromPercent, type ILineInput } from "./billing";
 import { mulQtyRate, parseRupees } from "./money";
 import { isValidQuantity, parseQuantity } from "./quantity";
 import { convertToBaseMilli } from "./units/unitConversion";
 
 /** What the New bill screen holds while typing: raw strings, so half-typed numbers are fine. */
-export interface DraftLine {
+export interface IDraftLine {
   key: string;
   itemId: string;
   name: string;
@@ -29,13 +29,13 @@ export interface DraftLine {
 /** Which mix a tinted can is sold with (contracts bills.save line tint). */
 export type TintRef = { formulaId: string } | { sourceBillLineId: string };
 
-export interface DraftBill {
-  lines: DraftLine[];
+export interface IDraftBill {
+  lines: IDraftLine[];
   billDisc: string;
   billDiscMode: "rupees" | "percent";
 }
 
-export interface DraftLineResult {
+export interface IDraftLineResult {
   amountPaise: number | null;
   error: string | null;
   /** The quantity in the item's own unit, for "2 roll (180 m)"; present when the line is valid */
@@ -43,15 +43,15 @@ export interface DraftLineResult {
 }
 
 /** A wire line: always in the base unit; with the typed unit and quantity when one was chosen. */
-export type DraftInputLine = LineInput & {
+export type DraftInputLine = ILineInput & {
   itemId: string;
   enteredUom?: string;
   qtyEnteredMilli?: number;
   tint?: TintRef;
 };
 
-export interface DraftEvaluation {
-  lines: DraftLineResult[];
+export interface IDraftEvaluation {
+  lines: IDraftLineResult[];
   linesTotalPaise: number;
   billDiscountPaise: number;
   grandTotalPaise: number;
@@ -71,7 +71,7 @@ export function parsePercentBp(percentText: string): number | null {
 }
 
 function lineDiscount(
-  draftLine: DraftLine,
+  draftLine: IDraftLine,
   grossPaise: number,
 ): { paise: number } | { error: string } {
   if (draftLine.disc.trim() === "") return { paise: 0 };
@@ -91,7 +91,7 @@ function lineDiscount(
  * The typed quantity in the item's own unit: unchanged for the base unit, else converted exactly
  * with the chosen unit's factor (spec 002 T039; the main process converts again when saving).
  */
-function baseQuantity(draftLine: DraftLine, enteredMilli: number): number | string {
+function baseQuantity(draftLine: IDraftLine, enteredMilli: number): number | string {
   const chosen = draftLine.enteredUom;
   if (!chosen || chosen === draftLine.unit) return enteredMilli;
   const conversion = draftLine.conversions?.find((candidate) => candidate.uomCode === chosen);
@@ -104,19 +104,19 @@ function baseQuantity(draftLine: DraftLine, enteredMilli: number): number | stri
 }
 
 /** The typed unit and quantity to send with the line, when it is not the item's own unit. */
-function enteredFields(draftLine: DraftLine, enteredMilli: number) {
+function enteredFields(draftLine: IDraftLine, enteredMilli: number) {
   const chosen = draftLine.enteredUom;
   const isAlternate = Boolean(chosen) && chosen !== draftLine.unit;
   return isAlternate ? { enteredUom: chosen!, qtyEnteredMilli: enteredMilli } : {};
 }
 
 /** Evaluate a draft with the same core rules used when saving. Never throws. */
-export function evaluateDraft(draftBill: DraftBill): DraftEvaluation {
+export function evaluateDraft(draftBill: IDraftBill): IDraftEvaluation {
   const errors: string[] = [];
   const inputs: DraftInputLine[] = [];
   let allLinesOk = true;
 
-  const lines: DraftLineResult[] = draftBill.lines.map((draftLine) => {
+  const lines: IDraftLineResult[] = draftBill.lines.map((draftLine) => {
     const enteredMilli = parseQuantity(draftLine.qty);
     if (enteredMilli === null || enteredMilli <= 0) return fail("Quantity must be more than 0");
     const converted = baseQuantity(draftLine, enteredMilli);
@@ -150,7 +150,7 @@ export function evaluateDraft(draftBill: DraftBill): DraftEvaluation {
     }
   });
 
-  function fail(error: string): DraftLineResult {
+  function fail(error: string): IDraftLineResult {
     allLinesOk = false;
     return { amountPaise: null, error };
   }

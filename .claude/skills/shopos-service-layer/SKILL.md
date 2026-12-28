@@ -51,7 +51,7 @@ Example: `main/services/BillingService.ts` becomes `main/services/BillingService
 
 ## 3. Ports and adapters
 
-- Anything outside our control (printer, file dialogs, clock, WhatsApp, UPI) is a small interface (`HtmlRenderer`, `Shell`) defined where it is used, with a real adapter and a fake for tests.
+- Anything outside our control (printer, file dialogs, clock, WhatsApp, UPI) is a small interface (`IHtmlRenderer`, `IShell`) defined where it is used, with a real adapter and a fake for tests.
 - Repositories are the same idea for storage. When more than one adapter exists (in-memory, SQLite, later PostgreSQL), they all pass **one shared contract test suite** (architecture 10.8, Liskov).
 - Do not create an interface for something with a single implementation and no test double. Add the port when the second implementation or fake appears.
 
