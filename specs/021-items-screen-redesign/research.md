@@ -53,9 +53,9 @@ Decisions made while planning, each with what was rejected, and the open items t
 - **Why**: no command changes a family's kind or base unit, and changing a unit under existing stock would change what every stock movement and bill line quantity means (constitution I, II).
 - **Rejected**: unlocking them when there is no stock and no bill (a new rule and a new write for a rare case; making a new family does the same).
 
-### D6. The grid keys move to `shared/`
+### D6. The grid keys move to `shared/` (amended)
 
-- **Decision**: `moveFocusInGrid` moved from `features/billing/VariantGrid/gridKeys.ts` to `renderer/shared/grid/` when the Items grid became its second user (CLAUDE.md: shared only when two folders use it). After PR #333 deferred Items keyboard shortcuts (owner, 2026-12-07), billing is temporarily its sole caller; kept in `shared/grid/` (or moved back if deferred long-term) for the follow-up shortcuts spec.
+- **Decision**: `moveFocusInGrid` originally moved from `features/billing/VariantGrid/gridKeys.ts` to `renderer/shared/grid/` when the Items grid became its second user (`CLAUDE.md`: shared only when two folders use it). When PR #333 deferred Items keyboard shortcuts (owner, 2026-12-07), `moveFocusInGrid` moved back under `features/billing/VariantGrid/moveFocusInGrid/` because billing is once again its sole caller; it can move back to `shared/grid/` when a second caller returns.
 - **Rejected**: a copy in the Items folder (two copies drift), and window-level key handlers (they would fire while typing in the search box; spec assumption).
 
 ### D7. The view choice in local storage, `shopos.itemsView`
