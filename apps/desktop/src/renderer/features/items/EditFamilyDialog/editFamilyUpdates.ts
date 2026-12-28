@@ -1,10 +1,10 @@
 import type { IFamilyDetail, IVariantCombinationPreview } from "@shopos/core";
-import { newCombinations } from "../AddVariantsForm/addVariantsDraft";
-import type { IPreviewRow } from "../FamilyForm/useFamilyForm";
-import type { IEditFamilyForm, IEditItemRow } from "./types";
+import { axisValuesOf, newCombinations } from "../AddVariantsForm/addVariantsDraft";
+import { existingValuesByAxis } from "../shared/familyFields";
+import type { IEditFamilyForm, IEditItemRow, IEditNewRow } from "./types";
 
 export type ItemChange = Partial<Pick<IEditItemRow, "priceText" | "hsnText" | "isActive">>;
-export type NewRowChange = Partial<Pick<IPreviewRow, "priceText" | "openingText" | "hsnText">>;
+export type NewRowChange = Partial<Pick<IEditNewRow, "priceText" | "openingText" | "hsnText">>;
 
 /** One item's price, HSN or tick changed; the other items stay as they are. */
 export const setItem = (
@@ -52,7 +52,6 @@ export function withCombinations(
     (combination) =>
       typedBySignature.get(combination.axisSignature) ?? {
         ...combination,
-        isChosen: true,
         priceText: "",
         openingText: "",
         hsnText: "",
@@ -61,7 +60,12 @@ export function withCombinations(
   return { ...form, newRows };
 }
 
-/** The stock read again after a refused save; what was typed stays (spec edge case). */
+/**
+ * Refreshes read-only stock after a refused save without touching typed fields (spec edge case).
+ * Contract for callers (useEditFamily): keep the opening `detail` as the diff baseline for
+ * `summaryOf`/`buildSaveEditInput` so untouched rows never overwrite concurrent price/HSN edits;
+ * pass the reloaded `detail` only to `withCombinations` if filtering newly created variants.
+ */
 export function withCurrentStock(form: IEditFamilyForm, detail: IFamilyDetail): IEditFamilyForm {
   const stockById = new Map(detail.variants.map((variant) => [variant.id, variant.stockMilli]));
   return {
@@ -71,4 +75,20 @@ export function withCurrentStock(form: IEditFamilyForm, detail: IFamilyDetail): 
       stockMilli: stockById.get(item.variantId) ?? item.stockMilli,
     })),
   };
+}
+
+/**
+ * Canonical key of typed attribute values not already on the family, or "" when none.
+ * Used to spot new values the owner typed without pressing "Show combinations".
+ */
+export function pendingNewValuesKey(form: IEditFamilyForm, detail: IFamilyDetail): string {
+  const existing = existingValuesByAxis(detail.family.axisKeys, detail.variants);
+  const typed = axisValuesOf(detail.family.axisKeys, form.newValuesText);
+  const added = Object.entries(typed)
+    .map(([key, values]) => {
+      const saved = new Set(existing[key]);
+      return [key, values.filter((value) => saved.has(value) === false)] as const;
+    })
+    .filter(([, values]) => values.length > 0);
+  return added.length > 0 ? JSON.stringify(added) : "";
 }

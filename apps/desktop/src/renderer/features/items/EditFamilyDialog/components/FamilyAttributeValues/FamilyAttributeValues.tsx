@@ -1,7 +1,6 @@
 import { Button, Flex, Heading, Text } from "@radix-ui/themes";
 import { uiText } from "../../../../../shared/text/strings";
-import { existingValuesText } from "../../../AddVariantsForm/addVariantsDraft";
-import { parseAxisValues } from "../../../FamilyForm/useFamilyForm/familyDraft";
+import { existingValuesByAxis } from "../../../shared/familyFields";
 import { AttributeValueField } from "./components/AttributeValueField";
 import { FAMILY_ATTRIBUTE_VALUES_TEST_IDS as TEST_IDS } from "./constants";
 import type { IFamilyAttributeValuesProps } from "./types";
@@ -14,7 +13,8 @@ const TEXT = uiText.editFamily;
  */
 export function FamilyAttributeValues(props: IFamilyAttributeValuesProps) {
   const { axisKeys } = props.detail.family;
-  const savedText = existingValuesText(axisKeys, props.detail.variants);
+  if (!axisKeys.length) return null;
+  const savedValues = existingValuesByAxis(axisKeys, props.detail.variants);
   return (
     <Flex direction="column" gap="3">
       <Heading as="h3" size="2">
@@ -24,7 +24,7 @@ export function FamilyAttributeValues(props: IFamilyAttributeValuesProps) {
         <AttributeValueField
           key={axisKey}
           axisKey={axisKey}
-          savedValues={parseAxisValues(savedText[axisKey] ?? "")}
+          savedValues={savedValues[axisKey] ?? []}
           valuesText={props.newValuesText[axisKey] ?? ""}
           onChange={(valuesText) => props.onNewValuesChange(axisKey, valuesText)}
         />

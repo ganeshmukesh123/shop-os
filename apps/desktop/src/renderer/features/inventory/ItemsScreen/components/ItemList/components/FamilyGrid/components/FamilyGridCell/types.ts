@@ -7,7 +7,6 @@ export interface IFamilyGridCellProps {
   item: IItem;
   /** "APX2 4 L": the cell's row and column values */
   place: string;
-  isFocusedFirst: boolean;
   handlers: IItemActionHandlers;
 }
 

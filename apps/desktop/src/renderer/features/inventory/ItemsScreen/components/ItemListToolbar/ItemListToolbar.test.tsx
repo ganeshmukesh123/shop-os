@@ -54,24 +54,12 @@ describe("ItemListToolbar (spec 021 FR-007)", () => {
     );
   });
 
-  it("switches between By family and Flat list (spec 021 T030)", async () => {
+  it("switches between By family and Flat list (T030)", async () => {
     const { onViewChange } = renderToolbar();
-
-    await userEvent.click(
-      screen.getByTestIdWithRole(ITEM_LIST_TOOLBAR_TEST_IDS.viewOption, {
-        role: "radio",
-        name: "Flat list",
-      }),
-    );
-
-    expect(
-      screen
-        .getByTestIdWithRole(ITEM_LIST_TOOLBAR_TEST_IDS.viewOption, {
-          role: "radio",
-          name: "By family",
-        })
-        .getAttribute("aria-checked"),
-    ).toBe("true");
+    const viewRadio = (name: string) =>
+      screen.getByTestIdWithRole(ITEM_LIST_TOOLBAR_TEST_IDS.viewOption, { role: "radio", name });
+    await userEvent.click(viewRadio("Flat list"));
+    expect(viewRadio("By family").getAttribute("aria-checked")).toBe("true");
     expect(onViewChange).toHaveBeenCalledWith("flat");
   });
 });

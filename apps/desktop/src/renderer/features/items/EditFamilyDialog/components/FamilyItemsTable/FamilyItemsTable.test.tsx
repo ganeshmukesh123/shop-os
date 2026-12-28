@@ -1,6 +1,7 @@
 import userEvent from "@testing-library/user-event";
 import {
   apexDetail,
+  apexPack,
   tenLitreCombinations,
 } from "../../../../../../../tests/helpers/editFamilyFixtures";
 import { renderWithTheme } from "../../../../../../../tests/helpers/renderWithTheme";
@@ -34,6 +35,48 @@ const priceInput = (name: string) =>
   screen.getByTestIdWithRole(TEST_IDS.priceInput, { role: "textbox", name: `Price of ${name}` });
 
 describe("FamilyItemsTable (spec 021 US4)", () => {
+  it("omits merged items but retains inactive items", () => {
+    renderTable(
+      formFromDetail(
+        apexDetail([
+          apexPack("APX1", { mergedIntoId: APX2, isActive: false }),
+          apexPack("APX2", { isActive: false }),
+        ]),
+      ),
+    );
+    expect(screen.getAllByTestId(TEST_IDS.itemRow)).toHaveLength(1);
+    expect(screen.getByTestId(TEST_IDS.inactiveText).textContent).toBe("Inactive");
+  });
+  it("labels reactivation and describes a refused checkbox in the item column", () => {
+    const form = formFromDetail(apexDetail([apexPack("APX1", { isActive: false })]));
+    renderTable(setItem(form, APX1, { isActive: true }), [
+      { rowKey: APX1, field: "isActive", message: "Merged" },
+    ]);
+    expect(screen.getByTestId(TEST_IDS.inactiveText).textContent).toBe("will be sold again");
+    const checkbox = screen.getByTestId(TEST_IDS.activeCheckbox);
+    const error = screen.getByTestId(TEST_IDS.rowErrorText);
+    expect(error.closest("th")?.textContent).toContain("Merged");
+    expect(checkbox.getAttribute("aria-invalid")).toBe("true");
+    expect(checkbox.getAttribute("aria-describedby")).toBe(error.id);
+  });
+  it("keeps unexpected refusal fields visible and ignores invalid price changes", () => {
+    renderTable(setItem(formFromDetail(detail), APX1, { priceText: "abc" }), [
+      { rowKey: APX1, field: "price", message: "Check this row" },
+    ]);
+    expect(screen.queryByTestId(TEST_IDS.wasText)).toBeNull();
+    expect(screen.getByTestId(TEST_IDS.rowErrorText).textContent).toBe("Check this row");
+  });
+  it("shows duplicate combinations in the name cell and labels opening stock", () => {
+    const combos = tenLitreCombinations(["APX1"]);
+    renderTable(withCombinations(formFromDetail(detail), combos, detail), [
+      { rowKey: combos[0]!.axisSignature, field: "axes", message: "Duplicate combination" },
+    ]);
+    expect(screen.getByTestId(TEST_IDS.rowErrorText).closest("th")?.textContent).toContain(
+      "Duplicate combination",
+    );
+    expect(screen.getByTestId(TEST_IDS.table).textContent).toContain("Opening stock");
+    expect(screen.getByTestId(TEST_IDS.openingInput).getAttribute("inputmode")).toBe("decimal");
+  });
   it("lists each item with its price, stock and HSN; stock cannot be typed", () => {
     renderTable();
 
@@ -78,7 +121,7 @@ describe("FamilyItemsTable (spec 021 US4)", () => {
     );
 
     expect(screen.getByTestId(TEST_IDS.newBadge).textContent).toBe("new");
-    expect(onNewRowChange).toHaveBeenCalledWith("base_type=APX1|pack_size=10 L", {
+    expect(onNewRowChange).toHaveBeenCalledWith("base_type=apx1|pack_size=10 l", {
       openingText: "2",
     });
   });
@@ -91,6 +134,12 @@ describe("FamilyItemsTable (spec 021 US4)", () => {
     expect(screen.getByTestId(TEST_IDS.rowErrorText).textContent).toBe(
       "Enter a price in rupees, like 345.00",
     );
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(priceInput("APX1 4 L").getAttribute("aria-describedby")).toBe(
+      screen.getByTestId(TEST_IDS.rowErrorText).id,
+    );
+    expect(priceInput("APX1 4 L").getAttribute("inputmode")).toBe("decimal");
+    expect(screen.getAllByTestId(TEST_IDS.hsnInput)[0]?.getAttribute("inputmode")).toBe("numeric");
     expect(priceInput("APX1 4 L").getAttribute("aria-invalid")).toBe("true");
   });
 });

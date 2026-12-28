@@ -38,8 +38,7 @@
   padding-block: var(--space-1);
 }
 
-/* Spec 021 FR-006: two-line rows, dense enough for 12 rows at 1366 x 768 (research O1) */
-/* Items list rows: room above and below each row, as the design's final board (spec 021). */
+/* Items list rows: roomier padding per the final design (spec 021, SC-002 amended: ~8 rows at 1366 x 768). */
 .shopos-item-list {
   --table-cell-padding: var(--space-3) var(--space-4);
   --table-cell-min-height: 0;
@@ -136,10 +135,15 @@
   background-color: var(--gray-a2);
 }
 
+.shopos-family-grid-wrap {
+  margin-inline-start: var(--space-6);
+  min-width: 0;
+}
+
 .shopos-family-grid {
   --table-cell-padding: var(--space-2) var(--space-4);
   width: fit-content;
-  margin-inline-start: var(--space-6);
+  max-width: 100%;
 }
 
 /* A zero-size anchor for a menu opened by the menu key or a right-click (grid cells). */
@@ -155,20 +159,30 @@
 }
 
 /* A long dialog (Edit family, New family, Add variants): the title and the buttons stay in place
-   and only the body between them scrolls. The body runs to the dialog's edges so its scroll bar
-   sits at the edge, with a line above and below to show where it ends. */
+   and only the body between them scrolls. max-height accounts for Radix's top (--space-6) and
+   bottom (max(--space-6, 6vh)) overlay padding so there is no outer scrollbar. The body runs to
+   the dialog's edges so its scroll bar sits at the edge, with a line above and below. */
 .shopos-dialog-fixed-ends {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  max-height: calc(100dvh - 2 * var(--space-6));
+  max-height: calc(100dvh - var(--space-6) - max(var(--space-6), 6vh));
+}
+
+.shopos-dialog-fixed-ends > :not(.shopos-dialog-body) {
+  flex-shrink: 0;
+}
+
+.shopos-dialog-footer-alert {
+  max-height: 28dvh;
+  overflow-y: auto;
 }
 
 .shopos-dialog-body {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  margin-inline: calc(-1 * var(--dialog-content-padding));
-  padding: var(--space-3) var(--dialog-content-padding);
+  margin-inline: calc(-1 * var(--dialog-content-padding, var(--space-5)));
+  padding: var(--space-3) var(--dialog-content-padding, var(--space-5));
   border-block: 1px solid var(--gray-a5);
 }

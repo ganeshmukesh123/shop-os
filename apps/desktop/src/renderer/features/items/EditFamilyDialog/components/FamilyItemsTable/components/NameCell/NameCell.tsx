@@ -4,7 +4,7 @@ import type { INameCellProps } from "../../types";
 import { ProblemText } from "../ProblemText";
 
 /** The item's name, a grey note under it ("will be inactive") and the row's problem. */
-export function NameCell({ name, note, problem }: INameCellProps) {
+export function NameCell({ name, note, problem, activeProblem, activeErrorId }: INameCellProps) {
   return (
     <Table.RowHeaderCell>
       <Text size="2">{name}</Text>
@@ -13,6 +13,7 @@ export function NameCell({ name, note, problem }: INameCellProps) {
           {note}
         </Text>
       )}
+      <ProblemText problem={activeProblem} id={activeErrorId} />
       <ProblemText problem={problem} />
     </Table.RowHeaderCell>
   );

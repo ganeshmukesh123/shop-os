@@ -89,7 +89,7 @@ Each row shows the item's name in its first line and its item code, unit and any
 
 ### User Story 3 - Fold a family into its grid (Priority: P2)
 
-In the "By family" view a family is one row with its name, its shape ("3 base paints × 2 sizes · 6 items"), its price range and its total stock. Opening it shows a grid, one attribute down the side and one across the top, each cell one item with its own price and stock. The keyboard moves through the cells and acts on the chosen one.
+In the "By family" view a family is one row with its name, its shape ("3 base paints × 2 sizes · 6 items"), its price range and its total stock. Opening it shows a grid, one attribute down the side and one across the top, each cell one item with its own price and stock. Clicking a cell edits it and right-clicking opens Adjust stock and the rest of its actions (grid keyboard shortcuts are deferred to their own spec).
 
 **Why this priority**: Families are where the flat list hurts most (a paint family of 6 packs is 6 near-identical rows), and the grid is the same picture the counter already uses on the bill, so staff learn it once.
 
@@ -99,7 +99,7 @@ In the "By family" view a family is one row with its name, its shape ("3 base pa
 
 1. **Given** Apex Exterior Emulsion with 3 base paints × 2 sizes, prices ₹320 to ₹1,420 and 30 pcs in all, **When** "By family" is chosen, **Then** it is one closed row reading "Apex Exterior Emulsion", "Family · 3 base paints × 2 sizes · 6 items", "320.00 – 1,420.00" and "30 pcs".
 2. **Given** that row, **When** the owner opens it (click or Enter), **Then** a grid shows APX1, APX2, APX99 down the side and 1 L, 4 L across, each cell with its price and stock, and closing it folds it back.
-3. **Given** the grid is open, **When** the owner clicks APX2 4 L, **Then** its edit form opens; a right-click on it opens its menu, Adjust stock first, then Edit, Units, Names and codes, History, Add variants, Merge and Deactivate (the cell has no ⋯ button, design board 2; no single-key shortcuts (owner, 2026-12-07: no Items shortcuts for now; keys come back with their own spec)).
+3. **Given** the grid is open, **When** the owner clicks APX2 4 L, **Then** its edit form opens; a right-click on it opens its menu, Adjust stock first, then Edit, Units, Names and codes, History, Add variants, Merge and Deactivate (the cell has no ⋯ button, design board 2; no single-key shortcuts per owner decision 2026-12-07 — keys come back with their own spec).
 4. **Given** "Flat list" is chosen, **When** the list shows, **Then** every item is its own two-line row as in User Story 2, families included.
 5. **Given** a family with one attribute (Apex Pastel, 2 sizes), **When** it is opened, **Then** the grid has one row.
 
@@ -151,8 +151,8 @@ From a family's row the owner opens "Edit family" and, in one form, renames it, 
 **Rows and search (US2)**
 
 - **FR-005**: Each item row MUST show two lines: the item's name; then its item code, its unit and, when it applies, the words "Needs correction: stock below zero" or "Inactive". Price and stock MUST be in their own right-aligned columns, the stock with its unit (FR-ITM-003, NFR-011).
-- **FR-006**: The row's actions MUST stay as built in spec 002: "Adjust stock" and the ⋯ menu for an item; "Edit family" and a ⋯ menu for a family row.
-- **FR-007**: The search box MUST match an item's name, item code or any of its search names, (FR-ITM-006, FR-ITM-007). ~~Focused by "/"~~: removed (owner, 2026-12-07: no Items shortcuts for now; keys come back with their own spec).
+- **FR-006**: The row's actions MUST stay as built in spec 002: "Adjust stock" and the ⋯ menu for an item; "Edit family" for a family row (each individual item's actions live inside the open family grid, FR-011).
+- **FR-007**: The search box MUST match an item's name, item code or any of its search names (FR-ITM-006, FR-ITM-007). ~~Focused by "/"~~: removed (owner, 2026-12-07: no Items shortcuts for now; keys come back with their own spec).
 
 **Family view (US3)**
 
@@ -165,7 +165,7 @@ From a family's row the owner opens "Edit family" and, in one form, renames it, 
 **Edit family (US4)**
 
 - **FR-013**: "Edit family" MUST open a form showing the family's name, kind, unit, category, brand, its paint and safety fields, its attributes with their values, and a table of its items (active tick, name, price, stock, HSN).
-- **FR-014**: The form MUST let the owner change the family name, category, brand and paint and safety fields; each item's price, HSN and active tick; and add new values to an attribute, which adds one new item per new combination, each needing a price and taking an optional opening stock (FR-ITM-002, FR-ITM-003).
+- **FR-014**: The form MUST let the owner change the family name, category and brand (paint and safety fields stay shown as saved and are edited per item); each item's price, HSN and active tick; and add new values to an attribute, which adds one new item per new combination, each needing a price and taking an optional opening stock (FR-ITM-002, FR-ITM-003).
 - **FR-015**: Kind and unit MUST be shown read-only in Edit family, with the reason ("items already have stock and bills in pcs", or that they were set when the family was made); no command changes them today (plan research D5). Existing attribute values MUST NOT be removed or renamed, and existing items' stock MUST be read-only (changed only through Adjust stock, which records a movement).
 - **FR-016**: Before saving, the form MUST show each changed price with its old value ("was ₹345.00") and a summary of the changes ("1 price changed · 1 deactivated · 3 new").
 - **FR-017**: Save MUST apply every change in the form together or none of them. A refused change MUST name its row and field, and nothing MUST be saved.
@@ -176,7 +176,7 @@ From a family's row the owner opens "Edit family" and, in one form, renames it, 
 **Across the screen**
 
 - **FR-021**: Every text MUST come from the app's one text list (NFR-012); money, quantities and units MUST use the shared formats (₹1,00,000.00, "205 pcs").
-- **FR-022**: The whole screen MUST work in light and dark, and by keyboard alone, with every status shown by a word (NFR-011).
+- **FR-022**: The whole screen MUST work in light and dark, and by keyboard alone, with every status shown by a word (NFR-011). _(Partly open for grid-cell secondary actions after PR #333 removed single-key grid shortcuts: **Flat list** provides full keyboard-only access to Adjust stock and ⋯ until the follow-up shortcuts spec lands.)_
 - **FR-023**: The screen's other behaviour MUST stay as built: the More menu's tools, Add item, the empty state, and the side menu's "needs correction" count (which MUST equal the "Needs correction" tile).
 
 ### Key Entities
@@ -193,7 +193,7 @@ No new kind of shop record is added; prices, items and stock movements are writt
 ### Measurable Outcomes
 
 - **SC-001**: From opening Items, the owner reaches the list of items needing a correction in 1 click or 2 keystrokes, against 1 checkbox today, and sees the count without choosing anything.
-- **SC-002**: With the demo shop on a 1,366 × 768 screen and the side menu expanded, at least 25% more items or families are visible without scrolling than today.
+- **SC-002**: ~~With the demo shop on a 1,366 × 768 screen and the side menu expanded, at least 25% more items or families are visible without scrolling than today.~~ Amended (owner, 2026-12-07): roomier `--space-3` row padding chosen over 12-row density (~8 rows visible at 1,366 × 768; families fold into 1 row each, keeping full-catalogue scan compact; see `research.md` O1).
 - **SC-003**: The owner changes the price of 3 items in one paint family and adds one new size to it in under 2 minutes, with one Save, against one dialog per item today.
 - **SC-004**: ~~Starting in the search box, the owner adjusts the stock of APX2 4 L in no more than 6 keystrokes after typing "apex".~~ Deferred (owner, 2026-12-07: no Items shortcuts for now; keys come back with their own spec).
 - **SC-005**: After any Edit family save, every bill saved before it shows the same lines, prices and totals as before (checked on the demo shop's saved bills), and every stock total equals the sum of its movements.
@@ -207,7 +207,7 @@ No new kind of shop record is added; prices, items and stock movements are writt
 - Every item of a family shares one base unit, so a family's stock total is a plain sum ("30 pcs"); a family whose items differ in unit shows "mixed units" instead of a total.
 - Edit family adds attribute values but never removes or renames one, because items made from them may have bills; removing a combination is done by unticking its item (deactivating).
 - Today's single-item edit form, Adjust stock, History, Add variants and the new-family form stay as they are and are reused, not redesigned.
-- The keys A, H and Enter act only while the grid has the focus, so they never fire while typing in the search box.
+- ~~The keys A, H and Enter act only while the grid has the focus, so they never fire while typing in the search box.~~ _(Deferred with Items shortcuts, owner 2026-12-07.)_
 - The design's mock values (214 items, [PRICE]) are examples, not data; the demo shop is used for every check.
 - Out of scope: other price tiers, batch and MRP editing, bulk actions on several selected rows, sorting by column, exporting the list, the bill's own variant grid (unchanged), and phone layouts.
 - Delivery will be split into PRs by the plan (likely tiles, then two-line rows and search, then the family grid, then Edit family); docs-only PRs first, as for spec 019.

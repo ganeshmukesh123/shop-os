@@ -1,7 +1,7 @@
 import { and, asc, eq, gte, inArray, sql, type SQL } from "drizzle-orm";
 import type {
   IItemListFamilyRow,
-  IItemListRowPage,
+  IItemListPage,
   IItemListRow,
   ItemTile,
   IUnitStock,
@@ -44,8 +44,8 @@ export class FamilyRowRepository {
     this.items = new ItemListRepository(databaseHandle, ctx);
   }
 
-  /** One page of rows by name; `total` counts rows (families and lone items), not items. */
-  listFamilyRows({ tile, limit, offset }: IFamilyRowsPage): IItemListRowPage {
+  /** One page of rows by name; `total` counts rows and `itemTotal` counts the items they hold. */
+  listFamilyRows({ tile, limit, offset }: IFamilyRowsPage): IItemListPage {
     const condition = this.items.conditionFor(groupTileOf(tile));
     const groups = this.databaseHandle
       .select({ familyId: itemVariant.familyId, itemCount })
@@ -70,7 +70,7 @@ export class FamilyRowRepository {
       const row = familyRows.get(group.familyId) ?? loneItems.get(group.familyId);
       return row ? [row] : [];
     });
-    return { rows, total: this.countGroups(condition, tile) };
+    return { rows, ...this.countGroups(condition, tile) };
   }
 
   /** The family rows of these families, for those with 2 or more items in the tile. */
@@ -177,19 +177,20 @@ export class FamilyRowRepository {
     );
   }
 
-  private countGroups(condition: SQL | undefined, tile: ItemTile): number {
+  private countGroups(condition: SQL | undefined, tile: ItemTile) {
     const groups = this.databaseHandle
-      .select({ familyId: itemVariant.familyId })
+      .select({ familyId: itemVariant.familyId, itemCount: sql<number>`count(*)`.as("item_count") })
       .from(itemVariant)
       .where(condition)
       .groupBy(itemVariant.familyId)
       .having(onlyManyItems(tile))
       .as("tile_groups");
-    return (
-      this.databaseHandle
-        .select({ groupCount: sql<number>`count(*)` })
-        .from(groups)
-        .get()?.groupCount ?? 0
-    );
+    return this.databaseHandle
+      .select({
+        total: sql<number>`count(*)`,
+        itemTotal: sql<number>`coalesce(sum(${groups.itemCount}), 0)`,
+      })
+      .from(groups)
+      .get()!;
   }
 }
