@@ -151,7 +151,7 @@ From a family's row the owner opens "Edit family" and, in one form, renames it, 
 **Rows and search (US2)**
 
 - **FR-005**: Each item row MUST show two lines: the item's name; then its item code, its unit and, when it applies, the words "Needs correction: stock below zero" or "Inactive". Price and stock MUST be in their own right-aligned columns, the stock with its unit (FR-ITM-003, NFR-011).
-- **FR-006**: The row's actions MUST stay as built in spec 002: "Adjust stock" and the ⋯ menu for an item; "Edit family" and a ⋯ menu for a family row.
+- **FR-006**: The row's actions MUST stay as built in spec 002: "Adjust stock" and the ⋯ menu for an item; "Edit family" for a family row (each individual item's ⋯ menu lives inside the open family grid, FR-011).
 - **FR-007**: The search box MUST match an item's name, item code or any of its search names, and MUST be focused by "/" when no field has the focus (FR-ITM-006, FR-ITM-007).
 
 **Family view (US3)**

@@ -13,8 +13,7 @@ import { useItemsScreenDialogs } from "./hooks/useItemsScreenDialogs";
 import { useMoveIntoList } from "./hooks/useMoveIntoList";
 import { useOpenFamily } from "./hooks/useOpenFamily";
 
-/** The Items screen (spec 021): tiles, the search, the view switch, rows, family grids, dialogs. */
-export function ItemsScreen() {
+function useItemsScreenState() {
   const [query, setQuery] = useState("");
   const [chosenTile, setChosenTile] = useState<ItemTile>("allActive");
   const { view, chooseView } = useItemsView();
@@ -28,31 +27,55 @@ export function ItemsScreen() {
   const handlersFor = useItemActionHandlers(dialogs, list.reload);
   const openFamily = useOpenFamily(`${chosenTile}|${view}|${query}`);
   const { listRef, moveIntoList } = useMoveIntoList(list.rows, openFamily.openAt);
+  return {
+    query,
+    setQuery,
+    chosenTile,
+    setChosenTile,
+    view,
+    chooseView,
+    list,
+    dialogs,
+    openExisting,
+    handlersFor,
+    openFamily,
+    listRef,
+    moveIntoList,
+  };
+}
+
+/** The Items screen (spec 021): tiles, the search, the view switch, rows, family grids, dialogs. */
+export function ItemsScreen() {
+  const state = useItemsScreenState();
   return (
     <Flex direction="column" gap="3">
       <ItemsScreenHeader
-        onAdd={dialogs.openAdd}
-        onChanged={list.reload}
-        onOpenExisting={openExisting}
+        onAdd={state.dialogs.openAdd}
+        onChanged={state.list.reload}
+        onOpenExisting={state.openExisting}
       />
-      <ItemTiles counts={list.counts} chosenTile={chosenTile} onChoose={setChosenTile} />
+      <ItemTiles
+        counts={state.list.counts}
+        chosenTile={state.chosenTile}
+        onChoose={state.setChosenTile}
+      />
       <ItemListToolbar
-        query={query}
-        onQueryChange={setQuery}
-        total={list.total}
-        itemTotal={list.itemTotal}
-        view={view}
-        onViewChange={chooseView}
-        onMoveIntoList={moveIntoList}
+        query={state.query}
+        onQueryChange={state.setQuery}
+        total={state.list.total}
+        itemTotal={state.list.itemTotal}
+        view={state.view}
+        onViewChange={state.chooseView}
+        onMoveIntoList={state.moveIntoList}
       />
       <ItemsScreenList
-        list={list}
-        handlersFor={handlersFor}
-        openFamily={openFamily}
-        listRef={listRef}
-        onEditFamily={dialogs.openEditFamily}
+        list={state.list}
+        handlersFor={state.handlersFor}
+        openFamily={state.openFamily}
+        listRef={state.listRef}
+        onEditFamily={state.dialogs.openEditFamily}
       />
-      <ItemsScreenDialogs dialogs={dialogs} onChanged={list.reload} />
+      <ItemsScreenDialogs dialogs={state.dialogs} onChanged={state.list.reload} />
     </Flex>
   );
 }

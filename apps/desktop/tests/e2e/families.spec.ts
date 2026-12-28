@@ -193,6 +193,14 @@ test("Edit family: 3 prices and a new size in one save, then the grid shows it",
       priceText: "120",
       openingText: "10",
     });
+    // Open the grid first so we verify an already-open grid refreshes in place after Save (T052).
+    await page.getByTestId(FAMILY_ROW_TEST_IDS.toggleButton).click();
+    await expect(
+      page
+        .getByTestId(FAMILY_GRID_TEST_IDS.cellButton)
+        .and(page.getByRole("button", { name: /^0\.5 in 4 kg: 120\.00, 10 pcs$/ })),
+    ).toBeVisible();
+
     const started = Date.now();
     await page.getByTestId(FAMILY_ROW_TEST_IDS.editFamilyButton).click();
     const dialog = page.getByTestId(EDIT_FAMILY_DIALOG_TEST_IDS.dialog);
@@ -224,7 +232,11 @@ test("Edit family: 3 prices and a new size in one save, then the grid shows it",
     console.log(`SC-003: 3 prices and a new size saved in ${editMs} ms`);
     expect(editMs).toBeLessThan(SC_003_LIMIT_MS);
 
-    await page.getByTestId(FAMILY_ROW_TEST_IDS.toggleButton).click();
+    await expect(
+      page
+        .getByTestId(FAMILY_GRID_TEST_IDS.cellButton)
+        .and(page.getByRole("button", { name: /^0\.5 in 4 kg: 130\.00, 10 pcs$/ })),
+    ).toBeVisible();
     await expect(
       page
         .getByTestId(FAMILY_GRID_TEST_IDS.cellButton)
