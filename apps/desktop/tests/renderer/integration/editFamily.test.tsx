@@ -5,15 +5,20 @@ import { freezeShopClock, installRealShopos, type IRealShopos } from "../../help
 import { checkLedgerAfterEachTest } from "../../helpers/stockLedger";
 import { renderShopApp } from "./billingHarness";
 import { openScreen } from "./inventoryHarness";
+import { FAMILY_GRID_TEST_IDS } from "../../../src/renderer/features/inventory/ItemsScreen/components/ItemList/components/FamilyGrid/constants";
 import { FAMILY_ROW_TEST_IDS } from "../../../src/renderer/features/inventory/ItemsScreen/components/ItemList/components/FamilyRow/constants";
+import { ITEM_TILES_TEST_IDS } from "../../../src/renderer/features/inventory/ItemsScreen/components/ItemTiles/constants";
 import { FAMILY_ATTRIBUTE_VALUES_TEST_IDS } from "../../../src/renderer/features/items/EditFamilyDialog/components/FamilyAttributeValues/constants";
 import { FAMILY_ITEMS_TABLE_TEST_IDS } from "../../../src/renderer/features/items/EditFamilyDialog/components/FamilyItemsTable/constants";
 import { EDIT_FAMILY_DIALOG_TEST_IDS } from "../../../src/renderer/features/items/EditFamilyDialog/constants";
 import { screen } from "../../helpers/testIdQueries";
 
 /** Spec 021 T053: Edit family against the real handlers and SQLite (quickstart 9 and 11). */
-freezeShopClock();
 checkLedgerAfterEachTest();
+
+beforeEach(() => {
+  freezeShopClock();
+});
 
 afterEach(() => {
   vi.useRealTimers();
@@ -48,12 +53,25 @@ async function createApex(realShopos: IRealShopos) {
 const field = (testId: string, name: string) =>
   screen.getByTestIdWithRole(testId, { role: "textbox", name });
 
-async function openEditFamily() {
+async function openEditFamily(openGridFirst = false) {
   renderShopApp();
   await openScreen("Items");
+  if (openGridFirst) {
+    await userEvent.click(await screen.findByTestId(FAMILY_ROW_TEST_IDS.toggleButton));
+    await screen.findByTestIdWithRole(FAMILY_GRID_TEST_IDS.cellButton, {
+      role: "button",
+      name: /^APX1 4 L: 1,420\.00, 10 pcs$/,
+    });
+  }
   await userEvent.click(await screen.findByTestId(FAMILY_ROW_TEST_IDS.editFamilyButton));
   await screen.findAllByTestId(FAMILY_ITEMS_TABLE_TEST_IDS.priceInput);
 }
+
+const tileCount = (label: string) =>
+  screen
+    .getAllByTestId(ITEM_TILES_TEST_IDS.tileButton)
+    .find((tile) => tile.textContent?.includes(label))
+    ?.querySelector(`[data-testid="${ITEM_TILES_TEST_IDS.countText}"]`)?.textContent;
 
 /** Types 10 L as a new pack size, then lists its combinations. */
 async function addTenLitre() {
@@ -89,7 +107,9 @@ describe("Edit family against the database (spec 021 US4)", () => {
   it("saves a price, an unticked item and a new size with its opening stock together (quickstart 9)", async () => {
     const realShopos = installRealShopos();
     await createApex(realShopos);
-    await openEditFamily();
+    await openEditFamily(true);
+    expect(tileCount("All active items")).toBe("4");
+    expect(tileCount("Inactive")).toBe("0");
 
     const apx1FourLitre = field(
       FAMILY_ITEMS_TABLE_TEST_IDS.priceInput,
@@ -115,6 +135,31 @@ describe("Edit family against the database (spec 021 US4)", () => {
 
     await waitFor(() =>
       expect(screen.queryByTestId(EDIT_FAMILY_DIALOG_TEST_IDS.dialog)).toBeNull(),
+    );
+    // Already-open grid stays open (FR-012) and refreshes alongside tile counts and FamilyRow (T052).
+    expect(
+      await screen.findByTestIdWithRole(FAMILY_GRID_TEST_IDS.cellButton, {
+        role: "button",
+        name: /^APX1 4 L: 1,450\.00, 10 pcs$/,
+      }),
+    ).toBeTruthy();
+    expect(
+      screen.getByTestIdWithRole(FAMILY_GRID_TEST_IDS.cellButton, {
+        role: "button",
+        name: /^APX1 10 L: 3,400\.00, 2 pcs$/,
+      }),
+    ).toBeTruthy();
+    expect(
+      screen.getByTestIdWithRole(FAMILY_GRID_TEST_IDS.cellButton, {
+        role: "button",
+        name: /APX2 4 L.*Inactive/,
+      }),
+    ).toBeTruthy();
+    await waitFor(() => expect(tileCount("All active items")).toBe("5"));
+    expect(tileCount("Inactive")).toBe("1");
+    expect(screen.getByTestId(FAMILY_ROW_TEST_IDS.detailText).textContent).toContain("5 items");
+    expect(screen.getByTestId(FAMILY_ROW_TEST_IDS.priceText).textContent).toBe(
+      "1,420.00 – 3,400.00",
     );
     expect(variantRows(realShopos)).toEqual([
       {
@@ -176,5 +221,11 @@ describe("Edit family against the database (spec 021 US4)", () => {
     expect(screen.getByTestId(EDIT_FAMILY_DIALOG_TEST_IDS.dialog)).toBeTruthy();
     expect(realShopos.countRows("item_variant", "display_name like '%APX2 10 L'")).toBe(0);
     expect(realShopos.countRows("stock_movement", "qty_base_milli = 2000")).toBe(0);
+
+    await userEvent.click(screen.getByTestId(EDIT_FAMILY_DIALOG_TEST_IDS.closeButton));
+    await userEvent.click(screen.getByTestId(EDIT_FAMILY_DIALOG_TEST_IDS.discardButton));
+    await waitFor(() =>
+      expect(screen.queryByTestId(EDIT_FAMILY_DIALOG_TEST_IDS.dialog)).toBeNull(),
+    );
   });
 });

@@ -1,15 +1,52 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef } from "react";
 
-/**
- * For a Radix dialog opened by a key rather than a Dialog.Trigger (A on a grid cell): Radix then
- * has no trigger to focus on close and the focus falls to the page. This remembers what had the
- * focus when the dialog opened and gives it back (spec 021 FR-012). Pass it as onCloseAutoFocus.
- */
+const TRANSIENT_LAYERS = "[role=dialog], [role=alertdialog], [role=menu]";
+let lastOutsideFocus: HTMLElement | null = null;
+let pendingOpener: HTMLElement | null = null;
+const isOutsideLayer = (element: Element): boolean => element.closest(TRANSIENT_LAYERS) === null;
+
+document.addEventListener("focusin", (focusEvent) => {
+  const target = focusEvent.target;
+  if (target instanceof HTMLElement && isOutsideLayer(target)) {
+    lastOutsideFocus = target;
+  }
+});
+
+/** Records the return target when a dialog is opened from a closing menu item (spec 021 FR-012). */
+export function rememberReturnFocus(target: HTMLElement | null): void {
+  pendingOpener = target;
+  setTimeout(() => {
+    if (pendingOpener === target) {
+      pendingOpener = null;
+    }
+  }, 0);
+}
+
+function resolveOpener(): HTMLElement | null {
+  if (pendingOpener !== null) {
+    const recorded = pendingOpener;
+    pendingOpener = null;
+    return recorded;
+  }
+  const active = document.activeElement;
+  const isOutsideActive =
+    active instanceof HTMLElement && active !== document.body && isOutsideLayer(active);
+  return isOutsideActive ? active : lastOutsideFocus;
+}
+
+/** Remembers what opened a Radix dialog without a Trigger and restores focus on close (FR-012). */
 export function useReturnFocus() {
-  const [opener] = useState(() => document.activeElement);
+  const openerRef = useRef<HTMLElement | null>(null);
+  const isResolvedRef = useRef(false);
+  useLayoutEffect(() => {
+    if (isResolvedRef.current === false) {
+      isResolvedRef.current = true;
+      openerRef.current = resolveOpener();
+    }
+  }, []);
   return (closeEvent: Event) => {
-    const canReturn = opener instanceof HTMLElement && opener.isConnected;
-    if (canReturn) {
+    const opener = openerRef.current;
+    if (opener !== null && opener.isConnected) {
       closeEvent.preventDefault();
       opener.focus();
     }

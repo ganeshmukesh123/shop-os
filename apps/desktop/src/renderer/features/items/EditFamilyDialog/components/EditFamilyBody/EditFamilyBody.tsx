@@ -3,13 +3,13 @@ import { uiText } from "../../../../../shared/text/strings";
 import { FamilyAttributeValues } from "../FamilyAttributeValues";
 import { FamilyDetailsFields } from "../FamilyDetailsFields";
 import { FamilyItemsTable } from "../FamilyItemsTable";
-import type { IEditFamilyBodyProps } from "../../types";
+import type { IEditFamilyBodyProps } from "./types";
 
 /** The form once the family is read (its details, values, then items); a word until then. */
-export function EditFamilyBody({ detail, form, edit, lists }: IEditFamilyBodyProps) {
-  const isRead = detail !== null && form !== null;
-  if (isRead === false) {
-    return (
+export function EditFamilyBody({ edit, lists, hasLoadError }: IEditFamilyBodyProps) {
+  const { detail, form } = edit;
+  if (detail === null || form === null) {
+    return hasLoadError ? null : (
       <Text size="2" color="gray">
         {uiText.editFamily.loading}
       </Text>

@@ -7,19 +7,24 @@ import { ITEMS_SCREEN_TEST_IDS as TEST_IDS } from "../../constants";
 import type { IItemsScreenListProps } from "./types";
 
 /** The list, each item row's actions, each open family's grid, then the empty text (US2, US3). */
-export function ItemsScreenList(props: IItemsScreenListProps) {
-  const { list, handlersFor, openFamily } = props;
+export function ItemsScreenList({
+  list,
+  handlersFor,
+  openFamily,
+  onEditFamily,
+}: IItemsScreenListProps) {
+  const renderActions = (row: Parameters<typeof toListedItem>[0]) => {
+    const item = toListedItem(row);
+    return <ItemRowActions item={item} {...handlersFor(item)} />;
+  };
   return (
     <>
       <ItemList
         rows={list.rows}
-        renderActions={(row) => {
-          const item = toListedItem(row);
-          return <ItemRowActions item={item} {...handlersFor(item)} />;
-        }}
+        renderActions={renderActions}
         openFamilyId={openFamily.openFamilyId}
         onToggleFamily={openFamily.toggleFamily}
-        onEditFamily={props.onEditFamily}
+        onEditFamily={onEditFamily}
         renderGrid={(row) => (
           <FamilyGrid
             key={row.familyId}

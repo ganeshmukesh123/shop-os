@@ -93,27 +93,29 @@ export function ItemForm({ item, onClose, onDone }: IItemFormProps) {
                 {uiText.items.adjust}” to change stock.
               </Text>
             )}
-            <ItemFormMessages errors={errors} duplicateItems={duplicateItems} />
           </Flex>
         </DialogScrollBody>
-        <Flex gap="3" justify="end">
-          <Button
-            data-testid={TEST_IDS.cancelButton}
-            variant="soft"
-            color="gray"
-            size="3"
-            onClick={onClose}
-          >
-            {uiText.form.cancel}
-          </Button>
-          <Button
-            data-testid={TEST_IDS.saveButton}
-            size="3"
-            onClick={() => void save()}
-            loading={isBusy}
-          >
-            {uiText.form.save}
-          </Button>
+        <Flex direction="column" gap="3">
+          <ItemFormMessages errors={errors} duplicateItems={duplicateItems} />
+          <Flex gap="3" justify="end">
+            <Button
+              data-testid={TEST_IDS.cancelButton}
+              variant="soft"
+              color="gray"
+              size="3"
+              onClick={onClose}
+            >
+              {uiText.form.cancel}
+            </Button>
+            <Button
+              data-testid={TEST_IDS.saveButton}
+              size="3"
+              onClick={() => void save()}
+              loading={isBusy}
+            >
+              {uiText.form.save}
+            </Button>
+          </Flex>
         </Flex>
       </Dialog.Content>
     </Dialog.Root>

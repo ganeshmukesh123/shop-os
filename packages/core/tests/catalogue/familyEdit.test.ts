@@ -75,26 +75,48 @@ describe("diffFamilyEdit", () => {
     expect(diff.hsnChanges).toEqual([{ variantId: "apx2-4", hsnCode: "320890" }]);
   });
 
-  it("keeps only the family details that changed", () => {
-    const family = { ...SAVED.family, name: "Apex Ultima", spec: { finish: "Matt" } };
+  it("keeps only the family details that changed, trimming the name", () => {
+    const whitespaceOnly = { ...SAVED.family, name: "  Apex Exterior Emulsion " };
+    expect(diffFamilyEdit(SAVED, draftOf({ family: whitespaceOnly })).familyChanged).toBe(false);
+
+    const family = {
+      ...SAVED.family,
+      name: "  Apex Ultima ",
+      brandId: "brand-asian",
+      spec: { finish: "Matt" },
+    };
 
     const diff = diffFamilyEdit(SAVED, draftOf({ family }));
 
     expect(diff.familyChanged).toBe(true);
-    expect(diff.familyChanges).toEqual({ name: "Apex Ultima", spec: { finish: "Matt" } });
+    expect(diff.familyChanges).toEqual({
+      name: "Apex Ultima",
+      brandId: "brand-asian",
+      spec: { finish: "Matt" },
+    });
   });
 
-  it("refuses an item that is not in the family, naming its row", () => {
-    const items = [
+  it("refuses an item that is not in the family or listed twice, naming its row and field", () => {
+    const foreignItems = [
       ...SAVED.items,
       { variantId: "pipe-1", pricePaise: 1, hsnCode: null, isActive: true },
     ];
+    const refuseForeign = () => diffFamilyEdit(SAVED, draftOf({ items: foreignItems }));
+    expect(refuseForeign).toThrow(CoreError);
+    expect(refuseForeign).toThrow(
+      expect.objectContaining({
+        code: "NOT_FOUND",
+        details: { rowKey: "pipe-1", field: "variantId" },
+      }),
+    );
 
-    const refuse = () => diffFamilyEdit(SAVED, draftOf({ items }));
-
-    expect(refuse).toThrow(CoreError);
-    expect(refuse).toThrow(
-      expect.objectContaining({ code: "NOT_FOUND", details: { rowKey: "pipe-1" } }),
+    const duplicateItems = [...SAVED.items, { ...SAVED.items[0]!, pricePaise: 35_000 }];
+    const refuseDuplicate = () => diffFamilyEdit(SAVED, draftOf({ items: duplicateItems }));
+    expect(refuseDuplicate).toThrow(
+      expect.objectContaining({
+        code: "INVALID_FIELD",
+        details: { rowKey: "apx1-4", field: "variantId" },
+      }),
     );
   });
 });
