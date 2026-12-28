@@ -3,6 +3,7 @@ import { Flex } from "@radix-ui/themes";
 import type { ILikelyDuplicate, ItemTile } from "@shopos/core";
 import { useItemsView } from "../hooks/useItemsView";
 import { ItemListToolbar } from "./components/ItemListToolbar";
+import { ItemsKeyHints } from "./components/ItemsKeyHints";
 import { ItemsScreenHeader } from "./components/ItemsScreenHeader";
 import { ItemsScreenDialogs } from "./components/ItemsScreenDialogs";
 import { ItemsScreenList } from "./components/ItemsScreenList";
@@ -75,6 +76,7 @@ export function ItemsScreen() {
         listRef={state.listRef}
         onEditFamily={state.dialogs.openEditFamily}
       />
+      <ItemsKeyHints />
       <ItemsScreenDialogs dialogs={state.dialogs} onChanged={state.list.reload} />
     </Flex>
   );

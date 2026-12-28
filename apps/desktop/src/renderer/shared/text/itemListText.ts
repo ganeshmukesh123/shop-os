@@ -31,4 +31,18 @@ export const itemListText = {
   viewLabel: "Show items as",
   views: { byFamily: "By family", flat: "Flat list" },
   countUnknown: "–",
+  /** Beside "Needs correction" on its tile, so it reads as a warning without colour */
+  warningMark: "⚠",
+  keyHintsLabel: "Keys on this screen",
+  /** The key bar under the list (design board 2): only active bindings on this screen */
+  keyHints: [
+    { keys: ["/"], action: "search" },
+    { keys: ["↓"], action: "into list" },
+    { keys: ["↑", "↓", "←", "→"], action: "grid cells" },
+    { keys: ["Enter"], action: "edit cell" },
+    { keys: ["A"], action: "adjust cell" },
+    { keys: ["H"], action: "history" },
+    { keys: ["Esc"], action: "back to family" },
+    { keys: ["Ctrl+B"], action: "hide or show menu" },
+  ],
 };

@@ -20,6 +20,8 @@ export interface IItemActionsMenuProps extends Omit<IItemActionHandlers, "onAdju
   /** Set both to open the menu from outside, as the grid does on the context-menu key */
   isOpen?: boolean;
   onOpenChange?: (isOpen: boolean) => void;
+  /** No ⋯ button: the menu opens only from outside (a grid cell's menu key, Shift+F10 or right-click) */
+  isTriggerHidden?: boolean;
   /** Overrides where focus goes when the menu closes (a grid cell focuses itself, not ⋯) */
   onCloseAutoFocus?: (closeEvent: Event) => void;
   /** Element to return focus to after a dialog opened from this menu closes; defaults to ⋯ */

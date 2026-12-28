@@ -1,44 +1,45 @@
-import { Button, Flex, Text } from "@radix-ui/themes";
-import { formatPaiseNoSymbol } from "@shopos/core";
+import { Button, Flex } from "@radix-ui/themes";
 import { StatusBadge } from "../../../../../../../../../shared/components/StatusBadge/StatusBadge";
 import { ItemActionsMenu } from "../../../../../ItemActionsMenu";
 import { FAMILY_GRID_TEST_IDS as TEST_IDS } from "../../constants";
-import { cellLabel, cellStatuses, stockText } from "./cellWords";
+import { CellFace } from "./components/CellFace";
+import { cellLabel, cellStatuses } from "./cellWords";
 import type { IFamilyGridCellProps } from "./types";
 import { useCellKeys } from "./useCellKeys";
 
-/** One item of the family: Enter edits, A adjusts, H opens history; ⋯ offers all actions (FR-011). */
+/**
+ * One item of the family: "₹320.00" over "6 pcs", its status in words. Enter edits it, A adjusts
+ * its stock, H shows its history; the menu key, Shift+F10 or right-click opens other actions
+ * (FR-011). No ⋯ button in the cell (design board 2).
+ */
 export function FamilyGridCell(props: IFamilyGridCellProps) {
   const { cell, item, handlers } = props;
-  const { cellRef, runKey, menuProps } = useCellKeys(handlers);
-  const isBelowZero = cell.stockMilli < 0;
+  const { cellRef, runKey, openMenuOnRightClick, menuProps } = useCellKeys(handlers);
   return (
-    <Flex gap="1" align="center">
+    <Flex gap="1" align="center" justify="end" className="shopos-grid-cell-slot">
+      {cellStatuses(cell).map((status) => (
+        <StatusBadge key={status.word} role={status.role} label={status.word} />
+      ))}
       <Button
         ref={cellRef}
         data-testid={TEST_IDS.cellButton}
-        variant="soft"
-        color={cell.isActive ? undefined : "gray"}
+        variant="ghost"
+        color="gray"
+        highContrast
         size="2"
         data-row={props.row}
         data-column={props.column}
         data-variant-id={cell.variantId}
         autoFocus={props.isFocusedFirst}
         aria-label={cellLabel(cell, item, props.place)}
+        aria-haspopup="menu"
         onClick={handlers.onEdit}
         onKeyDown={runKey}
+        onContextMenu={openMenuOnRightClick}
       >
-        <Flex direction="column" align="start">
-          <Text size="2">{formatPaiseNoSymbol(cell.pricePaise)}</Text>
-          <Text size="1" color={isBelowZero ? "orange" : undefined}>
-            {stockText(cell, item)}
-          </Text>
-        </Flex>
+        <CellFace cell={cell} item={item} />
       </Button>
-      {cellStatuses(cell).map((status) => (
-        <StatusBadge key={status.word} role={status.role} label={status.word} />
-      ))}
-      <ItemActionsMenu {...handlers} {...menuProps} item={item} />
+      <ItemActionsMenu {...handlers} {...menuProps} item={item} isTriggerHidden />
     </Flex>
   );
 }

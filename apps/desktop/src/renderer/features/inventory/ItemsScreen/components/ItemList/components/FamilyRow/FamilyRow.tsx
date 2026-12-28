@@ -13,12 +13,12 @@ function FamilyRowSummaryCells({
   return (
     <>
       <Table.Cell justify="end">
-        <Text data-testid={TEST_IDS.priceText} size="2">
+        <Text data-testid={TEST_IDS.priceText} size="2" color="gray">
           {familyPriceText(row)}
         </Text>
       </Table.Cell>
       <Table.Cell justify="end">
-        <Text data-testid={TEST_IDS.stockText} size="2">
+        <Text data-testid={TEST_IDS.stockText} size="3" weight="bold">
           {familyStockText(row)}
         </Text>
       </Table.Cell>
@@ -46,7 +46,7 @@ export function FamilyRow({ row, isOpen, onToggle, onEditFamily, children }: IFa
   const nameProps = { row, isOpen, gridId, onToggle, toggleRef };
   return (
     <>
-      <Table.Row data-testid={TEST_IDS.row}>
+      <Table.Row data-testid={TEST_IDS.row} className="shopos-family-row">
         <Table.RowHeaderCell>
           <FamilyRowName {...nameProps} />
         </Table.RowHeaderCell>

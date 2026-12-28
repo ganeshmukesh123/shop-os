@@ -107,35 +107,51 @@ describe("FamilyGrid (spec 021 US3)", () => {
     expect(document.activeElement).toBe(screen.getByRole("button", { name: /^APX2 4 L/ }));
   });
 
-  it("runs cell actions from keys (A, Enter, H, ignoring modifiers) and Adjust stock by mouse", async () => {
+  it("runs cell actions from keys (A, Enter, H, ignoring modifiers) and Adjust stock by right-click", async () => {
     const { handlers, handlersFor } = renderGrid();
-    await findCell(/^APX1 1 L/);
+    const firstCell = await findCell(/^APX1 1 L/);
     await userEvent.keyboard("{Control>}a{/Control}{ArrowDown}a{Enter}H");
     expect(handlersFor).toHaveBeenCalledWith(APX2_1L);
     expect(handlers.onAdjust).toHaveBeenCalledOnce();
     expect(handlers.onEdit).toHaveBeenCalledOnce();
     expect(handlers.onHistory).toHaveBeenCalledOnce();
-    await userEvent.click(screen.getAllByTestId(ITEM_ACTIONS_MENU_TEST_IDS.moreButton)[0]!);
+    await userEvent.pointer({ keys: "[MouseRight]", target: firstCell });
     await userEvent.click(await screen.findByRole("menuitem", { name: "Adjust stock" }));
     expect(handlers.onAdjust).toHaveBeenCalledTimes(2);
   });
 
-  it("returns focus to the cell after menu key → Esc and after '⋯ → History → Esc'", async () => {
+  it("opens cell menu via ContextMenu, Shift+F10, or right-click with no ⋯ and restores focus", async () => {
     installFakeShopos({ "families.grid": () => GRID, "items.history": () => ({ events: [] }) });
     renderWithTheme(<GridHarness />);
     const firstCell = await findCell(/^APX1 1 L/);
     const findHistory = () =>
       screen.findByTestIdWithText(ITEM_ACTIONS_MENU_TEST_IDS.menuItem, "History");
+    expect(screen.queryAllByTestId(ITEM_ACTIONS_MENU_TEST_IDS.moreButton)).toHaveLength(0);
+    expect(firstCell.getAttribute("aria-haspopup")).toBe("menu");
     await userEvent.keyboard("{ContextMenu}");
+    expect(screen.getByRole("menu", { name: "More actions for Apex APX1 1 L" })).toBeTruthy();
+    await userEvent.keyboard("{ArrowDown}{Escape}");
+    expect(document.activeElement).toBe(firstCell);
+    await userEvent.keyboard("{Shift>}{F10}{/Shift}");
     await findHistory();
     await userEvent.keyboard("{Escape}{ArrowDown}");
     expect(document.activeElement).toBe(screen.getByRole("button", { name: /^APX2 1 L/ }));
     firstCell.focus();
-    await userEvent.keyboard("{ContextMenu}");
+    await userEvent.pointer({ keys: "[MouseRight]", target: firstCell });
     await userEvent.click(await findHistory());
     await screen.findByRole("dialog");
     await userEvent.keyboard("{Escape}");
     await vi.waitFor(() => expect(document.activeElement).toBe(firstCell));
+  });
+
+  it("names the side attribute in the corner and says how the keys work", async () => {
+    renderGrid();
+    await findCell(/^APX1 1 L/);
+
+    expect(screen.getByTestId(TEST_IDS.cornerHeader).textContent).toBe("Base paint");
+    expect(screen.getByTestId(TEST_IDS.hintText).textContent).toBe(
+      "Each cell is one item. Arrow keys move, A adjusts stock, Enter edits, the menu key or a right-click for the rest.",
+    );
   });
 
   it("shows a tab for each value of a third attribute, and the first tab when the chosen one goes", async () => {

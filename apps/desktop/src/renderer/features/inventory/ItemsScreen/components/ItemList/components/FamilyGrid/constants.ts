@@ -5,6 +5,8 @@ export const FAMILY_GRID_TEST_IDS = {
   noItemText: "family-grid-no-item-text",
   rowHeader: "family-grid-row-header",
   columnHeader: "family-grid-column-header",
+  cornerHeader: "family-grid-corner-header",
+  hintText: "family-grid-hint-text",
   errorMessage: "family-grid-error-message",
 } as const;
 

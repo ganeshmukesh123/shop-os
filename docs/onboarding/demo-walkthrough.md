@@ -128,7 +128,7 @@ try **Print**, **Save PDF** and **New bill**.
 | Flat list        | **Flat list** next to the search; restart the app   | one row per item; still Flat list           |
 | Edit family      | **Edit family** on Apex: a price, untick one, `10 L` | footer counts it; **Save changes**; grid shows 10 L |
 | Discard question | in Edit family change a price, press **Esc**        | asks "Discard your changes to …?"           |
-| Add variants     | **⋯** → **Add variants** on a PVC Pipe cell         | add a new size                              |
+| Add variants     | right-click a PVC Pipe cell → **Add variants**      | add a new size                              |
 | New family       | **More** → **New family**                           | axes, preview, opening stock                |
 | Data issues      | **More** → **Data issues**                          | one open "Shared barcode"                   |
 | Merge            | **⋯** → **Merge** on `Anchor switch 6 A`, keep 6A   | stock moves to the item you keep            |

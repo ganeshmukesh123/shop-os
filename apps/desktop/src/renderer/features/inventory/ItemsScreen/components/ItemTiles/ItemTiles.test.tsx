@@ -14,7 +14,7 @@ function renderTiles(chosenTile: ItemTile = "allActive", counts: typeof COUNTS |
 }
 
 const tile = (label: string) =>
-  screen.getByTestIdWithText(ITEM_TILES_TEST_IDS.tileButton, new RegExp(`^${label}`));
+  screen.getByTestIdWithText(ITEM_TILES_TEST_IDS.tileButton, new RegExp(`^(⚠ )?${label}`));
 
 describe("ItemTiles (spec 021 US1, FR-001, FR-002)", () => {
   it("shows the four tiles in order, each with its count", () => {
@@ -24,16 +24,16 @@ describe("ItemTiles (spec 021 US1, FR-001, FR-002)", () => {
       screen
         .getAllByTestId(ITEM_TILES_TEST_IDS.tileButton)
         .map((tileButton) => tileButton.textContent),
-    ).toEqual(["All active items214", "Needs correction3", "Families18", "Inactive0"]);
+    ).toEqual(["All active items214", "⚠ Needs correction3", "Families18", "Inactive0"]);
   });
 
   it("marks only the chosen tile as pressed, by state and by shape", () => {
     renderTiles("needsCorrection");
 
     expect(tile("Needs correction").getAttribute("aria-pressed")).toBe("true");
-    expect(tile("Needs correction").className).toContain("rt-variant-solid");
+    expect(tile("Needs correction").className).toContain("shopos-item-tile-chosen");
     expect(tile("All active items").getAttribute("aria-pressed")).toBe("false");
-    expect(tile("All active items").className).toContain("rt-variant-surface");
+    expect(tile("All active items").className).not.toContain("shopos-item-tile-chosen");
   });
 
   it("chooses a tile by click, and by Enter on the keyboard", async () => {

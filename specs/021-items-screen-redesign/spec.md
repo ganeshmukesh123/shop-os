@@ -99,7 +99,7 @@ In the "By family" view a family is one row with its name, its shape ("3 base pa
 
 1. **Given** Apex Exterior Emulsion with 3 base paints × 2 sizes, prices ₹320 to ₹1,420 and 30 pcs in all, **When** "By family" is chosen, **Then** it is one closed row reading "Apex Exterior Emulsion", "Family · 3 base paints × 2 sizes · 6 items", "320.00 – 1,420.00" and "30 pcs".
 2. **Given** that row, **When** the owner opens it (click or Enter), **Then** a grid shows APX1, APX2, APX99 down the side and 1 L, 4 L across, each cell with its price and stock, and closing it folds it back.
-3. **Given** the grid has the focus on APX2 1 L, **When** the owner presses → then A, **Then** the focus moves to APX2 4 L and Adjust stock opens for "APX2 4 L"; Enter opens its edit form; H opens its history; ⋯ (or the menu key) opens its other actions.
+3. **Given** the grid has the focus on APX2 1 L, **When** the owner presses → then A, **Then** the focus moves to APX2 4 L and Adjust stock opens for "APX2 4 L"; Enter opens its edit form; H opens its history; the menu key or a right-click opens its other actions (the cell has no ⋯ button, design board 2).
 4. **Given** "Flat list" is chosen, **When** the list shows, **Then** every item is its own two-line row as in User Story 2, families included.
 5. **Given** a family with one attribute (Apex Pastel, 2 sizes), **When** it is opened, **Then** the grid has one row.
 
@@ -159,7 +159,7 @@ From a family's row the owner opens "Edit family" and, in one form, renames it, 
 - **FR-008**: The screen MUST offer two views, "By family" and "Flat list"; "By family" is the default. The choice MUST be remembered on this computer.
 - **FR-009**: In "By family", each family with two or more items MUST be one row showing its name, its attributes and item count ("3 base paints × 2 sizes · 6 items"), its lowest to highest price and its total stock, counting only the items in the chosen tile. A family with one item MUST show as an ordinary item row.
 - **FR-010**: Opening a family row MUST show its items as a grid with one attribute down the side and one across the top (extra attributes as tabs), each cell showing that item's price and stock, laid out as the bill's variant grid lays it out (FR-BIL-002).
-- **FR-011**: In the grid the arrow keys MUST move between cells with an item, and on the chosen cell: A MUST open Adjust stock, Enter MUST open the item's edit form, H MUST open its history, and the ⋯ menu MUST offer the rest of its actions (FR-BIL-003). Every cell action MUST also be reachable by mouse.
+- **FR-011**: In the grid the arrow keys MUST move between cells with an item, and on the chosen cell: A MUST open Adjust stock, Enter MUST open the item's edit form, H MUST open its history, and the item's menu (menu key or right-click; no ⋯ button in the cell) MUST offer the rest of its actions (FR-BIL-003). Every cell action MUST also be reachable by mouse.
 - **FR-012**: Opening and folding a family MUST NOT move the keyboard focus out of the list or lose the search text; the open families MUST stay open after an action on one of their items.
 
 **Edit family (US4)**
