@@ -29,18 +29,20 @@ function useFocusCell(grid: IFamilyGrid | null, focusVariantId: string | null, f
   return containerRef;
 }
 
+const GridErrorBanner = ({ error }: { error: string | null }) =>
+  error ? (
+    <StatusMessage testId={TEST_IDS.errorMessage} role="danger" label={uiText.status.error}>
+      {error}
+    </StatusMessage>
+  ) : null;
+
 /** A family's items under its row on Items (spec 021 US3); a third attribute gives tabs. */
 export function FamilyGrid(props: IFamilyGridProps) {
   const { grid, error } = useFamilyGrid(props.familyId, props.refreshKey);
   const containerRef = useFocusCell(grid, props.focusVariantId, props.focusSeq);
-  const errorBanner = error && (
-    <StatusMessage testId={TEST_IDS.errorMessage} role="danger" label={uiText.status.error}>
-      {error}
-    </StatusMessage>
-  );
   if (grid === null || grid.tabs.length === 0) {
     const placeholder = grid ? uiText.familyRow.noItemsLeft : `${uiText.common.loading}…`;
-    return errorBanner || <Text size="2">{placeholder}</Text>;
+    return error ? <GridErrorBanner error={error} /> : <Text size="2">{placeholder}</Text>;
   }
   const itemById = new Map<string, IItem>(grid.items.map((item) => [item.id, item]));
   const firstFocusId = resolveFirstFocusId(grid, props.focusVariantId);
@@ -53,19 +55,19 @@ export function FamilyGrid(props: IFamilyGridProps) {
       handlersFor={props.handlersFor}
     />
   );
-  const hasTabs = grid.tabs.length > 1;
-  const content = hasTabs ? (
-    <FamilyGridTabs
-      tabs={grid.tabs}
-      firstTabIndex={tabIndexOf(grid, firstFocusId)}
-      renderTable={renderTable}
-    />
-  ) : (
-    renderTable(0)
-  );
+  const content =
+    grid.tabs.length > 1 ? (
+      <FamilyGridTabs
+        tabs={grid.tabs}
+        firstTabIndex={tabIndexOf(grid, firstFocusId)}
+        renderTable={renderTable}
+      />
+    ) : (
+      renderTable(0)
+    );
   return (
     <Flex ref={containerRef} direction="column" gap="2" className="shopos-family-grid-wrap">
-      {errorBanner}
+      <GridErrorBanner error={error} />
       {content}
       <FamilyGridHint />
     </Flex>

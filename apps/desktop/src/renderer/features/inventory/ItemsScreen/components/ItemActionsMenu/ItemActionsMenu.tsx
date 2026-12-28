@@ -12,7 +12,7 @@ const stopEscapeBubble = (keyEvent: KeyboardEvent) => {
 
 function renderMenuTrigger(
   isHidden: boolean | undefined,
-  triggerRef: RefObject<HTMLButtonElement | null>,
+  triggerRef: RefObject<HTMLButtonElement>,
   label: string,
 ) {
   if (isHidden) {
@@ -73,6 +73,7 @@ export function ItemActionsMenu(props: IItemActionsMenuProps) {
       <DropdownMenu.Content
         align="end"
         aria-label={props.isTriggerHidden ? moreActionsLabel : undefined}
+        aria-labelledby={props.isTriggerHidden ? "" : undefined}
         onCloseAutoFocus={props.onCloseAutoFocus}
         onKeyDown={stopEscapeBubble}
       >
