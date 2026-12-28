@@ -6,7 +6,7 @@ import type { IItemsScreenDialogsProps } from "./types";
 
 /** The Items screen's dialogs: the item form, adjust stock, the row dialogs and Edit family. */
 export function ItemsScreenDialogs({ dialogs, onChanged }: IItemsScreenDialogsProps) {
-  const { form, adjusting, rowDialog, editingFamilyId } = dialogs;
+  const { form, adjusting, rowDialog, editingFamily } = dialogs;
   const closeThenReload = (close: () => void) => () => {
     close();
     onChanged();
@@ -34,11 +34,11 @@ export function ItemsScreenDialogs({ dialogs, onChanged }: IItemsScreenDialogsPr
           onDone={closeThenReload(dialogs.closeAdjust)}
         />
       )}
-      {editingFamilyId !== null && (
+      {editingFamily !== null && (
         <EditFamilyDialog
-          familyId={editingFamilyId}
-          onClose={dialogs.closeEditFamily}
-          onSaved={closeThenReload(dialogs.closeEditFamily)}
+          familyId={editingFamily.familyId}
+          onClose={() => dialogs.closeEditFamily()}
+          onSaved={closeThenReload(() => dialogs.closeEditFamily(editingFamily))}
         />
       )}
     </>

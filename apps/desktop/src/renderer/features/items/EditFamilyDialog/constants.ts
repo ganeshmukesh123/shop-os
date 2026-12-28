@@ -12,3 +12,6 @@ export const EDIT_FAMILY_DIALOG_TEST_IDS = {
 
 /** Wide enough for the items table's five columns. */
 export const DIALOG_MAX_WIDTH = "960px";
+
+/** Compact width for the discard-changes confirmation alert. */
+export const DISCARD_DIALOG_MAX_WIDTH = "440px";

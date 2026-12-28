@@ -38,8 +38,7 @@
   padding-block: var(--space-1);
 }
 
-/* Spec 021 FR-006: two-line rows, dense enough for 12 rows at 1366 x 768 (research O1) */
-/* Items list rows: room above and below each row, as the design's final board (spec 021). */
+/* Items list rows: roomier padding per the final design (spec 021, SC-002 amended: ~8 rows at 1366 x 768). */
 .shopos-item-list {
   --table-cell-padding: var(--space-3) var(--space-4);
   --table-cell-min-height: 0;
@@ -136,10 +135,15 @@
   background-color: var(--gray-a2);
 }
 
+.shopos-family-grid-wrap {
+  margin-inline-start: var(--space-6);
+  min-width: 0;
+}
+
 .shopos-family-grid {
   --table-cell-padding: var(--space-2) var(--space-4);
   width: fit-content;
-  margin-inline-start: var(--space-6);
+  max-width: 100%;
 }
 
 /* A zero-size anchor for a menu opened by the menu key or a right-click (grid cells). */
