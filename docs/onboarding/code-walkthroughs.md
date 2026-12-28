@@ -259,16 +259,16 @@ US2).
 ```
 ItemTiles --choose--> chosenTile --+
 search box ---------> query -------+--> useItemRows --> items.listRows
-                                                   +--> useItemCounts --> items.counts
-items.listRows {tile:"inactive", view:"flat", limit:200, offset:0}
+view switch --------> view --------+--> useItemCounts --> items.counts
+items.listRows {tile:"inactive", view:"byFamily", limit:200, offset:0}
   -> { rows:[Tube Light 40W], total:1 }    the "Inactive 1" tile agrees
 ```
 
 | # | Tag | Code | What happens |
 |---|---|---|---|
-| 1 | UI | `ui/features/inventory/ItemsScreen/ItemsScreen.tsx` | A composition: `chosenTile` (starts at "All active items") and `query` in state → `useItemsList({ tile, query })` (`ItemsScreen/hooks/useItemsList`), which joins `useItemRows` and `useItemCounts` |
+| 1 | UI | `ui/features/inventory/ItemsScreen/ItemsScreen.tsx` | A composition: `chosenTile` (starts at "All active items"), `query`, and `view` (`useItemsView`, `"byFamily"` or `"flat"`) → `useItemsList({ tile, query, view })` (`ItemsScreen/hooks/useItemsList`), which joins `useItemRows` and `useItemCounts` |
 | 2 | UI | `ItemsScreen/components/ItemTiles/ItemTiles.tsx` | Four tile buttons with their counts; the chosen one is `solid` and `aria-pressed="true"`; a count shows "–" until it loads |
-| 3 | UI | `inventory/hooks/useItemRows/useItemRows.ts` | Effect on tile, query or `tick`: IPC `items.listRows {tile, view:"flat", query, limit:200, offset:0}` |
+| 3 | UI | `inventory/hooks/useItemRows/useItemRows.ts` | Effect on tile, view, query or `tick`: IPC `items.listRows {tile, view, query, limit:200, offset:0}` |
 | 4 | IPC | `main/ipc/itemListHandlers.ts:11` | Zod `itemsListRowsInput` (tile and view from fixed lists, query ≤80, limit 1..500) |
 | 5 | SVC | `main/services/itemList/ItemListService.ts` `listRows` | No query: repository `listItemRows`. With a query, `matchingIdsInTile`: `SearchService.searchVariants(query)` (the bill's index and ranking: names, item codes, search names, typos; one row per matching item, each ranked by its own sales, core `rankPreparedVariantMatches`) kept if in `listTileIds(tile)`, then `findIdsContaining(query, tile)`; the page of ids → `listItemRowsByIds`; `total` is the count of ids |
 | 6 | REPO | `main/repositories/ItemListRepository/ItemListRepository.ts` | `listItemRows`: `WHERE` from `tileCondition` (research D10; merged-away items are in no tile), A to Z, `count(*)` for `total`. `findIdsContaining`: name, item code or a search name `LIKE %term%` with `%`/`_` escaped, `COLLATE NOCASE`, A to Z. `listItemRowsByIds`: one page's rows, in the order given |
@@ -286,10 +286,10 @@ lists only the putty items below zero.
 The Items search and the **bill** search (W28) use the same in-memory index,
 so a word that finds an item on a bill finds it here. The Items list then
 adds items whose name, code or search name merely contains the text ("mm"
-finds "PVC Pipe 12mm"). They differ in what they show: the bill folds a
-family into one row ranked by the family's sales, the Items list shows each
-item ranked by its own (until spec 021 PR 3 adds family rows). Inactive
-items are not in the index, so "Inactive" uses the contains step only.
+finds "PVC Pipe 12mm"). In **By family** view, families of 2 or more items
+fold into one `FamilyRow` (clicking it expands `FamilyGrid` underneath); in
+**Flat list** view, each item appears as its own row ranked by its own sales.
+Inactive items are not in the index, so "Inactive" uses the contains step only.
 
 The header also holds the 002 buttons (`ItemsScreen/components/ItemsScreenHeader/ItemsScreenHeader.tsx:14-24`): Import
 (W38, W39), Labels (W40), Data issues (W42), Merge log (W34), New family
@@ -297,14 +297,14 @@ The header also holds the 002 buttons (`ItemsScreen/components/ItemsScreenHeader
 
 | Case | What happens | User sees |
 |---|---|---|
-| Typing fast | One request per keystroke; older answers ignored by the `live` flag | only the latest results |
-| No items at all | `items.length === 0`, no filter | "No items yet. Add your first item." |
+| Typing fast | One request per keystroke; older answers ignored by the `isCurrent` flag | only the latest results |
+| No items at all | `rows.length === 0`, no filter | "No items yet. Add your first item." |
 | No match | same, with a query or filter | "No items match." |
 | More than 200 matches | only the first 200 rows; `total` is the true count | "350 items", 200 rows |
 | Typed `%` or `_` | escaped, matched literally | items containing `%` |
 | A search matching 40,000 items | ids only in memory; one page of rows read | "40,000 items", 200 rows |
 | Search with another tile chosen | the index's matches, kept only if in the tile | "putty" + Needs correction: 1 row |
-| Request fails | `useItems` has `.finally` but no `.catch`: the rejection is unhandled and the old list stays | old list, no message (known gap) |
+| Request fails | `useItemRows` catches it and empties the rows (`useItemCounts` sets `null`); no error banner yet | the empty text, no message (known gap; tracked follow-up to surface read-hook errors via `StatusMessage` instead of showing the empty-shop state) |
 
 ---
 

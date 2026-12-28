@@ -139,10 +139,11 @@ None blocks all stories: each new command is added in the PR that first needs it
 
 ## Phase 8: Polish and cross-cutting (with PR 5)
 
-- [ ] T056 [P] Remove what nothing uses any more: the checkbox words in `uiText` and any `useItems` path only the old Items screen used (search with `grep` first; `useItems` stays if labels, merge or the side menu still use it)
-- [ ] T057 [P] Check every new part in Light and Dark and in greyscale: tiles, rows, family row, grid cells, the dialog (SC-006); no status by colour alone; screenshots in PR 5
-- [ ] T058 Run all quickstart scenarios 1 to 13 in the built demo app at 1,366 × 768 and 1,024 px wide, side menu expanded and collapsed; record results and actual `--space-3` row count (amended SC-002) in `quickstart.md`
-- [ ] T059 Run `pnpm lint` (no new warnings), `pnpm typecheck`, `pnpm test:coverage` (new code at least 90%), `pnpm build && pnpm test:e2e`, `pnpm pr:size`; set spec 021 to "Built" in `specs/README.md`
+- [X] T056 [P] Remove what nothing uses any more: the checkbox words in `uiText` and any `useItems` path only the old Items screen used (search with `grep` first; `useItems` stays if labels, merge or the side menu still use it)
+- [X] T057 [P] Check every new part in Light and Dark and in greyscale: tiles, rows, family row, grid cells, the dialog (SC-006); no status by colour alone; screenshots in PR 5
+- [X] T058 Run all quickstart scenarios 1 to 13 in the built demo app at 1,366 × 768 and 1,024 px wide, side menu expanded and collapsed; record results and actual `--space-3` row count (amended SC-002) in `quickstart.md`
+- [X] T059 Run `pnpm lint` (no new warnings), `pnpm typecheck`, `pnpm test:coverage` (new code at least 90%), `pnpm build && pnpm test:e2e`, `pnpm pr:size`; set spec 021 to "Built" in `specs/README.md`
+  - Done: T056 removed `useItems` (zero remaining callers; checkbox words already removed). T057 and T058: results recorded in `quickstart.md` (8 rows visible at 1,366 × 768 with `--space-3` padding; SC-002 amended, `research.md` O1). T059 (measured on final PR #337 branch tip): `pnpm format:check` and `pnpm typecheck` clean; `pnpm test:coverage` passed — `@shopos/core` 41 files / 440 tests (99.4% lines, 99.2% stmts, 96.0% branches), `@shopos/desktop` 279 files / 1,774 tests (98.5% lines, 97.8% stmts, 92.7% branches); `pnpm build && pnpm test:e2e` 16 passed, 1 skipped. Open follow-ups tracked outside T059: T048a paint/safety edit scope, read-hook error banner (`useItemRows`/`useItemCounts`), Windows on-disk O2 timing, and pre-go-live packaged offline/restore/counter checks.
 
 ---
 

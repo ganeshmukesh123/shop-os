@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-06
 
-**Status**: Draft
+**Status**: Built
 
 **Input**: User description: "Items screen redesign, design G step 4: the Items table changes that spec 019 left out of scope: summary tiles above the table, two-line item rows, the base paint × size grid for families, and the Edit family form."
 
@@ -192,8 +192,8 @@ No new kind of shop record is added; prices, items and stock movements are writt
 
 ### Measurable Outcomes
 
-- **SC-001**: From opening Items, the owner reaches the list of items needing a correction in 1 click or 2 keystrokes, against 1 checkbox today, and sees the count without choosing anything.
-- **SC-002**: ~~With the demo shop on a 1,366 × 768 screen and the side menu expanded, at least 25% more items or families are visible without scrolling than today.~~ Amended (owner, 2026-12-07): roomier `--space-3` row padding chosen over 12-row density (~8 rows visible at 1,366 × 768; families fold into 1 row each, keeping full-catalogue scan compact; see `research.md` O1).
+- **SC-001**: From opening Items, the owner reaches the list of items needing a correction in 1 click (against 1 checkbox today; keyboard tile shortcut deferred with Items shortcuts, owner 2026-12-07), and sees the count without choosing anything.
+- **SC-002**: ~~With the demo shop on a 1,366 × 768 screen and the side menu expanded, at least 25% more items or families are visible without scrolling than today.~~ Amended (owner, 2026-12-07): roomier `--space-3` row padding chosen over 12-row density. Rows are 62 px and 8 items or families are visible on 1,366 × 768 (9 before; 12 with the 44 px rows of PR 2; families fold into 1 row each, keeping full-catalogue scan compact; see `research.md` O1).
 - **SC-003**: The owner changes the price of 3 items in one paint family and adds one new size to it in under 2 minutes, with one Save, against one dialog per item today.
 - **SC-004**: ~~Starting in the search box, the owner adjusts the stock of APX2 4 L in no more than 6 keystrokes after typing "apex".~~ Deferred (owner, 2026-12-07: no Items shortcuts for now; keys come back with their own spec).
 - **SC-005**: After any Edit family save, every bill saved before it shows the same lines, prices and totals as before (checked on the demo shop's saved bills), and every stock total equals the sum of its movements.
