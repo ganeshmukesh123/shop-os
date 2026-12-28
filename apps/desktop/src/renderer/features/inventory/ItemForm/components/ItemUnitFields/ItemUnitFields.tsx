@@ -1,12 +1,17 @@
 import { Box, Checkbox, Flex, Select, Text, TextField } from "@radix-ui/themes";
 import { UNITS } from "@shopos/core";
+import { invalidFieldProps } from "../../../../../shared/forms/invalidFieldProps";
 import { uiText } from "../../../../../shared/text/strings";
 import { CUSTOM_UNIT_OPTION } from "../../constants";
 import type { IItemUnitFieldsProps } from "./types";
 import { ITEM_UNIT_FIELDS_TEST_IDS as TEST_IDS } from "./constants";
 
 /** The unit list, the custom unit name, and whether decimal quantities are allowed. */
-export function ItemUnitFields({ fields }: IItemUnitFieldsProps) {
+export function ItemUnitFields({
+  fields,
+  isUnitInvalid = false,
+  errorId = "",
+}: IItemUnitFieldsProps) {
   const isCustomUnit = fields.unitChoice === CUSTOM_UNIT_OPTION;
   return (
     <>
@@ -21,6 +26,7 @@ export function ItemUnitFields({ fields }: IItemUnitFieldsProps) {
                 data-testid={TEST_IDS.unitSelect}
                 className="shopos-full-width"
                 aria-label={uiText.form.unit}
+                {...invalidFieldProps(isUnitInvalid && !isCustomUnit, errorId)}
               />
               <Select.Content>
                 {UNITS.map((unitOption) => (
@@ -51,6 +57,7 @@ export function ItemUnitFields({ fields }: IItemUnitFieldsProps) {
                 maxLength={20}
                 value={fields.customUnit}
                 placeholder={uiText.placeholders.item.customUnit}
+                {...invalidFieldProps(isUnitInvalid, errorId)}
                 onChange={(changeEvent) => fields.setCustomUnit(changeEvent.target.value)}
               />
             </label>

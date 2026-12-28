@@ -1,2 +1,2 @@
 export { validateItemForm } from "./validateItemForm";
-export type { IItemFormValidation, IItemFormValues } from "./types";
+export type { IItemFormValidation, IItemFormValues, ItemFormField } from "./types";

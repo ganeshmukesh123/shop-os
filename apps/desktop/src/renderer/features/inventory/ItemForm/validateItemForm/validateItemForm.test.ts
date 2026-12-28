@@ -15,7 +15,12 @@ const validate = (overrides: Partial<IItemFormValues>) =>
 
 describe("validateItemForm: a form that can be saved", () => {
   it("reads the price in paise and the opening stock in thousandths", () => {
-    expect(validate({})).toEqual({ errors: [], pricePaise: 12000, openingQtyMilli: 10000 });
+    expect(validate({})).toEqual({
+      errors: [],
+      invalidFields: [],
+      pricePaise: 12000,
+      openingQtyMilli: 10000,
+    });
   });
 
   it("reads a price with paise", () => {
@@ -25,6 +30,7 @@ describe("validateItemForm: a form that can be saved", () => {
   it("takes an empty opening quantity as zero", () => {
     expect(validate({ openingText: "  " })).toEqual({
       errors: [],
+      invalidFields: [],
       pricePaise: 12000,
       openingQtyMilli: 0,
     });
@@ -33,6 +39,7 @@ describe("validateItemForm: a form that can be saved", () => {
   it("accepts a fraction for a unit that allows decimals", () => {
     expect(validate({ unit: "metre", allowsDecimal: true, openingText: "2.5" })).toEqual({
       errors: [],
+      invalidFields: [],
       pricePaise: 12000,
       openingQtyMilli: 2500,
     });
@@ -88,8 +95,27 @@ describe("validateItemForm: editing an item", () => {
   it("ignores the opening quantity, which an edit never sends", () => {
     expect(validate({ isEditing: true, openingText: "2.5" })).toEqual({
       errors: [],
+      invalidFields: [],
       pricePaise: 12000,
       openingQtyMilli: 0,
     });
+  });
+});
+
+describe("validateItemForm: which fields are wrong (issue 269)", () => {
+  it.each([
+    ["a blank name", { name: "   " }, ["name"]],
+    ["no unit", { unit: "" }, ["unit"]],
+    ["a unit that is too long", { unit: "x".repeat(21), allowsDecimal: true }, ["unit"]],
+    ["a price that is not rupees", { priceText: "abc" }, ["price"]],
+    ["an opening quantity that is not a number", { openingText: "ten" }, ["opening"]],
+    ["a fraction for a whole-number unit", { openingText: "2.5" }, ["opening"]],
+    [
+      "everything at once, in the order the fields appear",
+      { name: "", unit: "", priceText: "", openingText: "x" },
+      ["name", "unit", "price", "opening"],
+    ],
+  ])("names the field for %s", (_problem, overrides, expectedFields) => {
+    expect(validate(overrides).invalidFields).toEqual(expectedFields);
   });
 });
