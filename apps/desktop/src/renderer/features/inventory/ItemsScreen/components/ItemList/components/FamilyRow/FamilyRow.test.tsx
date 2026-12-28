@@ -31,16 +31,17 @@ function renderRow(
   children: ReactNode = <span>the grid</span>,
 ) {
   const onToggle = vi.fn();
+  const onEditFamily = vi.fn();
   renderWithTheme(
     <Table.Root>
       <Table.Body>
-        <FamilyRow row={row} isOpen={isOpen} onToggle={onToggle}>
+        <FamilyRow row={row} isOpen={isOpen} onToggle={onToggle} onEditFamily={onEditFamily}>
           {children}
         </FamilyRow>
       </Table.Body>
     </Table.Root>,
   );
-  return { onToggle };
+  return { onToggle, onEditFamily };
 }
 
 const textOf = (testId: string) => screen.getByTestId(testId).textContent;
@@ -66,6 +67,7 @@ describe("FamilyRow (spec 021 US3)", () => {
             row={{ ...APEX, needsCorrectionCount: 1, stockMilli: null, unit: null }}
             isOpen={false}
             onToggle={vi.fn()}
+            onEditFamily={vi.fn()}
           >
             <span>the grid</span>
           </FamilyRow>
@@ -156,11 +158,11 @@ describe("FamilyRow (spec 021 US3)", () => {
     expect(document.activeElement).not.toBe(screen.getByTestId(FAMILY_ROW_TEST_IDS.toggleButton));
   });
 
-  it("offers Edit family, not yet usable (PR 5)", () => {
-    renderRow(APEX);
+  it("opens Edit family for its family (spec 021 T052)", async () => {
+    const { onEditFamily } = renderRow(APEX);
 
-    expect(screen.getByTestId(FAMILY_ROW_TEST_IDS.editFamilyButton).hasAttribute("disabled")).toBe(
-      true,
-    );
+    await userEvent.click(screen.getByTestId(FAMILY_ROW_TEST_IDS.editFamilyButton));
+
+    expect(onEditFamily).toHaveBeenCalled();
   });
 });

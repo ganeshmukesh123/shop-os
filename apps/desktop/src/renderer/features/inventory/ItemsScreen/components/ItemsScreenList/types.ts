@@ -4,6 +4,7 @@ import type { IItemActionHandlers } from "../ItemActionsMenu";
 
 export interface IItemsScreenListState {
   rows: readonly IItemListRow[];
+  /** Changes after each save, so an open grid reads its items again */
   refreshKey: number;
   isEmpty: boolean;
   emptyText: string;
@@ -19,4 +20,5 @@ export interface IItemsScreenListProps {
   handlersFor: (item: IItem) => IItemActionHandlers;
   openFamily: IOpenFamilyState;
   listRef: Ref<HTMLDivElement>;
+  onEditFamily: (familyId: string) => void;
 }

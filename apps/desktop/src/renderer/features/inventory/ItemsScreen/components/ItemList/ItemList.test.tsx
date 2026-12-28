@@ -32,7 +32,12 @@ const APEX: IItemListFamilyRow = {
   needsCorrectionCount: 0,
   matchedVariantId: null,
 };
-const NO_FAM = { openFamilyId: null, onToggleFamily: () => undefined, renderGrid: () => null };
+const NO_FAM = {
+  openFamilyId: null,
+  onToggleFamily: () => undefined,
+  onEditFamily: () => undefined,
+  renderGrid: () => null,
+};
 
 describe("ItemList (spec 021 US2)", () => {
   it("has the columns Item, Price (₹) and Stock, without Unit or Status", () => {
@@ -63,6 +68,7 @@ describe("ItemList (spec 021 US2)", () => {
 
   it("draws a family as one row, and renders its grid only while open (US3)", async () => {
     const onToggle = vi.fn();
+    const onEditFamily = vi.fn();
     const grid = vi.fn((fam: IItemListFamilyRow) => <span>{`grid of ${fam.name}`}</span>);
     const closed = (
       <ItemList rows={[APEX]} renderActions={() => null} {...NO_FAM} renderGrid={grid} />
@@ -75,13 +81,16 @@ describe("ItemList (spec 021 US2)", () => {
         renderActions={() => null}
         openFamilyId="family-apex"
         onToggleFamily={onToggle}
+        onEditFamily={onEditFamily}
         renderGrid={grid}
       />
     );
     renderWithTheme(open);
     await userEvent.click(screen.getByTestId(FAMILY.toggleButton));
+    await userEvent.click(screen.getByTestId(FAMILY.editFamilyButton));
     expect(screen.getByTestId(FAMILY.nameText).textContent).toBe("Apex Exterior Emulsion");
     expect(screen.getByText("grid of Apex Exterior Emulsion")).toBeTruthy();
     expect(onToggle).toHaveBeenCalledWith("family-apex");
+    expect(onEditFamily).toHaveBeenCalledWith("family-apex");
   });
 });
