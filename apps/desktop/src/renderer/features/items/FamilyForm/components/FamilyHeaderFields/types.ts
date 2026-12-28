@@ -14,4 +14,9 @@ export interface IFamilyHeaderFieldsProps {
   setCategoryId: (categoryId: string) => void;
   setBrandId: (brandId: string) => void;
   setUnit: (unit: string) => void;
+  /** A refused save found the name or the unit wrong */
+  isNameInvalid?: boolean;
+  isUnitInvalid?: boolean;
+  /** The DOM id of the form's validation message for aria-describedby */
+  errorId?: string;
 }

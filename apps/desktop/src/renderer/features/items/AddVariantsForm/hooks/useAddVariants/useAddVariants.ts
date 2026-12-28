@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { IVariant } from "@shopos/core";
 import { call, messageOf } from "../../../../../shared/api/api";
+import { previewRowIssues } from "../../../FamilyForm/useFamilyForm";
 import { usePreviewRows } from "../../../FamilyForm/useFamilyForm/usePreviewRows";
 import { axisValuesOf, existingValuesText, newCombinations } from "../../addVariantsDraft";
 import { useAddVariantsSave } from "../useAddVariantsSave";
@@ -43,6 +44,8 @@ export function useAddVariants(familyId: string, onSaved: (variants: IVariant[])
   const setValues = (key: string, text: string) =>
     setValuesText((current) => ({ ...current, [key]: text }));
 
+  const rowIssues = previewRowIssues(table.rows, variants[0]?.allowDecimal ?? false, errors);
+
   return {
     ...table,
     detail,
@@ -51,6 +54,7 @@ export function useAddVariants(familyId: string, onSaved: (variants: IVariant[])
     setValues,
     isNoneNew,
     errors,
+    rowIssues,
     preview,
     ...saving,
   };

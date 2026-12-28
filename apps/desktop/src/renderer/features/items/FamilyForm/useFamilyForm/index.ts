@@ -1,2 +1,3 @@
 export { useFamilyForm } from "./useFamilyForm";
-export type { IFamilyForm, IPreviewRow } from "./types";
+export { familyFieldIssues, previewRowIssues } from "./familyIssues";
+export type { IFamilyFieldIssues, IFamilyForm, IPreviewRow, IPreviewRowIssues } from "./types";
