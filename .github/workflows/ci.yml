@@ -215,6 +215,15 @@ jobs:
       - name: All dependencies including tooling (high severity and above)
         if: ${{ !cancelled() }}
         run: pnpm audit --audit-level high
+      # The tar ignoreGhsas in pnpm-workspace.yaml also apply to `pnpm audit --prod`; they are accepted only
+      # because tar is build-time (research F13). Fail if tar ever enters the shipped dependency graph.
+      - name: tar stays out of production dependencies
+        if: ${{ !cancelled() }}
+        run: |
+          prod_tar="$(pnpm ls tar -r --prod --depth Infinity --parseable)"
+          if grep -q '/node_modules/tar$' <<< "$prod_tar"; then
+            echo "::error::tar is in the production graph; its audit exceptions (F13) no longer hold." && exit 1
+          fi
 
   secret-scan:
     name: Secret scan (informational)
