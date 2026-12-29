@@ -202,4 +202,102 @@ describe("ImportService shades, imported again (spec 002 T091)", () => {
     });
     expect(shop.tints.searchShades({ query: "ab12" }).shades).toHaveLength(1);
   });
+
+  it("rejects canonical-overflow shade codes (e.g. ß -> SS) in preview so valid sibling rows can still commit", () => {
+    const mixedCsv = [
+      "Shade code,Shade name,Brand,Base type,Pack,Colorant,ml",
+      "1234567890123456789ß,German Eszett,Royale,Pastel,4 L,Blue,12.5",
+      "SB-01,Sky Blue,Royale,Pastel,4 L,Blue,8",
+    ].join("\n");
+    const shop = shadeImportShop(mixedCsv);
+
+    const preview = shop.imports.previewShades({ filePath: "shades.csv" });
+    expect(preview).toMatchObject({ shadesOk: 1, formulasOk: 1, newShades: 1 });
+    expect(preview.errors).toEqual([
+      { row: 2, column: "Shade code", message: "Shade code can be at most 20 characters" },
+    ]);
+    expect(
+      shop.imports.commitShades({ previewId: preview.previewId, excludeErrorRows: true }),
+    ).toEqual({
+      shadesCreated: 1,
+      formulasCreated: 1,
+    });
+  });
+
+  it("plans 3,000 new shades against a 6,000-shade populated brand well within budget and keeps exact-match precedence", () => {
+    const newRows = Array.from(
+      { length: 3_000 },
+      (_unused, index) => `NEW-${index + 1},New Shade ${index + 1},Royale,Pastel,4 L,Blue,5`,
+    );
+    const csv = [
+      "Shade code,Shade name,Brand,Base type,Pack,Colorant,ml",
+      "ab12,Updated Aqua,Royale,Pastel,4 L,Blue,11",
+      ...newRows,
+    ].join("\n");
+    const shop = shadeImportShop(csv);
+    const brandId = (
+      shop.testDb.sqlite.prepare("select id from brand where name = 'Asian Paints'").get() as {
+        id: string;
+      }
+    ).id;
+    const now = Date.now();
+    const insertExisting = shop.testDb.sqlite.prepare(
+      `insert into tint_shade (id, business_id, shop_id, created_at, updated_at, brand_id, shade_code, shade_name, source)
+       values (?, ?, ?, ?, ?, ?, ?, ?, 'library')`,
+    );
+    shop.testDb.sqlite.transaction(() => {
+      insertExisting.run(
+        "shade-legacy-ab12",
+        shop.testDb.ctx.businessId,
+        shop.testDb.ctx.shopId,
+        now - 1000,
+        now - 1000,
+        brandId,
+        "ab12",
+        "Legacy Aqua",
+      );
+      insertExisting.run(
+        "shade-exact-AB12",
+        shop.testDb.ctx.businessId,
+        shop.testDb.ctx.shopId,
+        now,
+        now,
+        brandId,
+        "AB12",
+        "Exact Aqua",
+      );
+      for (let index = 0; index < 5_998; index += 1) {
+        insertExisting.run(
+          `existing-shade-${index}`,
+          shop.testDb.ctx.businessId,
+          shop.testDb.ctx.shopId,
+          now + index,
+          now + index,
+          brandId,
+          `OLD-${index}`,
+          `Existing Shade ${index}`,
+        );
+      }
+    })();
+
+    const startedMs = Date.now();
+    const preview = shop.imports.previewShades({ filePath: "shades.csv" });
+    const previewMs = Date.now() - startedMs;
+
+    expect(preview).toMatchObject({ shadesOk: 3_001, newShades: 3_000, newVersions: 1 });
+    expect(previewMs).toBeLessThan(10_000);
+
+    const committed = shop.imports.commitShades({ previewId: preview.previewId });
+    expect(committed).toEqual({ shadesCreated: 3_000, formulasCreated: 3_001 });
+
+    // Exact-match precedence: formula attached to shade-exact-AB12, not older legacy ab12
+    const attachedShadeIds = (
+      shop.testDb.sqlite
+        .prepare(
+          "select shade_id as shadeId from tint_formula where shade_id in ('shade-legacy-ab12', 'shade-exact-AB12')",
+        )
+        .all() as { shadeId: string }[]
+    ).map((row) => row.shadeId);
+    expect(attachedShadeIds).toEqual(["shade-exact-AB12"]);
+  });
 });

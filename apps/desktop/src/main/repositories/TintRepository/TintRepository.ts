@@ -5,7 +5,7 @@ import { newId, nowMs } from "../../db/ids";
 import type { ICtx } from "../../db/seed";
 import { itemVariant } from "../../db/itemSchema";
 import { tintFormula, tintFormulaLine, tintShade, tintShadePrice } from "../../db/tintSchema";
-import { findCanonicalLibraryShade, searchShopShades } from "./shadeLookup";
+import * as shadeLookup from "./shadeLookup";
 
 export type INewShade = Omit<ITintShade, "id">;
 
@@ -52,7 +52,12 @@ export class TintRepository {
 
   /** The library shade of this brand and canonical code, matching legacy unnormalized rows too (OD-6). */
   findLibraryShade(brandId: string, shadeCode: string): ITintShade | null {
-    return findCanonicalLibraryShade(this.databaseHandle, this.ctx, brandId, shadeCode);
+    return shadeLookup.findCanonicalLibraryShade(this.databaseHandle, this.ctx, brandId, shadeCode);
+  }
+
+  /** One-pass canonical code index for a brand's library shades, with exact-match precedence. */
+  libraryShadeIndexForBrand(brandId: string): ReadonlyMap<string, ITintShade> {
+    return shadeLookup.buildBrandLibraryShadeIndex(this.databaseHandle, this.ctx, brandId);
   }
 
   countCustomShades(): number {
@@ -65,7 +70,7 @@ export class TintRepository {
 
   /** Shades whose name or code contains the query, ignoring case, by name. */
   searchShades(query: string, brandId?: string): ITintShade[] {
-    return searchShopShades(this.databaseHandle, this.ctx, query, brandId);
+    return shadeLookup.searchShopShades(this.databaseHandle, this.ctx, query, brandId);
   }
 
   /** Custom shades whose customer or site label contains the text, newest first. */

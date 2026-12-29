@@ -151,4 +151,50 @@ describe("TintRepository", () => {
     expect(repository.findLibraryShade(brandId, "  ab12 ")?.id).toBe(lowerShade.id);
     expect(repository.findLibraryShade(brandId, "AP 7241")?.id).toBe(spacedShade.id);
   });
+
+  it("builds a per-brand canonical shade index preserving exact-match precedence over older legacy rows", () => {
+    const { db, ctx, sqlite } = createTestDb();
+    const repository = new TintRepository(db, ctx);
+    const brandId = "0193b5a2-0000-7000-8000-000000000098";
+    insertCatalogueRow(sqlite, "brand", { id: brandId, name: "Asian Paints" });
+
+    insertCatalogueRow(sqlite, "tint_shade", {
+      id: "0193b5a2-0000-7000-8000-000000000101",
+      brand_id: brandId,
+      shade_code: "ab12",
+      shade_name: "Legacy Aqua",
+      source: "library",
+      created_at: 100,
+    });
+    insertCatalogueRow(sqlite, "tint_shade", {
+      id: "0193b5a2-0000-7000-8000-000000000102",
+      brand_id: brandId,
+      shade_code: "AB12",
+      shade_name: "Exact Aqua",
+      source: "library",
+      created_at: 200,
+    });
+    insertCatalogueRow(sqlite, "tint_shade", {
+      id: "0193b5a2-0000-7000-8000-000000000103",
+      brand_id: brandId,
+      shade_code: "  xy  99 ",
+      shade_name: "First Legacy XY",
+      source: "library",
+      created_at: 100,
+    });
+    insertCatalogueRow(sqlite, "tint_shade", {
+      id: "0193b5a2-0000-7000-8000-000000000104",
+      brand_id: brandId,
+      shade_code: "xy 99",
+      shade_name: "Second Legacy XY",
+      source: "library",
+      created_at: 200,
+    });
+
+    const index = repository.libraryShadeIndexForBrand(brandId);
+    expect(index.get("AB12")?.id).toBe("0193b5a2-0000-7000-8000-000000000102");
+    expect(index.get("XY 99")?.id).toBe("0193b5a2-0000-7000-8000-000000000103");
+    expect(index.get("AB12")?.id).toBe(repository.findLibraryShade(brandId, "AB12")?.id);
+    expect(index.get("XY 99")?.id).toBe(repository.findLibraryShade(brandId, "XY 99")?.id);
+  });
 });

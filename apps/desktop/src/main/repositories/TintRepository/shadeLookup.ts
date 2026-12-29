@@ -6,6 +6,40 @@ import { tintShade } from "../../db/tintSchema";
 
 const SHADE_SEARCH_LIMIT = 50;
 
+/**
+ * Build a one-pass canonical code index for a brand's library shades, preserving exact-match
+ * precedence over older legacy unnormalized rows (spec 020 OD-6).
+ */
+export function buildBrandLibraryShadeIndex(
+  databaseHandle: Handle,
+  ctx: ICtx,
+  brandId: string,
+): Map<string, ITintShade> {
+  const brandShades = databaseHandle
+    .select()
+    .from(tintShade)
+    .where(
+      and(
+        eq(tintShade.shopId, ctx.shopId),
+        eq(tintShade.source, "library"),
+        eq(tintShade.brandId, brandId),
+      ),
+    )
+    .orderBy(asc(tintShade.createdAt), asc(tintShade.id))
+    .all() as ITintShade[];
+
+  const byCanonicalCode = new Map<string, ITintShade>();
+  for (const candidate of brandShades) {
+    const canonical = canonicalShadeCode(candidate.shadeCode);
+    const existing = byCanonicalCode.get(canonical);
+    const isExactMatch = candidate.shadeCode === canonical;
+    if (!existing || (isExactMatch && existing.shadeCode !== canonical)) {
+      byCanonicalCode.set(canonical, candidate);
+    }
+  }
+  return byCanonicalCode;
+}
+
 /** Find a brand's library shade by canonical code, matching legacy unnormalized rows too (OD-6). */
 export function findCanonicalLibraryShade(
   databaseHandle: Handle,
