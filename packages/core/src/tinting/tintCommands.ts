@@ -54,10 +54,43 @@ export interface ITintShade {
   shadeCode: string;
   shadeName: string;
   brandId: string | null;
+  brandName?: string | null;
   shadeCard: string | null;
   source: "library" | "custom";
   customerLabel: string | null;
   siteLabel: string | null;
+  /** Spec 020: most recent non-cancelled machine price for this shade (paise), when queried. */
+  lastAmountPaise?: number | null;
+  /** Spec 020: whether at least one formula version exists for this shade. */
+  hasFormula?: boolean;
+}
+
+/** Spec 020: add a library shade at the counter or from the Shades tab. */
+export const tintShadesAddInput = z.object({
+  brandId: z.string().min(1),
+  code: z.string().max(40),
+  name: z.string().max(80).optional(),
+});
+export type TintShadesAddInput = z.infer<typeof tintShadesAddInput>;
+
+export interface IAddedTintShade {
+  id: string;
+  brandId: string;
+  brandName: string;
+  code: string;
+  name: string;
+}
+
+/** Spec 020: latest non-cancelled machine-tint amount for a shade + base variant pair. */
+export const tintMachineLastPriceInput = z.object({
+  shadeId: z.string().min(1),
+  baseVariantId: z.string().min(1),
+});
+export type TintMachineLastPriceInput = z.infer<typeof tintMachineLastPriceInput>;
+
+export interface IMachineLastPrice {
+  amountPaise: number;
+  billDate: string;
 }
 
 export const tintResolveInput = z.object({
