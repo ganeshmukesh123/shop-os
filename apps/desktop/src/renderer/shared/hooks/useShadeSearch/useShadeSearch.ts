@@ -5,6 +5,26 @@ import type { IShadeAnswer, IShadeSearch } from "./types";
 
 const NO_ANSWER: IShadeAnswer = { query: "", brandId: undefined, shades: [], error: null };
 
+function rememberShade(
+  current: IShadeAnswer,
+  shade: ITintShade,
+  query: string,
+  brandId: string | undefined,
+): IShadeAnswer {
+  const isOtherBrand = brandId !== undefined && shade.brandId !== brandId;
+  if (isOtherBrand) {
+    return current;
+  }
+  const isSameFilter = current.query === query && current.brandId === brandId;
+  const baseShades = isSameFilter ? current.shades : [];
+  return {
+    query,
+    brandId,
+    error: null,
+    shades: [shade, ...baseShades.filter((existing) => existing.id !== shade.id)],
+  };
+}
+
 /**
  * The shades matching what is typed (spec 002 T064, T066; spec 020 M4 optional brand filter).
  * Only the latest query's answer or failure is kept.
@@ -36,12 +56,7 @@ export function useShadeSearch(): IShadeSearch {
   }, [query, brandId]);
 
   const remember = (shade: ITintShade) =>
-    setAnswer((current) => ({
-      ...current,
-      query,
-      brandId,
-      shades: [shade, ...current.shades.filter((existing) => existing.id !== shade.id)],
-    }));
+    setAnswer((current) => rememberShade(current, shade, query, brandId));
   const isCurrentAnswer = query === answer.query && brandId === answer.brandId;
   const shades = isCurrentAnswer ? answer.shades : [];
   const error = isCurrentAnswer ? answer.error : null;
