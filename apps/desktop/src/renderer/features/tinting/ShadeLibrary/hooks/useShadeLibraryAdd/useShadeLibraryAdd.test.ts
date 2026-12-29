@@ -41,7 +41,7 @@ describe("useShadeLibraryAdd (spec 020 US5)", () => {
 
     act(() =>
       result.current.handleAdded(
-        { id: "bg-1", brandName: "Berger", code: "5500", name: "Ocean" },
+        { id: "bg-1", brandId: "brand-bg", brandName: "Berger", code: "5500", name: "Ocean" },
         "Shade already existed — selected Berger 5500.",
       ),
     );
@@ -68,7 +68,13 @@ describe("useShadeLibraryAdd (spec 020 US5)", () => {
 
     act(() =>
       result.current.handleAdded(
-        { id: "ap-1", brandName: "Asian Paints", code: "7241", name: "Magnolia" },
+        {
+          id: "ap-1",
+          brandId: "brand-ap",
+          brandName: "Asian Paints",
+          code: "7241",
+          name: "Magnolia",
+        },
         "Shade already existed — selected Asian Paints 7241.",
       ),
     );
@@ -94,7 +100,7 @@ describe("useShadeLibraryAdd (spec 020 US5)", () => {
 
     act(() =>
       result.current.handleAdded(
-        { id: "ap-1", brandName: "Unknown Brand", code: "7241", name: "Magnolia" },
+        { id: "ap-1", brandId: null, brandName: "Unknown Brand", code: "7241", name: "Magnolia" },
         "Shade already existed — selected Unknown Brand 7241.",
       ),
     );

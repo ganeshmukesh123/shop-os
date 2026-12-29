@@ -22,7 +22,7 @@ interface IApplyAddedOptions {
 }
 
 function resolveBrandId(added: ISelectedShade, brands: readonly IBrand[]): string | null {
-  return brands.find((brand) => brand.name === added.brandName)?.id ?? null;
+  return added.brandId ?? brands.find((brand) => brand.name === added.brandName)?.id ?? null;
 }
 
 function toLibraryShade(added: ISelectedShade, brandId: string | null): ITintShade {
