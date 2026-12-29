@@ -53,8 +53,17 @@ export function pageSpec(
  * Render a bill per contracts/bill-layout.md. Uses only snapshot values and core formatting, so a
  * reprint is identical. No tax wording appears anywhere.
  */
-/** Under a tinted can: what was mixed per can, and that it cannot be returned (spec 002 T067). */
+/** Under a tinted line: formula colorants (002 T067) or machine shade snapshot (020 T023). */
 function tintRow(billLine: IBillLine): string {
+  const { tintShade } = billLine;
+  const hasMachineShade = tintShade !== undefined && tintShade !== null;
+  if (hasMachineShade) {
+    const hasDistinctName = tintShade.name !== tintShade.code;
+    const shadeLabel = hasDistinctName
+      ? `${tintShade.brand} ${tintShade.code} — ${tintShade.name}`
+      : `${tintShade.brand} ${tintShade.code}`;
+    return `\n<tr class="tint"><td></td><td colspan="5">${esc(shadeLabel)} · Non-returnable (tinted)</td></tr>`;
+  }
   if (!billLine.tint) return "";
   const mix = esc(tintMixText(billLine.tint.colorants));
   return `

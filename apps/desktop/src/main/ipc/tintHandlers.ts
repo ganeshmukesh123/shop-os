@@ -1,9 +1,11 @@
 import {
   tintChargesSaveInput,
   tintCustomShadeSaveInput,
+  tintMachineLastPriceInput,
   tintRepeatListInput,
   tintResolveInput,
   tintSaveVersionInput,
+  tintShadesAddInput,
   tintShadesSearchInput,
   tintFormulasListInput,
   type ITintCommandMap,
@@ -16,6 +18,10 @@ export function createTintHandlers({ tints }: IServices): Pick<Handlers, keyof I
   return {
     "tint.shades.search": cmd<"tint.shades.search">(tintShadesSearchInput, (input) =>
       tints.searchShades(input),
+    ),
+    "tint.shades.add": cmd<"tint.shades.add">(tintShadesAddInput, (input) => tints.addShade(input)),
+    "tint.machine.lastPrice": cmd<"tint.machine.lastPrice">(tintMachineLastPriceInput, (input) =>
+      tints.lastMachinePrice(input),
     ),
     "tint.resolve": cmd<"tint.resolve">(tintResolveInput, (input) => tints.resolve(input)),
     "tint.customShade.save": cmd<"tint.customShade.save">(tintCustomShadeSaveInput, (input) =>

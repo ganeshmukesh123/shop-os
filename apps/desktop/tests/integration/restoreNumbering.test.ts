@@ -390,5 +390,9 @@ describe("restoring a backup never reuses a bill number (task T082 and T083, FR-
 });
 
 function firstItemId(connection: IConnection): string {
-  return (connection.sqlite.prepare("select id from item_variant").get() as { id: string }).id;
+  return (
+    connection.sqlite.prepare("select id from item_variant where system_key is null").get() as {
+      id: string;
+    }
+  ).id;
 }

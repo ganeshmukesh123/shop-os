@@ -7,6 +7,7 @@ import {
   computeBill,
   financialYearOfBusinessDate,
   formatBillNumber,
+  isStocklessVariant,
   roundBillTotal,
   type IBill,
   type IBillLine,
@@ -22,13 +23,14 @@ import { BillCancelRepository } from "../../repositories/BillCancelRepository";
 import { BillRepository } from "../../repositories/BillRepository";
 import { BillSearchRepository } from "../../repositories/BillSearchRepository";
 import { FamilyRepository } from "../../repositories/FamilyRepository";
-import { ItemRepository } from "../../repositories/ItemRepository";
+import { ItemRepository, getVariantSystemKey } from "../../repositories/ItemRepository";
 import { NumberGapRepository } from "../../repositories/NumberGapRepository";
 import { SalesStatRepository } from "../../repositories/SalesStatRepository";
 import { SettingsRepository } from "../../repositories/SettingsRepository";
 import { StockRepository } from "../../repositories/StockRepository";
 import { finalSurvivorOf } from "../barcode";
 import { toBaseLines } from "./enteredUnits";
+import { prepareMachineTintLine, resolveLineItemId } from "./machineTintLines";
 import { prepareTintedLine, tintColumns, tintedOf } from "./tintedLines";
 import { writeTintedLine } from "./tintedMovements";
 
@@ -68,8 +70,13 @@ export class BillingService {
         };
       }
 
+      // Resolve hidden system charge keys (e.g. 'tinting') to their seeded variant UUID
+      const inputLines = input.lines.map((lineInput) => ({
+        ...lineInput,
+        itemId: resolveLineItemId(tx, this.ctx, lineInput.itemId),
+      }));
       // A line typed in rolls is billed and stocked in metres (spec 002 T034)
-      const baseLines = toBaseLines(tx, this.ctx, input.lines, (itemId) => items.get(itemId)?.unit);
+      const baseLines = toBaseLines(tx, this.ctx, inputLines, (itemId) => items.get(itemId)?.unit);
       const resolved = baseLines.map((lineInput) => {
         const catalogItem = items.get(lineInput.itemId);
         if (!catalogItem) throw new CoreError("NOT_FOUND", "Item not found on the bill");
@@ -78,8 +85,12 @@ export class BillingService {
         assertQuantity(lineInput.quantityMilli, catalogItem.allowsDecimal);
         return catalogItem;
       });
-      // Spec 002 T061: every tinted line is checked and priced before anything is written
+      const systemKeys = baseLines.map((lineInput) => getVariantSystemKey(tx, lineInput.itemId));
+      // Spec 002 T061 + Spec 020 T022: check formula-tint and machine-tint lines before writing
       const tinted = baseLines.map((lineInput) => prepareTintedLine(tx, this.ctx, lineInput));
+      const machineTinted = baseLines.map((lineInput, lineIndex) =>
+        prepareMachineTintLine(tx, this.ctx, lineInput, systemKeys[lineIndex] ?? null),
+      );
       const pricedLines = baseLines.map((lineInput, lineIndex) => ({
         ...lineInput,
         ratePaise: tinted[lineIndex]?.unitPricePaise ?? lineInput.ratePaise,
@@ -139,18 +150,23 @@ export class BillingService {
           amountPaise: totals.lineAmounts[lineIndex]!,
           enteredUom: lineInput.enteredUom,
           qtyEnteredMilli: lineInput.qtyEnteredMilli,
-          ...tintColumns(tinted[lineIndex]),
+          ...(machineTinted[lineIndex] ?? tintColumns(tinted[lineIndex])),
         })),
       );
-      for (const lineInput of baseLines) {
-        stock.append({
-          itemId: lineInput.itemId,
-          quantityMilli: -lineInput.quantityMilli,
-          reason: "sale",
-          billId: saved.id,
-        });
-        items.addStockDelta(lineInput.itemId, -lineInput.quantityMilli);
-      }
+      const stockedLineItemIds: string[] = [];
+      baseLines.forEach((lineInput, lineIndex) => {
+        const isStockless = isStocklessVariant({ systemKey: systemKeys[lineIndex] });
+        if (!isStockless) {
+          stock.append({
+            itemId: lineInput.itemId,
+            quantityMilli: -lineInput.quantityMilli,
+            reason: "sale",
+            billId: saved.id,
+          });
+          items.addStockDelta(lineInput.itemId, -lineInput.quantityMilli);
+          stockedLineItemIds.push(lineInput.itemId);
+        }
+      });
       const colorantIds = lines.flatMap((savedLine, lineIndex) =>
         tintedOf(tinted[lineIndex], (tintedLine) =>
           writeTintedLine(
@@ -166,7 +182,7 @@ export class BillingService {
       bills.clearDraft();
 
       const negativeStockItems = this.itemsWithNegativeStock(items, [
-        ...baseLines.map((lineInput) => lineInput.itemId),
+        ...stockedLineItemIds,
         ...colorantIds,
       ]);
       // Read back, so a tinted line comes with its colorants as bills.get gives them (T067)

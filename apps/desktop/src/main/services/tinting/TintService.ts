@@ -2,15 +2,20 @@ import {
   CoreError,
   tintChargesSaveInput,
   tintCustomShadeSaveInput,
+  tintMachineLastPriceInput,
   tintSaveVersionInput,
+  tintShadesAddInput,
   tintShadesSearchInput,
   tintRepeatListInput,
   tintFormulasListInput,
+  type IAddedTintShade,
+  type IMachineLastPrice,
   type ITintFormulaVersion,
   type TintFormulasListInput,
   tintResolveInput,
   type ITintRepeat,
   type ITintResolved,
+  type TintMachineLastPriceInput,
   type TintRepeatListInput,
   type TintResolveInput,
   type ITintChargeRow,
@@ -19,12 +24,18 @@ import {
   type TintChargesSaveInput,
   type TintCustomShadeSaveInput,
   type TintSaveVersionInput,
+  type TintShadesAddInput,
   type TintShadesSearchInput,
 } from "@shopos/core";
 import type { DB } from "../../db/connection";
 import type { ICtx } from "../../db/seed";
 import { FamilyRepository } from "../../repositories/FamilyRepository";
-import { TintChargeRepository, TintRepository } from "../../repositories/TintRepository";
+import {
+  MachineTintRepository,
+  TintChargeRepository,
+  TintRepository,
+} from "../../repositories/TintRepository";
+import { addLibraryShade, getLastMachinePrice } from "./machineTint";
 import { customShadeLabels, requireTintable } from "./tintChecks";
 import { repeatList } from "./tintRepeat";
 import { resolveTint } from "./tintResolve";
@@ -45,9 +56,21 @@ export class TintService {
 
   searchShades(raw: TintShadesSearchInput): { shades: ITintShade[] } {
     const input = tintShadesSearchInput.parse(raw);
-    return {
-      shades: new TintRepository(this.db, this.ctx).searchShades(input.query.trim(), input.brandId),
-    };
+    const matching = new TintRepository(this.db, this.ctx).searchShades(
+      input.query.trim(),
+      input.brandId,
+    );
+    return { shades: new MachineTintRepository(this.db, this.ctx).enrichShades(matching) };
+  }
+
+  /** tint.shades.add (spec 020 US3): add a counter/library shade; refuse duplicate with SHADE_EXISTS. */
+  addShade(raw: TintShadesAddInput): { shade: IAddedTintShade } {
+    return addLibraryShade(this.db, this.ctx, tintShadesAddInput.parse(raw));
+  }
+
+  /** tint.machine.lastPrice (spec 020 US4): latest posted machine amount for shade + base variant. */
+  lastMachinePrice(raw: TintMachineLastPriceInput): IMachineLastPrice | null {
+    return getLastMachinePrice(this.db, this.ctx, tintMachineLastPriceInput.parse(raw));
   }
 
   currentFormula(shadeId: string, baseVariantId: string): ITintFormula | null {

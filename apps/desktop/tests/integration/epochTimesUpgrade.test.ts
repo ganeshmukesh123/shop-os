@@ -151,7 +151,7 @@ describe("rows written after the upgrade", () => {
     const after = Date.now();
     const createdRow = sqlite
       .prepare(
-        "select typeof(created_at) as kind, created_at, typeof(updated_at) as updated_kind from item_variant",
+        "select typeof(created_at) as kind, created_at, typeof(updated_at) as updated_kind from item_variant where system_key is null",
       )
       .get() as { kind: string; created_at: number; updated_kind: string };
     expect(createdRow.kind).toBe("integer");
