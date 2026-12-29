@@ -7,4 +7,5 @@ export const MAX_MATCHES = 8;
 /** Ids the tests use to find this component's elements (shopos-testing, "Finding elements"). */
 export const NEW_BILL_SCREEN_TEST_IDS = {
   titleHeading: "new-bill-screen-title-heading",
+  tintOnlyButton: "new-bill-screen-tint-only-button",
 } as const;
