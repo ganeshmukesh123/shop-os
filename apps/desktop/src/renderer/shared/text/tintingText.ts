@@ -1,7 +1,7 @@
 /** The Tinting screen (spec 002 T066). {label} is filled in. */
 export const tintingText = {
   title: "Tinting",
-  chargesTab: "Tint charges",
+  chargesTab: "Tint charges (formula flow)",
   shadesTab: "Shades",
   charges: {
     description:
@@ -19,9 +19,14 @@ export const tintingText = {
   },
   shades: {
     find: "Find a shade",
+    brand: "Brand",
+    allBrands: "All brands",
+    addShade: "Add shade",
     name: "Shade",
     code: "Code",
     kind: "Kind",
+    lastPrice: "Last price",
+    noPrice: "—",
     library: "Library",
     customFor: "Custom: {label}",
     none: "No shade matches.",
