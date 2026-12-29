@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, Dialog, Flex, SegmentedControl } from "@radix-ui/themes";
+import { Dialog } from "@radix-ui/themes";
 import { TINTING_SYSTEM_KEY, type IItem } from "@shopos/core";
 import {
   DIALOG_FIXED_ENDS_CLASS,
@@ -10,10 +10,11 @@ import { fillText } from "../../../shared/text/fillText";
 import { uiText } from "../../../shared/text/strings";
 import { ChoiceList } from "../TintPicker/components/ChoiceList";
 import { variantAsItem } from "../TintPicker/tintPick";
+import { DeskFooterActions, DeskModeSelector } from "./DeskControls";
 import { MachineAmountField } from "./MachineAmountField";
 import { ShadeChooser } from "./ShadeChooser";
 import { TINT_DESK_TEST_IDS as TEST_IDS } from "./constants";
-import type { ISelectedShade, ITintDeskProps, TintDeskMode } from "./types";
+import type { ISelectedShade, ITintDeskProps } from "./types";
 import { useTintDesk } from "./useTintDesk";
 
 type DeskState = ReturnType<typeof useTintDesk>;
@@ -47,7 +48,7 @@ function canSubmitDesk(desk: DeskState): boolean {
 
 function submitDeskChoice(desk: DeskState, props: ITintDeskProps): void {
   if (desk.mode === "plain" && desk.selectedPack) {
-    props.onAddPlain(variantAsItem(desk.selectedPack));
+    props.onAddPlain?.(variantAsItem(desk.selectedPack));
     return;
   }
   const shade = desk.selectedShade!;
@@ -63,36 +64,33 @@ function submitDeskChoice(desk: DeskState, props: ITintDeskProps): void {
   });
 }
 
-function DeskModeSelector(props: { mode: TintDeskMode; onChange: (mode: TintDeskMode) => void }) {
-  const text = uiText.bill.tintDesk.modes;
+function TintedFields(props: { desk: DeskState; triedSubmit: boolean }) {
+  const { desk } = props;
   return (
-    <SegmentedControl.Root
-      data-testid={TEST_IDS.modeControl}
-      value={props.mode}
-      onValueChange={(value) => props.onChange(value as TintDeskMode)}
-    >
-      <SegmentedControl.Item data-testid={TEST_IDS.modePlain} value="plain">
-        {text.plain}
-      </SegmentedControl.Item>
-      <SegmentedControl.Item data-testid={TEST_IDS.modeTinted} value="tinted">
-        {text.tinted}
-      </SegmentedControl.Item>
-      <SegmentedControl.Item data-testid={TEST_IDS.modeTintOnly} value="tint_only">
-        {text.tintOnly}
-      </SegmentedControl.Item>
-    </SegmentedControl.Root>
+    <>
+      <ShadeChooser
+        brands={desk.brands}
+        defaultBrandId={desk.familyBrandId}
+        isBrandReady={!desk.isFamilyLoading}
+        selectedShade={desk.selectedShade}
+        onSelect={desk.selectShade}
+      />
+      <MachineAmountField
+        value={desk.amountText}
+        isTintOnly={desk.mode === "tint_only"}
+        lastPrice={desk.lastPrice}
+        plainCanPricePaise={desk.plainPricePaise}
+        amountPaise={desk.amountPaise}
+        isBelowPlainPrice={desk.isBelowPlainPrice}
+        showError={props.triedSubmit}
+        onChange={desk.changeAmount}
+      />
+    </>
   );
 }
 
-function DeskBody({
-  desk,
-  hasFamily,
-  triedSubmit,
-}: {
-  desk: DeskState;
-  hasFamily: boolean;
-  triedSubmit: boolean;
-}) {
+function DeskBody(props: { desk: DeskState; hasFamily: boolean; triedSubmit: boolean }) {
+  const { desk } = props;
   const text = uiText.bill.tintDesk;
   return (
     <DialogScrollBody gap="4">
@@ -101,7 +99,7 @@ function DeskBody({
           {desk.loadError}
         </StatusMessage>
       )}
-      {hasFamily && <DeskModeSelector mode={desk.mode} onChange={desk.changeMode} />}
+      {props.hasFamily && <DeskModeSelector mode={desk.mode} onChange={desk.changeMode} />}
       {desk.mode !== "tint_only" && desk.packs.length > 0 && (
         <ChoiceList
           label={text.packsLabel}
@@ -110,71 +108,8 @@ function DeskBody({
           onChoose={desk.setPackId}
         />
       )}
-      {desk.mode !== "plain" && (
-        <>
-          <ShadeChooser
-            brands={desk.brands}
-            selectedShade={desk.selectedShade}
-            onSelect={desk.selectShade}
-          />
-          <MachineAmountField
-            value={desk.amountText}
-            isTintOnly={desk.mode === "tint_only"}
-            lastPrice={desk.lastPrice}
-            plainCanPricePaise={desk.plainPricePaise}
-            amountPaise={desk.amountPaise}
-            isBelowPlainPrice={desk.isBelowPlainPrice}
-            showError={triedSubmit}
-            onChange={desk.changeAmount}
-          />
-        </>
-      )}
+      {desk.mode !== "plain" && <TintedFields desk={desk} triedSubmit={props.triedSubmit} />}
     </DialogScrollBody>
-  );
-}
-
-function DeskFooterActions(props: {
-  canSubmit: boolean;
-  onClose: () => void;
-  onOpenFormula?: () => void;
-  onSubmit: () => void;
-}) {
-  const text = uiText.bill.tintDesk;
-  return (
-    <Flex gap="2" justify="between" mt="3">
-      <Flex gap="2">
-        {props.onOpenFormula && (
-          <Button
-            data-testid={TEST_IDS.mixByFormulaButton}
-            type="button"
-            variant="soft"
-            color="gray"
-            onClick={props.onOpenFormula}
-          >
-            {text.mixByFormula}
-          </Button>
-        )}
-      </Flex>
-      <Flex gap="2">
-        <Button
-          data-testid={TEST_IDS.cancelButton}
-          type="button"
-          variant="soft"
-          color="gray"
-          onClick={props.onClose}
-        >
-          {text.cancel}
-        </Button>
-        <Button
-          data-testid={TEST_IDS.addToBillButton}
-          type="button"
-          disabled={!props.canSubmit}
-          onClick={props.onSubmit}
-        >
-          {text.addToBill}
-        </Button>
-      </Flex>
-    </Flex>
   );
 }
 
