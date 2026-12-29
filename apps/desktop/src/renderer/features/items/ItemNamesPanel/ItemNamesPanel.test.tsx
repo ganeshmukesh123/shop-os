@@ -28,9 +28,9 @@ const DETAIL = {
   searchNames: [{ id: "name-1", variantId: "elbow", name: "bend", language: "en", kind: "trade" }],
 } satisfies IFamilyDetail;
 
-function renderPanel() {
+function renderPanel(detail: IFamilyDetail = DETAIL) {
   const fake = installFakeShopos({
-    "families.get": () => DETAIL,
+    "families.get": () => detail,
     "variants.setSearchNames": () => ({ searchNames: [] }),
     "variants.setBarcodes": () => ({
       barcodes: [],
@@ -39,6 +39,20 @@ function renderPanel() {
   });
   renderWithTheme(<ItemNamesPanel item={ELBOW} onClose={vi.fn()} />);
   return fake;
+}
+
+async function chooseOption(
+  selectTestId: string,
+  optionTestId: string,
+  label: string,
+  optionName: string,
+) {
+  await userEvent.click(
+    screen.getByTestIdWithRole(selectTestId, { role: "combobox", name: label }),
+  );
+  await userEvent.click(
+    await screen.findByTestIdWithRole(optionTestId, { role: "option", name: optionName }),
+  );
 }
 
 const sentInput = <TInput,>(fake: ReturnType<typeof renderPanel>, commandName: string) =>
@@ -68,58 +82,54 @@ describe("ItemNamesPanel (spec 002 T049)", () => {
     expect(sourcePicker.textContent).toBe(uiText.names.sources.shop_label);
   });
 
-  it("saves changed language, kind and barcode source chosen from the pickers", async () => {
-    const fake = renderPanel();
-    await screen.findByTestIdWithText(CODE_ROW_TEST_IDS.valueText, "bend");
+  it("updates only the edited row when multiple names and barcodes exist", async () => {
+    const twoRowDetail: IFamilyDetail = {
+      ...DETAIL,
+      searchNames: [
+        { id: "name-1", variantId: "elbow", name: "bend", language: "en", kind: "trade" },
+        { id: "name-2", variantId: "elbow", name: "kohni", language: "hinglish", kind: "alias" },
+      ],
+      barcodes: [
+        { id: "code-1", variantId: "elbow", code: "OLD-1", source: "shop_label" },
+        { id: "code-2", variantId: "elbow", code: "PACK-2", source: "manufacturer" },
+      ],
+    };
+    const fake = renderPanel(twoRowDetail);
+    await screen.findByTestIdWithText(CODE_ROW_TEST_IDS.valueText, "kohni");
 
-    await userEvent.click(
-      screen.getByTestIdWithRole(SEARCH_NAME_LIST_TEST_IDS.languageSelect, {
-        role: "combobox",
-        name: fillText(uiText.names.languageFor, { value: "bend" }),
-      }),
+    await chooseOption(
+      SEARCH_NAME_LIST_TEST_IDS.languageSelect,
+      SEARCH_NAME_LIST_TEST_IDS.languageOption,
+      fillText(uiText.names.languageFor, { value: "kohni" }),
+      uiText.names.languages.hi,
     );
-    await userEvent.click(
-      await screen.findByTestIdWithRole(SEARCH_NAME_LIST_TEST_IDS.languageOption, {
-        role: "option",
-        name: uiText.names.languages.hi,
-      }),
+    await chooseOption(
+      SEARCH_NAME_LIST_TEST_IDS.kindSelect,
+      SEARCH_NAME_LIST_TEST_IDS.kindOption,
+      fillText(uiText.names.kindFor, { value: "kohni" }),
+      uiText.names.kinds.spelling,
     );
-
-    await userEvent.click(
-      screen.getByTestIdWithRole(SEARCH_NAME_LIST_TEST_IDS.kindSelect, {
-        role: "combobox",
-        name: fillText(uiText.names.kindFor, { value: "bend" }),
-      }),
+    await chooseOption(
+      BARCODE_LIST_TEST_IDS.sourceSelect,
+      BARCODE_LIST_TEST_IDS.sourceOption,
+      fillText(uiText.names.sourceFor, { value: "PACK-2" }),
+      uiText.names.sources.shop_label,
     );
-    await userEvent.click(
-      await screen.findByTestIdWithRole(SEARCH_NAME_LIST_TEST_IDS.kindOption, {
-        role: "option",
-        name: uiText.names.kinds.spelling,
-      }),
-    );
-
-    await userEvent.click(
-      screen.getByTestIdWithRole(BARCODE_LIST_TEST_IDS.sourceSelect, {
-        role: "combobox",
-        name: fillText(uiText.names.sourceFor, { value: "OLD-1" }),
-      }),
-    );
-    await userEvent.click(
-      await screen.findByTestIdWithRole(BARCODE_LIST_TEST_IDS.sourceOption, {
-        role: "option",
-        name: uiText.names.sources.manufacturer,
-      }),
-    );
-
     await userEvent.click(screen.getByTestId(ITEM_NAMES_PANEL_TEST_IDS.saveButton));
 
     expect(sentInput<VariantsSetSearchNamesInput>(fake, "variants.setSearchNames")).toEqual({
       variantIds: ["elbow"],
-      names: [{ name: "bend", language: "hi", kind: "spelling" }],
+      names: [
+        { name: "bend", language: "en", kind: "trade" },
+        { name: "kohni", language: "hi", kind: "spelling" },
+      ],
     });
     expect(sentInput<VariantsSetBarcodesInput>(fake, "variants.setBarcodes")).toEqual({
       variantId: "elbow",
-      barcodes: [{ code: "OLD-1", source: "manufacturer" }],
+      barcodes: [
+        { code: "OLD-1", source: "shop_label" },
+        { code: "PACK-2", source: "shop_label" },
+      ],
     });
   });
 
