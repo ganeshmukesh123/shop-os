@@ -38,7 +38,9 @@ describe("upgrading times from ISO text to epoch milliseconds (research D18)", (
   it("converts a time with milliseconds exactly", () => {
     const { sqlite } = upgradeWithMillisecondTimes();
 
-    const variantRow = sqlite.prepare("select created_at from item_variant").get();
+    const variantRow = sqlite
+      .prepare("select created_at from item_variant where system_key is null")
+      .get();
 
     expect(variantRow).toEqual({ created_at: Date.UTC(2026, 10, 15, 9, 30, 0, 123) });
   });
@@ -141,7 +143,7 @@ describe("rows written after the upgrade", () => {
     const { sqlite, db, ctx } = createTestDb();
     const before = Date.now();
 
-    new InventoryService(db, ctx).createItem({
+    const { item } = new InventoryService(db, ctx).createItem({
       name: "Pipe",
       unit: "pcs",
       pricePaise: 100,
@@ -151,16 +153,16 @@ describe("rows written after the upgrade", () => {
     const after = Date.now();
     const createdRow = sqlite
       .prepare(
-        "select typeof(created_at) as kind, created_at, typeof(updated_at) as updated_kind from item_variant",
+        "select typeof(created_at) as kind, created_at, typeof(updated_at) as updated_kind from item_variant where id = ?",
       )
-      .get() as { kind: string; created_at: number; updated_kind: string };
+      .get(item.id) as { kind: string; created_at: number; updated_kind: string };
     expect(createdRow.kind).toBe("integer");
     expect(createdRow.updated_kind).toBe("integer");
     expect(createdRow.created_at).toBeGreaterThanOrEqual(before);
     expect(createdRow.created_at).toBeLessThanOrEqual(after);
     const movementRow = sqlite
-      .prepare("select typeof(occurred_at) as kind from stock_movement")
-      .get();
+      .prepare("select typeof(occurred_at) as kind from stock_movement where variant_id = ?")
+      .get(item.id);
     expect(movementRow).toEqual({ kind: "integer" });
   });
 });
