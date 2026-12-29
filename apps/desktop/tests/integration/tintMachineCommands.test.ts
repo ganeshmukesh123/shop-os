@@ -1,4 +1,5 @@
 import { TINTING_SYSTEM_KEY } from "@shopos/core";
+import { TintRepository } from "../../src/main/repositories/TintRepository";
 import { buildHandlersFixture } from "../helpers/handlersFixture";
 
 /**
@@ -102,6 +103,59 @@ describe("tint.shades.add (spec 020 US3 T031/T033)", () => {
       code: "INVALID_SHADE_CODE",
     });
   });
+
+  it("matches existing unnormalized library rows and returns SHADE_EXISTS with the original shade ID", async () => {
+    const { fixture, handlers, asianId } = await setupFixture();
+    const tints = new TintRepository(fixture.testDb.db, fixture.testDb.ctx);
+    const existingLower = tints.insertShade({
+      shadeCode: "ab12",
+      shadeName: "Aqua Mist",
+      brandId: asianId,
+      shadeCard: null,
+      source: "library",
+      customerLabel: null,
+      siteLabel: null,
+    });
+    const existingSpaced = tints.insertShade({
+      shadeCode: "  cd   34 ",
+      shadeName: "Cedar",
+      brandId: asianId,
+      shadeCard: null,
+      source: "library",
+      customerLabel: null,
+      siteLabel: null,
+    });
+
+    const duplicateUpper = await handlers["tint.shades.add"]({
+      brandId: asianId,
+      code: "AB12",
+      name: "New Name",
+    });
+    expect(duplicateUpper).toMatchObject({
+      ok: false,
+      code: "SHADE_EXISTS",
+      details: {
+        shade: expect.objectContaining({ id: existingLower.id, brandId: asianId }),
+      },
+    });
+
+    const duplicateSpaced = await handlers["tint.shades.add"]({
+      brandId: asianId,
+      code: "CD 34",
+    });
+    expect(duplicateSpaced).toMatchObject({
+      ok: false,
+      code: "SHADE_EXISTS",
+      details: {
+        shade: expect.objectContaining({ id: existingSpaced.id, brandId: asianId }),
+      },
+    });
+
+    const shadeCount = fixture.testDb.sqlite
+      .prepare("select count(*) as total from tint_shade where brand_id = ?")
+      .get(asianId);
+    expect(shadeCount).toEqual({ total: 2 });
+  });
 });
 
 describe("tint.machine.lastPrice & tint.shades.search (spec 020 US4 T035/T037)", () => {
@@ -136,6 +190,19 @@ describe("tint.machine.lastPrice & tint.shades.search (spec 020 US4 T035/T037)",
       ],
     });
     expect(firstBill.ok).toBe(true);
+    if (!firstBill.ok) throw new Error("Expected ok");
+    const fetchedBill = await handlers["bills.get"]({ id: firstBill.data.bill.id });
+    expect(fetchedBill).toMatchObject({
+      ok: true,
+      data: {
+        lines: [
+          expect.objectContaining({
+            isReturnable: false,
+            tintShade: { brand: "Asian Paints", code: "7241", name: "Magnolia Mist" },
+          }),
+        ],
+      },
+    });
 
     // Bill 2 at ₹1,500, then cancelled -> must be ignored
     const secondBill = await handlers["bills.save"]({

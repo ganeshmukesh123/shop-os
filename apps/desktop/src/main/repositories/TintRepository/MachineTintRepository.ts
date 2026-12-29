@@ -8,6 +8,7 @@ import { tintFormula, tintShade } from "../../db/tintSchema";
 
 export interface IShadeWithBrand {
   id: string;
+  source: string;
   brandId: string | null;
   brandName: string | null;
   shadeCode: string;
@@ -34,6 +35,7 @@ export class MachineTintRepository {
     const row = this.databaseHandle
       .select({
         id: tintShade.id,
+        source: tintShade.source,
         brandId: tintShade.brandId,
         brandName: brand.name,
         shadeCode: tintShade.shadeCode,

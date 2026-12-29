@@ -170,4 +170,36 @@ describe("ImportService shades, imported again (spec 002 T091)", () => {
 
     expect(second).toMatchObject({ newShades: 1, newVersions: 0, unchanged: 1 });
   });
+
+  it("normalises new imported shade codes and reuses existing lowercase library rows", () => {
+    const lowercaseCsv = [
+      "Shade code,Shade name,Brand,Base type,Pack,Colorant,ml",
+      "ab12,Aqua Mist,Royale,Pastel,4 L,Blue,10",
+    ].join("\n");
+    const shop = shadeImportShop(lowercaseCsv);
+    const preview = shop.imports.previewShades({ filePath: "shades.csv" });
+    shop.imports.commitShades({ previewId: preview.previewId });
+
+    const [savedShade] = shop.tints.searchShades({ query: "ab12" }).shades;
+    expect(savedShade?.shadeCode).toBe("AB12");
+
+    // Re-importing against a pre-existing lowercase row reuses its shade ID
+    shop.testDb.sqlite
+      .prepare("update tint_shade set shade_code = 'ab12' where id = ?")
+      .run(savedShade!.id);
+    const uppercaseCsv = [
+      "Shade code,Shade name,Brand,Base type,Pack,Colorant,ml",
+      "AB12,Aqua Mist,Royale,Pastel,4 L,Blue,12",
+    ].join("\n");
+    const reimport = new ImportService(shop.testDb.db, shop.testDb.ctx, {
+      readFile: () => new TextEncoder().encode(uppercaseCsv),
+    });
+    const secondPreview = reimport.previewShades({ filePath: "shades.csv" });
+    expect(secondPreview).toMatchObject({ newShades: 0, newVersions: 1, unchanged: 0 });
+    expect(reimport.commitShades({ previewId: secondPreview.previewId })).toEqual({
+      shadesCreated: 0,
+      formulasCreated: 1,
+    });
+    expect(shop.tints.searchShades({ query: "ab12" }).shades).toHaveLength(1);
+  });
 });

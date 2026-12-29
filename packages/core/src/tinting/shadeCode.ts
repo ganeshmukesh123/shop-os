@@ -3,12 +3,17 @@ import { CoreError } from "../errors";
 export const SHADE_CODE_MAX_LENGTH = 20;
 export const SHADE_NAME_MAX_LENGTH = 60;
 
+/** Canonical comparison form for a shade code: trimmed, single-spaced, upper-case (spec 020 FR-008). */
+export function canonicalShadeCode(rawCode: string): string {
+  return rawCode.trim().replace(/\s+/g, " ").toUpperCase();
+}
+
 /**
  * Normalise a shade code typed at the counter (spec 020 research D3, FR-005):
  * trim outer whitespace, collapse inner runs to one space, and upper-case.
  */
 export function normaliseShadeCode(rawCode: string): string {
-  const cleanedCode = rawCode.trim().replace(/\s+/g, " ").toUpperCase();
+  const cleanedCode = canonicalShadeCode(rawCode);
   const isInvalidLength = cleanedCode.length === 0 || cleanedCode.length > SHADE_CODE_MAX_LENGTH;
   if (isInvalidLength) {
     throw new CoreError(

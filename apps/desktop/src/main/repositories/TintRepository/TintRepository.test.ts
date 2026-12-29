@@ -128,4 +128,27 @@ describe("TintRepository", () => {
       { baseVariantId: mergedCan.id, pricePaise: 155_000, mergedIntoId: pastel4l.id },
     ]);
   });
+
+  it("matches existing library shades canonically regardless of stored case or extra whitespace", () => {
+    const { db, ctx, sqlite } = createTestDb();
+    const repository = new TintRepository(db, ctx);
+    const brandId = "0193b5a2-0000-7000-8000-000000000099";
+    insertCatalogueRow(sqlite, "brand", { id: brandId, name: "Asian Paints" });
+    const lowerShade = repository.insertShade({
+      ...LIBRARY_SHADE,
+      brandId,
+      shadeCode: "ab12",
+      shadeName: "Aqua Mist",
+    });
+    const spacedShade = repository.insertShade({
+      ...LIBRARY_SHADE,
+      brandId,
+      shadeCode: "  ap   7241 ",
+      shadeName: "Magnolia Mist",
+    });
+
+    expect(repository.findLibraryShade(brandId, "AB12")?.id).toBe(lowerShade.id);
+    expect(repository.findLibraryShade(brandId, "  ab12 ")?.id).toBe(lowerShade.id);
+    expect(repository.findLibraryShade(brandId, "AP 7241")?.id).toBe(spacedShade.id);
+  });
 });

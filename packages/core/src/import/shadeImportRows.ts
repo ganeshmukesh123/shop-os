@@ -1,4 +1,5 @@
 import { parseQuantity } from "../quantity";
+import { canonicalShadeCode } from "../tinting/shadeCode";
 import type { IImportError } from "./importColumns";
 
 /** The shade file's columns (FR-013): one row per colorant of one formula. */
@@ -84,9 +85,9 @@ function readShadeRow(
   return { row, errors };
 }
 
-/** A shade is its brand (ignoring case) and code: codes are unique per brand (data-model). */
+/** A shade is its brand (ignoring case) and canonical code: codes are unique per brand (data-model). */
 const shadeKeyOf = (row: IShadeRow) =>
-  JSON.stringify([(row.brandName ?? "").toLowerCase(), row.shadeCode]);
+  JSON.stringify([(row.brandName ?? "").toLowerCase(), canonicalShadeCode(row.shadeCode)]);
 const formulaKeyOf = (row: IShadeRow) => JSON.stringify([row.baseType, row.packSize]);
 
 /** A colorant listed again in the same formula (tint_formula_line_colorant_uq), on the later row. */

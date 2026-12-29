@@ -5,8 +5,7 @@ import { newId, nowMs } from "../../db/ids";
 import type { ICtx } from "../../db/seed";
 import { itemVariant } from "../../db/itemSchema";
 import { tintFormula, tintFormulaLine, tintShade, tintShadePrice } from "../../db/tintSchema";
-
-const SHADE_SEARCH_LIMIT = 50;
+import { findCanonicalLibraryShade, searchShopShades } from "./shadeLookup";
 
 export type INewShade = Omit<ITintShade, "id">;
 
@@ -51,21 +50,9 @@ export class TintRepository {
     return (shadeRow as ITintShade | undefined) ?? null;
   }
 
-  /** The library shade of this brand and code, if the shop has one (OD-6). */
+  /** The library shade of this brand and canonical code, matching legacy unnormalized rows too (OD-6). */
   findLibraryShade(brandId: string, shadeCode: string): ITintShade | null {
-    const shadeRow = this.databaseHandle
-      .select()
-      .from(tintShade)
-      .where(
-        and(
-          eq(tintShade.shopId, this.ctx.shopId),
-          eq(tintShade.source, "library"),
-          eq(tintShade.brandId, brandId),
-          eq(tintShade.shadeCode, shadeCode),
-        ),
-      )
-      .get();
-    return (shadeRow as ITintShade | undefined) ?? null;
+    return findCanonicalLibraryShade(this.databaseHandle, this.ctx, brandId, shadeCode);
   }
 
   countCustomShades(): number {
@@ -78,23 +65,7 @@ export class TintRepository {
 
   /** Shades whose name or code contains the query, ignoring case, by name. */
   searchShades(query: string, brandId?: string): ITintShade[] {
-    const pattern = `%${query.toLowerCase().replace(/[\\%_]/g, (special) => `\\${special}`)}%`;
-    return this.databaseHandle
-      .select()
-      .from(tintShade)
-      .where(
-        and(
-          eq(tintShade.shopId, this.ctx.shopId),
-          or(
-            sql`lower(${tintShade.shadeName}) LIKE ${pattern} ESCAPE '\\'`,
-            sql`lower(${tintShade.shadeCode}) LIKE ${pattern} ESCAPE '\\'`,
-          ),
-          ...(brandId ? [eq(tintShade.brandId, brandId)] : []),
-        ),
-      )
-      .orderBy(asc(tintShade.shadeName))
-      .limit(SHADE_SEARCH_LIMIT)
-      .all() as ITintShade[];
+    return searchShopShades(this.databaseHandle, this.ctx, query, brandId);
   }
 
   /** Custom shades whose customer or site label contains the text, newest first. */
