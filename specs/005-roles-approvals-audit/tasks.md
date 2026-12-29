@@ -63,6 +63,8 @@ description: "Task list for feature 005: roles, approvals, audit log, cash day-c
 
 ## Phase 3: User Story 1 - PIN login and roles (M2, 1 to 7 Mar; P1) MVP
 
+T021–T022 progress: active-owner checks, replacement users, last-owner protection and audited permission edits have service tests. First-owner recovery and command registration are pending.
+
 **Independent Test**: quickstart 1.
 
 - [ ] T021 [P] [US1] Write tests in `desktop/src/main/services/users/UserService.test.ts`: `setupOwner` only when no user exists and returns a recovery code once (only its hash stored); recovery with the right code sets a new PIN and a new code; wrong code locks like a PIN; `LAST_OWNER`; permission edits audited with before and after; restore a populated copy: setup refuses, only a signed-in active owner can create a replacement via users.save, and existing users, bills and audit history survive

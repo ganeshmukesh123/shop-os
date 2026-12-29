@@ -1,0 +1,122 @@
+import { createTestDb } from "../../../../tests/helpers/testDb";
+import { AuditService } from "../audit/AuditService";
+import { SessionManager } from "../../session/SessionManager";
+import { SessionRepository } from "../../repositories/SessionRepository";
+import { UserService } from "./UserService";
+
+async function fixture(actor = "owner") {
+  const { db, ctx, sqlite } = createTestDb();
+  sqlite.exec(`insert into app_user(id,business_id,shop_id,created_at,updated_at,name,role_id,pin_hash)
+select code,business_id,shop_id,0,0,label,id,'fixture' from app_role`);
+  const session = new SessionManager(
+    new SessionRepository(db, ctx),
+    () => 100,
+    async () => true,
+  );
+  await session.signIn(actor, "1234");
+  const users = new UserService(db, ctx, session, new AuditService(db, ctx));
+  return { sqlite, users, session };
+}
+it("protects the last active owner and allows a signed-in owner to provision a replacement", async () => {
+  const { users, sqlite } = await fixture();
+  expect(() => users.setActive("owner", false)).toThrowError(
+    expect.objectContaining({ code: "LAST_OWNER" }),
+  );
+  const replacement = await users.create({ name: "Backup owner", role: "owner", pin: "0123" });
+  expect(replacement).not.toHaveProperty("pinHash");
+  users.setActive("owner", false);
+  expect(() => users.setActive("counter", false)).toThrowError(
+    expect.objectContaining({ code: "PERMISSION_DENIED" }),
+  );
+  const history = sqlite.prepare("select action,after_json from audit_log order by seq").all();
+  expect(history).toHaveLength(2);
+  expect(JSON.stringify(history)).not.toContain("pinHash");
+  sqlite.close();
+});
+it("rejects manager administration and a stale owner session", async () => {
+  const { users, sqlite } = await fixture("manager");
+  await expect(users.create({ name: "Other", role: "owner", pin: "1234" })).rejects.toMatchObject({
+    code: "PERMISSION_DENIED",
+  });
+  expect(() => users.setActive("counter", false)).toThrow();
+  sqlite.close();
+});
+const change = { roleCode: "counter", permission: "bill.create", mode: "deny" } as const;
+it("records both sides of a permission edit once and refuses unknown keys", async () => {
+  const { users, sqlite, session } = await fixture();
+  users.setPermission(change);
+  users.setPermission(change);
+  expect(sqlite.prepare("select before_json,after_json from audit_log").all()).toEqual([
+    {
+      before_json: '{"mode":"allow","thresholdPaise":null}',
+      after_json: '{"mode":"deny","thresholdPaise":null}',
+    },
+  ]);
+  expect(() => users.setPermission({ ...change, permission: "fake" })).toThrowError(
+    expect.objectContaining({ code: "UNKNOWN_PERMISSION" }),
+  );
+  session.lock();
+  expect(() => users.setPermission(change)).toThrowError(
+    expect.objectContaining({ code: "SESSION_LOCKED" }),
+  );
+  sqlite.close();
+});
+it("rolls the permission edit back when the audit insert fails", async () => {
+  const { users, sqlite } = await fixture();
+  sqlite.exec(
+    "create trigger reject_audit before insert on audit_log begin select raise(abort,'test rollback'); end",
+  );
+  expect(() => users.setPermission(change)).toThrow(/test rollback/);
+  expect(
+    sqlite
+      .prepare(
+        "select mode from role_permission join app_role on app_role.id=role_id where code='counter' and permission='bill.create'",
+      )
+      .pluck()
+      .get(),
+  ).toBe("allow");
+  sqlite.close();
+});
+it("validates account targets and treats repeated activation as a no-op", async () => {
+  const { users, sqlite, session } = await fixture();
+  await expect(users.create({ name: " ", role: "counter", pin: "1234" })).rejects.toMatchObject({
+    code: "INVALID_FIELD",
+  });
+  expect(() => users.setActive("missing", true)).toThrowError(
+    expect.objectContaining({ code: "INVALID_FIELD" }),
+  );
+  users.setActive("manager", false);
+  users.setActive("manager", false);
+  users.setActive("manager", true);
+  expect(sqlite.prepare("select count(*) from audit_log").pluck().get()).toBe(2);
+  session.signOut();
+  expect(() => users.setActive("manager", false)).toThrowError(
+    expect.objectContaining({ code: "NOT_SIGNED_IN" }),
+  );
+  sqlite.close();
+});
+it("aborts account creation if the session ends while hashing", async () => {
+  const { users, sqlite, session } = await fixture();
+  const pending = users.create({ name: "Staff", role: "counter", pin: "1234" });
+  session.signOut();
+  await expect(pending).rejects.toMatchObject({ code: "NOT_SIGNED_IN" });
+  expect(sqlite.prepare("select count(*) from app_user").pluck().get()).toBe(5);
+  sqlite.close();
+});
+it("updates a stock threshold without accepting fractional paise", async () => {
+  const { users, sqlite } = await fixture();
+  const edit = { roleCode: "manager", permission: "stock.adjust", mode: "allow" } as const;
+  expect(() => users.setPermission({ ...edit, thresholdPaise: 0.5 })).toThrowError(
+    expect.objectContaining({ code: "INVALID_FIELD" }),
+  );
+  users.setPermission({ ...edit, thresholdPaise: 10000 });
+  expect(
+    sqlite
+      .prepare(
+        "select threshold_paise from role_permission where permission='stock.adjust' and mode='allow'",
+      )
+      .pluck()
+      .get(),
+  ).toBe(10000);
+  sqlite.close();
+});
