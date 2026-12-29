@@ -42,20 +42,21 @@ window opens  <-----------------------------------+
 | Families | PVC Pipe 3 m (3 sizes), House Wire (4; metre or 90 m roll)           |
 | Codes    | LED Bulb 9W `8901234500035`; shared code `8901234500042`             |
 | Names    | "nal" (bib tap), "keel" (wire nails), "पुट्टी" (wall putty)          |
-| Shades   | Sky Blue (Sharma), Peach (Gupta house), Mint Green (Verma)           |
-| Charges  | ₹15 on a 1 L can, ₹40 on a 4 L can                                   |
+| Shades   | Formula: Sky Blue (Sharma), Peach (Gupta), Mint Green (Verma); Machine library: Asian Paints `7241` Magnolia Mist, `8812` Ivory Dew |
+| Charges  | ₹15 on a 1 L can, ₹40 on a 4 L can (formula flow)                    |
 | Draft    | Verma: 4 LED Bulb 9W + 3 Teflon Tape = ₹441.00, not saved            |
 
-| Bill (`C1/26-27/…`) | Customer         | Total     | Shows                  |
-| ------------------- | ---------------- | --------- | ---------------------- |
-| 000001              | Ramesh           | ₹1,870.00 | plain cash bill        |
-| 000002              | (none)           | ₹944.00   | UPI                    |
-| 000003              | (none)           | ₹518.00   | kg items, round-off    |
-| 000004              | Sharma           | ₹2,120.00 | tinted can, discount   |
-| 000005              | Walk-in          | ₹840.00   | **cancelled**          |
-| 000006              | Khan Electricals | ₹4,860.00 | wire by the roll       |
-| 000007              | (none)           | ₹60.00    | stock went below zero  |
-| 000008              | Gupta            | ₹1,610.00 | tinted cans, pipe      |
+| Bill (`C1/26-27/…`) | Customer         | Total     | Shows                                 |
+| ------------------- | ---------------- | --------- | ------------------------------------- |
+| 000001              | Ramesh           | ₹1,870.00 | plain cash bill                       |
+| 000002              | (none)           | ₹944.00   | UPI                                   |
+| 000003              | (none)           | ₹518.00   | kg items, round-off                   |
+| 000004              | Sharma           | ₹2,120.00 | formula-tinted can, discount          |
+| 000005              | Walk-in          | ₹840.00   | **cancelled**                         |
+| 000006              | Khan Electricals | ₹4,860.00 | wire by the roll                      |
+| 000007              | (none)           | ₹60.00    | stock went below zero                 |
+| 000008              | Gupta            | ₹1,610.00 | formula-tinted cans, pipe             |
+| 000009              | Patel            | ₹1,930.00 | machine-tinted can (`7241`) + Tint only (`8812`) |
 
 ## The walk
 
@@ -85,13 +86,16 @@ The app opens on **New bill** with "Unsaved bill found".
 | Shared barcode  | `8901234500042`, Enter                           | chooser with the two Anchor switches     |
 | Size grid       | `pvc`, choose the family row                     | pick 1/2, 3/4 or 1 inch                  |
 | Sell by roll    | `wire`, House Wire, 1.5 sq mm Red; unit **roll** | 1 roll = 90 m                            |
-| Tinted can      | `apex`, family row, Sky Blue, Pastel 4 L         | ₹1,650 + tint ₹40 = ₹1,690               |
+| Machine-tinted  | `apex`, family row → **Tinted can**, `7241`      | pre-fills ₹1,750.00 from Patel's bill; edit or add |
+| Add shade       | in Tint desk, **+ Add shade**, brand + code      | shade saved and auto-selected on the bill |
+| Tint only       | header **Tint only** button, pick `8812`, ₹180   | billed on hidden `Tinting` charge item (no stock movement) |
+| Mix by formula  | `apex`, family row → **Mix by formula**, Sky Blue | ₹1,650 + tint ₹40 = ₹1,690 (spec 002 flow) |
 | Same as before  | customer name `Sharma`                           | "Same as last time" offers Sky Blue      |
-| Custom shade    | in the tint desk, **Custom shade**               | name, customer or site, ml per colorant  |
+| Custom shade    | in **Mix by formula**, **Custom shade**          | name, customer or site, ml per colorant  |
 | Negative stock  | add Putty Knife and save                         | saved, with a "below zero" warning       |
 
 Then add a line discount, a bill discount, choose UPI or Unpaid, and save with
-`Ctrl/Cmd+S`. The first bill you save is `C1/26-27/000009`. On the saved bill
+`Ctrl/Cmd+S`. The first bill you save is `C1/26-27/000010`. On the saved bill
 try **Print**, **Save PDF** and **New bill**.
 
 ### 3. Past bills (W24)
@@ -146,17 +150,21 @@ LED Bulb 9W,pcs,99,10,Electrical
 Curtain Rod 6 ft,pcs,,5,Hardware
 ```
 
-Expect 3 rows ready, of which 1 (LED Bulb) is already in the shop and will not
-be added again, and 1 error (row 5, no price). Tick **Leave out the rows with
-errors** and **Confirm import**: 2 items are added.
+Expect 3 rows ready, of which 1 (LED Bulb) is already in the shop (shown as
+**Skipped** with a disabled tick box) and 1 error (row 5, no price). Untick a
+row or use **Select all** / **Clear all** in the preview table (spec 020), tick
+**Leave out the rows with errors**, and click **Save N selected**: only the
+ticked rows are added.
 
 ### 6. Tinting (W37)
 
 `Ctrl/Cmd+5`.
 
-1. **Tint charges**: change ₹40 to ₹50 and save. The next 4 L tinted can costs
-   more; saved bills do not change.
-2. **Shades**: find `Peach`, open **Versions** to see its formula.
+1. **Shades**: filter by brand (`Asian Paints`), check the **Last price** column
+   (`₹1,750.00` on `7241`, `₹180.00` on `8812`), add a shade inline with
+   **Add shade**, or open **Versions** on `Peach` to see its formula.
+2. **Tint charges (formula flow)**: change ₹40 to ₹50 and save. The next 4 L
+   formula-tinted can costs more; saved bills do not change.
 
 ### 7. Settings, backup, restore (W16 to W23)
 

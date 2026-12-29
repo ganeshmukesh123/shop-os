@@ -31,5 +31,5 @@ Decisions made while planning, with what was weighed. Facts that are not verifie
 | OI-1 | Tax treatment of a tint-only line: goods or service | Shop's CA, in feature 008 | Before 008 exports |
 | OI-2 | Legal Metrology view of tinting (same as 002 OI-4) | Brand rep or Legal Metrology office | Before go-live |
 | OI-3 | Whether the machine's amount already includes tax in the owner's practice | Owner | M1 |
-| OI-4 | Last-price query time at 100,000 bill lines; add an index on shade id only if it misses the budget | Benchmark on the owner's Mac | M2 |
-| OI-5 | The Tinting item's `item_code` against the variant code checks (unique per business, `ITM-0001` style) | Builder, by reading `variantChecks` | M1 |
+| OI-4 | **Measured (2026-12-29, M2):** 100,000 `bill_line` rows on the same `baseVariantId` queried via `findLastMachinePrice` completed in `< 100 ms` using existing `bill_line_variant_idx` (`apps/desktop/tests/integration/tintLastPricePerf.test.ts`). No extra index on `tint_shade_id` is needed. | Benchmark (`tintLastPricePerf.test.ts`) | Closed (M2) |
+| OI-5 | **Verified (2026-12-29, M1):** `item_variant.item_code` has only `item_variant_code_uq` (unique per business) and no regex `CHECK`; `SYS-TINTING` passes all schema and service checks. | Builder (`itemSchema.ts`) | Closed (M1) |

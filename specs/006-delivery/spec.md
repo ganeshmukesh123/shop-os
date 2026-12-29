@@ -90,7 +90,7 @@ Deliver part of a bill or quote and track pending quantities (replaces FR-BIL-02
 ### Functional Requirements
 
 - **FR-001**: A bill MUST be markable To deliver with address, contact, site and preferred date and slot (FR-DLV-001).
-- **FR-002**: Delivery charge MUST be added as a bill line by configurable area or distance bands and waivable with permission (FR-DLV-002).
+- **FR-002**: Delivery charge MUST be added as a bill line by configurable area or distance bands and waivable with permission (FR-DLV-002). The charge line reuses the hidden stockless `item_variant.system_key` charge-item mechanism introduced in spec 020 (research D4).
 - **FR-003**: System MUST print a challan with or without prices (FR-DLV-003).
 - **FR-004**: System MUST provide a dispatch list by date with status Pending, Out for delivery, Delivered or Failed and vehicle and driver assignment (FR-DLV-004).
 - **FR-005**: System SHOULD capture proof of delivery on a phone with receiver name, photo or signature and time; failures record a reason and return goods to stock when needed (FR-DLV-005).
