@@ -24,7 +24,7 @@ description: "Task list for feature 002: item families, variants, search, merge,
 
 - [ ] T001 Confirm 001 tasks T073 to T090 are merged on `main`; if any is open, finish it first and note it in `specs/002-items-variants-tinting/plan.md` under Milestone Plan
 - [x] T002 Ask the owner OD-1 to OD-4 in `specs/002-items-variants-tinting/research.md` and write each answer and its date under "Owner decisions needed" _(2026-11-27: owner accepted all four recommendations)_
-- [ ] T003 [P] Create empty module folders with `index.ts` barrels: `core/src/catalogue/`, `core/src/units/`, `core/src/search/`, `core/src/tinting/`, `core/src/import/`, and export them from `core/src/index.ts`
+- [x] T003 [P] Create empty module folders with `index.ts` barrels: `core/src/catalogue/`, `core/src/units/`, `core/src/search/`, `core/src/tinting/`, `core/src/import/`, and export them from `core/src/index.ts` _(verified 2026-12-29: all five folders and exports present in `packages/core/src/index.ts`)_
 
 ---
 
@@ -34,21 +34,21 @@ description: "Task list for feature 002: item families, variants, search, merge,
 
 ### Core rules, tests first
 
-- [ ] T004 [P] Write tests in `core/tests/catalogue/axisSignature.test.ts`: keys sorted, `key=value` joined by `|` (for `{ size: "0.5 in", class: "4 kg" }` the signature is `class=4 kg|size=0.5 in`), empty axes give `''`, values trimmed, unknown keys rejected; `base_type` and `pack_size` are valid keys
-- [ ] T005 [P] Write tests in `core/tests/catalogue/variantCombinations.test.ts`: 3 sizes x 2 classes give 6 combinations in grid order; 5 axes rejected with `TOO_MANY_AXES` and the message "A family can have at most 4 variant attributes"; the 8 Generic keys (size, gauge, shade, pack_size, colour, length, rating, brand) plus `class` and `base_type` are accepted; unknown keys give `UNKNOWN_ATTRIBUTE`
-- [ ] T006 [P] Write tests in `core/tests/units/unitConversion.test.ts`: 2 rolls at `factor_milli` 90000 give 180000 milli; 0.33 roll at 90000 gives 29700 milli (29.7 m); 0.333 roll at 90500 gives `INEXACT_CONVERSION`; 0.5 box of 10 pcs gives 5000 milli; a factor of 0 or below is rejected; results above the safe integer limit are rejected
-- [ ] T007 [P] Write tests in `core/tests/search/normaliseSearchText.test.ts` and `core/tests/search/editDistance.test.ts`: NFC, lower case, Latin diacritics removed, Devanagari kept; Damerau-Levenshtein "elbow"/"elbwo" = 1, "paipa"/"pipe" = 2; `editDistanceWithin` stops early above the limit
-- [ ] T008 [P] Write tests in `core/tests/search/rankSearchMatches.test.ts`: tier order exact barcode or code, whole word, prefix, fuzzy (distance 1 for 4 to 7 characters, 2 for 8 or more); within a tier more `bill_count_90d` first; a multi-variant family appears once as a family row
-- [ ] T009 [P] Write tests in `core/tests/catalogue/variantDraft.test.ts` for `validateVariantDraft`: for family kind `base_paint`, `colorant`, `paint` or `thinner_solvent`, `petroleum_class`, `declared_qty_milli` and `declared_uom` are required (`MISSING_PAINT_FIELDS`); `sealed_pack_only` with `allow_decimal` 1 gives `SEALED_PACK_DECIMAL`; `warranty_months` 0 to 120; `trade_label` up to 20 characters; `location_tag` up to 30
+- [x] T004 [P] Write tests in `core/tests/catalogue/axisSignature.test.ts`: keys sorted, `key=value` joined by `|` (for `{ size: "0.5 in", class: "4 kg" }` the signature is `class=4 kg|size=0.5 in`), empty axes give `''`, values trimmed, unknown keys rejected; `base_type` and `pack_size` are valid keys
+- [x] T005 [P] Write tests in `core/tests/catalogue/variantCombinations.test.ts`: 3 sizes x 2 classes give 6 combinations in grid order; 5 axes rejected with `TOO_MANY_AXES` and the message "A family can have at most 4 variant attributes"; the 8 Generic keys (size, gauge, shade, pack_size, colour, length, rating, brand) plus `class` and `base_type` are accepted; unknown keys give `UNKNOWN_ATTRIBUTE`
+- [x] T006 [P] Write tests in `core/tests/units/unitConversion.test.ts`: 2 rolls at `factor_milli` 90000 give 180000 milli; 0.33 roll at 90000 gives 29700 milli (29.7 m); 0.333 roll at 90500 gives `INEXACT_CONVERSION`; 0.5 box of 10 pcs gives 5000 milli; a factor of 0 or below is rejected; results above the safe integer limit are rejected
+- [x] T007 [P] Write tests in `core/tests/search/normaliseSearchText.test.ts` and `core/tests/search/editDistance.test.ts`: NFC, lower case, Latin diacritics removed, Devanagari kept; Damerau-Levenshtein "elbow"/"elbwo" = 1, "paipa"/"pipe" = 2; `editDistanceWithin` stops early above the limit
+- [x] T008 [P] Write tests in `core/tests/search/rankSearchMatches.test.ts`: tier order exact barcode or code, whole word, prefix, fuzzy (distance 1 for 4 to 7 characters, 2 for 8 or more); within a tier more `bill_count_90d` first; a multi-variant family appears once as a family row
+- [x] T009 [P] Write tests in `core/tests/catalogue/variantDraft.test.ts` for `validateVariantDraft`: for family kind `base_paint`, `colorant`, `paint` or `thinner_solvent`, `petroleum_class`, `declared_qty_milli` and `declared_uom` are required (`MISSING_PAINT_FIELDS`); `sealed_pack_only` with `allow_decimal` 1 gives `SEALED_PACK_DECIMAL`; `warranty_months` 0 to 120; `trade_label` up to 20 characters; `location_tag` up to 30
 
-- [ ] T089 [US1] Add FR-002 boundary tests to `core/tests/catalogue/variantCombinations.test.ts` after T005: 10 × 10 × 5 axis values generate all 500 combinations; 10 × 10 × 6 axis values are refused with `TOO_MANY_COMBINATIONS` and the requested count (600) in the error message.
-- [ ] T010 [P] Implement `core/src/catalogue/axisSignature.ts` and `core/src/catalogue/variantCombinations.ts` to pass T004 and T005; enforce FR-002’s 500-combination limit to pass T089
+- [x] T089 [US1] Add FR-002 boundary tests to `core/tests/catalogue/variantCombinations.test.ts` after T005: 10 × 10 × 5 axis values generate all 500 combinations; 10 × 10 × 6 axis values are refused with `TOO_MANY_COMBINATIONS` and the requested count (600) in the error message.
+- [x] T010 [P] Implement `core/src/catalogue/axisSignature.ts` and `core/src/catalogue/variantCombinations.ts` to pass T004 and T005; enforce FR-002’s 500-combination limit to pass T089
 
-- [ ] T011 [P] Implement `core/src/units/unitConversion.ts` (`convertToBaseMilli`) to pass T006
-- [ ] T012 [P] Implement `core/src/search/normaliseSearchText.ts` and `core/src/search/editDistance.ts` to pass T007
-- [ ] T013 Implement `core/src/search/rankSearchMatches.ts` to pass T008 (depends on T012)
-- [ ] T014 [P] Implement `core/src/catalogue/variantDraft.ts` to pass T009
-- [ ] T015 Add new movement types `merge_in` and `merge_out` to `core/src/stock.ts` with tests in `core/tests/stock.test.ts` (signed quantity follows the locations, as 001)
+- [x] T011 [P] Implement `core/src/units/unitConversion.ts` (`convertToBaseMilli`) to pass T006
+- [x] T012 [P] Implement `core/src/search/normaliseSearchText.ts` and `core/src/search/editDistance.ts` to pass T007
+- [x] T013 Implement `core/src/search/rankSearchMatches.ts` to pass T008 (depends on T012)
+- [x] T014 [P] Implement `core/src/catalogue/variantDraft.ts` to pass T009
+- [x] T015 Add new movement types `merge_in` and `merge_out` to `core/src/stock.ts` with tests in `core/tests/stock.test.ts` (signed quantity follows the locations, as 001)
 
 ### Schema and migrations (tests on a copy of real data)
 
@@ -78,8 +78,8 @@ description: "Task list for feature 002: item families, variants, search, merge,
 
 ### Tests first
 
-- [ ] T026 [P] [US1] Write tests in `core/tests/catalogue/variantGrid.test.ts`: axis 1 rows, axis 2 columns, axes 3 and 4 as tabs, missing combinations are empty cells, inactive cells marked
-- [ ] T027 [P] [US1] Write tests in `core/tests/catalogue/titleRender.test.ts` and `core/tests/catalogue/categoryDefaults.test.ts`: `{brand} {size} {class}` renders "Supreme 0.5 in 4 kg"; missing values are skipped without double spaces; a child category inherits empty defaults from its nearest ancestor
+- [x] T026 [P] [US1] Write tests in `core/tests/catalogue/variantGrid.test.ts`: axis 1 rows, axis 2 columns, axes 3 and 4 as tabs, missing combinations are empty cells, inactive cells marked
+- [x] T027 [P] [US1] Write tests in `core/tests/catalogue/titleRender.test.ts` and `core/tests/catalogue/categoryDefaults.test.ts`: `{brand} {size} {class}` renders "Supreme 0.5 in 4 kg"; missing values are skipped without double spaces; a child category inherits empty defaults from its nearest ancestor
 
 - [x] T028 [P] [US1] Write tests in `desktop/src/main/services/families/FamilyService.test.ts`: create with 5 of 6 combinations; `DUPLICATE_SIGNATURE`; opening stock writes one `opening` movement per variant; deactivate never deletes; a variant on a saved bill can be deactivated and the bill still reads it; `families.previewVariants` rejects 10 × 10 × 6 axis values with `TOO_MANY_COMBINATIONS` and the requested count (600) in the error message _(2026-11-28: 10 tests; also covers axes that are not the family's, DUPLICATE_NAME, MISSING_PAINT_FIELDS, an unknown unit, a fractional opening on a whole unit, naming from the category template or the family and axis values, and the search refresh)_
 
@@ -87,7 +87,7 @@ description: "Task list for feature 002: item families, variants, search, merge,
 
 ### Implementation
 
-- [ ] T030 [P] [US1] Implement `core/src/catalogue/variantGrid.ts`, `titleRender.ts`, `categoryDefaults.ts` to pass T026 and T027
+- [x] T030 [P] [US1] Implement `core/src/catalogue/variantGrid.ts`, `titleRender.ts`, `categoryDefaults.ts` to pass T026 and T027
 - [x] T031 [US1] Add Zod schemas and command types for `catalogue.*`, `families.*` and `variants.*` (first table of `contracts/ipc-commands.md`) in `core/src/commands.ts` and `core/src/types.ts` _(2026-11-28: schemas in `core/src/catalogue/familyCommands.ts`, result types in `familyTypes.ts` (types.ts is past its line limit); `familyCommands.test.ts`, 10 tests. Added to `CommandMap` with their handlers in T035. Built for the US1 commands: categories, brands, units, families preview/create/update/addVariants, variants update/setActive/setConversions; setBarcodes, setSearchNames, setPrices and addBatch belong to US2 and US4 and are not in this pass)_
 - [ ] T032 [P] [US1] Implement `desktop/src/main/repositories/CatalogueRepository.ts` (categories, brands, units) and `FamilyRepository.ts` (families, variants, conversions, prices, batches) _(2026-11-28: built in `repositories/CatalogueRepository/` and `repositories/FamilyRepository/` (families, variants, conversions); prices and batches are not built yet (US2 and US4 commands), so the box stays open)_
 
@@ -123,7 +123,7 @@ description: "Task list for feature 002: item families, variants, search, merge,
 - [x] T044 [P] [US2] Implement `core/src/search/likelyDuplicates.ts` to pass T041 _(2026-11-28: passes T041)_
 - [x] T045 [P] [US2] Implement `desktop/src/main/repositories/BarcodeRepository.ts`, `SearchNameRepository.ts`, `ExceptionRepository.ts` _(2026-11-28: all three built, tested through barcodeLookup, mergeLogAndIssues and variantCodesCommands; a merge's code and name moves live in VariantCodesRepository)_
 - [x] T046 [US2] Implement `desktop/src/main/services/merge/MergeService.ts` and `desktop/src/main/repositories/MergeRepository.ts` (one transaction per merge or reversal) to pass T042 _(2026-11-28: passes T042; the reversal lives in `reverseMerge.ts` and the shared stock move in `moveLoggedStock.ts`. Barcode and name moves are in `VariantCodesRepository`, which T045 can fold into its two repositories)_
-- [ ] T047 [US2] Implement `items.search`, `items.lookupBarcode`, `items.checkDuplicates`, `items.merge`, `items.merge.reverse`, `items.merge.list`, `exceptions.list`, `exceptions.resolve`, `variants.setBarcodes`, `variants.setSearchNames` in `desktop/src/main/ipc/handlers.ts` with schemas in `core/src/commands.ts`; make the item history and stock views follow `merged_into_id` _(2026-11-28, in progress: items.search (#190), items.lookupBarcode, items.checkDuplicates, items.merge, items.merge.reverse (#198), items.merge.list, exceptions.list and exceptions.resolve (#199), variants.setBarcodes and variants.setSearchNames done; the history views following merged_into_id still to do)_
+- [x] T047 [US2] Implement `items.search`, `items.lookupBarcode`, `items.checkDuplicates`, `items.merge`, `items.merge.reverse`, `items.merge.list`, `exceptions.list`, `exceptions.resolve`, `variants.setBarcodes`, `variants.setSearchNames` in `desktop/src/main/ipc/handlers.ts` with schemas in `core/src/commands.ts`; make the item history and stock views follow `merged_into_id` _(2026-11-28: all 10 commands built and tested; 2026-11-29 T094–T096 built `ItemHistoryService` and `items.history` following `merged_into_id`; verified 2026-12-29)_
 - [x] T048 [US2] Update `item_sales_stat` inside the bill-save and cancel transactions in `desktop/src/main/services/BillingService.ts`; add `rebuildItemSalesStats` with a test that the rebuilt table equals the incremental one _(2026-11-28: 5 tests in tests/integration/itemSalesStats.test.ts; a save adds, a cancel recomputes the bill's items from posted bills of the last 90 days, and the rebuild runs at each start so old sales age out)_
 - [ ] T049 [P] [US2] Build `desktop/src/renderer/features/items/ItemNamesPanel/` (search names with language and kind; barcodes with source; "shared with" warning) _(2026-11-28: built and tested (ItemNamesPanel.test.tsx, 3 tests), opened by "Names and codes" on an item row; families.get now returns barcodes and searchNames as the contract says. New rows default to Hinglish alias and "On the pack"; there is no picker yet to change a row's language, kind or source. Not ticked: that picker, and light and dark not checked by eye)_
 - [ ] T050 [P] [US2] Show likely duplicates in `FamilyForm/` before save (list with the reason, "Save anyway" and "Open existing") _(2026-11-28: built and tested (FamilyForm.duplicates.test.tsx, 4 tests); "Open existing" closes the form and filters the Items list to that item. Not ticked: light and dark not checked by eye)_
