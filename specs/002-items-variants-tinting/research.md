@@ -209,6 +209,65 @@ Example (OD-6): the same shade card imported a month later, with Sky Blue's Past
 - OD-3: in-house Code 128 encoder in `@shopos/core` (D13); no barcode package.
 - OD-4: option (b) in D16: a limited go-live on 1 June 2027 with 002, 005, 004 and the 001 no-tax billing scope; 003, 008, 007, 006 and 012 roll out after it as the calendar allows.
 
+## Market-default decisions (2026-12-29)
+
+Owner instruction (2026-12-29): for remaining owner-input open items in 002, apply Indian hardware/paint retail and software engineering market best practices as defaults and log the chosen option, alternatives, and reasoning. Physical hardware/accountant checks remain tagged as unverified until run at go-live (constitution "Unconfirmed facts").
+
+### Q1. Tally item-master export column map (OI-3, T076)
+- **Followed — A1 (Standard TallyPrime Excel/CSV header aliases alongside the Shop OS template)**: accept standard TallyPrime Stock Item export headers (`Stock Item`/`Stock Item Name`, or `Name` when other Tally headers identify the format -> Family; `Under`/`Stock Group` -> Category; `Units`/`Base Units` -> Base unit; `HSN/SAC`/`HSN Code` -> HSN; `Opening Balance`/`Opening Qty` -> Opening stock; `Standard Cost`/`Opening Rate` -> Purchase price; `Standard Selling Price`/`Selling Price`/`Rate` -> Selling price) in `itemImportRows` while keeping canonical Shop OS headers working with precedence. Example: a Tally row `Stock Item = "PVC Pipe 1in 4kg"`, `Under = "PVC Pipes"`, `Units = "pcs"`, `HSN/SAC = "3917"`, `Standard Selling Price = "240"` previews without manual header renaming.
+- **Implementation status**: on `main`, `importColumns.ts` currently accepts only canonical Shop OS headers (`Family`, `Category`, `Unit`, `Price`, `Purchase price`, `Opening stock`, `HSN`). The TallyPrime aliases above are implemented in PR #353. Importing `Part No.`/`Alias` into `item_search_name` is **deferred** until a real Tally export confirms its column layout (not mapped in #353).
+- **Alternatives not opted for**:
+  - **A2 (Parse Tally XML export)**: rejected — Tally XML has deeply nested voucher/ledger schemas, adds parser complexity, and TallyPrime exports cleanly to Excel/CSV (already rejected in D12).
+  - **A3 (Require accountant to rename columns to the Shop OS template by hand)**: rejected — high manual error rate on 1,000+ item catalogues and friction during onboarding.
+- **Market practice & reference**: Indian SMB ERPs (Zoho Books, Vyapar, Marg) import Tally masters via Excel/CSV with predefined Tally header aliases. Primary Tally export reference: Tally Solutions Help (https://help.tallysolutions.com/).
+- **Still unverified**: test once against the shop accountant's actual Tally export before go-live (012).
+
+### Q2. Brand shade-card formula file format (OI-5, T069)
+- **Followed — A1 (Standardize on `ml` with canonical headers today; header aliases and unit-specific errors pending under T069)**: keep `shadeImportRows` standardized on metric `ml` (`qty_milli` = thousandths of 1 ml) rather than guessing shots-to-ml conversion factors. Example: `Asian Paints, L142, Sky Blue, APX1, 4 L, Blue, 12.5` imports as `12500` milli-ml. Formula-less shade billing is handled by spec 020 (`020-machine-tinted-paint`), which records the tinting machine's final amount directly.
+- **Implementation status**: shipped `readShadeImportRows` (`packages/core/src/import/shadeImportRows.ts`) matches only canonical headers (`Shade code`, `Shade name`, `Brand`, `Base type`, `Pack`, `Colorant`, `ml`, trimmed and case-insensitive) and validates `ml` with a generic numeric error (`ml must be more than 0, like 12.5`). Extra header aliases (`Base`, `Pack Size`, `Qty (ml)`) and explicit unit-specific errors for non-ml values (`shots`, `Y-48`) are **pending under T069** (with acceptance tests for both cases required when implemented).
+- **Alternatives not opted for**:
+  - **A2 (Assume a fixed shots-to-ml conversion factor such as 1/48 fl oz = 0.616 ml)**: rejected — dispenser calibration units vary by machine vendor (Corob, Hero, Fast & Fluid use 1/48, 1/96, 1/192, or 1/384 oz, or metric ml); guessing the wrong factor ruins paint matches and corrupts colorant stock.
+  - **A3 (Block 002 completion until a brand dealer formula file is obtained)**: rejected — spec 020 already notes the shop bills tinted paint from the machine's final amount without per-shade formula files.
+- **Market practice & reference**: Dispenser software (Corob, Hero) exports metric ml or vendor-specific fractional-ounce shots; metric ml is the only unit-safe default without a machine profile. No single public cross-brand Indian dealer-portal schema exists (unverified until a real dealer file is supplied).
+
+### Q3. Barcode label sheet size (OI-6, T077, T081)
+- **Followed — A1 (Keep A4 65-up `38.1 x 21.2 mm` + `50 mm` single thermal label as defaults)**: keep the two presets already built in `LabelService` (A4 65-up 5 x 13 sheet for laser/inkjet sticker sheets, and 50 mm single label for desktop thermal printers). Example: printing 10 labels for `ITM-0042` uses either 10 cells of a standard A4 65-up sheet or 10 thermal labels.
+- **Alternatives not opted for**:
+  - **A2 (Custom mm margin/grid designer in 002)**: rejected — premature complexity (constitution VII); printer calibration and custom media belong to spec 015 (`devices-printing-scanning`).
+  - **A3 (A4 sheet only, drop single thermal label)**: rejected — most Indian hardware counters print barcode labels on 50 x 25 mm thermal rolls (TSC / TVS / Zebra).
+- **Market practice & reference**: Standard Indian stationery label sheets (Oddy, Desmat, Nova) sell A4 65-up (`38.1 x 21.2 mm`) as the standard barcode sheet, and 50 x 25 mm (`2 x 1 in`) is the standard single-up thermal barcode roll. Still unverified: confirm the shop's exact physical label stock when printing first real labels (015 / go-live).
+
+### Q4. Standalone "Add variants" alongside 021's "Edit family" (OD-10, T100)
+- **Followed — A1 (Keep both entry points for now)**: keep `AddVariantsForm` (002 T100) accessible from a flat-list item row's ⋯ menu while `EditFamilyDialog` (021 US4) serves as the primary family-row editing surface. Both reuse the same combination rules (`addVariantsDraft`) and backend command (`families.addVariants` / `families.saveEdit`).
+- **Alternatives not opted for**:
+  - **A2 (Delete `AddVariantsForm` now)**: rejected — removes a working, tested flat-list shortcut and adds unnecessary churn to 021's completed UI.
+  - **A3 (Remove add-variants from 021's `EditFamilyDialog`)**: rejected — breaks 021 US4 / SC-003 (updating prices and adding a 10 L size in one Save).
+- **Market practice & reference**: Shopify Admin and Square Catalogue centre family/option edits in one form while allowing quick variant additions; keeping a low-maintenance shortcut until counter feedback avoids premature removal.
+
+### Q5. Secondary 002 scope: price tiers, batches, and manual formula-version UI (T032, T068)
+- **Followed — A1 (Build active-screen gaps in 002; defer consumer-less CRUD to consuming specs)**:
+  - Build **T049** (`ItemNamesPanel` language/kind/source pickers) and **T072** (ISO/IEC 15417 Code 128 test vectors) in 002 because their screens and encoder are active now.
+  - Defer **`variants.setPrices` (price tiers)** and **`variants.addBatch` (batches)** to **003 (Advanced billing)** / **009 (Purchases)**, where tiers and batch MRP caps are enforced on bills (schema and merge reassignment are already built in 002 per D8 and D9).
+  - Defer a **manual formula-version edit UI** (`tint.formula.saveVersion` screen) because shade import already creates new versions on mix changes (`T091`/`T092`), `ShadeLibrary` already displays versions (`T096`), and spec 020 handles the shop's real formula-less tinting flow.
+- **Alternatives not opted for**:
+  - **A2 (Build price-tier, batch, and manual formula-editor screens in 002)**: rejected — violates constitution VII (no dead screens before the billing workflow reads them; extra UI to maintain in light and dark).
+  - **A3 (Leave T032 and T068 open indefinitely)**: rejected — hides actual completion status.
+- **Market practice & reference**: Vertical-slice delivery builds write UI alongside the read/enforcement path so stored data is immediately exercised and validated (Shopify / Google iterative delivery; constitution VII).
+
+### Q6. Physical hardware, real DB backup, and human counter trials (T022, T053, T068, T082, T088)
+- **Followed — A1 (Automated CI tests close engineering; move physical/human checks to 012 go-live gate)**: treat the automated integration and Playwright E2E suite (`migrations002.test.ts`, `searchMerge.spec.ts`, `tinting.spec.ts`, `importLabels.spec.ts`, `searchBenchmark.test.ts`) as the 002 engineering exit gate, and track the physical/human checks (`T022` real DB backup migration, `T082` USB scanner scan of 10 printed labels, `T053`/`T068`/`T088` human counter trials) as pre-go-live field gates under `012-go-live-data-migration` (matching spec 001's precedent for `T008`, `T058`, `T072`).
+- **Alternatives not opted for**:
+  - **A2 (Tick hardware/human checks as passed based on automated tests)**: rejected — violates constitution "Unconfirmed facts" and verification discipline.
+  - **A3 (Block 002 sign-off and downstream features until the Feb 2027 counter trial)**: rejected — stalls development of 005/004/003/020.
+- **Market practice & reference**: Separate automated presubmit/CI gates from physical-hardware and release-readiness sign-offs (Software Engineering at Google, ch. 11: https://abseil.io/resources/swe-book/html/ch11.html).
+
+### Q7. GST UQC unit codes and Legal Metrology on sealed tinted cans (OI-1, OI-4)
+- **Followed — A1 (Keep standard GSTN UQC defaults and current non-returnable / declared-qty rules until CA & legal sign-off)**: keep seeded UQC codes (`MTR`, `NOS`, `KGS`, `LTR`, `MLT`, `ROL`, `BOX`, `PRS`, `BDL`) for CA verification before **008** GSTR-1 exports, and keep `is_returnable = 0` + `declared_qty_milli` as built until local Legal Metrology / brand rep confirms OI-4 before go-live.
+- **Alternatives not opted for**:
+  - **A2 (Remove UQC codes or declared quantity constraints until confirmed)**: rejected — breaks schema readiness for 008 and 002's paint validation rules.
+  - **A3 (Mark inferred UQC/legal assumptions as verified)**: rejected — violates constitution "Unconfirmed facts" and CLAUDE.md rule 5 (tax rules confirmed by the shop's CA).
+- **Market practice & reference**: Standard GSTN portal UQC master (https://www.gst.gov.in/) and Legal Metrology (Packaged Commodities) Rules 2011 (https://consumeraffairs.nic.in/). Both remain open compliance sign-offs before GST filing / go-live.
+
 ## References
 
 - Architecture reference, sections 6, 7.3, 7.5, 8.4, 10.3, 11.7 (`docs/reference/architecture.md`).
