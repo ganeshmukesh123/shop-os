@@ -114,6 +114,10 @@ export const TINT_DISPATCH_CASES = {
 /** The same for the US4 import and label commands. */
 export const IMPORT_LABEL_DISPATCH_CASES = {
   "import.pickFile": { input: {}, expected: { ok: true, data: { path: null } } },
+  "import.preview.rows": {
+    input: { previewId: "gone", offset: 0, limit: 50 },
+    expected: { ok: false, code: "PREVIEW_EXPIRED" },
+  },
   "import.items.preview": {
     input: { filePath: "items.pdf" },
     expected: { ok: false, code: "UNSUPPORTED_FORMAT" },
