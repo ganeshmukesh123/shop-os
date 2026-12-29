@@ -96,7 +96,13 @@ describe("FamilyService.create (spec 002 T028)", () => {
     const twice = [pipeVariant("1 in", "4 kg"), pipeVariant(" 1 in ", "4 kg")];
 
     expect(codeOf(() => families.create(pipeFamily(twice)))).toBe("DUPLICATE_SIGNATURE");
-    expect(testDb.sqlite.prepare("select count(*) as families from item_family").get()).toEqual({
+    expect(
+      testDb.sqlite
+        .prepare(
+          "select count(*) as families from item_family where not exists (select 1 from item_variant where family_id = item_family.id and system_key is not null)",
+        )
+        .get(),
+    ).toEqual({
       families: 0,
     });
   });
@@ -188,7 +194,11 @@ describe("FamilyService.setActive (spec 002 T028)", () => {
     const { variant: inactive } = families.setActive({ id: variant!.id, isActive: false });
 
     expect(inactive.isActive).toBe(false);
-    expect(testDb.sqlite.prepare("select count(*) as variants from item_variant").get()).toEqual({
+    expect(
+      testDb.sqlite
+        .prepare("select count(*) as variants from item_variant where system_key is null")
+        .get(),
+    ).toEqual({
       variants: 1,
     });
     expect(billing.getBill(bill.id).lines[0]).toMatchObject({

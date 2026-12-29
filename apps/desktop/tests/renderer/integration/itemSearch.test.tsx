@@ -51,7 +51,11 @@ describe("Items search against the database (spec 021 US2)", () => {
     await waitFor(() => expect(listedNames()).toEqual(["Bib Tap Brass 15mm"]));
     const { sqlite } = realShopos.fixture.testDb;
     expect(
-      sqlite.prepare("select id, display_name from item_variant order by display_name").all(),
+      sqlite
+        .prepare(
+          "select id, display_name from item_variant where system_key is null order by display_name",
+        )
+        .all(),
     ).toEqual([
       { id: bibTapId, display_name: "Bib Tap Brass 15mm" },
       { id: tapeId, display_name: "Teflon Tape" },
@@ -78,7 +82,9 @@ describe("Items search against the database (spec 021 US2)", () => {
     await waitFor(() => expect(listedNames()).toEqual(["Teflon Tape"]));
     const { sqlite } = realShopos.fixture.testDb;
     const storedVariants = sqlite
-      .prepare("select id, display_name, item_code from item_variant order by display_name")
+      .prepare(
+        "select id, display_name, item_code from item_variant where system_key is null order by display_name",
+      )
       .all() as Array<{ id: string; display_name: string; item_code: string }>;
     expect(storedVariants).toHaveLength(2);
     expect(storedVariants[0]).toMatchObject({ id: bibTapId, display_name: "Bib Tap Brass 15mm" });

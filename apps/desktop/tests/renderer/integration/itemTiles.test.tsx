@@ -77,6 +77,6 @@ describe("Items tiles against the database (spec 021 US1)", () => {
     expect(
       await screen.findByTestIdWithText(ITEMS_SCREEN_TEST_IDS.emptyText, "No inactive items."),
     ).toBeTruthy();
-    expect(realShopos.countRows("item_variant", "is_active = 1")).toBe(2);
+    expect(realShopos.countRows("item_variant", "is_active = 1 and system_key is null")).toBe(2);
   });
 });

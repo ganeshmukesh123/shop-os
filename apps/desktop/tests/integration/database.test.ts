@@ -154,8 +154,13 @@ describe("schema contract", () => {
       getTableConfig(table)
         .foreignKeys.map((foreignKey) => getTableConfig(foreignKey.reference().foreignTable).name)
         .sort();
-    // A tinted line points at the formula it used (spec 002 T020)
-    expect(referencedTables(billLine)).toEqual(["bill", "item_variant", "tint_formula"]);
+    // A tinted line points at its formula (spec 002 T020) or machine-tint shade (spec 020 T016)
+    expect(referencedTables(billLine)).toEqual([
+      "bill",
+      "item_variant",
+      "tint_formula",
+      "tint_shade",
+    ]);
     // Type, document type and batch are foreign keys since spec 002 T019 (research D17)
     expect(referencedTables(stockMovement)).toEqual([
       "item_batch",

@@ -121,7 +121,11 @@ describe("a 001 item after the upgrade (spec 002 T017)", () => {
 
     expect(triggerCount.triggers).toBeGreaterThanOrEqual(10);
     expect(lineItem).toEqual({
-      variant_id: (sqlite.prepare("select id from item_variant").get() as { id: string }).id,
+      variant_id: (
+        sqlite.prepare("select id from item_variant where system_key is null").get() as {
+          id: string;
+        }
+      ).id,
     });
   });
 });

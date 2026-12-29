@@ -63,6 +63,7 @@ export class DuplicateCandidateRepository {
           eq(itemVariant.shopId, this.ctx.shopId),
           eq(itemVariant.isActive, 1),
           isNull(itemVariant.mergedIntoId),
+          isNull(itemVariant.systemKey),
           or(...matches),
         ),
       )

@@ -81,7 +81,7 @@ describe("screen to database: entering items (US-1)", () => {
         )
       ).textContent,
     ).toContain("PVC pipe (10 pcs in stock)");
-    expect(realShopos.countRows("item_variant")).toBe(1);
+    expect(realShopos.countRows("item_variant", "system_key is null")).toBe(1);
     expect(readSignedMovements(realShopos)).toEqual([OPENING_10]);
   });
 
@@ -96,7 +96,7 @@ describe("screen to database: entering items (US-1)", () => {
         /An item with this name already exists/,
       ),
     ).toBeTruthy();
-    expect(realShopos.countRows("item_variant")).toBe(1);
+    expect(realShopos.countRows("item_variant", "system_key is null")).toBe(1);
   });
 
   it("IT-INV-06 keeps 2.5 metres of wire as 2500 thousandths", async () => {

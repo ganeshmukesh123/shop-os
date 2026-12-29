@@ -81,7 +81,9 @@ describe("ItemRepository: one family and one variant per item (research D18)", (
   }
   const readVariants = () =>
     testDb.sqlite
-      .prepare("select id, family_id, item_code from item_variant order by item_code")
+      .prepare(
+        "select id, family_id, item_code from item_variant where system_key is null order by item_code",
+      )
       .all() as IVariantRow[];
 
   it("gives each new item its own family and the next item code", () => {
@@ -92,14 +94,20 @@ describe("ItemRepository: one family and one variant per item (research D18)", (
 
     expect(variantRows.map((variantRow) => variantRow.item_code)).toEqual(["ITM-0001", "ITM-0002"]);
     expect(variantRows.map((variantRow) => variantRow.id)).toEqual([pipe.id, wire.id]);
-    const familyNames = testDb.sqlite.prepare("select name from item_family order by name").all();
+    const familyNames = testDb.sqlite
+      .prepare(
+        "select item_family.name from item_family join item_variant on item_variant.family_id = item_family.id where item_variant.system_key is null order by item_family.name",
+      )
+      .all();
     expect(familyNames).toEqual([{ name: "Pipe" }, { name: "Wire" }]);
     expect(new Set(variantRows.map((variantRow) => variantRow.family_id)).size).toBe(2);
   });
 
   it("keeps counting after the highest code, past four digits", () => {
     createItem("Pipe");
-    testDb.sqlite.prepare("update item_variant set item_code = 'ITM-9999'").run();
+    testDb.sqlite
+      .prepare("update item_variant set item_code = 'ITM-9999' where system_key is null")
+      .run();
 
     createItem("Wire");
 
@@ -114,9 +122,13 @@ describe("ItemRepository: one family and one variant per item (research D18)", (
 
     items.update(pipe.id, { name: "PVC Pipe" });
 
-    expect(testDb.sqlite.prepare("select name from item_family").all()).toEqual([
-      { name: "PVC Pipe" },
-    ]);
+    expect(
+      testDb.sqlite
+        .prepare(
+          "select item_family.name from item_family join item_variant on item_variant.family_id = item_family.id where item_variant.system_key is null",
+        )
+        .all(),
+    ).toEqual([{ name: "PVC Pipe" }]);
   });
 
   it("refuses two variants with the same item code in one business", () => {

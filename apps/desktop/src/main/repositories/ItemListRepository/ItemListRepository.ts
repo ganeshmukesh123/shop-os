@@ -17,6 +17,7 @@ export interface ITilePage {
 
 const isActiveItem = eq(itemVariant.isActive, 1);
 const isNotMerged = isNull(itemVariant.mergedIntoId);
+const isShopItem = isNull(itemVariant.systemKey);
 
 /** Text contains the query, ignoring case; % and _ are taken literally. */
 const contains = (column: AnySQLiteColumn, query: string): SQL =>
@@ -132,17 +133,18 @@ export class ItemListRepository {
   conditionFor(tile: ItemTile): SQL | undefined {
     const inBusiness = eq(itemVariant.businessId, this.ctx.businessId);
     const conditionByTile: Record<ItemTile, () => SQL | undefined> = {
-      allActive: () => and(inBusiness, isActiveItem, isNotMerged),
+      allActive: () => and(inBusiness, isActiveItem, isNotMerged, isShopItem),
       needsCorrection: () =>
-        and(inBusiness, isActiveItem, isNotMerged, lt(itemVariant.stockMilli, 0)),
+        and(inBusiness, isActiveItem, isNotMerged, isShopItem, lt(itemVariant.stockMilli, 0)),
       families: () =>
         and(
           inBusiness,
           isActiveItem,
           isNotMerged,
+          isShopItem,
           inArray(itemVariant.familyId, this.familiesWithManyItemsQuery()),
         ),
-      inactive: () => and(inBusiness, eq(itemVariant.isActive, 0), isNotMerged),
+      inactive: () => and(inBusiness, eq(itemVariant.isActive, 0), isNotMerged, isShopItem),
     };
     return conditionByTile[tile]();
   }
@@ -169,7 +171,9 @@ export class ItemListRepository {
     return this.databaseHandle
       .select({ familyId: itemVariant.familyId })
       .from(itemVariant)
-      .where(and(eq(itemVariant.businessId, this.ctx.businessId), isActiveItem, isNotMerged))
+      .where(
+        and(eq(itemVariant.businessId, this.ctx.businessId), isActiveItem, isNotMerged, isShopItem),
+      )
       .groupBy(itemVariant.familyId)
       .having(gte(sql<number>`count(*)`, MIN_FAMILY_ROW_ITEMS));
   }

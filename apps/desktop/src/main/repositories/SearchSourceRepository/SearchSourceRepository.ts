@@ -85,6 +85,7 @@ export class SearchSourceRepository {
       eq(itemVariant.shopId, this.ctx.shopId),
       eq(itemVariant.isActive, 1),
       isNull(itemVariant.mergedIntoId),
+      isNull(itemVariant.systemKey),
     ];
     const familyFilter = familyIds ? [inArray(itemVariant.familyId, [...familyIds])] : [];
     return this.databaseHandle
