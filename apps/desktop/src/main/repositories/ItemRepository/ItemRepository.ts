@@ -133,9 +133,14 @@ export class ItemRepository {
       .run();
   }
 
-  get(id: string): IItem | null {
+  /** Variant with its system_key, so services can enforce stockless-variant rules (spec 020 D4). */
+  getWithSystemKey(id: string): { item: IItem; systemKey: string | null } | null {
     const row = this.databaseHandle.select().from(itemVariant).where(eq(itemVariant.id, id)).get();
-    return row ? toItem(row) : null;
+    return row ? { item: toItem(row), systemKey: row.systemKey } : null;
+  }
+
+  get(id: string): IItem | null {
+    return this.getWithSystemKey(id)?.item ?? null;
   }
 
   /** Active items whose trimmed name matches case-insensitively. */
