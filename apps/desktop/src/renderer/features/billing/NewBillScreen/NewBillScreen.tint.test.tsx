@@ -17,6 +17,7 @@ import { CHOICE_LIST_TEST_IDS } from "../TintPicker/components/ChoiceList/consta
 import { MIX_PANEL_TEST_IDS } from "../TintPicker/components/MixPanel/constants";
 import { BILL_SUMMARY_PANEL_TEST_IDS } from "./components/BillSummaryPanel/constants";
 import { BILL_LINE_ROW_TEST_IDS } from "../BillLineRow/constants";
+import { NEW_BILL_SCREEN_TEST_IDS } from "./constants";
 import { screen } from "../../../../../tests/helpers/testIdQueries";
 
 /** Spec 002 T064: a base paint in the bill search opens the tinting desk; the can is billed tinted. */
@@ -116,6 +117,56 @@ describe("bill screen: tinted paint (spec 002 T064)", () => {
         ratePaise: 151_000,
         lineDiscountPaise: 0,
         tint: { formulaId: "sky-v1" },
+      },
+    ]);
+  });
+
+  it("opens Tint only from the header and saves a machine-tinted service line", async () => {
+    const fake = installFakeShopos({
+      "bills.draft.load": () => ({ payload: null }),
+      "bills.draft.save": () => ({}),
+      "catalogue.brands.list": () => ({ brands: [{ id: "brand-ap", name: "Asian Paints" }] }),
+      "tint.machine.lastPrice": () => null,
+      "tint.shades.search": () => ({
+        shades: [
+          {
+            id: "shade-7241",
+            shadeCode: "7241",
+            shadeName: "Magnolia Mist",
+            brandId: "brand-ap",
+            brandName: "Asian Paints",
+            shadeCard: null,
+            source: "library",
+            customerLabel: null,
+            siteLabel: null,
+          },
+        ],
+      }),
+      "bills.save": () => {
+        throw Object.assign(new Error("stop here"), { code: "INTERNAL" });
+      },
+    });
+    renderWithTheme(
+      <ToastProvider>
+        <NewBillScreen />
+      </ToastProvider>,
+    );
+
+    await userEvent.click(screen.getByTestId(NEW_BILL_SCREEN_TEST_IDS.tintOnlyButton));
+    await userEvent.click(await screen.findByTestId(TINT_DESK_TEST_IDS.shadeOption));
+    await userEvent.type(screen.getByTestId(TINT_DESK_TEST_IDS.amountInput), "180");
+    await userEvent.click(screen.getByTestId(TINT_DESK_TEST_IDS.addToBillButton));
+    await userEvent.click(screen.getByTestId(BILL_SUMMARY_PANEL_TEST_IDS.saveButton));
+
+    const sent = fake.calls.find((call) => call.commandName === "bills.save")!
+      .input as BillsSaveInput;
+    expect(sent.lines).toEqual([
+      {
+        itemId: "tinting",
+        quantityMilli: 1_000,
+        ratePaise: 18_000,
+        lineDiscountPaise: 0,
+        machineTint: { shadeId: "shade-7241" },
       },
     ]);
   });
