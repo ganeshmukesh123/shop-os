@@ -178,7 +178,6 @@ export function NewBillScreen() {
         <TintDesk
           initialMode="tint_only"
           onClose={() => setIsTintOnlyOpen(false)}
-          onAddPlain={() => setIsTintOnlyOpen(false)}
           onAddTinted={(item, pick) => {
             setIsTintOnlyOpen(false);
             addTintedItem(item, pick);

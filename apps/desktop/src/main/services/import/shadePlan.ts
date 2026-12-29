@@ -1,4 +1,4 @@
-import type { ITintFormulaLine } from "@shopos/core";
+import { canonicalShadeCode, type ITintFormulaLine, type ITintShade } from "@shopos/core";
 import type { Handle } from "../../db/connection";
 import type { ICtx } from "../../db/seed";
 import { TintRepository } from "../../repositories/TintRepository";
@@ -29,8 +29,17 @@ function isSameMix(first: readonly ITintFormulaLine[], second: readonly ITintFor
  */
 export function planShades(handle: Handle, ctx: ICtx, ready: readonly IReadyShade[]): IShadePlan[] {
   const tints = new TintRepository(handle, ctx);
+  const indexByBrand = new Map<string, ReadonlyMap<string, ITintShade>>();
+  const findCachedLibraryShade = (brandId: string, shadeCode: string): ITintShade | null => {
+    let brandIndex = indexByBrand.get(brandId);
+    if (!brandIndex) {
+      brandIndex = tints.libraryShadeIndexForBrand(brandId);
+      indexByBrand.set(brandId, brandIndex);
+    }
+    return brandIndex.get(canonicalShadeCode(shadeCode)) ?? null;
+  };
   return ready.map((shadeReady) => {
-    const existing = tints.findLibraryShade(shadeReady.brandId, shadeReady.shade.shadeCode);
+    const existing = findCachedLibraryShade(shadeReady.brandId, shadeReady.shade.shadeCode);
     if (!existing)
       return {
         ready: shadeReady,

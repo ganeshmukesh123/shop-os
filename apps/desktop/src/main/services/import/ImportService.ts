@@ -21,16 +21,17 @@ import { ImportRepository } from "../../repositories/ImportRepository";
 import { CatalogueService } from "../catalogue";
 import type { SearchService } from "../search";
 import { commitFamilies } from "./commitFamilies";
+import { SOURCE_CHANGED_MESSAGE } from "./constants";
 import { compareWithShop } from "./itemPreview";
 import {
-  FIRST_PREVIEW_PAGE_LIMIT,
   buildItemPreviewRows,
   buildShadePreviewRows,
   selectItemFamilies,
   selectReadyShades,
+  summarizePreviewRows,
 } from "./previewRows";
 import { PreviewStore } from "./PreviewStore";
-import { readImportFile } from "./readImportFile";
+import { fingerprintBytes, readImportFileWithFingerprint } from "./readImportFile";
 import { checkShadeFile, saveShades, type IReadyShade } from "./shadeImport";
 import { countPlans, planShades } from "./shadePlan";
 
@@ -38,12 +39,16 @@ interface IKeptItemPreview {
   families: IImportFamily[];
   errors: IImportError[];
   rows: IImportPreviewRow[];
+  sourceFilePath: string;
+  sourceFingerprint: string;
 }
 
 interface IKeptShadePreview {
   ready: IReadyShade[];
   errors: IImportError[];
   rows: IImportPreviewRow[];
+  sourceFilePath: string;
+  sourceFingerprint: string;
 }
 
 /** What an ImportService reads with, its clock, and the search it refreshes; tests replace them. */
@@ -77,7 +82,10 @@ export class ImportService {
 
   previewItems(raw: ImportPreviewInput): IItemImportPreview {
     const input = importPreviewInput.parse(raw);
-    const rows = readImportFile(input.filePath, this.readFile);
+    const { rows, sourceFingerprint } = readImportFileWithFingerprint(
+      input.filePath,
+      this.readFile,
+    );
     const knownUnits = new CatalogueService(this.db, this.ctx)
       .listUnits()
       .units.map((unit) => unit.code);
@@ -90,14 +98,19 @@ export class ImportService {
     const duplicateGroups = findImportDuplicates(shop.newFamilies, existing.candidates);
     const previewRows = buildItemPreviewRows(shop.families, shop.alreadyInShop, duplicateGroups);
     return {
-      previewId: this.itemPreviews.put({ families: shop.families, errors, rows: previewRows }),
+      previewId: this.itemPreviews.put({
+        families: shop.families,
+        errors,
+        rows: previewRows,
+        sourceFilePath: input.filePath,
+        sourceFingerprint,
+      }),
       rowsOk: shop.families.reduce((total, family) => total + family.variants.length, 0),
       errors,
       duplicateGroups,
       missingUnits: read.missingUnits,
       alreadyInShop: shop.alreadyInShop,
-      rowsTotal: previewRows.length,
-      firstRows: previewRows.slice(0, FIRST_PREVIEW_PAGE_LIMIT),
+      ...summarizePreviewRows(previewRows),
     };
   }
 
@@ -119,10 +132,32 @@ export class ImportService {
     }
   }
 
+  private assertSourceUnchanged(
+    sourceFilePath: string,
+    expectedFingerprint: string,
+    forgetPreview: () => void,
+  ): void {
+    let currentBytes: Uint8Array;
+    try {
+      currentBytes = this.readFile(sourceFilePath);
+    } catch {
+      forgetPreview();
+      throw new CoreError("PREVIEW_EXPIRED", SOURCE_CHANGED_MESSAGE);
+    }
+    const isSourceChanged = fingerprintBytes(currentBytes) !== expectedFingerprint;
+    if (isSourceChanged) {
+      forgetPreview();
+      throw new CoreError("PREVIEW_EXPIRED", SOURCE_CHANGED_MESSAGE);
+    }
+  }
+
   /** Save the previewed rows in ONE transaction; error rows only when the owner leaves them out. */
   commitItems(raw: ImportCommitInput): { familiesCreated: number; variantsCreated: number } {
     const input = importCommitInput.parse(raw);
     const preview = this.itemPreviews.get(input.previewId);
+    this.assertSourceUnchanged(preview.sourceFilePath, preview.sourceFingerprint, () =>
+      this.itemPreviews.forget(input.previewId),
+    );
     if (preview.errors.length > 0 && !input.excludeErrorRows) {
       throw new CoreError("PREVIEW_HAS_ERRORS", "Fix the rows with errors, or leave them out");
     }
@@ -142,21 +177,25 @@ export class ImportService {
   /** import.shades.preview: what a shade file would add, with nothing saved (FR-013). */
   previewShades(raw: ImportPreviewInput): IShadeImportPreview {
     const input = importPreviewInput.parse(raw);
-    const checked = checkShadeFile(
-      this.db,
-      this.ctx,
-      readImportFile(input.filePath, this.readFile),
+    const { rows, sourceFingerprint } = readImportFileWithFingerprint(
+      input.filePath,
+      this.readFile,
     );
+    const checked = checkShadeFile(this.db, this.ctx, rows);
     const plans = planShades(this.db, this.ctx, checked.ready);
     const previewRows = buildShadePreviewRows(plans);
     return {
-      previewId: this.shadePreviews.put({ ...checked, rows: previewRows }),
+      previewId: this.shadePreviews.put({
+        ...checked,
+        rows: previewRows,
+        sourceFilePath: input.filePath,
+        sourceFingerprint,
+      }),
       shadesOk: checked.ready.length,
       ...countPlans(plans),
       formulasOk: checked.ready.reduce((total, ready) => total + ready.formulas.length, 0),
       errors: checked.errors,
-      rowsTotal: previewRows.length,
-      firstRows: previewRows.slice(0, FIRST_PREVIEW_PAGE_LIMIT),
+      ...summarizePreviewRows(previewRows),
     };
   }
 
@@ -164,6 +203,9 @@ export class ImportService {
   commitShades(raw: ImportCommitInput): { shadesCreated: number; formulasCreated: number } {
     const input = importCommitInput.parse(raw);
     const preview = this.shadePreviews.get(input.previewId);
+    this.assertSourceUnchanged(preview.sourceFilePath, preview.sourceFingerprint, () =>
+      this.shadePreviews.forget(input.previewId),
+    );
     if (preview.errors.length > 0 && !input.excludeErrorRows) {
       throw new CoreError("PREVIEW_HAS_ERRORS", "Fix the rows with errors, or leave them out");
     }

@@ -86,10 +86,10 @@ The app opens on **New bill** with "Unsaved bill found".
 | Shared barcode  | `8901234500042`, Enter                           | chooser with the two Anchor switches     |
 | Size grid       | `pvc`, choose the family row                     | pick 1/2, 3/4 or 1 inch                  |
 | Sell by roll    | `wire`, House Wire, 1.5 sq mm Red; unit **roll** | 1 roll = 90 m                            |
-| Machine-tinted  | `apex`, family row → **Tinted can**, `7241`      | pre-fills ₹1,750.00 from Patel's bill; edit or add |
+| Machine-tinted  | `apex`, family row → **Apex Pastel 4 L** → **Tinted can**, `7241` | pre-fills ₹1,750.00 from Patel's bill; edit or add |
 | Add shade       | in Tint desk, **+ Add shade**, brand + code      | shade saved and auto-selected on the bill |
 | Tint only       | header **Tint only** button, pick `8812`, ₹180   | billed on hidden `Tinting` charge item (no stock movement) |
-| Mix by formula  | `apex`, family row → **Mix by formula**, Sky Blue | ₹1,650 + tint ₹40 = ₹1,690 (spec 002 flow) |
+| Mix by formula  | `apex`, family row → **Apex Pastel 4 L** → **Mix by formula**, Sky Blue | ₹1,650 + tint ₹40 = ₹1,690 (spec 002 flow) |
 | Same as before  | customer name `Sharma`                           | "Same as last time" offers Sky Blue      |
 | Custom shade    | in **Mix by formula**, **Custom shade**          | name, customer or site, ml per colorant  |
 | Negative stock  | add Putty Knife and save                         | saved, with a "below zero" warning       |
@@ -161,8 +161,9 @@ ticked rows are added.
 `Ctrl/Cmd+5`.
 
 1. **Shades**: filter by brand (`Asian Paints`), check the **Last price** column
-   (`₹1,750.00` on `7241`, `₹180.00` on `8812`), add a shade inline with
-   **Add shade**, or open **Versions** on `Peach` to see its formula.
+   (`₹1,750.00` on `7241`, `₹180.00` on `8812`), and add a shade inline with
+   **Add shade**. Then switch the brand filter back to **All brands**, search
+   `Peach` (a brandless custom shade), and open **Versions** to see its formula.
 2. **Tint charges (formula flow)**: change ₹40 to ₹50 and save. The next 4 L
    formula-tinted can costs more; saved bills do not change.
 

@@ -35,6 +35,7 @@ export const importText = {
   },
   doneItems: "{families} families and {items} items added",
   doneShades: "{shades} shades and {formulas} formulas added",
+  reopenFile: "Choose file again",
   errorLabel: "Error",
   issuesLabel: "Check",
 };

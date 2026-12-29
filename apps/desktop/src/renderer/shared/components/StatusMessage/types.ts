@@ -5,6 +5,8 @@ export interface IStatusAction {
   /** Names what happens: "Print", "Ask owner", not "OK". */
   label: string;
   onClick: () => void;
+  /** Lets a test find this action button (`data-testid`). */
+  testId?: string;
 }
 
 export interface IStatusMessageProps {

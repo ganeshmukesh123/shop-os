@@ -24,6 +24,7 @@ function ShadeRow(props: {
 }) {
   const { shade, showVersions, onVersions } = props;
   const text = uiText.tinting.shades;
+  const hasFormula = shade.hasFormula !== false;
   return (
     <Table.Row>
       <Table.RowHeaderCell data-testid={TEST_IDS.nameRowHeader}>
@@ -35,15 +36,17 @@ function ShadeRow(props: {
       <Table.Cell data-testid={TEST_IDS.lastPriceCell}>{formatLastPrice(shade)}</Table.Cell>
       {showVersions && (
         <Table.Cell>
-          <Button
-            data-testid={TEST_IDS.versionsButton}
-            size="1"
-            variant="soft"
-            aria-label={`${text.versions}: ${shade.shadeName}`}
-            onClick={() => onVersions(shade)}
-          >
-            {text.versions}
-          </Button>
+          {hasFormula && (
+            <Button
+              data-testid={TEST_IDS.versionsButton}
+              size="1"
+              variant="soft"
+              aria-label={`${text.versions}: ${shade.shadeName}`}
+              onClick={() => onVersions(shade)}
+            >
+              {text.versions}
+            </Button>
+          )}
         </Table.Cell>
       )}
     </Table.Row>

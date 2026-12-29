@@ -2,6 +2,7 @@ import {
   CoreError,
   assertQuantity,
   defaultAllowsDecimal,
+  isStocklessVariant,
   itemsCreateInput,
   itemsUpdateInput,
   stockAdjustInput,
@@ -59,8 +60,7 @@ export class InventoryService {
     const input = itemsUpdateInput.parse(raw);
     return this.db.transaction((tx) => {
       const items = new ItemRepository(tx, this.ctx);
-      const current = items.get(input.id);
-      if (!current) throw new CoreError("NOT_FOUND", "Item not found");
+      const current = this.requireShopItem(items, input.id);
       refuseMergedReactivation(new FamilyRepository(tx, this.ctx), {
         variantId: current.id,
         isActive: input.active,
@@ -94,8 +94,7 @@ export class InventoryService {
     return this.db.transaction((tx) => {
       const items = new ItemRepository(tx, this.ctx);
       const stock = new StockRepository(tx, this.ctx);
-      const current = items.get(input.itemId);
-      if (!current) throw new CoreError("NOT_FOUND", "Item not found");
+      const current = this.requireShopItem(items, input.itemId);
       assertQuantity(input.quantityMilli, current.allowsDecimal);
       if (input.mode === "set" && input.quantityMilli < 0)
         throw new CoreError("INVALID_QUANTITY", "Stock cannot be set below zero");
@@ -115,5 +114,15 @@ export class InventoryService {
 
   listItems(listInput: ItemsListInput): { items: IItem[]; total: number } {
     return new ItemRepository(this.db, this.ctx).list(listInput);
+  }
+
+  /** Rejects unknown ids and hidden stockless system variants before any inventory write (spec 020 D4). */
+  private requireShopItem(items: ItemRepository, itemId: string): IItem {
+    const found = items.getWithSystemKey(itemId);
+    const isUnavailable = found === null || isStocklessVariant(found);
+    if (isUnavailable) {
+      throw new CoreError("NOT_FOUND", "Item not found");
+    }
+    return found.item;
   }
 }

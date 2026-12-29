@@ -29,11 +29,14 @@ function PreviewBody({ file }: { file: ReturnType<typeof useImportFile> }) {
           rows={selection.pageRows}
           rowsTotal={selection.rowsTotal}
           pageOffset={selection.pageOffset}
+          pageError={selection.pageError}
+          isPreviewExpired={selection.isPreviewExpired}
           isRowChecked={selection.isRowChecked}
           onToggleRow={selection.toggleRow}
           onSelectAll={selection.selectAll}
           onClearAll={selection.clearAll}
           onPageChange={(nextOffset) => void selection.goToOffset(nextOffset)}
+          onReopenFile={() => void file.choose()}
         />
       )}
     </DialogScrollBody>
@@ -58,10 +61,12 @@ export function ImportPreview({ onClose, onDone }: IImportPreviewProps) {
         <PreviewBody file={file} />
         <ImportActions
           error={file.error}
+          isErrorExpired={file.isErrorExpired}
           canConfirm={file.canConfirm}
           selectedCount={file.selection.hasTable ? file.selection.tickedCount : undefined}
           onClose={onClose}
           onConfirm={() => void file.confirm()}
+          onReopenFile={() => void file.choose()}
         />
       </Dialog.Content>
     </Dialog.Root>

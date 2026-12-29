@@ -1,9 +1,13 @@
 import userEvent from "@testing-library/user-event";
 import { TINTING_SYSTEM_KEY, type IFamilyDetail, type IVariant } from "@shopos/core";
+import { ApiError } from "../../../shared/api/api";
 import { installFakeShopos } from "../../../../../tests/helpers/fakeShopos";
 import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { screen } from "../../../../../tests/helpers/testIdQueries";
+import { TintedNote } from "../BillView/components/BillLinesTable/components/TintedNote";
+import { TINTED_NOTE_TEST_IDS } from "../BillView/components/BillLinesTable/components/TintedNote/constants";
 import { CHOICE_LIST_TEST_IDS } from "../TintPicker/components/ChoiceList/constants";
+import { MachineAmountField } from "./MachineAmountField";
 import { TintDesk } from "./TintDesk";
 import { TINT_DESK_TEST_IDS as TEST_IDS } from "./constants";
 
@@ -154,5 +158,119 @@ describe("TintDesk (spec 020 M3 US1–US4)", () => {
       expect.objectContaining({ id: TINTING_SYSTEM_KEY }),
       expect.objectContaining({ machineTint: { shadeId: "shade-new" }, ratePaise: 20_000 }),
     );
+  });
+
+  it("auto-selects existing shade on SHADE_EXISTS, shows inline errors, and handles cancel", async () => {
+    setupDeskMocks({
+      "tint.shades.search": () => ({ shades: [] }),
+      "tint.machine.lastPrice": () => null,
+      "tint.shades.add": () => {
+        throw new ApiError("SHADE_EXISTS", "Shade already exists", {
+          shade: {
+            id: "shade-existing",
+            brandId: "brand-ap",
+            brandName: "Asian Paints",
+            code: "7241",
+            name: "7241",
+          },
+        });
+      },
+    });
+    const onAddTinted = vi.fn();
+    renderWithTheme(
+      <TintDesk
+        initialMode="tint_only"
+        onClose={vi.fn()}
+        onAddPlain={vi.fn()}
+        onAddTinted={onAddTinted}
+      />,
+    );
+
+    await userEvent.type(screen.getByTestId(TEST_IDS.shadeSearchInput), "7241");
+    await userEvent.click(screen.getByTestId(TEST_IDS.openAddShadeButton));
+    await userEvent.click(screen.getByTestId(TEST_IDS.saveShadeButton));
+
+    expect(await screen.findByTestId(TEST_IDS.addShadeNotice)).toBeTruthy();
+    await userEvent.type(screen.getByTestId(TEST_IDS.amountInput), "150");
+    await userEvent.click(screen.getByTestId(TEST_IDS.addToBillButton));
+    expect(onAddTinted).toHaveBeenCalledWith(
+      expect.objectContaining({ id: TINTING_SYSTEM_KEY }),
+      expect.objectContaining({ machineTint: { shadeId: "shade-existing" }, ratePaise: 15_000 }),
+    );
+  });
+
+  it("reports missing brand, server errors on inline add, load errors, and Mix by formula action", async () => {
+    setupDeskMocks({
+      "families.get": () => {
+        throw new Error("Could not load family packs");
+      },
+      "catalogue.brands.list": () => ({ brands: [] }),
+      "tint.shades.search": () => {
+        throw new Error("Search unavailable");
+      },
+    });
+    const onOpenFormula = vi.fn();
+    const { unmount } = renderWithTheme(
+      <TintDesk
+        familyId="apex"
+        title="Apex Ultima"
+        onClose={vi.fn()}
+        onAddPlain={vi.fn()}
+        onAddTinted={vi.fn()}
+        onOpenFormula={onOpenFormula}
+      />,
+    );
+
+    expect(await screen.findByTestId(TEST_IDS.errorMessage)).toBeTruthy();
+    await userEvent.click(screen.getByTestId(TEST_IDS.openAddShadeButton));
+    await userEvent.click(screen.getByTestId(TEST_IDS.saveShadeButton));
+    expect(await screen.findByTestId(TEST_IDS.addShadeError)).toBeTruthy();
+    await userEvent.click(screen.getByTestId(TEST_IDS.cancelShadeButton));
+    await userEvent.click(screen.getByTestId(TEST_IDS.mixByFormulaButton));
+    expect(onOpenFormula).toHaveBeenCalledTimes(1);
+    unmount();
+
+    // Server error when saving a new shade with a valid brand
+    setupDeskMocks({
+      "tint.shades.search": () => ({ shades: [] }),
+      "tint.shades.add": () => {
+        throw new ApiError("INVALID_SHADE_CODE", "Enter a valid shade code");
+      },
+    });
+    renderWithTheme(
+      <TintDesk
+        initialMode="tint_only"
+        onClose={vi.fn()}
+        onAddPlain={vi.fn()}
+        onAddTinted={vi.fn()}
+      />,
+    );
+    await userEvent.click(screen.getByTestId(TEST_IDS.openAddShadeButton));
+    await userEvent.click(screen.getByTestId(TEST_IDS.saveShadeButton));
+    expect(await screen.findByTestId(TEST_IDS.addShadeError)).toBeTruthy();
+  });
+
+  it("renders amount validation error and machine shade TintedNote variants", () => {
+    const { rerender } = renderWithTheme(
+      <MachineAmountField
+        value="0"
+        isTintOnly={false}
+        lastPrice={null}
+        plainCanPricePaise={120_000}
+        amountPaise={0}
+        isBelowPlainPrice={false}
+        showError
+        onChange={vi.fn()}
+      />,
+    );
+    expect(screen.getByTestId(TEST_IDS.amountError)).toBeTruthy();
+
+    rerender(<TintedNote shade={{ brand: "Asian Paints", code: "7241", name: "Magnolia Mist" }} />);
+    expect(screen.getByTestId(TINTED_NOTE_TEST_IDS.mixText).textContent).toBe(
+      "Asian Paints 7241 — Magnolia Mist",
+    );
+
+    rerender(<TintedNote shade={{ brand: "Asian Paints", code: "7241", name: "7241" }} />);
+    expect(screen.getByTestId(TINTED_NOTE_TEST_IDS.mixText).textContent).toBe("Asian Paints 7241");
   });
 });
