@@ -57,3 +57,4 @@ export * from "./types";
 export * from "./theme";
 export * from "./commands";
 export * from "./draftBill";
+export * from "./control";
