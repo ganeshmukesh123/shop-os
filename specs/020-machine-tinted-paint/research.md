@@ -32,4 +32,4 @@ Decisions made while planning, with what was weighed. Facts that are not verifie
 | OI-2 | Legal Metrology view of tinting (same as 002 OI-4) | Brand rep or Legal Metrology office | Before go-live |
 | OI-3 | Whether the machine's amount already includes tax in the owner's practice | Owner | M1 |
 | OI-4 | Last-price query time at 100,000 bill lines; add an index on shade id only if it misses the budget | Benchmark on the owner's Mac | M2 |
-| OI-5 | The Tinting item's `item_code` against the variant code checks (unique per business, `ITM-0001` style) | Builder, by reading `variantChecks` | M1 |
+| OI-5 | **Resolved**: Verified `apps/desktop/src/main/db/itemSchema.ts` (`itemVariant` and `variantChecks`). `item_code` has only `item_variant_code_uq` on `(business_id, item_code)` and no format/regex CHECK. Using reserved code `SYS-TINTING` (never produced by the `ITM-0001` counter) satisfies every `item_variant` CHECK and cannot collide with shop items. | Builder (verified in `itemSchema.ts`) | M1 (closed) |

@@ -1,4 +1,9 @@
 import { parseQuantity } from "../quantity";
+import {
+  SHADE_CODE_MAX_LENGTH,
+  SHADE_NAME_MAX_LENGTH,
+  canonicalShadeCode,
+} from "../tinting/shadeCode";
 import type { IImportError } from "./importColumns";
 
 /** The shade file's columns (FR-013): one row per colorant of one formula. */
@@ -36,7 +41,10 @@ export interface IImportShade {
 }
 
 /** The longest code and name a library shade keeps (tint_shade CHECK constraints). */
-const MAX_LENGTH = { shadeCode: 20, shadeName: 60 } as const;
+const MAX_LENGTH = {
+  shadeCode: SHADE_CODE_MAX_LENGTH,
+  shadeName: SHADE_NAME_MAX_LENGTH,
+} as const;
 
 interface IShadeRow {
   rowNumber: number;
@@ -60,9 +68,14 @@ function readShadeRow(
   (["shadeCode", "shadeName", "baseType", "pack", "colorant"] as const)
     .filter((column) => cell(column) === "")
     .forEach((column) => fail(column, `${SHADE_COLUMNS[column]} is required`));
-  (["shadeCode", "shadeName"] as const)
-    .filter((column) => cell(column).length > MAX_LENGTH[column])
-    .forEach((column) =>
+  (
+    [
+      ["shadeCode", canonicalShadeCode(cell("shadeCode"))],
+      ["shadeName", cell("shadeName")],
+    ] as const
+  )
+    .filter(([column, value]) => value.length > MAX_LENGTH[column])
+    .forEach(([column]) =>
       fail(column, `${SHADE_COLUMNS[column]} can be at most ${MAX_LENGTH[column]} characters`),
     );
   const colorantName = cell("colorant");
@@ -84,23 +97,29 @@ function readShadeRow(
   return { row, errors };
 }
 
-/** A shade is its brand (ignoring case) and code: codes are unique per brand (data-model). */
+/** A shade is its brand (ignoring case) and canonical code: codes are unique per brand (data-model). */
 const shadeKeyOf = (row: IShadeRow) =>
-  JSON.stringify([(row.brandName ?? "").toLowerCase(), row.shadeCode]);
+  JSON.stringify([(row.brandName ?? "").toLowerCase(), canonicalShadeCode(row.shadeCode)]);
 const formulaKeyOf = (row: IShadeRow) => JSON.stringify([row.baseType, row.packSize]);
 
 /** A colorant listed again in the same formula (tint_formula_line_colorant_uq), on the later row. */
 function repeatedColorantErrors(rows: readonly IShadeRow[]): IImportError[] {
-  const lineKeys = rows.map((row) =>
-    JSON.stringify([shadeKeyOf(row), formulaKeyOf(row), row.colorantName]),
-  );
-  return rows.flatMap((row, rowIndex) => {
-    const firstRow = rows[lineKeys.indexOf(lineKeys[rowIndex]!)]!;
-    const message = `Colorant "${row.colorantName}" is already in this formula, on row ${firstRow.rowNumber}. List it once`;
-    return firstRow === row
-      ? []
-      : [{ row: row.rowNumber, column: SHADE_COLUMNS.colorant, message }];
-  });
+  const firstRowByKey = new Map<string, IShadeRow>();
+  const errors: IImportError[] = [];
+  for (const row of rows) {
+    const key = JSON.stringify([shadeKeyOf(row), formulaKeyOf(row), row.colorantName]);
+    const firstRow = firstRowByKey.get(key);
+    if (!firstRow) {
+      firstRowByKey.set(key, row);
+    } else {
+      errors.push({
+        row: row.rowNumber,
+        column: SHADE_COLUMNS.colorant,
+        message: `Colorant "${row.colorantName}" is already in this formula, on row ${firstRow.rowNumber}. List it once`,
+      });
+    }
+  }
+  return errors;
 }
 
 /** One shade from its rows: a formula for each base type and pack, colorants in file order. */

@@ -26,6 +26,22 @@ describe("readShadeImportRows limits (spec 002 FR-013)", () => {
     ]);
   });
 
+  it("reports a shade code whose canonical uppercased form exceeds 20 characters (e.g. ß -> SS)", () => {
+    const read = readShadeImportRows(
+      [
+        HEADER,
+        ["1234567890123456789ß", "German Eszett", "Royale", "Pastel", "4 L", "Blue", "12.5"],
+        ["SB-01", "Sky Blue", "Royale", "Pastel", "4 L", "Blue", "8"],
+      ],
+      KNOWN,
+    );
+
+    expect(read.errors).toEqual([
+      { row: 2, column: "Shade code", message: "Shade code can be at most 20 characters" },
+    ]);
+    expect(read.shades.map((shade) => shade.shadeCode)).toEqual(["SB-01"]);
+  });
+
   it("reports a colorant listed twice in one formula and leaves out that shade", () => {
     const read = readShadeImportRows(
       [
