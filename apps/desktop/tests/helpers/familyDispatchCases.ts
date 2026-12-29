@@ -80,6 +80,11 @@ export const MERGE_DISPATCH_CASES = {
 /** The same for the US3 tint commands. */
 export const TINT_DISPATCH_CASES = {
   "tint.shades.search": { input: { query: "sky" }, expected: { ok: true, data: { shades: [] } } },
+  "tint.shades.add": { input: { brandId: "no-brand", code: "7241" }, expected: notFound },
+  "tint.machine.lastPrice": {
+    input: { shadeId: "no-shade", baseVariantId: "no-base" },
+    expected: notFound,
+  },
   "tint.resolve": {
     input: { productFamilyId: "no-family", shadeId: "no-shade", packVariantId: "no-pack" },
     expected: notFound,

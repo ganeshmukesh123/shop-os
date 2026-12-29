@@ -5,7 +5,7 @@ import type { Handle } from "../../db/connection";
 import { isoOfMs, newId, nowMs } from "../../db/ids";
 import { bill, billLine, billTender, draftBill, numberSeries } from "../../db/schema";
 import type { ICtx } from "../../db/seed";
-import { colorantsOfLines, withTint } from "./billLineTints";
+import { colorantsOfLines, machineTintFields, optionalLineFields, withTint } from "./billLineTints";
 import type { INewBill, INewLine } from "./BillRepository.types";
 
 /**
@@ -41,6 +41,14 @@ const toLine = (lineRow: typeof billLine.$inferSelect): IBillLine => ({
   ratePaise: lineRow.unitPricePaise,
   lineDiscountPaise: lineRow.lineDiscountPaise,
   amountPaise: lineRow.amountPaise,
+  ...(lineRow.tintShadeId !== null && {
+    tintShade: {
+      brand: lineRow.tintShadeBrand ?? "",
+      code: lineRow.tintShadeCode ?? "",
+      name: lineRow.tintShadeName ?? "",
+    },
+  }),
+  isReturnable: lineRow.isReturnable === 1,
 });
 
 /** Saved bills are insert-only here; the database triggers also forbid edits and deletes. */
@@ -141,12 +149,8 @@ export class BillRepository {
             unitPricePaise: newLine.ratePaise,
             lineDiscountPaise: newLine.lineDiscountPaise,
             amountPaise: newLine.amountPaise,
-            enteredUom: newLine.enteredUom ?? null,
-            qtyEnteredMilli: newLine.qtyEnteredMilli ?? null,
-            tintFormulaId: newLine.tintFormulaId ?? null,
-            tintChargePaise: newLine.tintChargePaise ?? null,
-            costPaise: newLine.costPaise ?? null,
-            isReturnable: newLine.isReturnable === false ? 0 : 1,
+            ...optionalLineFields(newLine),
+            ...machineTintFields(newLine),
           })
           .returning()
           .get(),

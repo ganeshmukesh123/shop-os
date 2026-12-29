@@ -43,4 +43,9 @@ export interface INewLine {
   tintChargePaise?: number | null;
   costPaise?: number | null;
   isReturnable?: boolean;
+  /** Spec 020: machine-tinted shade snapshot (exclusive with tintFormulaId) */
+  tintShadeId?: string | null;
+  tintShadeBrand?: string | null;
+  tintShadeCode?: string | null;
+  tintShadeName?: string | null;
 }

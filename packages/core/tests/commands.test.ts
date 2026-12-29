@@ -60,6 +60,8 @@ const EXPECTED_COMMAND_NAMES = [
   "variants.setSearchNames",
   "items.history",
   "tint.shades.search",
+  "tint.shades.add",
+  "tint.machine.lastPrice",
   "tint.resolve",
   "tint.customShade.save",
   "tint.formula.saveVersion",
