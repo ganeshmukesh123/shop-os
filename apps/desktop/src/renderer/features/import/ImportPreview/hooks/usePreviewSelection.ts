@@ -1,10 +1,32 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { IMPORT_PREVIEW_MAX_LIMIT, type IImportPreviewRow } from "@shopos/core";
 import { call } from "../../../../shared/api/api";
+import { PREVIEW_PAGE_SIZE, usePreviewPaging } from "./usePreviewPaging";
 
-export const PREVIEW_PAGE_SIZE = 50;
+export { PREVIEW_PAGE_SIZE };
+
+export interface IPreviewSelectionInput {
+  previewId: string | null;
+  firstRows?: readonly IImportPreviewRow[];
+  rowsTotal?: number;
+  selectableCount?: number;
+  defaultSelectedCount?: number;
+}
 
 type BulkMode = "default" | "all" | "none";
+
+function baseCheckedForRow(row: IImportPreviewRow, bulkMode: BulkMode): boolean {
+  if (!row.isSelectable) {
+    return false;
+  }
+  if (bulkMode === "all") {
+    return true;
+  }
+  if (bulkMode === "none") {
+    return false;
+  }
+  return row.startsTicked;
+}
 
 function isRowChecked(
   row: IImportPreviewRow,
@@ -15,16 +37,54 @@ function isRowChecked(
     return false;
   }
   const override = overrides.get(row.key);
-  if (override !== undefined) {
-    return override;
+  return override !== undefined ? override : baseCheckedForRow(row, bulkMode);
+}
+
+function applyRowToggle(
+  previous: ReadonlyMap<string, boolean>,
+  row: IImportPreviewRow,
+  bulkMode: BulkMode,
+): Map<string, boolean> {
+  const baseChecked = baseCheckedForRow(row, bulkMode);
+  const currentChecked = previous.get(row.key) ?? baseChecked;
+  const nextChecked = !currentChecked;
+  const next = new Map(previous);
+  if (nextChecked === baseChecked) {
+    next.delete(row.key);
+  } else {
+    next.set(row.key, nextChecked);
   }
+  return next;
+}
+
+function baseCountForMode(
+  bulkMode: BulkMode,
+  selectableTotal: number,
+  defaultTickedTotal: number,
+): number {
   if (bulkMode === "all") {
-    return true;
+    return selectableTotal;
   }
   if (bulkMode === "none") {
-    return false;
+    return 0;
   }
-  return row.startsTicked;
+  return defaultTickedTotal;
+}
+
+function computeTickedCount(
+  totals: ReturnType<typeof resolveTotals>,
+  modeState: ISelectionModeState,
+): number {
+  let delta = 0;
+  modeState.overrides.forEach((isChecked) => {
+    delta += isChecked ? 1 : -1;
+  });
+  const baseCount = baseCountForMode(
+    modeState.bulkMode,
+    totals.selectableTotal,
+    totals.defaultTickedTotal,
+  );
+  return Math.max(0, baseCount + delta);
 }
 
 async function fetchAllPreviewRows(previewId: string, total: number): Promise<IImportPreviewRow[]> {
@@ -44,132 +104,101 @@ async function resolveExcludedRowKeys(params: {
   previewId: string | null;
   hasTable: boolean;
   rowsTotal: number;
-  pageOffset: number;
-  pageRows: readonly IImportPreviewRow[];
+  hasAllDefaultTicked: boolean;
+  firstRows: readonly IImportPreviewRow[];
   bulkMode: BulkMode;
   overrides: ReadonlyMap<string, boolean>;
 }): Promise<string[]> {
-  if (!params.hasTable || !params.previewId) return [];
-  if (params.bulkMode === "all" && params.overrides.size === 0) return [];
+  if (!params.hasTable || !params.previewId) {
+    return [];
+  }
+  const canResolveFromOverrides =
+    params.bulkMode === "all" || (params.bulkMode === "default" && params.hasAllDefaultTicked);
+  if (canResolveFromOverrides) {
+    return [...params.overrides.keys()];
+  }
   const fullRows =
-    params.rowsTotal <= PREVIEW_PAGE_SIZE && params.pageOffset === 0
-      ? params.pageRows
+    params.rowsTotal <= PREVIEW_PAGE_SIZE
+      ? params.firstRows
       : await fetchAllPreviewRows(params.previewId, params.rowsTotal);
   return fullRows
     .filter((row) => row.isSelectable && !isRowChecked(row, params.bulkMode, params.overrides))
     .map((row) => row.key);
 }
 
-function computeTickedCount(
-  rowsTotal: number,
-  pageRows: readonly IImportPreviewRow[],
-  bulkMode: BulkMode,
-  overrides: ReadonlyMap<string, boolean>,
-): number {
-  const selectableInPage = pageRows.filter((row) => row.isSelectable);
-  if (rowsTotal <= PREVIEW_PAGE_SIZE) {
-    return selectableInPage.filter((row) => isRowChecked(row, bulkMode, overrides)).length;
-  }
-  return estimateSelectedCount(rowsTotal, selectableInPage, bulkMode, overrides);
+function resolveTotals(input: IPreviewSelectionInput) {
+  const initialRows = input.firstRows ?? [];
+  const selectableTotal =
+    input.selectableCount ?? initialRows.filter((row) => row.isSelectable).length;
+  const defaultTickedTotal =
+    input.defaultSelectedCount ??
+    initialRows.filter((row) => row.isSelectable && row.startsTicked).length;
+  const hasExactTotals =
+    input.selectableCount !== undefined && input.defaultSelectedCount !== undefined;
+  return {
+    initialRows,
+    selectableTotal,
+    defaultTickedTotal,
+    hasAllDefaultTicked: hasExactTotals && defaultTickedTotal === selectableTotal,
+  };
 }
 
-function usePreviewPaging(previewId: string | null, firstRows?: readonly IImportPreviewRow[]) {
-  const [pageOffset, setPageOffset] = useState(0);
-  const [pageRows, setPageRows] = useState<IImportPreviewRow[]>([...(firstRows ?? [])]);
-  useEffect(() => {
-    setPageOffset(0);
-    setPageRows([...(firstRows ?? [])]);
-  }, [previewId, firstRows]);
-  const goToOffset = useCallback(
-    async (nextOffset: number) => {
-      if (!previewId) return;
-      const page = await call("import.preview.rows", {
-        previewId,
-        offset: nextOffset,
-        limit: PREVIEW_PAGE_SIZE,
-      });
-      setPageOffset(nextOffset);
-      setPageRows(page.rows);
-    },
-    [previewId],
-  );
-  return { pageOffset, pageRows, goToOffset };
+interface ISelectionModeState {
+  bulkMode: BulkMode;
+  overrides: Map<string, boolean>;
+}
+
+const DEFAULT_SELECTION_STATE = (): ISelectionModeState => ({
+  bulkMode: "default",
+  overrides: new Map(),
+});
+
+function toggleSelectionState(
+  previous: ISelectionModeState,
+  row: IImportPreviewRow,
+): ISelectionModeState {
+  return {
+    bulkMode: previous.bulkMode,
+    overrides: applyRowToggle(previous.overrides, row, previous.bulkMode),
+  };
 }
 
 /** Whole-file checkbox selection and paging over import preview rows (spec 020 M5, research D9). */
-export function usePreviewSelection(
-  previewId: string | null,
-  firstRows?: readonly IImportPreviewRow[],
-  rowsTotal?: number,
-) {
+export function usePreviewSelection(input: IPreviewSelectionInput) {
+  const { previewId, firstRows, rowsTotal } = input;
   const hasTable = Boolean(previewId && firstRows !== undefined && rowsTotal !== undefined);
   const total = rowsTotal ?? 0;
-  const { pageOffset, pageRows, goToOffset } = usePreviewPaging(previewId, firstRows);
-  const [bulkMode, setBulkMode] = useState<BulkMode>("default");
-  const [overrides, setOverrides] = useState<Map<string, boolean>>(() => new Map());
+  const totals = resolveTotals(input);
+  const paging = usePreviewPaging(previewId, firstRows);
+  const [modeState, setModeState] = useState<ISelectionModeState>(DEFAULT_SELECTION_STATE);
 
-  useEffect(() => {
-    setBulkMode("default");
-    setOverrides(new Map());
-  }, [previewId, firstRows]);
+  useEffect(() => setModeState(DEFAULT_SELECTION_STATE()), [previewId]);
 
   const toggleRow = (row: IImportPreviewRow) => {
     if (!row.isSelectable) return;
-    setOverrides((prev) => new Map(prev).set(row.key, !isRowChecked(row, bulkMode, prev)));
+    setModeState((previous) => toggleSelectionState(previous, row));
   };
-  const selectAll = () => {
-    setBulkMode("all");
-    setOverrides(new Map());
-  };
-  const clearAll = () => {
-    setBulkMode("none");
-    setOverrides(new Map());
-  };
-  const checkedInPage = (row: IImportPreviewRow) => isRowChecked(row, bulkMode, overrides);
+  const selectAll = () => setModeState({ bulkMode: "all", overrides: new Map() });
+  const clearAll = () => setModeState({ bulkMode: "none", overrides: new Map() });
   const resolveExcludeKeys = () =>
     resolveExcludedRowKeys({
       previewId,
       hasTable,
       rowsTotal: total,
-      pageOffset,
-      pageRows,
-      bulkMode,
-      overrides,
+      hasAllDefaultTicked: totals.hasAllDefaultTicked,
+      firstRows: totals.initialRows,
+      ...modeState,
     });
-  const tickedCount = computeTickedCount(total, pageRows, bulkMode, overrides);
   return {
     hasTable,
-    pageRows,
-    pageOffset,
+    ...paging,
     rowsTotal: total,
-    tickedCount,
-    isRowChecked: checkedInPage,
+    tickedCount: computeTickedCount(totals, modeState),
+    isRowChecked: (row: IImportPreviewRow) =>
+      isRowChecked(row, modeState.bulkMode, modeState.overrides),
     toggleRow,
     selectAll,
     clearAll,
-    goToOffset,
     resolveExcludeKeys,
   };
-}
-
-function estimateSelectedCount(
-  rowsTotal: number,
-  selectablePage: readonly IImportPreviewRow[],
-  bulkMode: BulkMode,
-  overrides: ReadonlyMap<string, boolean>,
-): number {
-  if (bulkMode === "none") {
-    return [...overrides.values()].filter(Boolean).length;
-  }
-  if (bulkMode === "all") {
-    const unchecked = [...overrides.values()].filter((checked) => !checked).length;
-    return Math.max(0, rowsTotal - unchecked);
-  }
-  const tickedInPage = selectablePage.filter((row) => row.startsTicked).length;
-  const extraUnloaded = Math.max(0, rowsTotal - PREVIEW_PAGE_SIZE);
-  let delta = 0;
-  overrides.forEach((checked) => {
-    delta += checked ? 1 : -1;
-  });
-  return Math.max(0, tickedInPage + extraUnloaded + delta);
 }

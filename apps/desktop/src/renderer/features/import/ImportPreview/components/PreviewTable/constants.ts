@@ -7,4 +7,6 @@ export const PREVIEW_TABLE_TEST_IDS = {
   prevPageButton: "import-preview-prev-page",
   nextPageButton: "import-preview-next-page",
   pageSummaryText: "import-preview-page-summary",
+  pageErrorMessage: "import-preview-page-error",
+  reopenFileButton: "import-preview-reopen-file",
 } as const;

@@ -1,11 +1,13 @@
 import { Button, Checkbox, Flex, Table, Text } from "@radix-ui/themes";
 import type { IImportPreviewRow, ImportPreviewRowResult } from "@shopos/core";
 import { StatusBadge } from "../../../../../shared/components/StatusBadge";
+import { StatusMessage } from "../../../../../shared/components/StatusMessage";
 import type { StatusRole } from "../../../../../shared/components/status.types";
 import { fillText } from "../../../../../shared/text/fillText";
 import { uiText } from "../../../../../shared/text/strings";
 import { PREVIEW_PAGE_SIZE } from "../../hooks/usePreviewSelection";
 import { PREVIEW_TABLE_TEST_IDS as TEST_IDS } from "./constants";
+import type { IPreviewTableProps } from "./types";
 
 const STATUS_ROLE: Record<ImportPreviewRowResult, StatusRole> = {
   new: "success",
@@ -13,17 +15,6 @@ const STATUS_ROLE: Record<ImportPreviewRowResult, StatusRole> = {
   possible_duplicate: "warning",
   unchanged: "neutral",
 };
-
-interface IPreviewTableProps {
-  rows: readonly IImportPreviewRow[];
-  rowsTotal: number;
-  pageOffset: number;
-  isRowChecked: (row: IImportPreviewRow) => boolean;
-  onToggleRow: (row: IImportPreviewRow) => void;
-  onSelectAll: () => void;
-  onClearAll: () => void;
-  onPageChange: (nextOffset: number) => void;
-}
 
 function SelectionButtons(props: { onSelectAll: () => void; onClearAll: () => void }) {
   const text = uiText.importFile;
@@ -140,9 +131,43 @@ function PreviewRow(props: {
   );
 }
 
+function PreviewRowsTable(props: {
+  rows: readonly IImportPreviewRow[];
+  isRowChecked: (row: IImportPreviewRow) => boolean;
+  onToggleRow: (row: IImportPreviewRow) => void;
+}) {
+  const text = uiText.importFile;
+  return (
+    <Table.Root size="1" variant="surface">
+      <Table.Header>
+        <Table.Row>
+          <Table.ColumnHeaderCell />
+          <Table.ColumnHeaderCell>{text.row}</Table.ColumnHeaderCell>
+          <Table.ColumnHeaderCell>{uiText.bill.item}</Table.ColumnHeaderCell>
+          <Table.ColumnHeaderCell>{uiText.bills.status}</Table.ColumnHeaderCell>
+        </Table.Row>
+      </Table.Header>
+      <Table.Body>
+        {props.rows.map((row) => (
+          <PreviewRow
+            key={row.key}
+            row={row}
+            isChecked={props.isRowChecked(row)}
+            onToggle={props.onToggleRow}
+          />
+        ))}
+      </Table.Body>
+    </Table.Root>
+  );
+}
+
 /** Selectable, paged table of previewed import rows with per-row status badges (spec 020 US6). */
 export function PreviewTable(props: IPreviewTableProps) {
   const text = uiText.importFile;
+  const reopenAction =
+    props.isPreviewExpired && props.onReopenFile
+      ? { label: text.reopenFile, onClick: props.onReopenFile, testId: TEST_IDS.reopenFileButton }
+      : undefined;
   return (
     <Flex data-testid={TEST_IDS.root} direction="column" gap="2">
       <Flex justify="between" align="center" gap="2" wrap="wrap">
@@ -154,26 +179,21 @@ export function PreviewTable(props: IPreviewTableProps) {
           onPageChange={props.onPageChange}
         />
       </Flex>
-      <Table.Root size="1" variant="surface">
-        <Table.Header>
-          <Table.Row>
-            <Table.ColumnHeaderCell />
-            <Table.ColumnHeaderCell>{text.row}</Table.ColumnHeaderCell>
-            <Table.ColumnHeaderCell>{uiText.bill.item}</Table.ColumnHeaderCell>
-            <Table.ColumnHeaderCell>{uiText.bills.status}</Table.ColumnHeaderCell>
-          </Table.Row>
-        </Table.Header>
-        <Table.Body>
-          {props.rows.map((row) => (
-            <PreviewRow
-              key={row.key}
-              row={row}
-              isChecked={props.isRowChecked(row)}
-              onToggle={props.onToggleRow}
-            />
-          ))}
-        </Table.Body>
-      </Table.Root>
+      {props.pageError && (
+        <StatusMessage
+          testId={TEST_IDS.pageErrorMessage}
+          role="danger"
+          label={text.errorLabel}
+          action={reopenAction}
+        >
+          {props.pageError}
+        </StatusMessage>
+      )}
+      <PreviewRowsTable
+        rows={props.rows}
+        isRowChecked={props.isRowChecked}
+        onToggleRow={props.onToggleRow}
+      />
     </Flex>
   );
 }
