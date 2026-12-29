@@ -1,6 +1,7 @@
 import {
   CoreError,
   mergeShadesByBrand,
+  normaliseShadeCode,
   readShadeImportRows,
   type IImportError,
 } from "@shopos/core";
@@ -67,7 +68,7 @@ export function saveShades(handle: Handle, ctx: ICtx, ready: readonly IReadyShad
     const shadeId =
       plan.existingShadeId ??
       tints.insertShade({
-        shadeCode: shade.shadeCode,
+        shadeCode: normaliseShadeCode(shade.shadeCode),
         shadeName: shade.shadeName,
         brandId,
         shadeCard: null,

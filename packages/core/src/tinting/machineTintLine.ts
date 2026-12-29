@@ -1,3 +1,4 @@
+import type { FamilyKind } from "../catalogue/variantDraft";
 import { CoreError } from "../errors";
 import { mulQtyRate, type Paise } from "../money";
 import { validateMachineAmount } from "./machineAmount";
@@ -27,15 +28,39 @@ export function assertExclusiveTintChoice(line: { tint?: unknown; machineTint?: 
   }
 }
 
-/** A system-key charge item (such as Tinting) requires `machineTint` on every bill line. */
+/** Machine tinting is required on the Tinting charge item and allowed only on base paint cans or Tinting. */
 export function assertMachineTintForVariant(input: {
   systemKey?: string | null;
+  familyKind?: FamilyKind | null;
   machineTint?: unknown;
 }): void {
-  const isMissingRequiredTint = isStocklessVariant(input) && input.machineTint === undefined;
+  const isTintingSystemVariant = input.systemKey === TINTING_SYSTEM_KEY;
+  const isMissingRequiredTint = isTintingSystemVariant && input.machineTint === undefined;
   if (isMissingRequiredTint) {
     throw new CoreError("MACHINE_TINT_REQUIRED", "A tinting charge line requires a shade");
   }
+  const hasMachineTint = input.machineTint !== undefined;
+  const isAllowedTarget = isTintingSystemVariant || input.familyKind === "base_paint";
+  const isDisallowedTarget = hasMachineTint && isAllowedTarget === false;
+  if (isDisallowedTarget) {
+    throw new CoreError("NOT_A_BASE", "This item is not a base paint, so it cannot be tinted");
+  }
+}
+
+/** FR-008: machine-tint sales require a branded library shade; custom formulas stay on the formula path. */
+export function assertBrandedLibraryShade(shade: {
+  source: string;
+  brandId: string | null;
+  brandName: string | null;
+}): string {
+  const isLibraryShade = shade.source === "library";
+  const trimmedBrand = shade.brandName?.trim() ?? "";
+  const hasBrand = shade.brandId !== null && trimmedBrand.length > 0;
+  const isCustomOrUnbranded = isLibraryShade === false || hasBrand === false;
+  if (isCustomOrUnbranded) {
+    throw new CoreError("INVALID_FIELD", "Machine tinting requires a branded library shade");
+  }
+  return trimmedBrand;
 }
 
 /** Total paise for a machine-tinted line: quantity (thousandths) x machine amount per can. */

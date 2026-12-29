@@ -1,3 +1,4 @@
+import { canonicalShadeCode } from "../tinting/shadeCode";
 import type { IImportError } from "./importColumns";
 import { SHADE_COLUMNS, type IImportShade } from "./shadeImportRows";
 
@@ -46,7 +47,10 @@ export function mergeShadesByBrand<TFormula>(shades: readonly IBrandShade<TFormu
 } {
   const byBrandCode = new Map<string, IBrandShade<TFormula>[]>();
   shades.forEach((brandShade) => {
-    const key = JSON.stringify([brandShade.brandId, brandShade.shade.shadeCode]);
+    const key = JSON.stringify([
+      brandShade.brandId,
+      canonicalShadeCode(brandShade.shade.shadeCode),
+    ]);
     byBrandCode.set(key, [...(byBrandCode.get(key) ?? []), brandShade]);
   });
   const groups = [...byBrandCode.values()];

@@ -6,10 +6,10 @@ import { StatusMessage } from "../../../shared/components/StatusMessage";
 import { useShadeSearch } from "../../../shared/hooks/useShadeSearch";
 import { uiText } from "../../../shared/text/strings";
 import { AddShadeInline } from "../../billing/TintDesk/AddShadeInline";
-import type { ISelectedShade } from "../../billing/TintDesk/types";
 import { FormulaVersions } from "./components/FormulaVersions";
 import { ShadeTable } from "./components/ShadeTable";
 import { SHADE_LIBRARY_TEST_IDS as TEST_IDS } from "./constants";
+import { useShadeLibraryAdd } from "./hooks/useShadeLibraryAdd";
 
 const ALL_BRANDS_VALUE = "__all__";
 
@@ -27,20 +27,30 @@ function useBrandOptions(): IBrand[] {
   return brands;
 }
 
-function toLibraryShade(added: ISelectedShade, brandId: string | undefined): ITintShade {
-  return {
-    id: added.id,
-    shadeCode: added.code,
-    shadeName: added.name,
-    brandId: brandId ?? null,
-    brandName: added.brandName,
-    shadeCard: null,
-    source: "library",
-    customerLabel: null,
-    siteLabel: null,
-    lastAmountPaise: null,
-    hasFormula: false,
-  };
+function BrandFilterSelect(props: {
+  brandId: string | undefined;
+  brands: readonly IBrand[];
+  onBrandChange: (brandId: string | undefined) => void;
+}) {
+  const text = uiText.tinting.shades;
+  return (
+    <Select.Root
+      value={props.brandId ?? ALL_BRANDS_VALUE}
+      onValueChange={(value) => props.onBrandChange(value === ALL_BRANDS_VALUE ? undefined : value)}
+    >
+      <Select.Trigger data-testid={TEST_IDS.brandFilter} />
+      <Select.Content>
+        <Select.Item data-testid={TEST_IDS.brandOption} value={ALL_BRANDS_VALUE}>
+          {text.allBrands}
+        </Select.Item>
+        {props.brands.map((brand) => (
+          <Select.Item key={brand.id} data-testid={TEST_IDS.brandOption} value={brand.id}>
+            {brand.name}
+          </Select.Item>
+        ))}
+      </Select.Content>
+    </Select.Root>
+  );
 }
 
 function ShadeFilterBar(props: {
@@ -67,22 +77,11 @@ function ShadeFilterBar(props: {
           />
         </Text>
       </Flex>
-      <Select.Root
-        value={props.brandId ?? ALL_BRANDS_VALUE}
-        onValueChange={(value) =>
-          props.onBrandChange(value === ALL_BRANDS_VALUE ? undefined : value)
-        }
-      >
-        <Select.Trigger data-testid={TEST_IDS.brandFilter} />
-        <Select.Content>
-          <Select.Item value={ALL_BRANDS_VALUE}>{text.allBrands}</Select.Item>
-          {props.brands.map((brand) => (
-            <Select.Item key={brand.id} value={brand.id}>
-              {brand.name}
-            </Select.Item>
-          ))}
-        </Select.Content>
-      </Select.Root>
+      <BrandFilterSelect
+        brandId={props.brandId}
+        brands={props.brands}
+        onBrandChange={props.onBrandChange}
+      />
       <Button
         data-testid={TEST_IDS.addShadeButton}
         type="button"
@@ -95,18 +94,80 @@ function ShadeFilterBar(props: {
   );
 }
 
+function ShadeLibraryResults(props: {
+  error: string | null;
+  isNoMatch: boolean;
+  shades: readonly ITintShade[];
+  chosenShade: ITintShade | null;
+  onChooseShade: (shadeId: string) => void;
+}) {
+  const text = uiText.tinting.shades;
+  return (
+    <>
+      {props.error && (
+        <StatusMessage
+          testId={TEST_IDS.errorMessage}
+          role="danger"
+          label={uiText.tinting.errorLabel}
+        >
+          {props.error}
+        </StatusMessage>
+      )}
+      {props.isNoMatch && <Text color="gray">{text.none}</Text>}
+      {props.shades.length > 0 && (
+        <ShadeTable shades={props.shades} onVersions={(shade) => props.onChooseShade(shade.id)} />
+      )}
+      {props.chosenShade && (
+        <FormulaVersions key={props.chosenShade.id} shade={props.chosenShade} />
+      )}
+    </>
+  );
+}
+
+function ShadeAddSection(props: {
+  shadeAdd: ReturnType<typeof useShadeLibraryAdd>;
+  brands: readonly IBrand[];
+  initialBrandId: string | undefined;
+  initialCode: string;
+}) {
+  const { shadeAdd } = props;
+  return (
+    <>
+      {shadeAdd.notice && (
+        <StatusMessage
+          testId={TEST_IDS.noticeMessage}
+          role="neutral"
+          label={uiText.tinting.shades.addShade}
+        >
+          {shadeAdd.notice}
+        </StatusMessage>
+      )}
+      {shadeAdd.isAdding && (
+        <AddShadeInline
+          brands={props.brands}
+          initialBrandId={props.initialBrandId}
+          initialCode={props.initialCode}
+          onSaved={shadeAdd.handleAdded}
+          onCancel={shadeAdd.cancelAdding}
+        />
+      )}
+    </>
+  );
+}
+
 /** Shades tab: search, brand filter, add shade, last machine price, conditional formula versions. */
 export function ShadeLibrary() {
-  const text = uiText.tinting.shades;
   const search = useShadeSearch();
   const brands = useBrandOptions();
-  const [chosen, setChosen] = useState<ITintShade | null>(null);
-  const [isAdding, setIsAdding] = useState(false);
-  const hasAnyFormula = search.shades.some((shade) => shade.hasFormula !== false);
+  const [chosenShadeId, setChosenShadeId] = useState<string | null>(null);
+  const shadeAdd = useShadeLibraryAdd(search, brands);
+  const chosenShade =
+    search.shades.find((shade) => shade.id === chosenShadeId && shade.hasFormula !== false) ?? null;
 
-  const handleAdded = (added: ISelectedShade) => {
-    setIsAdding(false);
-    search.remember(toLibraryShade(added, search.brandId));
+  const resetAndFilter = (updateFilter: () => void) => {
+    setChosenShadeId(null);
+    shadeAdd.clearNotice();
+    updateFilter();
   };
 
   return (
@@ -115,31 +176,23 @@ export function ShadeLibrary() {
         query={search.query}
         brandId={search.brandId}
         brands={brands}
-        onQueryChange={search.setQuery}
-        onBrandChange={search.setBrandId}
-        onToggleAdd={() => setIsAdding((open) => !open)}
+        onQueryChange={(nextQuery) => resetAndFilter(() => search.setQuery(nextQuery))}
+        onBrandChange={(nextBrandId) => resetAndFilter(() => search.setBrandId(nextBrandId))}
+        onToggleAdd={shadeAdd.toggleAdding}
       />
-      {isAdding && (
-        <AddShadeInline
-          brands={brands}
-          initialBrandId={search.brandId}
-          initialCode={search.query.trim()}
-          onSaved={handleAdded}
-          onCancel={() => setIsAdding(false)}
-        />
-      )}
-      {search.error && (
-        <StatusMessage
-          testId={TEST_IDS.errorMessage}
-          role="danger"
-          label={uiText.tinting.errorLabel}
-        >
-          {search.error}
-        </StatusMessage>
-      )}
-      {search.isNoMatch && <Text color="gray">{text.none}</Text>}
-      {search.shades.length > 0 && <ShadeTable shades={search.shades} onVersions={setChosen} />}
-      {chosen && hasAnyFormula && <FormulaVersions key={chosen.id} shade={chosen} />}
+      <ShadeAddSection
+        shadeAdd={shadeAdd}
+        brands={brands}
+        initialBrandId={search.brandId}
+        initialCode={search.query.trim()}
+      />
+      <ShadeLibraryResults
+        error={search.error}
+        isNoMatch={search.isNoMatch}
+        shades={search.shades}
+        chosenShade={chosenShade}
+        onChooseShade={setChosenShadeId}
+      />
     </Flex>
   );
 }

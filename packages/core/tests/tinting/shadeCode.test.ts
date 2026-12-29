@@ -1,5 +1,17 @@
 import { CoreError } from "../../src/errors";
-import { normaliseShadeCode, normaliseShadeName } from "../../src/tinting/shadeCode";
+import {
+  canonicalShadeCode,
+  normaliseShadeCode,
+  normaliseShadeName,
+} from "../../src/tinting/shadeCode";
+
+describe("canonicalShadeCode (spec 020)", () => {
+  it("trims, collapses inner spaces, and upper-cases without throwing on empty input", () => {
+    expect(canonicalShadeCode("  ab   12  ")).toBe("AB 12");
+    expect(canonicalShadeCode("ab12")).toBe("AB12");
+    expect(canonicalShadeCode("   ")).toBe("");
+  });
+});
 
 /** Spec 020 T003 (research D3, FR-005): shade code and name normalisation at the counter. */
 describe("normaliseShadeCode (spec 020 T003)", () => {

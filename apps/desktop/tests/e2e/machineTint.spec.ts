@@ -64,8 +64,16 @@ test("machine-tinted can, inline shade add, last price pre-fill, and tint only (
     await page.getByTestId(TINT_DESK_TEST_IDS.addShadeCodeInput).fill("7241");
     await page.getByTestId(TINT_DESK_TEST_IDS.addShadeNameInput).fill("Magnolia Mist");
     await page.getByTestId(TINT_DESK_TEST_IDS.saveShadeButton).click();
-    await page.getByTestId(TINT_DESK_TEST_IDS.amountInput).fill("1450");
-    await page.getByTestId(TINT_DESK_TEST_IDS.addToBillButton).click();
+    await expect(page.getByTestId(TINT_DESK_TEST_IDS.saveShadeButton)).toBeHidden();
+    await expect(
+      page.getByTestId(TINT_DESK_TEST_IDS.shadeOption).filter({ hasText: /7241/ }),
+    ).toHaveAttribute("aria-pressed", "true");
+    const amountInput = page.getByTestId(TINT_DESK_TEST_IDS.amountInput);
+    await amountInput.fill("1450");
+    await expect(amountInput).toHaveValue("1450");
+    const addToBillButton = page.getByTestId(TINT_DESK_TEST_IDS.addToBillButton);
+    await expect(addToBillButton).toBeEnabled();
+    await addToBillButton.click();
 
     await expect(page.getByTestId(BILL_LINE_ROW_TEST_IDS.tintText)).toContainText(
       "Asian Paints 7241 — Magnolia Mist",

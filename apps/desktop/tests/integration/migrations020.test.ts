@@ -1,6 +1,7 @@
 import type Database from "better-sqlite3";
-import { TINTING_ITEM_CODE, TINTING_SYSTEM_KEY } from "@shopos/core";
+import { CoreError, TINTING_ITEM_CODE, TINTING_SYSTEM_KEY } from "@shopos/core";
 import { openDatabase } from "../../src/main/db/connection";
+import { loadCtx } from "../../src/main/db/seed";
 import { DuplicateCandidateRepository } from "../../src/main/repositories/DuplicateCandidateRepository";
 import { FamilyRepository } from "../../src/main/repositories/FamilyRepository";
 import { FamilyRowRepository } from "../../src/main/repositories/FamilyRowRepository";
@@ -8,6 +9,8 @@ import { ImportRepository } from "../../src/main/repositories/ImportRepository";
 import { ItemListRepository } from "../../src/main/repositories/ItemListRepository";
 import { ItemRepository } from "../../src/main/repositories/ItemRepository";
 import { SearchSourceRepository } from "../../src/main/repositories/SearchSourceRepository";
+import { StockRepository } from "../../src/main/repositories/StockRepository";
+import { InventoryService } from "../../src/main/services/InventoryService";
 import { insertCatalogueRow } from "../helpers/catalogueRows";
 import { migrationsFolderUpTo } from "../helpers/migrationsUpTo";
 import { createTestDb, MIGRATIONS } from "../helpers/testDb";
@@ -53,8 +56,8 @@ function upgradeAcross020(options: { cancelledAt?: string } = {}) {
     movements: allRows(before020, "stock_movement"),
   };
   before020.close();
-  const after020 = openDatabase(databasePath, { migrationsFolder: MIGRATIONS }).sqlite;
-  return { snapshot, after020 };
+  const afterConnection = openDatabase(databasePath, { migrationsFolder: MIGRATIONS });
+  return { snapshot, after020: afterConnection.sqlite, afterDb: afterConnection.db };
 }
 
 describe("migration 0026 upgrade and Tinting seed parity (spec 020 T018)", () => {
@@ -235,4 +238,94 @@ describe("Tinting system item hidden from all shop list reads (spec 020 T018)", 
     expect([...importRepo.existing().keys]).toEqual([]);
     expect(familyRepo.hasFamilyNamed("Tinting")).toBe(false);
   });
+});
+
+describe("Tinting system item protected from ordinary inventory writes (spec 020)", () => {
+  const errorCodeOf = (action: () => unknown): string | undefined => {
+    try {
+      action();
+    } catch (caughtError) {
+      return caughtError instanceof CoreError ? caughtError.code : String(caughtError);
+    }
+    return undefined;
+  };
+
+  const shopFixtures = [
+    ["a freshly seeded shop", () => createTestDb()],
+    [
+      "a migrated pre-020 shop",
+      () => {
+        const { after020: sqlite, afterDb: db } = upgradeAcross020();
+        return { db, sqlite, ctx: loadCtx(db) };
+      },
+    ],
+  ] as const;
+
+  it.each(shopFixtures)(
+    "rejects stock adjustments on Tinting in %s without changing stock or movements",
+    (_shopLabel, openShop) => {
+      const { db, sqlite, ctx } = openShop();
+      const tintingRow = sqlite
+        .prepare("select id from item_variant where system_key = ?")
+        .get(TINTING_SYSTEM_KEY) as { id: string };
+      const inventory = new InventoryService(db, ctx);
+      const stockRepo = new StockRepository(db, ctx);
+      const itemRepo = new ItemRepository(db, ctx);
+      const movementsBefore = allRows(sqlite, "stock_movement");
+
+      expect(
+        errorCodeOf(() =>
+          inventory.adjustStock({
+            itemId: tintingRow.id,
+            mode: "add",
+            quantityMilli: -1_000,
+            note: "direct adjustment attempt",
+          }),
+        ),
+      ).toBe("NOT_FOUND");
+      expect(
+        errorCodeOf(() =>
+          inventory.adjustStock({
+            itemId: tintingRow.id,
+            mode: "set",
+            quantityMilli: 5_000,
+            note: "set adjustment attempt",
+          }),
+        ),
+      ).toBe("NOT_FOUND");
+
+      const stored = sqlite
+        .prepare("select stock_milli as stockMilli from item_variant where id = ?")
+        .get(tintingRow.id) as { stockMilli: number };
+      expect(stored.stockMilli).toBe(0);
+      expect(stockRepo.forItem(tintingRow.id)).toEqual([]);
+      expect(allRows(sqlite, "stock_movement")).toEqual(movementsBefore);
+      expect(itemRepo.countNeedingCorrection()).toBe(0);
+    },
+  );
+
+  it.each(shopFixtures)(
+    "rejects item updates on Tinting in %s without changing the seeded row",
+    (_shopLabel, openShop) => {
+      const { db, sqlite, ctx } = openShop();
+      const tintingRow = sqlite
+        .prepare("select id from item_variant where system_key = ?")
+        .get(TINTING_SYSTEM_KEY) as { id: string };
+      const inventory = new InventoryService(db, ctx);
+      const beforeSeed = tintingSeedRow(sqlite);
+
+      expect(
+        errorCodeOf(() =>
+          inventory.updateItem({
+            id: tintingRow.id,
+            name: "Renamed Tinting",
+            pricePaise: 5_000,
+            active: false,
+          }),
+        ),
+      ).toBe("NOT_FOUND");
+
+      expect(tintingSeedRow(sqlite)).toEqual(beforeSeed);
+    },
+  );
 });

@@ -94,6 +94,11 @@ describe("machine-tinted paint can billing (spec 020 US1 T019)", () => {
       isReturnable: false,
       tintShade: { brand: "Asian Paints", code: "7241", name: "Magnolia Mist" },
     });
+    const fetched = billing.getBill(saved.bill.id);
+    expect(fetched.lines[0]).toMatchObject({
+      isReturnable: false,
+      tintShade: { brand: "Asian Paints", code: "7241", name: "Magnolia Mist" },
+    });
     expect(stockOf(baseCan.id)).toBe(8_000);
     expect(movementsForBill(saved.bill.id)).toHaveLength(1);
 
@@ -189,6 +194,10 @@ describe("tint-only billing on customer's own can (spec 020 US2 T028)", () => {
       itemNameSnapshot: "Tinting",
       unitSnapshot: "pcs",
       ratePaise: 18_000,
+      isReturnable: false,
+      tintShade: { brand: "Berger", code: "4P0912", name: "Ivory" },
+    });
+    expect(billing.getBill(saved.bill.id).lines[0]).toMatchObject({
       isReturnable: false,
       tintShade: { brand: "Berger", code: "4P0912", name: "Ivory" },
     });

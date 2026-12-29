@@ -22,6 +22,7 @@ export const tintingText = {
     brand: "Brand",
     allBrands: "All brands",
     addShade: "Add shade",
+    addedUnderOtherBrand: "Added {shade}. Change the brand filter to see it.",
     name: "Shade",
     code: "Code",
     kind: "Kind",
