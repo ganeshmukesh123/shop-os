@@ -72,6 +72,12 @@ export interface IBill {
   cancelledAt: string | null;
 }
 
+export interface IMachineTintShade {
+  brand: string;
+  code: string;
+  name: string;
+}
+
 export interface IBillLine {
   id: string;
   billId: string;
@@ -85,6 +91,10 @@ export interface IBillLine {
   amountPaise: number;
   /** Spec 002 T067: a tinted can, with what was mixed per can; it cannot be returned */
   tint?: { colorants: { name: string; qtyMilli: number }[] };
+  /** Spec 020: snapshot of the shade on a machine-tinted can or tint-only line */
+  tintShade?: IMachineTintShade | null;
+  /** Spec 020: false for tinted lines, true for plain items */
+  isReturnable?: boolean;
 }
 
 export interface IShopProfile {
@@ -149,26 +159,36 @@ export { importCommitInput, importPreviewInput } from "./import/importCommands";
 
 export const draftSaveInput = z.object({ payload: z.unknown() });
 
-export const billLineInput = z.object({
-  itemId: z.string().min(1),
-  /** In `enteredUom` when it is given (2 rolls = 2000), else in the item's own unit */
-  quantityMilli: qtyMilli,
-  /** Rupees per the item's own (base) unit, as on its price */
-  ratePaise: nonNegPaise,
-  lineDiscountPaise: nonNegPaise,
-  /** Spec 002 T034: an alternate unit of the item (roll); the main process converts it */
-  enteredUom: z.string().trim().min(1).max(20).optional(),
-  /**
-   * Spec 002 T061: a tinted can, mixed by the shade's current formula or as a repeat of a billed
-   * line (contracts "Bills (changed)")
-   */
-  tint: z
-    .union([
-      z.object({ formulaId: z.string().min(1) }).strict(),
-      z.object({ sourceBillLineId: z.string().min(1) }).strict(),
-    ])
-    .optional(),
-});
+export const billLineInput = z
+  .object({
+    itemId: z.string().min(1),
+    /** In `enteredUom` when it is given (2 rolls = 2000), else in the item's own unit */
+    quantityMilli: qtyMilli,
+    /** Rupees per the item's own (base) unit, as on its price */
+    ratePaise: nonNegPaise,
+    lineDiscountPaise: nonNegPaise,
+    /** Spec 002 T034: an alternate unit of the item (roll); the main process converts it */
+    enteredUom: z.string().trim().min(1).max(20).optional(),
+    /**
+     * Spec 002 T061: a tinted can, mixed by the shade's current formula or as a repeat of a billed
+     * line (contracts "Bills (changed)")
+     */
+    tint: z
+      .union([
+        z.object({ formulaId: z.string().min(1) }).strict(),
+        z.object({ sourceBillLineId: z.string().min(1) }).strict(),
+      ])
+      .optional(),
+    /** Spec 020: a machine-tinted can or tint-only line (mutually exclusive with `tint`) */
+    machineTint: z
+      .object({ shadeId: z.string().min(1) })
+      .strict()
+      .optional(),
+  })
+  .refine(
+    (line) => !(line.tint !== undefined && line.machineTint !== undefined),
+    "A bill line cannot have both formula tint and machine tint",
+  );
 export type BillLineInput = z.infer<typeof billLineInput>;
 
 export const billsSaveInput = z.object({
