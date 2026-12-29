@@ -4,17 +4,15 @@ import { uiText } from "../../../../../shared/text/strings";
 import type { ICodeRowProps } from "./types";
 import { CODE_ROW_TEST_IDS as TEST_IDS } from "./constants";
 
-/** One name or code, what it is, and Remove (T049). */
-export function CodeRow({ value, detail, onRemove, isDisabled }: ICodeRowProps) {
+/** One name or code, its inline pickers, and Remove (T049). */
+export function CodeRow({ value, controls, onRemove, isDisabled }: ICodeRowProps) {
   return (
-    <Flex gap="3" align="center" justify="between">
-      <Flex gap="3" align="baseline">
+    <Flex gap="2" align="center" justify="between" wrap="wrap">
+      <Flex gap="2" align="center" wrap="wrap">
         <Text data-testid={TEST_IDS.valueText} weight="medium">
           {value}
         </Text>
-        <Text data-testid={TEST_IDS.detailText} size="2" color="gray">
-          {detail}
-        </Text>
+        {controls}
       </Flex>
       <Button
         data-testid={TEST_IDS.removeButton}

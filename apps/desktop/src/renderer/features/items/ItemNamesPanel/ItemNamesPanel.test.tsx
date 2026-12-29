@@ -13,6 +13,9 @@ import { CODE_ROW_TEST_IDS } from "./components/CodeRow/constants";
 import { ADD_ENTRY_TEST_IDS } from "./components/AddEntry/constants";
 import { ITEM_NAMES_PANEL_TEST_IDS } from "./constants";
 import { CODE_MESSAGES_TEST_IDS } from "./components/CodeMessages/constants";
+import { SEARCH_NAME_LIST_TEST_IDS } from "./components/SearchNameList/constants";
+import { BARCODE_LIST_TEST_IDS } from "./components/BarcodeList/constants";
+import { fillText } from "../../../shared/text/fillText";
 import { screen } from "../../../../../tests/helpers/testIdQueries";
 
 /** Spec 002 T049 (FR-007, EC-07): an item's search names and barcodes, with a shared-code warning. */
@@ -25,9 +28,9 @@ const DETAIL = {
   searchNames: [{ id: "name-1", variantId: "elbow", name: "bend", language: "en", kind: "trade" }],
 } satisfies IFamilyDetail;
 
-function renderPanel() {
+function renderPanel(detail: IFamilyDetail = DETAIL) {
   const fake = installFakeShopos({
-    "families.get": () => DETAIL,
+    "families.get": () => detail,
     "variants.setSearchNames": () => ({ searchNames: [] }),
     "variants.setBarcodes": () => ({
       barcodes: [],
@@ -38,24 +41,96 @@ function renderPanel() {
   return fake;
 }
 
+async function chooseOption(
+  selectTestId: string,
+  optionTestId: string,
+  label: string,
+  optionName: string,
+) {
+  await userEvent.click(
+    screen.getByTestIdWithRole(selectTestId, { role: "combobox", name: label }),
+  );
+  await userEvent.click(
+    await screen.findByTestIdWithRole(optionTestId, { role: "option", name: optionName }),
+  );
+}
+
 const sentInput = <TInput,>(fake: ReturnType<typeof renderPanel>, commandName: string) =>
   fake.calls.find((call) => call.commandName === commandName)?.input as TInput;
 
 describe("ItemNamesPanel (spec 002 T049)", () => {
-  it("shows the item's names with their language and kind, and its codes with their source", async () => {
+  it("shows the item's names with their language and kind pickers, and its codes with their source picker", async () => {
     renderPanel();
 
     expect(await screen.findByTestIdWithText(CODE_ROW_TEST_IDS.valueText, "bend")).toBeTruthy();
-    expect(
-      screen.getByTestIdWithText(
-        CODE_ROW_TEST_IDS.detailText,
-        `${uiText.names.languages.en}, ${uiText.names.kinds.trade}`,
-      ),
-    ).toBeTruthy();
+    const languagePicker = screen.getByTestIdWithRole(SEARCH_NAME_LIST_TEST_IDS.languageSelect, {
+      role: "combobox",
+      name: fillText(uiText.names.languageFor, { value: "bend" }),
+    });
+    const kindPicker = screen.getByTestIdWithRole(SEARCH_NAME_LIST_TEST_IDS.kindSelect, {
+      role: "combobox",
+      name: fillText(uiText.names.kindFor, { value: "bend" }),
+    });
+    const sourcePicker = screen.getByTestIdWithRole(BARCODE_LIST_TEST_IDS.sourceSelect, {
+      role: "combobox",
+      name: fillText(uiText.names.sourceFor, { value: "OLD-1" }),
+    });
+
+    expect(languagePicker.textContent).toBe(uiText.names.languages.en);
+    expect(kindPicker.textContent).toBe(uiText.names.kinds.trade);
     expect(screen.getByTestIdWithText(CODE_ROW_TEST_IDS.valueText, "OLD-1")).toBeTruthy();
-    expect(
-      screen.getByTestIdWithText(CODE_ROW_TEST_IDS.detailText, uiText.names.sources.shop_label),
-    ).toBeTruthy();
+    expect(sourcePicker.textContent).toBe(uiText.names.sources.shop_label);
+  });
+
+  it("updates only the edited row when multiple names and barcodes exist", async () => {
+    const twoRowDetail: IFamilyDetail = {
+      ...DETAIL,
+      searchNames: [
+        { id: "name-1", variantId: "elbow", name: "bend", language: "en", kind: "trade" },
+        { id: "name-2", variantId: "elbow", name: "kohni", language: "hinglish", kind: "alias" },
+      ],
+      barcodes: [
+        { id: "code-1", variantId: "elbow", code: "OLD-1", source: "shop_label" },
+        { id: "code-2", variantId: "elbow", code: "PACK-2", source: "manufacturer" },
+      ],
+    };
+    const fake = renderPanel(twoRowDetail);
+    await screen.findByTestIdWithText(CODE_ROW_TEST_IDS.valueText, "kohni");
+
+    await chooseOption(
+      SEARCH_NAME_LIST_TEST_IDS.languageSelect,
+      SEARCH_NAME_LIST_TEST_IDS.languageOption,
+      fillText(uiText.names.languageFor, { value: "kohni" }),
+      uiText.names.languages.hi,
+    );
+    await chooseOption(
+      SEARCH_NAME_LIST_TEST_IDS.kindSelect,
+      SEARCH_NAME_LIST_TEST_IDS.kindOption,
+      fillText(uiText.names.kindFor, { value: "kohni" }),
+      uiText.names.kinds.spelling,
+    );
+    await chooseOption(
+      BARCODE_LIST_TEST_IDS.sourceSelect,
+      BARCODE_LIST_TEST_IDS.sourceOption,
+      fillText(uiText.names.sourceFor, { value: "PACK-2" }),
+      uiText.names.sources.shop_label,
+    );
+    await userEvent.click(screen.getByTestId(ITEM_NAMES_PANEL_TEST_IDS.saveButton));
+
+    expect(sentInput<VariantsSetSearchNamesInput>(fake, "variants.setSearchNames")).toEqual({
+      variantIds: ["elbow"],
+      names: [
+        { name: "bend", language: "en", kind: "trade" },
+        { name: "kohni", language: "hi", kind: "spelling" },
+      ],
+    });
+    expect(sentInput<VariantsSetBarcodesInput>(fake, "variants.setBarcodes")).toEqual({
+      variantId: "elbow",
+      barcodes: [
+        { code: "OLD-1", source: "shop_label" },
+        { code: "PACK-2", source: "shop_label" },
+      ],
+    });
   });
 
   it("saves an added name and code, then says which other item shares the code", async () => {
