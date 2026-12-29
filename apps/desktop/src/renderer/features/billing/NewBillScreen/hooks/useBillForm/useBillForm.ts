@@ -29,7 +29,8 @@ function buildTintedLine(item: IItem, tinted: ITintedPick): IDraftLine {
   return {
     ...buildLine(item, crypto.randomUUID()),
     rate: paiseToInput(tinted.ratePaise),
-    tint: tinted.tint,
+    ...(tinted.tint ? { tint: tinted.tint } : {}),
+    ...(tinted.machineTint ? { machineTint: tinted.machineTint } : {}),
     tintLabel: tinted.label,
   };
 }

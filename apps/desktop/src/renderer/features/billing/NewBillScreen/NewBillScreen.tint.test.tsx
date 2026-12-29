@@ -11,6 +11,7 @@ import { renderWithTheme } from "../../../../../tests/helpers/renderWithTheme";
 import { ToastProvider } from "../../../shared/components/Toast";
 import { NewBillScreen } from "./NewBillScreen";
 import { BILL_SEARCH_BOX_TEST_IDS } from "./components/BillSearchBox/constants";
+import { TINT_DESK_TEST_IDS } from "../TintDesk/constants";
 import { SHADE_FINDER_TEST_IDS } from "../TintPicker/components/ShadeFinder/constants";
 import { CHOICE_LIST_TEST_IDS } from "../TintPicker/components/ChoiceList/constants";
 import { MIX_PANEL_TEST_IDS } from "../TintPicker/components/MixPanel/constants";
@@ -56,6 +57,8 @@ describe("bill screen: tinted paint (spec 002 T064)", () => {
       "bills.draft.load": () => ({ payload: null }),
       "bills.draft.save": () => ({}),
       "items.search": () => ({ results: [ROYALE_ROW] }),
+      "catalogue.brands.list": () => ({ brands: [] }),
+      "tint.machine.lastPrice": () => null,
       "families.get": () => ({ variants: [PASTEL] }) as unknown as IFamilyDetail,
       "tint.shades.search": () => ({
         shades: [
@@ -84,6 +87,7 @@ describe("bill screen: tinted paint (spec 002 T064)", () => {
 
     await userEvent.type(screen.getByTestId(BILL_SEARCH_BOX_TEST_IDS.searchInput), "royale");
     await userEvent.click(await screen.findByTestId(BILL_SEARCH_BOX_TEST_IDS.matchOption));
+    await userEvent.click(await screen.findByTestId(TINT_DESK_TEST_IDS.mixByFormulaButton));
     await userEvent.type(await screen.findByTestId(SHADE_FINDER_TEST_IDS.searchInput), "sky");
     await userEvent.click(
       await screen.findByTestIdWithRole(CHOICE_LIST_TEST_IDS.choiceOption, {
