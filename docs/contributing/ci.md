@@ -33,7 +33,7 @@ Example: you open a PR titled `feat(core): round bill total`. Quick checks runs 
 | **Build** | `pnpm build`, then uploads `apps/desktop/out` for the next job | `pnpm build` |
 | **End-to-end** | Playwright for Electron under a virtual display (`xvfb-run`), one retry | `pnpm build && pnpm test:e2e`; download the `playwright-report` artifact for the trace and screenshot |
 | PR size (informational) | `scripts/pr-size.sh`, red over 800 changed lines unless the PR has the `mechanical` label | `pnpm pr:size`; split the PR |
-| Dependency audit | `pnpm audit --prod` and `pnpm audit`, high severity and above | Upgrade the package. A new advisory can turn this red with no code change; never silence the job |
+| Dependency audit | `pnpm audit --prod` and `pnpm audit`, high severity and above; then `tar` must not be in the production graph (its audit exceptions are build-time only, spec 017 research F13) | Upgrade the package. A new advisory can turn this red with no code change; never silence the job. If `tar` reaches production, remove that dependency or drop the `tar` exceptions |
 | Secret scan (informational) | TruffleHog over the commit range | Remove the secret and rotate it; the history still has it |
 
 ## 3. Run everything locally
