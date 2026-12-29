@@ -113,7 +113,7 @@ describe("startApp", () => {
       billCount: number;
     };
     started.close();
-    expect(billCount).toBe(8);
+    expect(billCount).toBe(9);
   });
 
   it("registers the commands, installs the security headers and opens the window", async () => {
