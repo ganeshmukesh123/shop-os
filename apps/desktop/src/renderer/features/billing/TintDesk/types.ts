@@ -5,6 +5,7 @@ export type TintDeskMode = "plain" | "tinted" | "tint_only";
 
 export interface ISelectedShade {
   id: string;
+  brandId: string | null;
   brandName: string;
   code: string;
   name: string;
@@ -16,7 +17,7 @@ export interface ITintDeskProps {
   title?: string;
   initialMode?: TintDeskMode;
   onClose: () => void;
-  onAddPlain: (item: IItem) => void;
+  onAddPlain?: (item: IItem) => void;
   onAddTinted: (item: IItem, pick: ITintedPick) => void;
   onOpenFormula?: () => void;
 }

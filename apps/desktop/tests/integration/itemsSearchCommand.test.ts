@@ -66,6 +66,36 @@ describe("items.search (spec 002 T038)", () => {
     expect(typo.ok && typo.data.results.map((row) => row.displayName)).toEqual(["Elbow 1 inch"]);
     expect(none).toMatchObject({ ok: false, code: "INVALID_FIELD" });
   });
+
+  it("tags a single-variant base_paint search row with familyKind so it opens TintDesk", async () => {
+    const { handlers } = await shopWithPipesAndElbow();
+    const paint = await handlers["families.create"]({
+      family: { name: "Apex Ultima", kind: "base_paint", axisKeys: ["base_type", "pack_size"] },
+      variants: [
+        {
+          axes: { base_type: "Base 1", pack_size: "4 L" },
+          baseUom: "pcs",
+          allowDecimal: false,
+          sellingPricePaise: 120_000,
+          openingQtyMilli: 5_000,
+          petroleumClass: "NA",
+          declaredQtyMilli: 4_000,
+          declaredUom: "litre",
+        },
+      ],
+    });
+    if (!paint.ok) throw new Error(paint.message);
+
+    const searched = await handlers["items.search"]({ query: "apex", limit: 10 });
+
+    expect(searched.ok && searched.data.results).toEqual([
+      expect.objectContaining({
+        kind: "variant",
+        familyKind: "base_paint",
+        id: paint.data.variants[0]!.id,
+      }),
+    ]);
+  });
 });
 
 describe("families.grid (spec 002 T038)", () => {

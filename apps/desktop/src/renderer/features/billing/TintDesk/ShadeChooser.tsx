@@ -1,35 +1,34 @@
-import { useEffect, useId, useState } from "react";
-import { Button, Flex, Select, Text, TextField } from "@radix-ui/themes";
-import { formatRupees, type IBrand, type ITintShade } from "@shopos/core";
+import { useEffect, useState } from "react";
+import { Flex } from "@radix-ui/themes";
+import type { IBrand, ITintShade } from "@shopos/core";
 import { call } from "../../../shared/api/api";
 import { StatusMessage } from "../../../shared/components/StatusMessage";
 import { uiText } from "../../../shared/text/strings";
 import { AddShadeInline } from "./AddShadeInline";
+import { ALL_BRANDS_VALUE, ShadeMatchList, ShadeSearchControls } from "./ShadeListControls";
 import { TINT_DESK_TEST_IDS as TEST_IDS } from "./constants";
 import type { ISelectedShade } from "./types";
 
-const ALL_BRANDS_VALUE = "__all__";
-
 interface IShadeChooserProps {
   brands: readonly IBrand[];
+  defaultBrandId: string | null;
+  isBrandReady: boolean;
   selectedShade: ISelectedShade | null;
-  onSelect: (shade: ISelectedShade) => void;
+  onSelect: (shade: ISelectedShade | null) => void;
 }
 
-function formatShadeButtonLabel(shade: ITintShade): string {
-  const prefix = shade.brandName ? `${shade.brandName} · ` : "";
-  const title =
-    shade.shadeName !== shade.shadeCode
-      ? `${shade.shadeCode} — ${shade.shadeName}`
-      : shade.shadeCode;
-  const hasLastPrice = shade.lastAmountPaise !== null && shade.lastAmountPaise !== undefined;
-  const priceSuffix = hasLastPrice ? ` (${formatRupees(shade.lastAmountPaise!)})` : "";
-  return `${prefix}${title}${priceSuffix}`;
-}
-
-function useShadeSearch(query: string, brandFilter: string, refreshTick: number) {
+function useShadeSearch(
+  query: string,
+  brandFilter: string,
+  refreshTick: number,
+  isBrandReady: boolean,
+) {
   const [shades, setShades] = useState<ITintShade[]>([]);
   useEffect(() => {
+    const isWaitingForBrand = isBrandReady === false;
+    if (isWaitingForBrand) {
+      return;
+    }
     let isCurrent = true;
     const brandId = brandFilter === ALL_BRANDS_VALUE ? undefined : brandFilter;
     call("tint.shades.search", { query: query.trim(), brandId })
@@ -38,138 +37,94 @@ function useShadeSearch(query: string, brandFilter: string, refreshTick: number)
     return () => {
       isCurrent = false;
     };
-  }, [query, brandFilter, refreshTick]);
+  }, [query, brandFilter, refreshTick, isBrandReady]);
   return shades;
 }
 
-function ShadeSearchControls(props: {
-  query: string;
-  brandFilter: string;
-  brands: readonly IBrand[];
-  onQueryChange: (value: string) => void;
-  onBrandChange: (value: string) => void;
-  onToggleAdd: () => void;
-}) {
-  const text = uiText.bill.tintDesk;
-  const searchId = useId();
+function isSelectionIncompatible(nextBrand: string, selectedShade: ISelectedShade | null): boolean {
   return (
-    <Flex gap="2" align="end">
-      <Flex direction="column" gap="1" flexGrow="1">
-        <Text as="label" htmlFor={searchId} size="2" weight="medium">
-          {text.shadeSearchLabel}
-        </Text>
-        <TextField.Root
-          id={searchId}
-          data-testid={TEST_IDS.shadeSearchInput}
-          placeholder={text.shadeSearchPlaceholder}
-          value={props.query}
-          onChange={(event) => props.onQueryChange(event.target.value)}
-        />
-      </Flex>
-      <Select.Root value={props.brandFilter} onValueChange={props.onBrandChange}>
-        <Select.Trigger data-testid={TEST_IDS.brandFilter} />
-        <Select.Content>
-          <Select.Item value={ALL_BRANDS_VALUE}>{text.allBrands}</Select.Item>
-          {props.brands.map((brand) => (
-            <Select.Item key={brand.id} value={brand.id}>
-              {brand.name}
-            </Select.Item>
-          ))}
-        </Select.Content>
-      </Select.Root>
-      <Button
-        data-testid={TEST_IDS.openAddShadeButton}
-        type="button"
-        variant="soft"
-        onClick={props.onToggleAdd}
-      >
-        {text.addShadeButton}
-      </Button>
-    </Flex>
+    nextBrand !== ALL_BRANDS_VALUE && selectedShade !== null && selectedShade.brandId !== nextBrand
   );
 }
 
-function ShadeMatchList(props: {
-  shades: readonly ITintShade[];
-  selectedId: string | null;
-  onSelect: (shade: ISelectedShade) => void;
-}) {
-  const text = uiText.bill.tintDesk;
-  const hasMatches = props.shades.length > 0;
-  if (!hasMatches) {
-    return (
-      <Text data-testid={TEST_IDS.noShadesText} size="2" color="gray">
-        {text.noShadesFound}
-      </Text>
-    );
-  }
-  return (
-    <Flex gap="2" wrap="wrap">
-      {props.shades.map((shade) => (
-        <Button
-          key={shade.id}
-          data-testid={TEST_IDS.shadeOption}
-          type="button"
-          size="2"
-          variant={props.selectedId === shade.id ? "solid" : "soft"}
-          onClick={() =>
-            props.onSelect({
-              id: shade.id,
-              brandName: shade.brandName ?? "Custom",
-              code: shade.shadeCode,
-              name: shade.shadeName,
-            })
-          }
-        >
-          {formatShadeButtonLabel(shade)}
-        </Button>
-      ))}
-    </Flex>
-  );
-}
-
-/** Searchable shade picker with brand filter and inline counter shade creation (spec 020 US1/US3). */
-export function ShadeChooser({ brands, selectedShade, onSelect }: IShadeChooserProps) {
-  const text = uiText.bill.tintDesk;
+function useShadeChooserState(props: IShadeChooserProps) {
   const [query, setQuery] = useState("");
-  const [brandFilter, setBrandFilter] = useState(ALL_BRANDS_VALUE);
+  const [chosenBrandFilter, setChosenBrandFilter] = useState<string | null>(null);
   const [isAdding, setIsAdding] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [refreshTick, setRefreshTick] = useState(0);
-  const shades = useShadeSearch(query, brandFilter, refreshTick);
 
+  const brandFilter = chosenBrandFilter ?? props.defaultBrandId ?? ALL_BRANDS_VALUE;
+  const shades = useShadeSearch(query, brandFilter, refreshTick, props.isBrandReady);
+  const initialAddBrandId =
+    brandFilter === ALL_BRANDS_VALUE ? (props.defaultBrandId ?? "") : brandFilter;
+
+  const handleBrandChange = (nextBrand: string) => {
+    setChosenBrandFilter(nextBrand);
+    if (isSelectionIncompatible(nextBrand, props.selectedShade)) {
+      props.onSelect(null);
+    }
+  };
   const handleAdded = (shade: ISelectedShade, existingNotice?: string) => {
     setIsAdding(false);
     setNotice(existingNotice ?? null);
+    if (isSelectionIncompatible(brandFilter, shade) && shade.brandId !== null) {
+      setChosenBrandFilter(shade.brandId);
+    }
     setRefreshTick((tick) => tick + 1);
-    onSelect(shade);
+    props.onSelect(shade);
   };
 
+  return {
+    query,
+    setQuery,
+    brandFilter,
+    shades,
+    isAdding,
+    setIsAdding,
+    notice,
+    initialAddBrandId,
+    handleBrandChange,
+    handleAdded,
+  };
+}
+
+/** Searchable shade picker with family-brand default, brand filter, and inline creation (spec 020 FR-011). */
+export function ShadeChooser(props: IShadeChooserProps) {
+  const state = useShadeChooserState(props);
   return (
     <Flex direction="column" gap="2">
       <ShadeSearchControls
-        query={query}
-        brandFilter={brandFilter}
-        brands={brands}
-        onQueryChange={setQuery}
-        onBrandChange={setBrandFilter}
-        onToggleAdd={() => setIsAdding((open) => !open)}
+        query={state.query}
+        brandFilter={state.brandFilter}
+        brands={props.brands}
+        onQueryChange={state.setQuery}
+        onBrandChange={state.handleBrandChange}
+        onToggleAdd={() => state.setIsAdding((open) => !open)}
       />
-      {notice && (
-        <StatusMessage testId={TEST_IDS.addShadeNotice} role="neutral" label={text.addShadeTitle}>
-          {notice}
+      {state.notice && (
+        <StatusMessage
+          testId={TEST_IDS.addShadeNotice}
+          role="neutral"
+          label={uiText.bill.tintDesk.addShadeTitle}
+        >
+          {state.notice}
         </StatusMessage>
       )}
-      {isAdding && (
+      {state.isAdding && (
         <AddShadeInline
-          brands={brands}
-          initialBrandId={brandFilter === ALL_BRANDS_VALUE ? "" : brandFilter}
-          initialCode={query.trim()}
-          onSaved={handleAdded}
-          onCancel={() => setIsAdding(false)}
+          brands={props.brands}
+          initialBrandId={state.initialAddBrandId}
+          initialCode={state.query.trim()}
+          onSaved={state.handleAdded}
+          onCancel={() => state.setIsAdding(false)}
         />
       )}
-      <ShadeMatchList shades={shades} selectedId={selectedShade?.id ?? null} onSelect={onSelect} />
+      <ShadeMatchList
+        shades={state.shades}
+        selectedId={props.selectedShade?.id ?? null}
+        onSelect={props.onSelect}
+      />
     </Flex>
   );
 }

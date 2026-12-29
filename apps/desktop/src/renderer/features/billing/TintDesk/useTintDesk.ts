@@ -8,9 +8,19 @@ import {
   type IMachineLastPrice,
   type IVariant,
 } from "@shopos/core";
-import { call, messageOf } from "../../../shared/api/api";
+import { call } from "../../../shared/api/api";
 import { useFamilyPacks } from "../TintPicker/hooks/useFamilyPacks";
 import type { ISelectedShade, TintDeskMode } from "./types";
+
+interface IPriceLookup {
+  key: string;
+  price: IMachineLastPrice | null;
+}
+
+interface IUserAmount {
+  key: string | null;
+  text: string;
+}
 
 function useShopBrands(): IBrand[] {
   const [brands, setBrands] = useState<IBrand[]>([]);
@@ -26,49 +36,43 @@ function useShopBrands(): IBrand[] {
   return brands;
 }
 
-function useLastMachinePrice(shadeId: string | null, targetVariantId: string | null) {
-  const [lastPrice, setLastPrice] = useState<IMachineLastPrice | null>(null);
+function lookupKeyFor(shadeId: string | null, targetVariantId: string | null): string | null {
+  const isReady = shadeId !== null && targetVariantId !== null;
+  return isReady ? `${shadeId}::${targetVariantId}` : null;
+}
+
+function useLastMachinePrice(
+  shadeId: string | null,
+  targetVariantId: string | null,
+): IMachineLastPrice | null {
+  const [lookup, setLookup] = useState<IPriceLookup | null>(null);
+  const priceKey = lookupKeyFor(shadeId, targetVariantId);
+
   useEffect(() => {
-    const canQuery = shadeId !== null && targetVariantId !== null;
-    if (!canQuery) {
-      setLastPrice(null);
+    const isMissingTarget = shadeId === null || targetVariantId === null || priceKey === null;
+    if (isMissingTarget) {
       return;
     }
     let isCurrent = true;
     call("tint.machine.lastPrice", { shadeId, baseVariantId: targetVariantId })
-      .then((result) => isCurrent && setLastPrice(result))
-      .catch(() => isCurrent && setLastPrice(null));
+      .then((result) => isCurrent && setLookup({ key: priceKey, price: result }))
+      .catch(() => isCurrent && setLookup({ key: priceKey, price: null }));
     return () => {
       isCurrent = false;
     };
-  }, [shadeId, targetVariantId]);
-  return lastPrice;
+  }, [priceKey, shadeId, targetVariantId]);
+
+  const matchesCurrentKey = priceKey !== null && lookup?.key === priceKey;
+  return matchesCurrentKey ? lookup.price : null;
 }
 
 function evaluateAmount(amountText: string, plainCanPricePaise: number | null) {
   const parsedPaise = parseRupees(amountText);
   const hasPositiveAmount = parsedPaise !== null && parsedPaise > 0;
-  if (!hasPositiveAmount) {
-    return { amountPaise: parsedPaise, isBelowPlainPrice: false };
+  if (hasPositiveAmount) {
+    return checkMachineAmount({ amountPaise: parsedPaise, plainCanPricePaise });
   }
-  return checkMachineAmount({ amountPaise: parsedPaise, plainCanPricePaise });
-}
-
-function useOptionalPacks(familyId?: string): { packs: IVariant[]; loadError: string | null } {
-  const [packs, setPacks] = useState<IVariant[]>([]);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const loaded = useFamilyPacks(familyId ?? "");
-  useEffect(() => {
-    const hasFamily = Boolean(familyId);
-    if (!hasFamily) {
-      setPacks([]);
-      setLoadError(null);
-      return;
-    }
-    setPacks(loaded.packs);
-    setLoadError(loaded.loadError);
-  }, [familyId, loaded.packs, loaded.loadError]);
-  return { packs, loadError };
+  return { amountPaise: parsedPaise, isBelowPlainPrice: false };
 }
 
 function targetVariantForMode(mode: TintDeskMode, pack: IVariant | null): string | null {
@@ -78,57 +82,110 @@ function targetVariantForMode(mode: TintDeskMode, pack: IVariant | null): string
   return mode === "tint_only" ? TINTING_SYSTEM_KEY : (pack?.id ?? null);
 }
 
-/** State, pack loading, last-price pre-fill, and amount validation for TintDesk (spec 020 M3). */
-export function useTintDesk(familyId?: string, initialMode: TintDeskMode = "tinted") {
-  const [mode, setMode] = useState<TintDeskMode>(familyId ? initialMode : "tint_only");
-  const { packs, loadError } = useOptionalPacks(familyId);
-  const brands = useShopBrands();
+function resolveAmountText(
+  userAmount: IUserAmount | null,
+  priceKey: string | null,
+  lastPrice: IMachineLastPrice | null,
+): string {
+  const hasUserInputForKey = userAmount !== null && userAmount.key === priceKey;
+  if (hasUserInputForKey) {
+    return userAmount.text;
+  }
+  return lastPrice !== null ? paiseToInput(lastPrice.amountPaise) : "";
+}
+
+function carryPendingAmount(
+  current: IUserAmount | null,
+  previousShadeId: string | null,
+  nextShadeId: string | null,
+  targetVariantId: string | null,
+): IUserAmount | null {
+  const isFirstSelectionWithPendingInput =
+    previousShadeId === null &&
+    nextShadeId !== null &&
+    current !== null &&
+    current.key === null &&
+    current.text.trim().length > 0;
+  if (isFirstSelectionWithPendingInput) {
+    return { key: lookupKeyFor(nextShadeId, targetVariantId), text: current.text };
+  }
+  return null;
+}
+
+function useDeskSelection(packs: readonly IVariant[], defaultMode: TintDeskMode) {
+  const [mode, setMode] = useState<TintDeskMode>(defaultMode);
   const [packId, setPackId] = useState("");
   const [selectedShade, setSelectedShade] = useState<ISelectedShade | null>(null);
-  const [amountText, setAmountText] = useState("");
-  const [hasTypedAmount, setHasTypedAmount] = useState(false);
+  const [userAmount, setUserAmount] = useState<IUserAmount | null>(null);
 
   const selectedPack = packs.find((pack) => pack.id === packId) ?? packs[0] ?? null;
-  const lastPrice = useLastMachinePrice(
-    selectedShade?.id ?? null,
-    targetVariantForMode(mode, selectedPack),
-  );
-  useEffect(() => {
-    const shouldPrefill = lastPrice !== null && !hasTypedAmount;
-    if (shouldPrefill) {
-      setAmountText(paiseToInput(lastPrice.amountPaise));
+  const targetVariantId = targetVariantForMode(mode, selectedPack);
+  const selectPack = (nextPackId: string) => {
+    if (nextPackId !== selectedPack?.id) {
+      setPackId(nextPackId);
+      setUserAmount(null);
     }
-  }, [lastPrice, hasTypedAmount]);
-
-  const plainPricePaise = mode === "tinted" ? (selectedPack?.sellingPricePaise ?? null) : null;
-  const amountCheck = evaluateAmount(amountText, plainPricePaise);
-  const changeAmount = (nextValue: string) => {
-    setHasTypedAmount(nextValue.trim().length > 0);
-    setAmountText(nextValue);
   };
-  const selectShade = (shade: ISelectedShade) => {
-    setSelectedShade(shade);
-    setHasTypedAmount(false);
+  const selectShade = (shade: ISelectedShade | null) => {
+    const previousShadeId = selectedShade?.id ?? null;
+    const nextShadeId = shade?.id ?? null;
+    if (nextShadeId !== previousShadeId) {
+      setSelectedShade(shade);
+      setUserAmount((current) =>
+        carryPendingAmount(current, previousShadeId, nextShadeId, targetVariantId),
+      );
+    }
   };
   const changeMode = (nextMode: TintDeskMode) => {
-    setMode(nextMode);
-    setHasTypedAmount(false);
+    if (nextMode !== mode) {
+      setMode(nextMode);
+      setUserAmount(null);
+    }
   };
 
   return {
     mode,
-    packs,
-    brands,
-    loadError: loadError ? messageOf(loadError) : null,
     selectedPack,
     selectedShade,
+    userAmount,
+    setUserAmount,
+    selectPack,
+    selectShade,
+    changeMode,
+  };
+}
+
+/** State, pack loading, keyed last-price pre-fill, and amount validation for TintDesk (spec 020 M3). */
+export function useTintDesk(familyId?: string, initialMode: TintDeskMode = "tinted") {
+  const family = useFamilyPacks(familyId ?? "");
+  const brands = useShopBrands();
+  const selection = useDeskSelection(family.packs, familyId ? initialMode : "tint_only");
+
+  const targetVariantId = targetVariantForMode(selection.mode, selection.selectedPack);
+  const shadeId = selection.selectedShade?.id ?? null;
+  const priceKey = lookupKeyFor(shadeId, targetVariantId);
+  const lastPrice = useLastMachinePrice(shadeId, targetVariantId);
+  const amountText = resolveAmountText(selection.userAmount, priceKey, lastPrice);
+  const plainPricePaise =
+    selection.mode === "tinted" ? (selection.selectedPack?.sellingPricePaise ?? null) : null;
+
+  return {
+    mode: selection.mode,
+    packs: family.packs,
+    familyBrandId: family.brandId,
+    isFamilyLoading: family.isLoading,
+    brands,
+    loadError: family.loadError,
+    selectedPack: selection.selectedPack,
+    selectedShade: selection.selectedShade,
     amountText,
-    ...amountCheck,
+    ...evaluateAmount(amountText, plainPricePaise),
     plainPricePaise,
     lastPrice,
-    setPackId,
-    changeMode,
-    selectShade,
-    changeAmount,
+    setPackId: selection.selectPack,
+    changeMode: selection.changeMode,
+    selectShade: selection.selectShade,
+    changeAmount: (nextValue: string) =>
+      selection.setUserAmount({ key: priceKey, text: nextValue }),
   };
 }
