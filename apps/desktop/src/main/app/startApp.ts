@@ -1,3 +1,4 @@
+import { CommandGuard } from "../ipc/guard";
 import fs from "node:fs";
 import path from "node:path";
 import type { App, BrowserWindow, Dialog, Session } from "electron";
@@ -68,6 +69,7 @@ function buildServices(state: IAppState): IServices {
   rebuildItemSalesStats(db, context);
   const search = new SearchService(db, context);
   return {
+    guard: new CommandGuard(db, context),
     inventory: new InventoryService(db, context),
     itemList: new ItemListService(db, context, search),
     search,

@@ -1,4 +1,6 @@
 export type ErrorCode =
+  | "PERMISSION_DENIED"
+  | "APPROVAL_REQUIRED"
   | "INVALID_PIN"
   | "WRONG_PIN"
   | "USER_LOCKED"

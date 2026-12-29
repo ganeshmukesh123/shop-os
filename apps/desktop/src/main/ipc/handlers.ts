@@ -1,3 +1,4 @@
+import { guardHandlers, type CommandGuard } from "./guard";
 import {
   billsCancelInput,
   billsExportPdfInput,
@@ -55,6 +56,7 @@ import { createSystemHandlers, type SystemCommandName } from "./systemHandlers";
 export { toFailure } from "./command";
 
 export interface IServices {
+  guard: CommandGuard;
   inventory: InventoryService;
   /** Spec 021: the Items screen's tiles and paged rows */
   itemList: ItemListService;
@@ -168,7 +170,7 @@ function createBillHandlers(services: IServices): Pick<Handlers, BillCommandName
 
 /** One handler per command in contracts/ipc-commands.md. */
 export function createHandlers(services: IServices, shell: IShell): Handlers {
-  return {
+  return guardHandlers(services.guard, {
     ...createItemHandlers(services),
     ...createBillHandlers(services),
     ...createSystemHandlers(services, shell),
@@ -182,5 +184,5 @@ export function createHandlers(services: IServices, shell: IShell): Handlers {
     "settings.setTheme": cmd<"settings.setTheme">(settingsSetThemeInput, (commandInput) =>
       services.settings.setTheme(commandInput),
     ),
-  };
+  });
 }

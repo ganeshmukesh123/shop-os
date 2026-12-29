@@ -1,0 +1,153 @@
+import { CoreError, permissionMode, type CommandName, type PermissionMode } from "@shopos/core";
+import type { DB } from "../db/connection";
+import type { ICtx } from "../db/seed";
+import { PermissionRepository } from "../repositories/PermissionRepository";
+import { SessionRepository } from "../repositories/SessionRepository";
+import { SessionManager } from "../session/SessionManager";
+import type { Handlers } from "./handlers";
+import { toFailure } from "./command";
+
+export const SESSION_POLICY = {
+  "session.setupOwner": "public",
+  "session.signIn": "public",
+  "session.switchUser": "public",
+  "session.recoverOwner": "public",
+  "session.current": "public",
+  "session.lock": "public",
+  "session.signOut": "public",
+  "session.touch": "session",
+} as const;
+
+export const COMMAND_POLICY = {
+  "bills.draft.save": "bill.create",
+  "bills.draft.load": "bill.create",
+  "bills.save": "bill.create",
+  "bills.list": "bill.create",
+  "bills.get": "bill.create",
+  "bills.gaps": "bill.create",
+  "bills.print": "bill.create",
+  "bills.exportPdf": "bill.create",
+  "tint.machine.lastPrice": "bill.create",
+  "tint.repeat.list": "bill.create",
+  "bills.cancel": "bill.cancel",
+  "stock.adjust": "stock.adjust",
+  "settings.update": "settings.edit",
+  "system.pickFolder": "settings.edit",
+  "system.pickBackupFile": "settings.edit",
+  "backup.planRestore": "settings.edit",
+  "backup.restore": "settings.edit",
+  "backup.run": "data.export",
+  "labels.exportPdf": "data.export",
+  "system.pickPdfPath": "data.export",
+  "tint.charges.save": "price.edit",
+  "catalogue.categories.save": "item.edit",
+  "catalogue.brands.save": "item.edit",
+  "families.previewVariants": "item.edit",
+  "families.create": "item.edit",
+  "families.update": "item.edit",
+  "families.addVariants": "item.edit",
+  "variants.update": "item.edit",
+  "variants.setActive": "item.edit",
+  "families.saveEdit": "item.edit",
+  "variants.setConversions": "item.edit",
+  "import.pickFile": "item.edit",
+  "import.items.preview": "item.edit",
+  "import.items.commit": "item.edit",
+  "import.shades.preview": "item.edit",
+  "import.shades.commit": "item.edit",
+  "labels.print": "item.edit",
+  "items.checkDuplicates": "item.edit",
+  "items.merge": "item.edit",
+  "items.merge.reverse": "item.edit",
+  "items.merge.list": "item.edit",
+  "exceptions.resolve": "item.edit",
+  "variants.setBarcodes": "item.edit",
+  "variants.setSearchNames": "item.edit",
+  "tint.shades.add": "item.edit",
+  "tint.customShade.save": "item.edit",
+  "tint.formula.saveVersion": "item.edit",
+  "items.create": "item.edit",
+  "items.update": "item.edit",
+  "catalogue.categories.list": "session",
+  "catalogue.brands.list": "session",
+  "catalogue.units.list": "session",
+  "families.get": "session",
+  "items.search": "session",
+  "families.grid": "session",
+  "items.counts": "session",
+  "items.listRows": "session",
+  "items.lookupBarcode": "session",
+  "exceptions.list": "session",
+  "items.history": "session",
+  "backup.status": "session",
+  "settings.get": "session",
+  "settings.clockCheck": "session",
+  "tint.shades.search": "session",
+  "tint.resolve": "session",
+  "tint.formulas.list": "session",
+  "tint.charges.list": "session",
+  "items.list": "session",
+  "settings.getTheme": "session",
+  "settings.setTheme": "session",
+} as const satisfies Record<CommandName, string>;
+
+export function policyFor(name: string) {
+  if (Object.hasOwn(SESSION_POLICY, name))
+    return SESSION_POLICY[name as keyof typeof SESSION_POLICY];
+  if (!Object.hasOwn(COMMAND_POLICY, name))
+    throw new CoreError("PERMISSION_DENIED", "Unknown command policy.");
+  return COMMAND_POLICY[name as CommandName];
+}
+export function checkSession(policy: string, state: { user?: { id: string }; isLocked: boolean }) {
+  if (policy === "public") return;
+  if (!state.user) throw new CoreError("NOT_SIGNED_IN", "Sign in first.");
+  if (state.isLocked) throw new CoreError("SESSION_LOCKED", "Unlock the counter.");
+}
+export class CommandGuard {
+  readonly session: SessionManager;
+  private readonly permissions: PermissionRepository;
+  private readonly users: SessionRepository;
+  constructor(db: DB, ctx: ICtx) {
+    this.users = new SessionRepository(db, ctx);
+    this.permissions = new PermissionRepository(db, ctx);
+    this.session = new SessionManager(this.users);
+  }
+  authorize(name: string) {
+    const policy = policyFor(name);
+    // Existing single-counter shops retain their workflow until first-owner setup (T024).
+    if (policy === "public") return;
+    if (!name.startsWith("session.") && !this.permissions.configured()) return;
+    const state = this.session.current();
+    checkSession(policy, state);
+    const id = state.user?.id;
+    if (!id || !this.users.find(id)?.active)
+      throw new CoreError("USER_INACTIVE", "This user is unavailable.");
+    if (policy === "session") return;
+    this.requirePermission(id, policy);
+  }
+
+  private requirePermission(id: string, policy: string) {
+    const grant = this.permissions.grant(id, policy);
+    if (!grant) throw new CoreError("PERMISSION_DENIED", "No grant for this action.");
+    const rule = { ...grant, mode: grant.mode as PermissionMode };
+    const mode = permissionMode(new Map([[policy, rule]]), policy);
+    if (mode === "request") throw new CoreError("APPROVAL_REQUIRED", "Approval required.");
+    if (mode !== "allow") throw new CoreError("PERMISSION_DENIED", "Action not allowed.");
+  }
+}
+
+export function guardHandlers(guard: CommandGuard, handlers: Handlers): Handlers {
+  return Object.fromEntries(
+    Object.entries(handlers).map(([name, handler]) => [
+      name,
+      async (input: unknown) => {
+        try {
+          guard.authorize(name);
+          return await handler(input);
+        } catch (error) {
+          return toFailure(error);
+        }
+      },
+    ]),
+  ) as Handlers;
+}
