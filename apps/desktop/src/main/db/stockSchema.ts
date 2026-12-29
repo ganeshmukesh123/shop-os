@@ -1,3 +1,4 @@
+import { appUser } from "./controlSchema";
 import { sql } from "drizzle-orm";
 import { check, foreignKey, index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { itemVariant } from "./itemSchema";
@@ -29,6 +30,7 @@ export const stockMovement = sqliteTable(
   "stock_movement",
   {
     ...base,
+    userId: text("user_id").references(() => appUser.id),
     variantId: text("variant_id")
       .notNull()
       .references(() => itemVariant.id),

@@ -163,6 +163,7 @@ describe("schema contract", () => {
     ]);
     // Type, document type and batch are foreign keys since spec 002 T019 (research D17)
     expect(referencedTables(stockMovement)).toEqual([
+      "app_user",
       "item_batch",
       "item_variant",
       "location",
