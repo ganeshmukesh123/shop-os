@@ -56,6 +56,7 @@ export class ExceptionRepository {
   /** Newest first, optionally only one status or kind. */
   list(filter: ExceptionsListInput): Omit<IExceptionEvent, "subjectNames">[] {
     const conditions: SQL[] = [
+      eq(exceptionEvent.subjectType, "item_variant"),
       eq(exceptionEvent.shopId, this.ctx.shopId),
       ...(filter.status ? [eq(exceptionEvent.status, filter.status)] : []),
       ...(filter.kind ? [eq(exceptionEvent.kind, filter.kind)] : []),
@@ -73,7 +74,13 @@ export class ExceptionRepository {
     const eventRow = this.databaseHandle
       .select()
       .from(exceptionEvent)
-      .where(and(eq(exceptionEvent.id, id), eq(exceptionEvent.shopId, this.ctx.shopId)))
+      .where(
+        and(
+          eq(exceptionEvent.id, id),
+          eq(exceptionEvent.subjectType, "item_variant"),
+          eq(exceptionEvent.shopId, this.ctx.shopId),
+        ),
+      )
       .get();
     return eventRow ? toExceptionEvent(eventRow) : null;
   }
@@ -87,6 +94,7 @@ export class ExceptionRepository {
       .where(
         and(
           eq(exceptionEvent.id, id),
+          eq(exceptionEvent.subjectType, "item_variant"),
           eq(exceptionEvent.shopId, this.ctx.shopId),
           eq(exceptionEvent.status, "open"),
         ),

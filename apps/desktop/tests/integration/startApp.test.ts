@@ -135,9 +135,9 @@ describe("startApp", () => {
     expect(setPermissionCheckHandler.mock.lastCall?.[0]({}, "media")).toBe(false);
   });
 
-  it("starts the periodic backup timer", async () => {
+  it("starts the periodic backup and audit timers", async () => {
     await startApp(buildDependencies().dependencies, buildConfig());
-    expect(vi.getTimerCount()).toBe(1);
+    expect(vi.getTimerCount()).toBe(2);
   });
 
   it("listens for activate, before-quit and window-all-closed", async () => {
