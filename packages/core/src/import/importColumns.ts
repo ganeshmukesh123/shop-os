@@ -29,7 +29,9 @@ const REQUIRED: readonly ItemColumn[] = ["family", "unit", "price"];
 
 /**
  * Standard TallyPrime Stock Item Excel/CSV header aliases (spec 002 T076, research OI-3 / Q1).
- * Checked only when the canonical Shop OS header is absent.
+ * Checked only when the canonical Shop OS header is absent. Bare "Name" also maps to family when
+ * at least one other Tally-specific header identifies the export; Part No./Alias search-name
+ * import is deferred until item import persists search names.
  */
 const TALLY_COLUMN_ALIASES: Partial<Record<ItemColumn, readonly string[]>> = {
   family: ["Stock Item", "Stock Item Name"],
@@ -40,6 +42,12 @@ const TALLY_COLUMN_ALIASES: Partial<Record<ItemColumn, readonly string[]>> = {
   opening: ["Opening Balance", "Opening Qty"],
   hsn: ["HSN/SAC", "HSN Code"],
 };
+
+const TALLY_NON_FAMILY_ALIASES: readonly string[] = Object.entries(TALLY_COLUMN_ALIASES)
+  .filter(([column]) => column !== "family")
+  .flatMap(([, aliases]) => aliases ?? []);
+
+const TALLY_NAME_FALLBACK = "Name";
 
 /** "pack_size" is headed "Pack size"; "brand" is the family's brand, not an attribute. */
 const axisLabel = (key: AxisKey) => key.charAt(0).toUpperCase() + key.slice(1).replace("_", " ");
@@ -72,6 +80,14 @@ export function mapItemColumns(header: readonly string[]): IColumnMap {
       indexOf[column] = index;
     }
   });
+  const hasOtherTallyHeader = findHeaderIndex(header, TALLY_NON_FAMILY_ALIASES) >= 0;
+  const fallbackNameIndex = hasOtherTallyHeader
+    ? findHeaderIndex(header, [TALLY_NAME_FALLBACK])
+    : -1;
+  const shouldUseTallyName = indexOf.family === undefined && fallbackNameIndex >= 0;
+  if (shouldUseTallyName) {
+    indexOf.family = fallbackNameIndex;
+  }
   const attributes = ATTRIBUTE_KEYS.map((key) => ({
     key,
     label: axisLabel(key),

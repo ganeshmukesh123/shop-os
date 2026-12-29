@@ -75,4 +75,20 @@ describe("TallyPrime header aliases in mapItemColumns and readItemImportRows (sp
       price: 5,
     });
   });
+
+  it("accepts Name as Family when other Tally headers identify the export, keeping Family precedence", () => {
+    const read = readItemImportRows([
+      ["Name", "Units", "Rate"],
+      ["Valve", "pcs", "50"],
+    ]);
+
+    expect(read.errors).toEqual([]);
+    expect(read.families[0]).toMatchObject({
+      name: "Valve",
+      variants: [expect.objectContaining({ baseUom: "pcs", sellingPricePaise: 5_000 })],
+    });
+
+    const withCanonical = mapItemColumns(["Name", "Family", "Units", "Rate"]);
+    expect(withCanonical.indexOf.family).toBe(1);
+  });
 });
