@@ -1,4 +1,10 @@
 export type ErrorCode =
+  | "INVALID_PIN"
+  | "WRONG_PIN"
+  | "USER_LOCKED"
+  | "USER_INACTIVE"
+  | "SESSION_LOCKED"
+  | "NOT_SIGNED_IN"
   | "DUPLICATE_NAME"
   | "DUPLICATE_SIGNATURE"
   | "SAME_ITEM"

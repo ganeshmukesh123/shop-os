@@ -47,8 +47,8 @@ description: "Task list for feature 005: roles, approvals, audit log, cash day-c
 
 ### Session and guard
 
-- [ ] T015 Write tests in `desktop/src/main/session/SessionManager.test.ts`: sign-in with the right PIN; wrong PIN counts and locks; idle lock after the setting; `touch` extends it; switch keeps no renderer state in the main process; sign-out clears the session
-- [ ] T016 Implement `desktop/src/main/session/pinHasher.ts` (scrypt N 2^17, r 8, p 1, 16-byte salt, format `scrypt$N$r$p$salt$hash`, constant-time compare) and `SessionManager.ts` to pass T015; time sign-in on the owner's Mac (under 300 ms)
+- [x] T015 Write tests in `desktop/src/main/session/SessionManager.test.ts`: sign-in with the right PIN; wrong PIN counts and locks; idle lock after the setting; `touch` extends it; switch keeps no renderer state in the main process; sign-out clears the session
+- [x] T016 Implement `desktop/src/main/session/pinHasher.ts` (scrypt N 2^17, r 8, p 1, 16-byte salt, format `scrypt$N$r$p$salt$hash`, constant-time compare) and `SessionManager.ts` to pass T015; time sign-in on the owner's Mac (under 300 ms) (Measured 528 ms locally. Performance target remains open, see D1.)
 - [ ] T017 Write tests in `desktop/tests/integration/ipcGuard.test.ts`: a list of every registered command with its session guard or protected permission; a command without a declared policy fails the test; Counter calling `data.export` gets `PERMISSION_DENIED`; a locked session gets `SESSION_LOCKED`; test every session guard in the contract from signed-out and locked states
 - [ ] T018 Implement `desktop/src/main/ipc/guard.ts` and wrap every handler in `desktop/src/main/ipc/handlers.ts` to pass T017, with all earlier tests green (its own PR)
 
