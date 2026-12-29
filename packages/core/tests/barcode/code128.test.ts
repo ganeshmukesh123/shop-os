@@ -3,9 +3,12 @@ import { CODE128_PATTERNS, encodeCode128B } from "../../src/barcode/code128";
 
 /**
  * Spec 002 T072 (OD-3 in-house, research D13): Code 128 set B for item codes such as ITM-0042.
- * Verifies ISO/IEC 15417 table invariants (107 unique symbols, even bar-width parity, 11/13
- * modules) and full bar-space patterns for ITM-0042 plus three canonical Set B reference vectors
- * (PJJ123C, Code 128, Wikipedia); physical USB scanning is tracked as a go-live check (T082).
+ * Verifies ISO/IEC 15417:2007 structural invariants (107 unique symbols, 1-to-4 module widths,
+ * even bar-width parity, 11/13 modules) and full bar-space patterns for ITM-0042 plus three
+ * hand-worked Set B fixtures (PJJ123C, Code 128, Wikipedia) derived from the ISO/IEC 15417:2007
+ * Table 1 symbol patterns and modulo-103 check rule. Cross-checking against official standard
+ * examples / an independent decoder (OI-7) and scanning printed labels with a USB scanner (T082)
+ * remain open until verified outside this encoder.
  */
 const widthOf = (pattern: string) =>
   [...pattern].reduce((total, digit) => total + Number(digit), 0);
@@ -38,13 +41,19 @@ describe("the Code 128 pattern table (spec 002 T072)", () => {
 });
 
 describe("encodeCode128B (spec 002 T072)", () => {
-  it("encodes ITM-0042 with checksum 72", () => {
+  it("encodes ITM-0042 with checksum 72 and exact bar-space pattern", () => {
     // I=41 T=52 M=45 -=13 0=16 0=16 4=20 2=18 (ASCII - 32). Weighted by position 1 to 8:
     // 41+104+135+52+80+96+140+144 = 792; plus start B 104 = 896; 896 mod 103 = 72
+    // Start B 211214, I 231311, T 213311, M 113123, - 122132, 0 123122, 0 123122,
+    // 4 221231, 2 223211, check(72) 122411, Stop 2331112
     const encoded = encodeCode128B("ITM-0042");
 
     expect(encoded.values).toEqual([104, 41, 52, 45, 13, 16, 16, 20, 18, 72, 106]);
     expect(encoded.checksum).toBe(72);
+    expect(encoded.pattern).toBe(
+      "2112142313112133111131231221321231221231222212312232111224112331112",
+    );
+    expect(encoded.moduleCount).toBe(11 * 10 + 13);
   });
 
   it("encodes A with checksum 34, and lays out start, data, checksum and stop", () => {
@@ -67,7 +76,9 @@ describe("encodeCode128B (spec 002 T072)", () => {
     expect(encodeCode128B("ITM 0042b").checksum).toBe(99);
   });
 
-  it("matches ISO/IEC 15417 Set B reference vectors (PJJ123C, Code 128, Wikipedia)", () => {
+  it("matches hand-worked Set B vectors (PJJ123C, Code 128, Wikipedia)", () => {
+    // Hand-worked forced Set B vectors from ISO/IEC 15417:2007 Table 1 patterns (not copied from
+    // ISO normative example plates; OI-7 independent-encoder/scanner check remains open).
     // PJJ123C: 104 + 48*1 + 42*2 + 42*3 + 17*4 + 18*5 + 19*6 + 35*7 = 879; 879 mod 103 = 55
     const pjj = encodeCode128B("PJJ123C");
     expect(pjj.values).toEqual([104, 48, 42, 42, 17, 18, 19, 35, 55, 106]);
