@@ -24,7 +24,7 @@ description: "Task list for feature 002: item families, variants, search, merge,
 
 - [ ] T001 Confirm 001 tasks T073 to T090 are merged on `main`; if any is open, finish it first and note it in `specs/002-items-variants-tinting/plan.md` under Milestone Plan
 - [x] T002 Ask the owner OD-1 to OD-4 in `specs/002-items-variants-tinting/research.md` and write each answer and its date under "Owner decisions needed" _(2026-11-27: owner accepted all four recommendations)_
-- [x] T003 [P] Create empty module folders with `index.ts` barrels: `core/src/catalogue/`, `core/src/units/`, `core/src/search/`, `core/src/tinting/`, `core/src/import/`, and export them from `core/src/index.ts` _(verified 2026-12-29: all five folders and exports present in `packages/core/src/index.ts`)_
+- [x] T003 [P] Create empty module folders with `index.ts` barrels: `core/src/catalogue/`, `core/src/units/`, `core/src/search/`, `core/src/tinting/`, `core/src/import/`, and export them from `core/src/index.ts` _(verified 2026-12-29: all five folders exist and their modules are re-exported directly from `packages/core/src/index.ts` without sub-folder `index.ts` barrels)_
 
 ---
 
