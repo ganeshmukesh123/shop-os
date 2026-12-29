@@ -1,12 +1,26 @@
+import { BARCODE_SOURCES } from "@shopos/core";
 import { Flex, Text } from "@radix-ui/themes";
 import { fillText } from "../../../../../shared/text/fillText";
 import { uiText } from "../../../../../shared/text/strings";
 import { NEW_CODE_SOURCE } from "../../constants";
 import { AddEntry } from "../AddEntry";
 import { CodeRow } from "../CodeRow";
-import type { IBarcodeListProps } from "./types";
+import { InlineSelect } from "../InlineSelect";
+import { BARCODE_LIST_TEST_IDS as TEST_IDS } from "./constants";
+import type { IBarcodeListProps, IEditedCode } from "./types";
 
-/** The item's barcodes, each with where it came from, plus a box to add one (T049). */
+const SOURCE_OPTIONS = BARCODE_SOURCES.map((value) => ({
+  value,
+  label: uiText.names.sources[value],
+}));
+
+const replaceSource = (
+  codes: readonly IEditedCode[],
+  target: IEditedCode,
+  source: IEditedCode["source"],
+) => codes.map((entry) => (entry === target ? { ...entry, source } : entry));
+
+/** The item's barcodes, each with a source picker, plus a box to add one (T049). */
 export function BarcodeList({ codes, isDisabled, onChange }: IBarcodeListProps) {
   const text = uiText.names;
   return (
@@ -17,7 +31,16 @@ export function BarcodeList({ codes, isDisabled, onChange }: IBarcodeListProps) 
         <CodeRow
           key={barcode.code}
           value={barcode.code}
-          detail={text.sources[barcode.source]}
+          controls={
+            <InlineSelect
+              testIds={{ select: TEST_IDS.sourceSelect, option: TEST_IDS.sourceOption }}
+              label={fillText(text.sourceFor, { value: barcode.code })}
+              value={barcode.source}
+              options={SOURCE_OPTIONS}
+              isDisabled={isDisabled}
+              onChange={(source) => onChange(replaceSource(codes, barcode, source))}
+            />
+          }
           isDisabled={isDisabled}
           onRemove={() => onChange(codes.filter((other) => other !== barcode))}
         />
