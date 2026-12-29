@@ -1,12 +1,23 @@
 import { Button, Flex } from "@radix-ui/themes";
 import { StatusMessage } from "../../../../../shared/components/StatusMessage";
+import { fillText } from "../../../../../shared/text/fillText";
 import { uiText } from "../../../../../shared/text/strings";
 import type { IImportActionsProps } from "./types";
 import { IMPORT_ACTIONS_TEST_IDS as TEST_IDS } from "./constants";
 
-/** What went wrong, if anything, then Close and Confirm import (spec 002 T080). */
-export function ImportActions({ error, canConfirm, onClose, onConfirm }: IImportActionsProps) {
+/** What went wrong, if anything, then Close and Confirm import (spec 002 T080, spec 020 M5). */
+export function ImportActions({
+  error,
+  canConfirm,
+  selectedCount,
+  onClose,
+  onConfirm,
+}: IImportActionsProps) {
   const text = uiText.importFile;
+  const confirmLabel =
+    selectedCount !== undefined
+      ? fillText(text.confirmSelected, { count: selectedCount })
+      : text.confirm;
   return (
     <Flex direction="column" gap="3">
       {error && (
@@ -24,7 +35,7 @@ export function ImportActions({ error, canConfirm, onClose, onConfirm }: IImport
           disabled={!canConfirm}
           onClick={onConfirm}
         >
-          {text.confirm}
+          {confirmLabel}
         </Button>
       </Flex>
     </Flex>
