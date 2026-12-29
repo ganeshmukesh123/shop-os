@@ -94,6 +94,24 @@ function resolveAmountText(
   return lastPrice !== null ? paiseToInput(lastPrice.amountPaise) : "";
 }
 
+function carryPendingAmount(
+  current: IUserAmount | null,
+  previousShadeId: string | null,
+  nextShadeId: string | null,
+  targetVariantId: string | null,
+): IUserAmount | null {
+  const isFirstSelectionWithPendingInput =
+    previousShadeId === null &&
+    nextShadeId !== null &&
+    current !== null &&
+    current.key === null &&
+    current.text.trim().length > 0;
+  if (isFirstSelectionWithPendingInput) {
+    return { key: lookupKeyFor(nextShadeId, targetVariantId), text: current.text };
+  }
+  return null;
+}
+
 function useDeskSelection(packs: readonly IVariant[], defaultMode: TintDeskMode) {
   const [mode, setMode] = useState<TintDeskMode>(defaultMode);
   const [packId, setPackId] = useState("");
@@ -101,6 +119,7 @@ function useDeskSelection(packs: readonly IVariant[], defaultMode: TintDeskMode)
   const [userAmount, setUserAmount] = useState<IUserAmount | null>(null);
 
   const selectedPack = packs.find((pack) => pack.id === packId) ?? packs[0] ?? null;
+  const targetVariantId = targetVariantForMode(mode, selectedPack);
   const selectPack = (nextPackId: string) => {
     if (nextPackId !== selectedPack?.id) {
       setPackId(nextPackId);
@@ -108,9 +127,13 @@ function useDeskSelection(packs: readonly IVariant[], defaultMode: TintDeskMode)
     }
   };
   const selectShade = (shade: ISelectedShade | null) => {
-    if ((shade?.id ?? null) !== (selectedShade?.id ?? null)) {
+    const previousShadeId = selectedShade?.id ?? null;
+    const nextShadeId = shade?.id ?? null;
+    if (nextShadeId !== previousShadeId) {
       setSelectedShade(shade);
-      setUserAmount(null);
+      setUserAmount((current) =>
+        carryPendingAmount(current, previousShadeId, nextShadeId, targetVariantId),
+      );
     }
   };
   const changeMode = (nextMode: TintDeskMode) => {

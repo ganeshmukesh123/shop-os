@@ -104,6 +104,7 @@ export function ShadeMatchList(props: {
         <Button
           key={shade.id}
           data-testid={TEST_IDS.shadeOption}
+          aria-pressed={props.selectedId === shade.id}
           type="button"
           size="2"
           variant={props.selectedId === shade.id ? "solid" : "soft"}

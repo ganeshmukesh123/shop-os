@@ -176,4 +176,29 @@ describe("useTintDesk: keyed amount and price hints on transitions", () => {
     expect(result.current.lastPrice).toBeNull();
     expect(result.current.amountText).toBe("");
   });
+
+  it("preserves amount typed before shade selection completes, while still clearing on shade switches", async () => {
+    installFakeShopos({
+      "families.get": () => ({ variants: [APEX_4L] }) as unknown as IFamilyDetail,
+      "catalogue.brands.list": () => ({ brands: [] }),
+      "tint.machine.lastPrice": () => null,
+    });
+
+    const { result } = renderHook(() => useTintDesk("apex"));
+    await waitFor(() => expect(result.current.selectedPack?.id).toBe("apex-4l"));
+
+    // User types amount while no shade is selected yet (e.g. inline shade creation still pending)
+    act(() => result.current.changeAmount("1450"));
+    expect(result.current.amountText).toBe("1450");
+
+    // Delayed shade selection completes -> amount stays intact and submittable
+    act(() => result.current.selectShade(SHADE_A));
+    expect(result.current.amountText).toBe("1450");
+    expect(result.current.amountPaise).toBe(145_000);
+
+    // Switching from SHADE_A to SHADE_B still clears the amount
+    act(() => result.current.selectShade(SHADE_B));
+    expect(result.current.amountText).toBe("");
+    expect(result.current.amountPaise).toBeNull();
+  });
 });
