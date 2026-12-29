@@ -99,7 +99,7 @@ async function typeOpening(item: string, opening: string) {
 const variantRows = (realShopos: IRealShopos) =>
   realShopos.fixture.testDb.sqlite
     .prepare(
-      "select display_name, selling_price_paise, is_active from item_variant order by display_name",
+      "select display_name, selling_price_paise, is_active from item_variant where system_key is null order by display_name",
     )
     .all();
 

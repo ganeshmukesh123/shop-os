@@ -12,7 +12,7 @@ import { base } from "./schemaBase";
 
 import { itemVariant } from "./itemSchema";
 import { tenderMode, tenderStatus } from "./lookupSchema";
-import { tintFormula } from "./tintSchema";
+import { tintFormula, tintShade } from "./tintSchema";
 
 // Feature 002 tables live in their own files; drizzle-kit reads them through these re-exports.
 export * from "./catalogueSchema";
@@ -123,6 +123,11 @@ export const billLine = sqliteTable(
     costPaise: integer("cost_paise"),
     // 0 for a tinted line
     isReturnable: integer("is_returnable").notNull().default(1),
+    // Spec 020 (migration 0026): machine-tinted shade snapshot; rules in bill_line_machine_tint_values
+    tintShadeId: text("tint_shade_id").references(() => tintShade.id),
+    tintShadeBrand: text("tint_shade_brand"),
+    tintShadeCode: text("tint_shade_code"),
+    tintShadeName: text("tint_shade_name"),
   },
   (tableColumns) => [
     index("bill_line_bill_idx").on(tableColumns.billId),

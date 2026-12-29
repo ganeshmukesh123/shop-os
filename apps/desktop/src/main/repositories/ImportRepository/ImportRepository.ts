@@ -46,7 +46,13 @@ export class ImportRepository {
       .from(itemVariant)
       .innerJoin(itemFamily, eq(itemFamily.id, itemVariant.familyId))
       .leftJoin(brand, eq(brand.id, itemFamily.brandId))
-      .where(and(eq(itemVariant.shopId, this.ctx.shopId), isNull(itemVariant.mergedIntoId)))
+      .where(
+        and(
+          eq(itemVariant.shopId, this.ctx.shopId),
+          isNull(itemVariant.mergedIntoId),
+          isNull(itemVariant.systemKey),
+        ),
+      )
       .all();
   }
 
@@ -139,6 +145,7 @@ export class ImportRepository {
     return [
       eq(itemVariant.shopId, this.ctx.shopId),
       isNull(itemVariant.mergedIntoId),
+      isNull(itemVariant.systemKey),
       eq(itemVariant.isActive, 1),
     ];
   }

@@ -19,15 +19,20 @@ const BILL_LINE_002_COLUMNS = {
   tint_charge_paise: null,
   cost_paise: null,
   is_returnable: 1,
+  // Spec 020 (migration 0026) additive nullable shade snapshot columns
+  tint_shade_id: null,
+  tint_shade_brand: null,
+  tint_shade_code: null,
+  tint_shade_name: null,
 };
 
 const allRows = (sqlite: Database.Database, table: string) =>
   sqlite.prepare(`select * from ${table} order by id`).all() as Record<string, unknown>[];
 
-const itemRows = (sqlite: Database.Database) =>
+const itemRows = (sqlite: Database.Database, excludeSystemItems = false) =>
   sqlite
     .prepare(
-      "select item_variant.id, family_id, item_code, display_name, stock_milli from item_variant join item_family on item_family.id = family_id order by item_variant.id",
+      `select item_variant.id, family_id, item_code, display_name, stock_milli from item_variant join item_family on item_family.id = family_id ${excludeSystemItems ? "where item_variant.system_key is null " : ""}order by item_variant.id`,
     )
     .all();
 
@@ -72,11 +77,11 @@ describe("spec 002 migrations on a 001 database (T021)", () => {
   it("makes every item a one-variant general family with the same id, code and stock", () => {
     const { snapshot, after002 } = upgradeAcross002();
 
-    expect(itemRows(after002)).toEqual(snapshot.items);
+    expect(itemRows(after002, true)).toEqual(snapshot.items);
     expect(
       after002
         .prepare(
-          "select kind, axis_keys, (select count(*) from item_variant where family_id = item_family.id) as variants from item_family",
+          "select kind, axis_keys, (select count(*) from item_variant where family_id = item_family.id and system_key is null) as variants from item_family where exists (select 1 from item_variant where family_id = item_family.id and system_key is null)",
         )
         .all(),
     ).toEqual([{ kind: "general", axis_keys: "[]", variants: 1 }]);

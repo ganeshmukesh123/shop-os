@@ -66,6 +66,8 @@ const variantFields = {
   warrantyMonths: integer("warranty_months"),
   isSerialTracked: integer("is_serial_tracked").notNull().default(0),
   mergedIntoId: text("merged_into_id"),
+  // Spec 020 (migration 0026): non-null marks a hidden, stockless charge item (e.g. 'tinting')
+  systemKey: text("system_key"),
 };
 
 export const itemVariant = sqliteTable(
@@ -99,6 +101,9 @@ export const itemVariant = sqliteTable(
       tableColumns.familyId,
       tableColumns.axisSignature,
     ),
+    uniqueIndex("item_variant_system_key_uq")
+      .on(tableColumns.businessId, tableColumns.systemKey)
+      .where(sql`${tableColumns.systemKey} is not null`),
     index("item_variant_name_nocase_idx").on(sql`${tableColumns.displayName} COLLATE NOCASE`),
     foreignKey({ columns: [tableColumns.mergedIntoId], foreignColumns: [tableColumns.id] }),
     check(

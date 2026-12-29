@@ -192,7 +192,9 @@ describe("the 001 barcode after the upgrade (spec 002 T018)", () => {
     });
 
     const barcodes = sqlite.prepare("select variant_id, code, source from item_barcode").all();
-    const variantId = (sqlite.prepare("select id from item_variant").get() as { id: string }).id;
+    const variantId = (
+      sqlite.prepare("select id from item_variant where system_key is null").get() as { id: string }
+    ).id;
 
     expect(barcodes).toEqual([
       { variant_id: variantId, code: "8901234567890", source: "manufacturer" },

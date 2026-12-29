@@ -1,4 +1,4 @@
-import { and, asc, eq, lt, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, isNull, lt, sql, type SQL } from "drizzle-orm";
 import type { IItem, ItemsListInput } from "@shopos/core";
 import type { Handle } from "../../db/connection";
 import { newId, nowMs } from "../../db/ids";
@@ -69,7 +69,7 @@ export class ItemRepository {
         >`max(cast(substr(${itemVariant.itemCode}, ${ITEM_CODE_NUMBER_START}) as integer))`,
       })
       .from(itemVariant)
-      .where(eq(itemVariant.businessId, this.ctx.businessId))
+      .where(and(eq(itemVariant.businessId, this.ctx.businessId), isNull(itemVariant.systemKey)))
       .get();
     const nextNumber = (highestRow?.highestNumber ?? 0) + 1;
     return `${ITEM_CODE_PREFIX}${String(nextNumber).padStart(ITEM_CODE_DIGITS, "0")}`;
@@ -143,6 +143,7 @@ export class ItemRepository {
     const conds: SQL[] = [
       sql`${itemVariant.displayName} = ${name} COLLATE NOCASE`,
       eq(itemVariant.isActive, 1),
+      isNull(itemVariant.systemKey),
     ];
     if (excludeId) conds.push(sql`${itemVariant.id} <> ${excludeId}`);
     return this.databaseHandle
@@ -163,7 +164,7 @@ export class ItemRepository {
   }
 
   list(listInput: ItemsListInput): { items: IItem[]; total: number } {
-    const conds: SQL[] = [];
+    const conds: SQL[] = [isNull(itemVariant.systemKey)];
     if (!listInput.includeInactive) conds.push(eq(itemVariant.isActive, 1));
     if (listInput.needsCorrection) conds.push(lt(itemVariant.stockMilli, 0));
     const term = listInput.query?.trim();
@@ -201,7 +202,13 @@ export class ItemRepository {
       this.databaseHandle
         .select({ matchingCount: sql<number>`count(*)` })
         .from(itemVariant)
-        .where(and(eq(itemVariant.isActive, 1), lt(itemVariant.stockMilli, 0)))
+        .where(
+          and(
+            eq(itemVariant.isActive, 1),
+            lt(itemVariant.stockMilli, 0),
+            isNull(itemVariant.systemKey),
+          ),
+        )
         .get()?.matchingCount ?? 0
     );
   }

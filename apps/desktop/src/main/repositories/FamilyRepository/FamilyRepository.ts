@@ -1,4 +1,4 @@
-import { and, asc, eq, ne, sql } from "drizzle-orm";
+import { and, asc, eq, isNotNull, ne, notExists, sql } from "drizzle-orm";
 import type { IFamily, IVariant } from "@shopos/core";
 import type { Handle } from "../../db/connection";
 import { newId, nowMs } from "../../db/ids";
@@ -23,9 +23,13 @@ export class FamilyRepository {
     private readonly ctx: ICtx,
   ) {}
 
-  /** Another family of this name, ignoring case (DUPLICATE_NAME). */
+  /** Another shop family of this name, ignoring case (DUPLICATE_NAME); hidden system items excluded. */
   hasFamilyNamed(name: string, excludeId?: string): boolean {
     const exclude = excludeId ? [ne(itemFamily.id, excludeId)] : [];
+    const hasSystemVariant = this.databaseHandle
+      .select({ id: itemVariant.id })
+      .from(itemVariant)
+      .where(and(eq(itemVariant.familyId, itemFamily.id), isNotNull(itemVariant.systemKey)));
     const match = this.databaseHandle
       .select({ id: itemFamily.id })
       .from(itemFamily)
@@ -33,6 +37,7 @@ export class FamilyRepository {
         and(
           eq(itemFamily.shopId, this.ctx.shopId),
           sql`${itemFamily.name} = ${name} COLLATE NOCASE`,
+          notExists(hasSystemVariant),
           ...exclude,
         ),
       )

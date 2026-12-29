@@ -48,7 +48,9 @@ describe("backup", () => {
     const backupResult = await backup.run(new Date(2026, 11, 7, 10, 0, 0));
     expect(fs.existsSync(backupResult.path)).toBe(true);
     const copy = new Database(backupResult.path, { readonly: true });
-    expect(copy.prepare("select count(*) as rowCount from item_variant").get()).toEqual({
+    expect(
+      copy.prepare("select count(*) as rowCount from item_variant where system_key is null").get(),
+    ).toEqual({
       rowCount: 1,
     });
     expect(copy.prepare("select count(*) as rowCount from bill").get()).toEqual({ rowCount: 1 });
@@ -74,7 +76,7 @@ describe("backup", () => {
     expect(copy.pragma("integrity_check", { simple: true })).toBe("ok");
     const sums = copy
       .prepare(
-        "select (select stock_milli from item_variant) cached, (select sum(case when to_location_id is not null then qty_base_milli else -qty_base_milli end) from stock_movement) derived",
+        "select (select stock_milli from item_variant where system_key is null) cached, (select sum(case when to_location_id is not null then qty_base_milli else -qty_base_milli end) from stock_movement) derived",
       )
       .get() as { cached: number; derived: number };
     expect(sums.cached).toBe(sums.derived);

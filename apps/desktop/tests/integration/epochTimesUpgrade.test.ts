@@ -97,7 +97,9 @@ describe("upgrading times from ISO text to epoch milliseconds (research D18)", (
     };
 
     const found = new BillRepository(connection.db, ctx).get(billId);
-    const variantId = (sqlite.prepare("select id from item_variant").get() as { id: string }).id;
+    const variantId = (
+      sqlite.prepare("select id from item_variant where system_key is null").get() as { id: string }
+    ).id;
     const movements = new StockRepository(connection.db, ctx).forItem(variantId);
 
     expect(found?.bill.cancelledAt).toBe("2026-11-15T10:00:00.456Z");
