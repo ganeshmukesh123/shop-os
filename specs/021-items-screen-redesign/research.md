@@ -83,6 +83,12 @@ All items of a family share a base unit in every family made by the app today (t
 
 Merged-away items are inactive with `merged_into_id` set; they appear in no tile, as today.
 
+### D11. Paint, safety, warranty and serial-tracking fields stay read-only in Edit family (T048a)
+
+- **Decision** (owner, 2026-12-29): `EditFamilyDialog` shows petroleum class, declared pack quantity/unit, trade label, sealed-pack-only, warranty months and serial-tracking as saved (`PaintSummary`, showing "Varies by item" when variants differ) and does not edit them. Those fields remain edited per item via the item edit form (`items.update`), and FR-014 is amended explicitly to record this.
+- **Why**: declared pack quantity/unit varies per variant (for example 1 L vs 4 L vs 10 L cans in the same Apex Exterior Emulsion family), and bulk-editing paint/safety/warranty fields at the family level risks silently overwriting variant-specific compliance or pack values.
+- **Rejected**: adding family-wide paint/safety/warranty edits to `families.saveEdit` with separate per-item pack quantity editing (extra schema, diff and UI complexity for fields rarely changed after family creation).
+
 ## Open items
 
 | ID | Question | How it is closed |
