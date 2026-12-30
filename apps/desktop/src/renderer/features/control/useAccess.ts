@@ -4,7 +4,7 @@ import {
 } from "../../shared/theme/themePreference/themePreference";
 import { useCallback, useEffect, useState } from "react";
 import type { ISessionDisplay } from "@shopos/core";
-import { call, messageOf } from "../../shared/api/api";
+import { ApiError, call, messageOf } from "../../shared/api/api";
 import { uiText } from "../../shared/text/strings";
 import type { AccessMode } from "./constants";
 import { useIdleLock } from "./useIdleLock";
@@ -66,7 +66,22 @@ function useCounterState() {
     [refresh],
   );
   useIdleLock(!!state?.user && !state.isLocked, end);
-  return { state, error, setError, refresh, end, clear: () => setState(null) };
+  return {
+    state,
+    error,
+    setError,
+    refresh,
+    end,
+    clear: () => setState(null),
+    clearError: () => setError(""),
+  };
+}
+function describeError(reason: unknown) {
+  if (!(reason instanceof ApiError) || reason.code !== "WRONG_PIN") return messageOf(reason);
+  const attempts = (reason.details as { attemptsLeft?: number } | undefined)?.attemptsLeft;
+  if (!attempts) return reason.message;
+  const hint = attempts === 1 ? uiText.access.lastAttempt : `${attempts} ${uiText.access.attempts}`;
+  return `${reason.message} ${hint}.`;
 }
 export function useAccess() {
   const counter = useCounterState();
@@ -85,7 +100,7 @@ export function useAccess() {
       setCode(recovery);
       if (!recovery) await refresh();
     } catch (reason) {
-      setError(messageOf(reason));
+      setError(describeError(reason));
     } finally {
       setBusy(false);
     }

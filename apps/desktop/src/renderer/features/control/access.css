@@ -20,16 +20,17 @@
   width: min(100%, 27rem);
   margin: auto;
 }
-.access-account {
-  display: block;
-  width: 100%;
-  font: inherit;
-  color: var(--gray-12);
-  background: var(--color-surface);
-  border: 1px solid var(--gray-7);
-  border-radius: var(--radius-2);
-  margin-top: var(--space-1);
-  padding: var(--space-3);
+.access-tiles {
+  max-height: 8rem;
+  overflow: auto;
+  padding: var(--space-1);
+}
+.access-tiles button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  height: auto;
+  min-height: 2.75rem;
 }
 @media print {
   .access-layer {

@@ -1,4 +1,8 @@
 export const ACCESS_IDS = {
+  tile: "access-tile",
+  digit: "access-digit",
+  clear: "access-clear",
+  erase: "access-erase",
   name: "access-name",
   pin: "access-pin",
   confirm: "access-confirm",

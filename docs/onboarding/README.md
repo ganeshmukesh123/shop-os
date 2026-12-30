@@ -48,6 +48,6 @@ screen to section 10 and removes the two "no screen" rows in section 16.
 
 On the first launch after upgrading, the owner should set up the first account before handing over the counter. Enter the owner name and a four-to-six-digit PIN twice. Write down or print the one-time recovery code and keep it away from the computer. Confirm that it is saved, then sign in. No existing bills are reassigned.
 
-Use **Lock** before stepping away. The current work stays mounted. Choose an account and enter its PIN to resume. **Sign out** clears the session. If the owner forgets the PIN, choose **Forgot owner PIN?**, enter the saved code, and choose a new PIN. Save the replacement code before signing in again. The previous code no longer works.
+Use **Lock** before stepping away. The current work stays mounted. Choose an account tile and enter its PIN using the keypad or keyboard to resume. **Sign out** clears the session. If the owner forgets the PIN, choose **Forgot owner PIN?**, enter the saved code, and choose a new PIN. Save the replacement code before signing in again. The previous code no longer works.
 
 Cancellation and stock adjustments that require approval remain blocked pending the approval workflow.
