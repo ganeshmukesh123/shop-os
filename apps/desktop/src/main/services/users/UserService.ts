@@ -14,12 +14,15 @@ interface IGrantEdit {
   thresholdPaise?: number | null;
 }
 
-function grantThreshold(edit: IGrantEdit, previous: number | null) {
+function validateAdministration(edit: IGrantEdit) {
   const owner = edit.roleCode === "owner";
   if (owner && ["settings.edit", "users.manage"].includes(edit.permission) && edit.mode !== "allow")
     throw new CoreError("PERMISSION_DENIED", "Keep owner administration available.");
   if (!owner && edit.permission === "users.manage" && edit.mode !== "deny")
     throw new CoreError("PERMISSION_DENIED", "Only owners manage accounts.");
+}
+function grantThreshold(edit: IGrantEdit, previous: number | null) {
+  validateAdministration(edit);
   if (edit.permission !== "stock.adjust" || edit.mode !== "allow") {
     if (edit.thresholdPaise != null)
       throw new CoreError("INVALID_FIELD", "Only allowed stock adjustments support thresholds.");
