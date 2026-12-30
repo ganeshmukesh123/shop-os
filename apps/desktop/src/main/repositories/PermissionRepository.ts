@@ -1,3 +1,4 @@
+import { hasAnyUser } from "./RecoveryRepository";
 import { eq, and } from "drizzle-orm";
 import type { DB } from "../db/connection";
 import type { ICtx } from "../db/seed";
@@ -9,11 +10,7 @@ export class PermissionRepository {
     private readonly ctx: ICtx,
   ) {}
   configured() {
-    return !!this.db
-      .select({ id: appUser.id })
-      .from(appUser)
-      .where(eq(appUser.shopId, this.ctx.shopId))
-      .get();
+    return hasAnyUser(this.db);
   }
   grant(userId: string, key: string) {
     return this.db

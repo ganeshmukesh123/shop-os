@@ -11,7 +11,14 @@ it.each([
   ["expired", [], []],
 ] as const)("checks every transition from %s before and at expiry", (status, before, after) => {
   const allowedAt = (now: number) =>
-    states.filter((target) => canTransition({ ...request, status }, target, now, owner));
+    states.filter((target) =>
+      canTransition(
+        { ...request, status },
+        target,
+        now,
+        status === "approved" ? { ...owner, id: "a" } : owner,
+      ),
+    );
   expect(allowedAt(120009)).toEqual(before);
   expect(allowedAt(120010)).toEqual(after);
 });
@@ -32,4 +39,15 @@ it("separates delegated decisions from action rights", () => {
     ).toBe(false);
   }
   expect(permissionMode(seedPermissions("manager", 100), "bill.cancel")).toBe("request");
+});
+
+it("requires the requester for consumption", () => {
+  const approved = { ...request, status: "approved" } as const;
+  for (const id of ["b", "c"])
+    expect(canTransition(approved, "consumed", 11, { ...owner, id })).toBe(false);
+});
+it("rejects invalid time and missing delegation", () => {
+  const pending = { ...request, status: "requested" } as const;
+  for (const now of [NaN, 10.5]) expect(canTransition(pending, "approved", now, owner)).toBe(false);
+  expect(canTransition(pending, "approved", 11, { id: "b", role: "manager" })).toBe(false);
 });

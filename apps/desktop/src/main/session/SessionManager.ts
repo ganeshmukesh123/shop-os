@@ -22,7 +22,20 @@ export class SessionManager {
     private readonly audit?: IAuditPort,
   ) {}
 
+  private refreshUser() {
+    if (!this.user) return;
+    const account = this.store.find(this.user.id);
+    if (!account?.active) {
+      this.revision++;
+      this.user = undefined;
+      this.locked = false;
+      this.lastActivity = 0;
+      return;
+    }
+    this.user = { id: account.id, name: account.name, role: account.role as RoleCode };
+  }
   current() {
+    this.refreshUser();
     if (!this.user) return { isLocked: false };
     this.checkIdle(this.now(), this.store.idleMillis());
     return { user: { ...this.user }, isLocked: this.locked };
@@ -31,6 +44,7 @@ export class SessionManager {
     if (now < this.lastActivity || now - this.lastActivity >= idle) this.locked = true;
   }
   touch() {
+    this.refreshUser();
     if (!this.user) throw new CoreError("NOT_SIGNED_IN", "Sign in first.");
     const now = this.now();
     const idle = this.store.idleMillis();
@@ -68,7 +82,7 @@ export class SessionManager {
   }
 
   async signIn(userId: string, pin: string) {
-    if (this.busy) throw new CoreError("USER_LOCKED", "A PIN check is in progress.");
+    if (this.busy) throw new CoreError("AUTH_BUSY", "A PIN check is in progress.");
     this.busy = true;
     try {
       const revision = this.revision;

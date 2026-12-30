@@ -15,6 +15,12 @@ function generateCode() {
     Array.from({ length: 4 }, () => ALPHABET[randomInt(ALPHABET.length)]).join("");
   return [group(), group(), group()].join("-");
 }
+function printedCode(raw: string) {
+  const compact = raw.replace(/[\s-]/g, "").toUpperCase();
+  return compact.length === 12
+    ? [compact.slice(0, 4), compact.slice(4, 8), compact.slice(8)].join("-")
+    : compact;
+}
 function locked(until: number) {
   return new CoreError("USER_LOCKED", "Recovery is temporarily locked.", { until });
 }
@@ -25,6 +31,7 @@ export class OwnerAccess {
     private readonly ctx: ICtx,
     private readonly session: SessionManager,
     private readonly audit: IAuditPort,
+    private readonly now: () => number = Date.now,
   ) {}
   private ensureEmpty(tx: Handle) {
     if (new RecoveryRepository(tx, this.ctx).configured())
@@ -42,7 +49,7 @@ export class OwnerAccess {
         this.ensureEmpty(tx);
         const role = new RoleRepository(tx, this.ctx).get("owner")!;
         const user = new UserRepository(tx, this.ctx).insert(name, role.id, pinHash);
-        new RecoveryRepository(tx, this.ctx).issue(user.id, codeHash, Date.now());
+        new RecoveryRepository(tx, this.ctx).issue(user.id, codeHash, this.now());
         this.audit.record(tx, {
           action: "owner.setup",
           userId: user.id,
@@ -57,16 +64,16 @@ export class OwnerAccess {
   private active(tx: Handle) {
     const row = new RecoveryRepository(tx, this.ctx).current();
     if (!row) throw new CoreError("WRONG_RECOVERY_CODE", "Recovery code not accepted.");
-    if (row.until !== null && row.until > Date.now()) throw locked(row.until);
+    if (row.until !== null && row.until > this.now()) throw locked(row.until);
     return row;
   }
   async recoverOwner(code: string, newPin: string) {
     if (!validPin(newPin)) throw new CoreError("INVALID_PIN", "Enter 4 to 6 digits.");
-    if (this.busy) throw new CoreError("USER_LOCKED", "Recovery in progress.");
+    if (this.busy) throw new CoreError("AUTH_BUSY", "Recovery in progress.");
     this.busy = true;
     try {
       const original = this.active(this.db);
-      const matches = await verifySecret(code.trim().toUpperCase(), original.hash);
+      const matches = await verifySecret(printedCode(code), original.hash);
       if (!matches) throw this.failure(original.id);
       const newRecoveryCode = generateCode();
       const pinHash = await hashPin(newPin);
@@ -77,7 +84,7 @@ export class OwnerAccess {
           if (current.id !== original.id)
             throw new CoreError("WRONG_RECOVERY_CODE", "Code already used.");
           const repository = new RecoveryRepository(tx, this.ctx);
-          const now = Date.now();
+          const now = this.now();
           repository.consume(current, pinHash, now);
           repository.issue(current.userId, codeHash, now);
           this.audit.record(tx, {
@@ -102,7 +109,7 @@ export class OwnerAccess {
         const error = new CoreError("WRONG_RECOVERY_CODE", "Recovery code not accepted.");
         if (row.id !== id) return error;
         const failed = row.failed + 1;
-        const now = Date.now();
+        const now = this.now();
         const duration = lockoutMs(failed);
         const until = duration ? now + duration : null;
         new RecoveryRepository(tx, this.ctx).fail(id, failed, until, now);
