@@ -23,10 +23,11 @@ it("protects the last active owner and allows a signed-in owner to provision a r
     expect.objectContaining({ code: "LAST_OWNER" }),
   );
   const replacement = await users.create({ name: "Backup owner", role: "owner", pin: "0123" });
+  expect(replacement.isActive).toBe(true);
   expect(replacement).not.toHaveProperty("pinHash");
   users.setActive("owner", false);
   expect(() => users.setActive("counter", false)).toThrowError(
-    expect.objectContaining({ code: "PERMISSION_DENIED" }),
+    expect.objectContaining({ code: "NOT_SIGNED_IN" }),
   );
   const history = sqlite.prepare("select action,after_json from audit_log order by seq").all();
   expect(history).toHaveLength(2);
@@ -118,5 +119,29 @@ it("updates a stock threshold without accepting fractional paise", async () => {
       .pluck()
       .get(),
   ).toBe(10000);
+  sqlite.close();
+});
+
+it("protects administration and clears inapplicable thresholds", async () => {
+  const { users, sqlite } = await fixture();
+  for (const permission of ["users.manage", "settings.edit"]) {
+    for (const mode of ["request", "deny"] as const)
+      expect(() => users.setPermission({ roleCode: "owner", permission, mode })).toThrow();
+    expect(() =>
+      users.setPermission({ roleCode: "owner", permission, mode: "allow", thresholdPaise: 0 }),
+    ).toThrow();
+  }
+  expect(() =>
+    users.setPermission({ ...change, permission: "users.manage", mode: "allow" }),
+  ).toThrow();
+  const stock = { roleCode: "manager", permission: "stock.adjust" } as const;
+  users.setPermission({ ...stock, mode: "allow", thresholdPaise: 100 });
+  users.setPermission({ ...stock, mode: "request" });
+  expect(
+    sqlite
+      .prepare("select count(*) from role_permission where threshold_paise is not null")
+      .pluck()
+      .get(),
+  ).toBe(0);
   sqlite.close();
 });

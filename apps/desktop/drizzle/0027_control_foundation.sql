@@ -39,10 +39,17 @@ CREATE TABLE `owner_recovery` (
 	`id` text PRIMARY KEY NOT NULL, `business_id` text NOT NULL, `shop_id` text NOT NULL,
 	`created_at` integer NOT NULL, `updated_at` integer NOT NULL,
 	`user_id` text NOT NULL,
-	`code_hash` text NOT NULL,
+	`code_hash` text NOT NULL CONSTRAINT "recovery_hash" CHECK (length(trim(code_hash))>0),
 	`used_at` integer,
 	FOREIGN KEY (`user_id`) REFERENCES `app_user`(`id`) ON UPDATE no action ON DELETE no action
 );--> statement-breakpoint
+CREATE TRIGGER recovery_guard_update BEFORE UPDATE ON owner_recovery
+WHEN OLD.used_at IS NOT NULL OR NEW.id IS NOT OLD.id OR NEW.business_id IS NOT OLD.business_id
+ OR NEW.shop_id IS NOT OLD.shop_id OR NEW.created_at IS NOT OLD.created_at
+ OR NEW.user_id IS NOT OLD.user_id OR NEW.code_hash IS NOT OLD.code_hash
+BEGIN SELECT RAISE(ABORT, 'immutable recovery credential'); END;--> statement-breakpoint
+CREATE TRIGGER recovery_guard_delete BEFORE DELETE ON owner_recovery
+BEGIN SELECT RAISE(ABORT, 'immutable recovery credential'); END;--> statement-breakpoint
 CREATE UNIQUE INDEX `unused_recovery` ON `owner_recovery` (`user_id`) WHERE used_at is null;--> statement-breakpoint
 CREATE TABLE `role_permission` (
 	`id` text PRIMARY KEY NOT NULL, `business_id` text NOT NULL, `shop_id` text NOT NULL,
@@ -185,10 +192,10 @@ CREATE TABLE `cash_session` (
 CREATE UNIQUE INDEX `cash_shift` ON `cash_session` (`shop_id`,`counter_code`,`business_date`,`session_no`);--> statement-breakpoint
 CREATE UNIQUE INDEX `cash_active` ON `cash_session` (`shop_id`,`counter_code`) WHERE status in ('open','counting');--> statement-breakpoint
 ALTER TABLE `bill` ADD `user_id` text REFERENCES app_user(id);--> statement-breakpoint
-ALTER TABLE `shop_profile` ADD `idle_lock_minutes` integer DEFAULT 5 NOT NULL CHECK (typeof(idle_lock_minutes)='integer' AND idle_lock_minutes BETWEEN 1 AND 60);--> statement-breakpoint
-ALTER TABLE `shop_profile` ADD `cash_variance_alert_paise` integer DEFAULT 20000 NOT NULL CHECK (typeof(cash_variance_alert_paise)='integer' AND cash_variance_alert_paise>=0);--> statement-breakpoint
-ALTER TABLE `shop_profile` ADD `denominations_paise` text DEFAULT '[50000,20000,10000,5000,2000,1000,500,200,100]' NOT NULL CHECK (json_type(denominations_paise)='array');--> statement-breakpoint
-ALTER TABLE `shop_profile` ADD `manager_delegated_kinds` text DEFAULT '[]' NOT NULL CHECK (json_type(manager_delegated_kinds)='array');--> statement-breakpoint
+ALTER TABLE `shop_profile` ADD `idle_lock_minutes` integer DEFAULT 5 NOT NULL CONSTRAINT "profile_idle_lock_minutes" CHECK (typeof(idle_lock_minutes)='integer' AND idle_lock_minutes BETWEEN 1 AND 60);--> statement-breakpoint
+ALTER TABLE `shop_profile` ADD `cash_variance_alert_paise` integer DEFAULT 20000 NOT NULL CONSTRAINT "profile_cash_variance_alert_paise" CHECK (typeof(cash_variance_alert_paise)='integer' AND cash_variance_alert_paise>=0);--> statement-breakpoint
+ALTER TABLE `shop_profile` ADD `denominations_paise` text DEFAULT '[50000,20000,10000,5000,2000,1000,500,200,100]' NOT NULL CONSTRAINT "profile_denominations_paise" CHECK (json_type(denominations_paise)='array');--> statement-breakpoint
+ALTER TABLE `shop_profile` ADD `manager_delegated_kinds` text DEFAULT '[]' NOT NULL CONSTRAINT "profile_manager_delegated_kinds" CHECK (json_type(manager_delegated_kinds)='array');--> statement-breakpoint
 ALTER TABLE `stock_movement` ADD `user_id` text REFERENCES app_user(id);--> statement-breakpoint
 DROP TRIGGER bill_only_cancel_update;--> statement-breakpoint
 CREATE TRIGGER bill_only_cancel_update BEFORE UPDATE ON bill
@@ -263,7 +270,10 @@ WHEN NEW.id IS NOT OLD.id OR
   NEW.opening_float_paise IS NOT OLD.opening_float_paise OR
   NEW.opened_by IS NOT OLD.opened_by OR
   NEW.opened_at IS NOT OLD.opened_at OR
-  NOT ((OLD.status='open' AND NEW.status='counting') OR (OLD.status='counting' AND NEW.status='closed'))
+  NOT ((OLD.status='open' AND NEW.status='counting') OR (OLD.status='counting' AND (NEW.status='closed' OR
+    (NEW.status='open' AND NEW.expected_paise IS NULL AND NEW.counted_paise IS NULL
+     AND NEW.variance_paise IS NULL AND NEW.variance_reason IS NULL
+     AND NEW.closed_by IS NULL AND NEW.closed_at IS NULL))))
 BEGIN SELECT RAISE(ABORT, 'invalid cash_session update'); END;--> statement-breakpoint
 CREATE TRIGGER problem_report_guard_update BEFORE UPDATE ON problem_report
 WHEN NEW.id IS NOT OLD.id OR
@@ -318,11 +328,6 @@ BEGIN
   FROM (VALUES ('opening_float',1,0),('cash_sale',1,0),('cash_sale_reverse',-1,0),
     ('cash_receipt',1,0),('cash_refund',-1,0),('cash_expense',-1,1),('cash_drop',-1,1),('cash_in_other',1,1))
   WHERE NOT EXISTS (SELECT 1 FROM cash_entry_kind);
-END;--> statement-breakpoint
-CREATE TRIGGER profile_control_device AFTER INSERT ON shop_profile
-BEGIN
-  INSERT INTO device(id,business_id,shop_id,created_at,updated_at,counter_code,label)
-  VALUES(NEW.device_id,NEW.business_id,NEW.shop_id,NEW.created_at,NEW.updated_at,NEW.series_code,NEW.name);
 END;--> statement-breakpoint
 INSERT INTO device(id,business_id,shop_id,created_at,updated_at,counter_code,label)
 SELECT device_id,business_id,shop_id,created_at,updated_at,series_code,name FROM shop_profile;

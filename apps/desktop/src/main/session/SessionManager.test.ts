@@ -115,3 +115,18 @@ it("signs in against a real stored credential without returning secrets", async 
   expect(user).toEqual({ id: "owner", name: "Owner", role: "owner" });
   sqlite.close();
 });
+
+it("refreshes the account and ends inactive sessions", async () => {
+  const { sqlite, session } = fixture();
+  const signing = session.signIn("counter", "0123");
+  await expect(session.signIn("owner", "0123")).rejects.toMatchObject({ code: "AUTH_BUSY" });
+  await signing;
+  sqlite.exec(
+    "update app_user set name='Updated',role_id=(select id from app_role where code='manager') where id='counter'",
+  );
+  expect(session.current().user).toMatchObject({ name: "Updated", role: "manager" });
+  sqlite.exec("update app_user set is_active=0 where id='counter'");
+  expect(() => session.touch()).toThrowError(expect.objectContaining({ code: "NOT_SIGNED_IN" }));
+  expect(session.current().user).toBeUndefined();
+  sqlite.close();
+});
