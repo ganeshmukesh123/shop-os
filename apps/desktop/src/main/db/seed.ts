@@ -2,7 +2,7 @@ import { insertCatalogueSeed } from "./catalogueSeed";
 import type { DB, Handle } from "./connection";
 import { newId, nowMs } from "./ids";
 import { insertLookupSeed } from "./lookupSeed";
-import { location, shopProfile } from "./schema";
+import { device, location, shopProfile } from "./schema";
 import { insertSystemItemSeed } from "./systemItemSeed";
 
 export const SHOP_FLOOR_NAME = "Shop floor";
@@ -48,6 +48,18 @@ function insertFirstRunRows(tx: Handle, ctx: ICtx): void {
       footer: "",
       receiptWidth: "80mm",
       backupFolder: "",
+    })
+    .run();
+  // The device seed trigger also installs the initial roles and cash kinds on upgrade.
+  tx.insert(device)
+    .values({
+      id: ctx.deviceId,
+      businessId: ctx.businessId,
+      shopId: ctx.shopId,
+      createdAt: now,
+      updatedAt: now,
+      counterCode: "C1",
+      label: "My Shop",
     })
     .run();
   tx.insert(location)
