@@ -109,3 +109,24 @@ select 'request',business_id,shop_id,0,0,id,'cancel','bill','bill1','hash','coun
   expect(() => sqlite.exec("update approval_request set status='approved'")).toThrow();
   sqlite.close();
 });
+
+it("allows cancellation only without close data", () => {
+  const sqlite = setup();
+  sqlite.exec("update cash_session set status='counting'");
+  expect(() => sqlite.exec("update cash_session set status='open', counted_paise=0")).toThrow();
+  sqlite.exec("update cash_session set status='open'");
+  sqlite.close();
+});
+it("protects single-use recovery credentials", () => {
+  const sqlite = setup();
+  const issue = sqlite.prepare(
+    "insert into owner_recovery(id,business_id,shop_id,created_at,updated_at,user_id,code_hash) values('r','biz','shop',0,0,'owner',?)",
+  );
+  expect(() => issue.run("")).toThrow();
+  issue.run("hash");
+  expect(() => sqlite.exec("update owner_recovery set code_hash='other'")).toThrow();
+  sqlite.exec("update owner_recovery set used_at=1");
+  expect(() => sqlite.exec("update owner_recovery set used_at=null")).toThrow();
+  expect(() => sqlite.exec("delete from owner_recovery")).toThrow();
+  sqlite.close();
+});
