@@ -1,3 +1,4 @@
+import { CounterControls } from "../../features/control/AccessGate";
 import { Flex, Text } from "@radix-ui/themes";
 import { LAYOUT } from "../../shared/constants/layout";
 import { uiText } from "../../shared/text/strings";
@@ -45,6 +46,7 @@ export function SideMenu(props: ISideMenuProps) {
             onSelect={() => onNavigate(entry.route)}
           />
         ))}
+        <CounterControls collapsed={isCollapsed} />
         <SideMenuToggle isCollapsed={isCollapsed} onToggle={onToggle} />
       </nav>
     </Flex>

@@ -1,4 +1,4 @@
-import { CommandGuard } from "../../src/main/ipc/guard";
+import { CommandFixture } from "../helpers/commandFixture";
 import { COMMAND_NAMES } from "@shopos/core";
 import { createHandlers, type Handlers } from "../../src/main/ipc/handlers";
 import { BackupService } from "../../src/main/services/BackupService";
@@ -29,7 +29,7 @@ beforeEach(() => {
   const search = new SearchService(testDb.db, testDb.ctx);
   handlers = createHandlers(
     {
-      guard: new CommandGuard(testDb.db, testDb.ctx),
+      guard: new CommandFixture(testDb.db, testDb.ctx),
       inventory: new InventoryService(testDb.db, testDb.ctx),
       itemList: new ItemListService(testDb.db, testDb.ctx, search),
       search,

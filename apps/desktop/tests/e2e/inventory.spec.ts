@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { addItem, launch } from "./launch";
+import { addItem, launch, grantTransaction } from "./launch";
 import { ADJUST_STOCK_DIALOG_TEST_IDS } from "../../src/renderer/features/inventory/AdjustStockDialog/constants";
 import { SIDE_MENU_TEST_IDS } from "../../src/renderer/app/SideMenu/constants";
 import { ITEMS_SCREEN_TEST_IDS } from "../../src/renderer/features/inventory/ItemsScreen/constants";
@@ -13,7 +13,8 @@ import { chooseRowAction } from "./rowActions";
 
 // quickstart.md scenario 1 (spec US1 scenarios 1 to 6)
 test("inventory: add, edit, adjust, search, duplicate and decimal rules", async () => {
-  const { app, page } = await launch();
+  const { app, page, dataDir } = await launch();
+  grantTransaction(dataDir, "stock.adjust");
   try {
     const names = [
       "PVC Pipe 1 inch",

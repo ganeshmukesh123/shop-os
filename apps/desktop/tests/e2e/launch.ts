@@ -1,3 +1,5 @@
+import { execFileSync } from "node:child_process";
+import { ACCESS_IDS } from "../../src/renderer/features/control/constants";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -20,6 +22,7 @@ export interface ILaunched {
  */
 export async function launch(
   dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "shopos-e2e-")),
+  signIn = true,
 ): Promise<ILaunched> {
   // CI on Linux may need Chromium's sandbox switched off (open item O1 in specs/017.../research.md);
   // off by default so local runs keep the real sandbox.
@@ -35,6 +38,7 @@ export async function launch(
   });
   const page = await app.firstWindow();
   await page.waitForLoadState("domcontentloaded");
+  if (signIn) await openTestCounter(page);
   return { app, page, dataDir };
 }
 
@@ -76,4 +80,33 @@ export async function addItem(
   if (itemInput.qty)
     await page.getByTestId(ITEM_FORM_TEST_IDS.openingQuantityInput).fill(itemInput.qty);
   await page.getByTestId(ITEM_FORM_TEST_IDS.saveButton).click();
+}
+
+async function openTestCounter(page: Page) {
+  const field = (key: keyof typeof ACCESS_IDS) => page.getByTestId(ACCESS_IDS[key]);
+  await field("name").or(field("account")).waitFor();
+  if (await field("name").isVisible()) {
+    await field("name").fill("Test owner");
+    await field("pin").fill("1256");
+    await field("confirm").fill("1256");
+    await field("submit").click();
+    await field("saved").click();
+  }
+  await field("account").waitFor();
+  await field("pin").fill("1256");
+  await field("submit").click();
+  await field("lock").waitFor();
+}
+
+// The two legacy transaction scenarios require an explicitly authorised operator.
+// Only update the disposable shop created by launch(), never the default profile.
+export function grantTransaction(dataDir: string, permission: "bill.cancel" | "stock.adjust") {
+  if (!path.basename(dataDir).startsWith("shopos-e2e-"))
+    throw new Error("Expected a disposable shop");
+  execFileSync("sqlite3", [
+    "-cmd",
+    ".timeout 5000",
+    path.join(dataDir, "shopos.sqlite"),
+    `update role_permission set mode='allow' where permission='${permission}' and role_id in (select id from app_role where code='owner')`,
+  ]);
 }

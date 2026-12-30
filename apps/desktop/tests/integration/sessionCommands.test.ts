@@ -20,6 +20,8 @@ it("sets up once and audits failed attempts, sign-in, lock, switch, and sign-out
     data: { role: "owner" },
   });
   expect(await handlers["session.touch"]({})).toMatchObject({ ok: true });
+  expect(await handlers["bills.cancel"]({})).toMatchObject({ code: "APPROVAL_REQUIRED" });
+  expect(await handlers["stock.adjust"]({})).toMatchObject({ code: "APPROVAL_REQUIRED" });
   await handlers["session.lock"]({});
   expect(await handlers["session.touch"]({})).toMatchObject({ code: "SESSION_LOCKED" });
   expect(await handlers["session.switchUser"](credentials)).toMatchObject({ ok: true });

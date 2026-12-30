@@ -90,7 +90,7 @@ export const COMMAND_POLICY = {
   "tint.formulas.list": "session",
   "tint.charges.list": "session",
   "items.list": "session",
-  "settings.getTheme": "session",
+  "settings.getTheme": "public",
   "settings.setTheme": "session",
 } as const satisfies Record<CommandName, string>;
 
@@ -123,9 +123,7 @@ export class CommandGuard {
   }
   authorize(name: string) {
     const policy = policyFor(name);
-    // Existing single-counter shops retain their workflow until first-owner setup (T024).
     if (policy === "public") return;
-    if (!name.startsWith("session.") && !this.permissions.configured()) return;
     const state = this.session.current();
     checkSession(policy, state);
     const id = state.user?.id;

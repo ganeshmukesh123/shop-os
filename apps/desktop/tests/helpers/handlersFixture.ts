@@ -1,4 +1,4 @@
-import { CommandGuard } from "../../src/main/ipc/guard";
+import { CommandFixture } from "../helpers/commandFixture";
 import {
   createHandlers,
   type Handlers,
@@ -62,7 +62,7 @@ export function buildHandlersFixture(options: IFixtureOptions = {}): IHandlersFi
   };
   const search = new SearchService(testDb.db, testDb.ctx);
   const services: IServices = {
-    guard: new CommandGuard(testDb.db, testDb.ctx),
+    guard: new CommandFixture(testDb.db, testDb.ctx),
     inventory: new InventoryService(testDb.db, testDb.ctx),
     itemList: new ItemListService(testDb.db, testDb.ctx, search),
     search,
