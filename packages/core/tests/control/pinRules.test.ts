@@ -10,3 +10,7 @@ it("backs off after five failures", () => {
     0, 0, 30000, 60000, 480000, 900000, 900000,
   ]);
 });
+
+it.each([-1, NaN, 1.5, Infinity])("rejects invalid failure count %s", (count) => {
+  expect(() => lockoutMs(count)).toThrow(RangeError);
+});

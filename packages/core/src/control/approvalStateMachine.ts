@@ -27,7 +27,7 @@ export function canTransition(
   const elapsed = now - request.requestedAt;
   if (!Number.isSafeInteger(elapsed) || elapsed < 0) return false;
   if (elapsed >= 120_000) return to === "expired";
-  if (request.status === "approved") return to === "consumed";
+  if (request.status === "approved") return to === "consumed" && actor.id === request.requesterId;
   if (to !== "approved" && to !== "rejected") return false;
   return mayDecide(request, actor);
 }
