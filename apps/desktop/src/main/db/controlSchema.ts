@@ -68,6 +68,8 @@ export const ownerRecovery = sqliteTable(
       .notNull()
       .references(() => appUser.id),
     codeHash: text("code_hash").notNull(),
+    failedAttempts: integer("failed_attempts").notNull().default(0),
+    lockedUntil: integer("locked_until"),
     usedAt: integer("used_at"),
   },
   (columns) => [

@@ -204,6 +204,13 @@
       "when": 1798581781765,
       "tag": "0028_audit_alerts",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "6",
+      "when": 1798597888853,
+      "tag": "0029_recovery_lockout",
+      "breakpoints": true
     }
   ]
 }

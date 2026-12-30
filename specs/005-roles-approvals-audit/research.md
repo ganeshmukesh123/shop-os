@@ -92,12 +92,12 @@ A database from 001 has no users. On the first start after this migration the ap
 | OI-3 | Legal minimum retention for access logs and whether purging is wanted at all | Shop's CA or lawyer                                                   | Before go-live |
 | OI-4 | Cash difference threshold and denomination list                              | Owner                                                                 | M4             |
 
-## Owner decisions needed
+## Owner decisions approved 2026-12-30
 
-| ID   | Question                                           | Recommendation                             | Needed by |
+| ID   | Question                                           | Decision                                   | Needed by |
 | ---- | -------------------------------------------------- | ------------------------------------------ | --------- |
 | OD-1 | Owner PIN recovery by a printed recovery code (D2) | Yes                                        | M2        |
-| OD-2 | Managers may approve by delegation for which kinds | Cancel and stock adjustment only, at first | M3        |
+| OD-2 | Managers may approve by delegation for which kinds | Cancellation and stock adjustments only | M3        |
 
 ## References
 

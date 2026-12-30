@@ -1,4 +1,6 @@
 export type ErrorCode =
+  | "ALREADY_SET_UP"
+  | "WRONG_RECOVERY_CODE"
   | "LAST_OWNER"
   | "UNKNOWN_PERMISSION"
   | "PERMISSION_DENIED"
