@@ -82,3 +82,40 @@ it("carries the previous hash across background scan pages", async () => {
   expect(await audit.verify()).toMatchObject({ seq: 257 });
   sqlite.close();
 });
+
+it("alerts for every damaged device in stable order", async () => {
+  const { sqlite, audit, record } = fixture();
+  record();
+  sqlite.exec(`insert into device(id,business_id,shop_id,created_at,updated_at,counter_code,label)
+select 'second',business_id,shop_id,0,0,'C2','Second' from device;
+insert into audit_log(id,business_id,shop_id,created_at,updated_at,device_id,seq,action,device_time,prev_hash,row_hash)
+select 'bad',business_id,shop_id,0,0,'second',1,action,device_time,prev_hash,row_hash from audit_log;
+drop trigger audit_log_guard_update;
+update audit_log set reason='changed';`);
+  const first = sqlite.prepare("select id from device order by id limit 1").pluck().get();
+  expect(await audit.verify()).toEqual({ deviceId: first, seq: 1 });
+  await audit.verify();
+  expect(
+    sqlite.prepare("select count(*) from exception_event where kind='audit_chain'").pluck().get(),
+  ).toBe(2);
+  sqlite.close();
+});
+it("reports a safe database error code and retries", async () => {
+  vi.useFakeTimers();
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  const scan = vi
+    .fn()
+    .mockRejectedValueOnce(Object.assign(new Error("private"), { code: "SQLITE_BUSY" }))
+    .mockResolvedValue(null);
+  const stop = scheduleAudit(scan);
+  try {
+    await vi.advanceTimersByTimeAsync(1);
+    expect(log).toHaveBeenCalledWith("Audit verification failed to run.", "SQLITE_BUSY");
+    await vi.advanceTimersByTimeAsync(86400000);
+    expect(scan.mock.calls.length).toBeGreaterThan(1);
+  } finally {
+    stop();
+    log.mockRestore();
+    vi.useRealTimers();
+  }
+});

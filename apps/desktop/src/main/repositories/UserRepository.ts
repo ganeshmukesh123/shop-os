@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import type { Handle } from "../db/connection";
 import type { ICtx } from "../db/seed";
 import { appUser, appRole } from "../db/schema";
@@ -15,7 +15,7 @@ export class UserRepository {
         id: appUser.id,
         name: appUser.name,
         role: appRole.code,
-        isActive: appUser.isActive,
+        isActive: sql`${appUser.isActive}`.mapWith(Boolean),
       })
       .from(appUser)
       .innerJoin(appRole, and(eq(appUser.roleId, appRole.id), eq(appRole.shopId, this.ctx.shopId)));
