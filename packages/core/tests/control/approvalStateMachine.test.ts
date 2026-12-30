@@ -33,3 +33,25 @@ it("separates delegated decisions from action rights", () => {
   }
   expect(permissionMode(seedPermissions("manager", 100), "bill.cancel")).toBe("request");
 });
+it.each([
+  ["cancel", true],
+  ["stock_adjust_over_threshold", true],
+  ["below_cost", false],
+  ["over_discount", false],
+  ["over_credit", false],
+  ["return_without_bill", false],
+  ["tinted_return", false],
+  ["edit_after_save", false],
+] as const)(
+  "limits manager delegation for %s even with invalid saved settings",
+  (kind, allowed) => {
+    const pending = { ...request, status: "requested", kind } as const;
+    const manager = { id: "b", role: "manager", delegated: [kind] } as const;
+    for (const decision of ["approved", "rejected"] as const) {
+      expect(canTransition(pending, decision, 11, manager)).toBe(allowed);
+      expect(canTransition(pending, decision, 11, { ...manager, delegated: [] })).toBe(false);
+      expect(canTransition(pending, decision, 11, { ...manager, id: "a" })).toBe(false);
+      expect(canTransition(pending, decision, 11, owner)).toBe(true);
+    }
+  },
+);

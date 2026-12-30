@@ -8,6 +8,10 @@ export type ApprovalKind =
   | "tinted_return"
   | "stock_adjust_over_threshold"
   | "edit_after_save";
+export const MANAGER_DELEGABLE_KINDS = [
+  "cancel",
+  "stock_adjust_over_threshold",
+] as const satisfies readonly ApprovalKind[];
 export type ApprovalStatus = "requested" | "approved" | "rejected" | "expired" | "consumed";
 interface IApproval {
   status: ApprovalStatus;
@@ -38,6 +42,8 @@ function mayDecide(
   return (
     actor.id !== request.requesterId &&
     (actor.role === "owner" ||
-      (actor.role === "manager" && actor.delegated?.includes(request.kind) === true))
+      (actor.role === "manager" &&
+        MANAGER_DELEGABLE_KINDS.some((kind) => kind === request.kind) &&
+        actor.delegated?.includes(request.kind) === true))
   );
 }
