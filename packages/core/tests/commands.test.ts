@@ -6,6 +6,14 @@ import { COMMAND_NAMES } from "../src/commands";
  * dialogs, then the ones of specs/002-items-variants-tinting/contracts/ipc-commands.md built so far.
  */
 const EXPECTED_COMMAND_NAMES = [
+  "session.current",
+  "session.setupOwner",
+  "session.recoverOwner",
+  "session.signIn",
+  "session.switchUser",
+  "session.signOut",
+  "session.lock",
+  "session.touch",
   "items.list",
   "items.create",
   "items.update",
