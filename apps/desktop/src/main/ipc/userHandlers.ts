@@ -15,7 +15,7 @@ function profile(user: ReturnType<UserService["list"]>[number]) {
     id: user.id,
     name: user.name,
     role: user.role as RoleCode,
-    isActive: Boolean(user.isActive),
+    isActive: user.isActive,
   };
 }
 export function userHandlers(users: UserService): Pick<Handlers, keyof IUserCommands> {

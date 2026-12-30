@@ -1,8 +1,8 @@
-import { and, asc, desc, eq, gt, lte, max } from "drizzle-orm";
+import { and, asc, desc, eq, gt, lte } from "drizzle-orm";
 import type { AuditRow } from "@shopos/core";
 import type { Handle } from "../db/connection";
 import { newId } from "../db/ids";
-import { auditLog, exceptionEvent, exceptionKind } from "../db/schema";
+import { device, auditLog, exceptionEvent, exceptionKind } from "../db/schema";
 import type { ICtx } from "../db/seed";
 
 export class AuditRepository {
@@ -35,11 +35,21 @@ export class AuditRepository {
   }
   heads() {
     return this.db
-      .select({ deviceId: auditLog.deviceId, end: max(auditLog.seq) })
-      .from(auditLog)
-      .where(eq(auditLog.shopId, this.ctx.shopId))
-      .groupBy(auditLog.deviceId)
-      .all();
+      .select({ deviceId: device.id })
+      .from(device)
+      .where(eq(device.shopId, this.ctx.shopId))
+      .orderBy(asc(device.id))
+      .all()
+      .map(({ deviceId }) => {
+        const last = this.db
+          .select({ seq: auditLog.seq })
+          .from(auditLog)
+          .where(eq(auditLog.deviceId, deviceId))
+          .orderBy(desc(auditLog.seq))
+          .limit(1)
+          .get();
+        return { deviceId, end: last?.seq ?? 0 };
+      });
   }
   page(deviceId: string, after: number, end: number): AuditRow[] {
     return this.db

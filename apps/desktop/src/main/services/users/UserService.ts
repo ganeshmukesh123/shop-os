@@ -14,6 +14,22 @@ interface IGrantEdit {
   thresholdPaise?: number | null;
 }
 
+function validateAdministration(edit: IGrantEdit) {
+  const owner = edit.roleCode === "owner";
+  if (owner && ["settings.edit", "users.manage"].includes(edit.permission) && edit.mode !== "allow")
+    throw new CoreError("PERMISSION_DENIED", "Keep owner administration available.");
+  if (!owner && edit.permission === "users.manage" && edit.mode !== "deny")
+    throw new CoreError("PERMISSION_DENIED", "Only owners manage accounts.");
+}
+function grantThreshold(edit: IGrantEdit, previous: number | null) {
+  validateAdministration(edit);
+  if (edit.permission !== "stock.adjust" || edit.mode !== "allow") {
+    if (edit.thresholdPaise != null)
+      throw new CoreError("INVALID_FIELD", "Only allowed stock adjustments support thresholds.");
+    return null;
+  }
+  return edit.thresholdPaise === undefined ? previous : edit.thresholdPaise;
+}
 export class UserService {
   private readonly audit: IAuditPort;
   private readonly encodePin: typeof hashPin;
@@ -121,7 +137,7 @@ export class UserService {
       const users = new UserRepository(tx, this.ctx);
       const target = users.get(id);
       if (!target) throw new CoreError("INVALID_FIELD", "Unknown user.");
-      if (!!target.isActive === active) return target;
+      if (target.isActive === active) return target;
       if (!active && target.role === "owner" && users.activeOwners().length === 1)
         throw new CoreError("LAST_OWNER", "Keep one active owner.");
       users.setActive(id, active);
@@ -143,8 +159,7 @@ export class UserService {
       const grant = roles.permission(edit.roleCode, edit.permission);
       if (!grant) throw new CoreError("UNKNOWN_PERMISSION", "Unknown permission.");
       const { id, ...before } = grant;
-      const thresholdPaise =
-        edit.thresholdPaise === undefined ? before.thresholdPaise : edit.thresholdPaise;
+      const thresholdPaise = grantThreshold(edit, before.thresholdPaise);
       if (thresholdPaise !== null && (!Number.isSafeInteger(thresholdPaise) || thresholdPaise < 0))
         throw new CoreError("INVALID_FIELD", "Enter a valid threshold.");
       const after = { mode: edit.mode, thresholdPaise };

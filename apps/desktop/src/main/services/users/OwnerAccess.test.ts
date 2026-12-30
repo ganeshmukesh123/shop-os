@@ -1,13 +1,14 @@
 import { createTestDb } from "../../../../tests/helpers/testDb";
+import { PermissionRepository } from "../../repositories/PermissionRepository";
 import { SessionRepository } from "../../repositories/SessionRepository";
 import { SessionManager } from "../../session/SessionManager";
 import { AuditService } from "../audit/AuditService";
 import { OwnerAccess } from "./OwnerAccess";
 
-function fixture() {
+function fixture(now: () => number = Date.now) {
   const { sqlite, db, ctx } = createTestDb();
   const session = new SessionManager(new SessionRepository(db, ctx));
-  const access = new OwnerAccess(db, ctx, session, { audit: new AuditService(db, ctx) });
+  const access = new OwnerAccess(db, ctx, session, { now, audit: new AuditService(db, ctx) });
   return { sqlite, access, session };
 }
 const setup = { name: "Shop owner", pin: "0409" };
@@ -17,7 +18,10 @@ it("sets up once, rotates a one-use recovery code and requires a fresh sign-in",
   expect(recoveryCode).toMatch(/^[A-Z2-9]{4}(-[A-Z2-9]{4}){2}$/);
   await expect(access.setupOwner(setup)).rejects.toMatchObject({ code: "ALREADY_SET_UP" });
   await session.signIn(user.id, setup.pin);
-  const { newRecoveryCode } = await access.recoverOwner(recoveryCode, "6789");
+  const { newRecoveryCode } = await access.recoverOwner(
+    recoveryCode.toLowerCase().replaceAll("-", " "),
+    "6789",
+  );
   expect(newRecoveryCode).not.toBe(recoveryCode);
   expect(session.current().user).toBeUndefined();
   await expect(access.recoverOwner(recoveryCode, "1234")).rejects.toMatchObject({
@@ -78,9 +82,39 @@ it("rejects concurrent attempts and rechecks account eligibility after verificat
   const { recoveryCode } = await access.setupOwner(setup);
   const pending = access.recoverOwner(recoveryCode, "5678");
   await expect(access.recoverOwner(recoveryCode, "4567")).rejects.toMatchObject({
-    code: "USER_LOCKED",
+    code: "AUTH_BUSY",
   });
   sqlite.exec("update app_user set is_active=0");
   await expect(pending).rejects.toMatchObject({ code: "WRONG_RECOVERY_CODE" });
+  sqlite.close();
+});
+
+it("doubles recovery lockout and accepts compact input at expiry", async () => {
+  let now = 1000;
+  const { access, sqlite } = fixture(() => now);
+  const { recoveryCode } = await access.setupOwner(setup);
+  sqlite.exec("update owner_recovery set failed_attempts=4");
+  for (const delay of [30000, 60000]) {
+    await expect(access.recoverOwner("wrong", "1234")).rejects.toMatchObject({
+      code: "USER_LOCKED",
+      details: { until: now + delay },
+    });
+    now += delay;
+  }
+  await expect(
+    access.recoverOwner(recoveryCode.replaceAll("-", ""), "1234"),
+  ).resolves.toHaveProperty("newRecoveryCode");
+  sqlite.close();
+});
+
+it("keeps setup closed when a restore contains another shop's account", async () => {
+  const { db, ctx, sqlite } = createTestDb();
+  sqlite.exec(
+    "insert into app_user(id,business_id,shop_id,created_at,updated_at,name,role_id,pin_hash) select code,business_id,'other',0,0,label,id,'fixture' from app_role where code='owner'",
+  );
+  expect(new PermissionRepository(db, ctx).configured()).toBe(true);
+  const session = new SessionManager(new SessionRepository(db, ctx));
+  const access = new OwnerAccess(db, ctx, session, { audit: new AuditService(db, ctx) });
+  await expect(access.setupOwner(setup)).rejects.toMatchObject({ code: "ALREADY_SET_UP" });
   sqlite.close();
 });
