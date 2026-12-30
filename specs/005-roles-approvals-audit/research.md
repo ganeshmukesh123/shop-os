@@ -25,8 +25,8 @@ Sources read: the spec, PRD section 10 Control (FR-CTL-001 to 008), the permissi
 
 ### D3. Permissions are checked in the main process on every command
 
-- **Decision**: the main process holds the signed-in session (user, role, device). Every IPC handler declares a guard policy (session commands use the specific guards in the IPC contract); for protected commands, a wrapper checks it with `checkPermission(rolePermissions, permission)` from `@shopos/core` before the service runs and returns `PERMISSION_DENIED` or `APPROVAL_REQUIRED`. The renderer hides buttons a role cannot use, but the check that counts is in the main process ("never trust the client", architecture 12.3).
-- **Permission modes**: `allow` (optionally up to a threshold), `request`, or `deny` govern one's own actions. Separately, `canApprove` checks role and the owner’s delegated kinds; changing delegation preserves request rights.
+- **Decision**: the main process holds the signed-in session (user, role, device). Every IPC handler declares a guard policy (session commands use the specific guards in the IPC contract); for protected commands, a wrapper checks it with `permissionMode(rolePermissions, permission)` from `@shopos/core` before the service runs and returns `PERMISSION_DENIED` or `APPROVAL_REQUIRED`. The renderer hides buttons a role cannot use, but the check that counts is in the main process ("never trust the client", architecture 12.3).
+- **Permission modes**: `allow` (optionally up to a threshold), `request`, or `deny` govern one's own actions. Separately, `canTransition` checks role and the owner’s delegated kinds; changing delegation preserves request rights.
 - **Changes apply from the next action** (spec US1 scenario 5): permissions are read per command, not cached per session.
 
 ### D4. Default permissions from the PRD
