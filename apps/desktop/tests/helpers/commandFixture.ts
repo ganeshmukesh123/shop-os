@@ -3,9 +3,9 @@ import { CommandGuard, policyFor } from "../../src/main/ipc/guard";
 // Older command-specific tests exercise handlers before accounts have been seeded.
 // Session and permission tests always use the production guard once accounts exist.
 export class CommandFixture extends CommandGuard {
-  override authorize(name: string) {
+  override authorize(name: string, input?: unknown) {
     policyFor(name);
     if (this.needsSetup() && !name.startsWith("session.")) return;
-    super.authorize(name);
+    super.authorize(name, input);
   }
 }
