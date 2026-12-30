@@ -18,3 +18,7 @@ it.each([
     expect.objectContaining({ code: "INVALID_AMOUNT" }),
   );
 });
+
+it("accepts a matching declaration", () => {
+  expect(countTotal({ 100: 2 }, 200)).toBe(200);
+});
