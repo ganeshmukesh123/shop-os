@@ -6,3 +6,4 @@ export * from "./auditChain";
 export * from "./expectedCash";
 export * from "./denominations";
 export * from "./dayCloseSummary";
+export * from "./sessionCommands";

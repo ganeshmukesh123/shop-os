@@ -48,6 +48,17 @@ const invalidField = (message: string) => ({ ok: false, code: "INVALID_FIELD", m
 const INVALID_PRINT_TARGET = 'Invalid option: expected one of "receipt"|"a4"|"a5"';
 
 const DISPATCH_CASES = {
+  "session.current": {
+    input: {},
+    expected: { ok: true, data: { needsSetup: true, isLocked: false, accounts: [] } },
+  },
+  "session.setupOwner": { input: {}, expected: { ok: false, code: "INVALID_FIELD" } },
+  "session.recoverOwner": { input: {}, expected: { ok: false, code: "INVALID_FIELD" } },
+  "session.signIn": { input: {}, expected: { ok: false, code: "INVALID_FIELD" } },
+  "session.switchUser": { input: {}, expected: { ok: false, code: "INVALID_FIELD" } },
+  "session.touch": { input: {}, expected: { ok: false, code: "NOT_SIGNED_IN" } },
+  "session.lock": { input: {}, expected: { ok: true, data: {} } },
+  "session.signOut": { input: {}, expected: { ok: true, data: {} } },
   "items.list": {
     input: { limit: 10, offset: 0 },
     expected: { ok: true, data: { items: [], total: 0 } },

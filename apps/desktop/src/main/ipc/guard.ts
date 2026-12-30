@@ -1,3 +1,5 @@
+import { AuditService } from "../services/audit/AuditService";
+import { OwnerAccess } from "../services/users/OwnerAccess";
 import { CoreError, permissionMode, type CommandName, type PermissionMode } from "@shopos/core";
 import type { DB } from "../db/connection";
 import type { ICtx } from "../db/seed";
@@ -19,6 +21,7 @@ export const SESSION_POLICY = {
 } as const;
 
 export const COMMAND_POLICY = {
+  ...SESSION_POLICY,
   "bills.draft.save": "bill.create",
   "bills.draft.load": "bill.create",
   "bills.save": "bill.create",
@@ -106,11 +109,17 @@ export function checkSession(policy: string, state: { user?: { id: string }; isL
 export class CommandGuard {
   readonly session: SessionManager;
   private readonly permissions: PermissionRepository;
-  private readonly users: SessionRepository;
+  readonly users: SessionRepository;
+  readonly ownerAccess: OwnerAccess;
   constructor(db: DB, ctx: ICtx) {
     this.users = new SessionRepository(db, ctx);
     this.permissions = new PermissionRepository(db, ctx);
-    this.session = new SessionManager(this.users);
+    const audit = new AuditService(db, ctx);
+    this.session = new SessionManager(this.users, Date.now, undefined, audit);
+    this.ownerAccess = new OwnerAccess(db, ctx, this.session, audit);
+  }
+  needsSetup() {
+    return !this.permissions.configured();
   }
   authorize(name: string) {
     const policy = policyFor(name);

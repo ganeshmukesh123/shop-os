@@ -1,3 +1,4 @@
+import type { IAuditPort } from "../services/audit/AuditService";
 import { CoreError, lockoutMs, type RoleCode } from "@shopos/core";
 import type { SessionRepository } from "../repositories/SessionRepository";
 import { verifyPin } from "./pinHasher";
@@ -18,6 +19,7 @@ export class SessionManager {
     private readonly store: SessionRepository,
     private readonly now: () => number = Date.now,
     private readonly verify = verifyPin,
+    private readonly audit?: IAuditPort,
   ) {}
 
   current() {
@@ -39,13 +41,19 @@ export class SessionManager {
   }
   lock() {
     this.revision++;
+    const userId = this.user?.id;
+    const wasLocked = this.locked;
     this.locked = !!this.user;
+    if (userId && !wasLocked)
+      this.store.log((tx) => this.audit?.record(tx, { action: "session.lock", userId }));
   }
   signOut() {
     this.revision++;
+    const userId = this.user?.id;
     this.user = undefined;
     this.locked = false;
     this.lastActivity = 0;
+    if (userId) this.store.log((tx) => this.audit?.record(tx, { action: "user.sign_out", userId }));
   }
   switchUser(userId: string, pin: string) {
     return this.signIn(userId, pin);
@@ -73,7 +81,10 @@ export class SessionManager {
       const now = this.now();
       if (!matches) this.fail(userId, user.failed + 1, now);
       if (revision !== this.revision) throw new CoreError("NOT_SIGNED_IN", "Sign in again.");
-      this.store.record(userId, 0, null, now);
+      const action = this.user ? "user.switch" : "user.sign_in";
+      this.store.record(userId, { failed: 0, until: null, now }, (tx) =>
+        this.audit?.record(tx, { action, userId }),
+      );
       this.user = { id: user.id, name: user.name, role: user.role as RoleCode };
       this.locked = false;
       this.lastActivity = now;
@@ -86,7 +97,10 @@ export class SessionManager {
   private fail(userId: string, failed: number, now: number): never {
     const duration = lockoutMs(failed);
     const until = duration ? now + duration : null;
-    this.store.record(userId, failed, until, now);
+    this.store.record(userId, { failed, until, now }, (tx) => {
+      this.audit?.record(tx, { action: "pin.failed", userId });
+      if (until) this.audit?.record(tx, { action: "pin.locked", userId });
+    });
     if (until !== null) throw new CoreError("USER_LOCKED", "Try again later.", { until });
     throw new CoreError("WRONG_PIN", "Incorrect PIN.", { attemptsLeft: 5 - failed });
   }
