@@ -32,3 +32,19 @@ it("requires a known amount within the adjustment limit", () => {
   for (const key of ["unknown", "constructor", "__proto__"])
     expect(permissionMode(policy, key)).toBe("deny");
 });
+
+it("fails closed on missing grants and malformed limits", () => {
+  expect(permissionMode(new Map(), "stock.adjust", 0)).toBe("deny");
+  for (const thresholdPaise of [-1, 0.5, NaN]) {
+    expect(permissionMode(seedPermissions("manager", thresholdPaise), "stock.adjust", 0)).toBe(
+      "request",
+    );
+    expect(
+      permissionMode(
+        new Map([["stock.adjust", { mode: "allow", thresholdPaise }]]),
+        "stock.adjust",
+        0,
+      ),
+    ).toBe("request");
+  }
+});
