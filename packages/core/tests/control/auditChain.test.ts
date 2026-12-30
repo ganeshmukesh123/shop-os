@@ -37,7 +37,7 @@ it("tracks separate device sequences and accepts an intact prefix", () => {
   expect(verifyAuditChain([first, sign("store", 1), second], sha256)).toBeNull();
   expect(verifyAuditChain([first], sha256)).toBeNull();
 });
-it.each(Object.keys(second).filter((field) => field !== "deviceId"))(
+it.each(Object.keys(second).filter((field) => field !== "deviceId" && field !== "serverTime"))(
   "detects a changed %s on the second row",
   (field) => {
     const changed = { ...second, [field]: "changed" };
@@ -61,4 +61,10 @@ it("rejects a row moved to another device", () => {
     deviceId: "other",
     seq: 1,
   });
+});
+
+it("ignores database columns and server receipt time", () => {
+  const stored = { ...first, id: "row", shopId: "s", businessId: "b", serverTime: 200 };
+  expect(hashAuditRow(genesis, stored, sha256)).toBe(first.rowHash);
+  expect(verifyAuditChain([stored, second], sha256)).toBeNull();
 });

@@ -200,6 +200,16 @@ export const shopProfile = sqliteTable(
     managerDelegatedKinds: text("manager_delegated_kinds").notNull().default("[]"),
   },
   (tableColumns) => [
+    check(
+      "profile_idle_lock_minutes",
+      sql`typeof(idle_lock_minutes)='integer' AND idle_lock_minutes BETWEEN 1 AND 60`,
+    ),
+    check(
+      "profile_cash_variance_alert_paise",
+      sql`typeof(cash_variance_alert_paise)='integer' AND cash_variance_alert_paise>=0`,
+    ),
+    check("profile_denominations_paise", sql`json_type(denominations_paise)='array'`),
+    check("profile_manager_delegated_kinds", sql`json_type(manager_delegated_kinds)='array'`),
     check("shop_profile_name_len", sql`length(${tableColumns.name}) between 1 and 80`),
     check("shop_profile_address_len", sql`length(${tableColumns.address}) <= 200`),
     check("shop_profile_phone_len", sql`length(${tableColumns.phone}) <= 20`),
