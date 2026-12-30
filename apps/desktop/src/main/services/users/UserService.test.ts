@@ -14,7 +14,7 @@ select code,business_id,shop_id,0,0,label,id,'fixture' from app_role`);
     async () => true,
   );
   await session.signIn(actor, "1234");
-  const users = new UserService(db, ctx, session, new AuditService(db, ctx));
+  const users = new UserService(db, ctx, session, { audit: new AuditService(db, ctx) });
   return { sqlite, users, session };
 }
 it("protects the last active owner and allows a signed-in owner to provision a replacement", async () => {

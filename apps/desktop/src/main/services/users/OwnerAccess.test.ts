@@ -7,7 +7,7 @@ import { OwnerAccess } from "./OwnerAccess";
 function fixture() {
   const { sqlite, db, ctx } = createTestDb();
   const session = new SessionManager(new SessionRepository(db, ctx));
-  const access = new OwnerAccess(db, ctx, session, new AuditService(db, ctx));
+  const access = new OwnerAccess(db, ctx, session, { audit: new AuditService(db, ctx) });
   return { sqlite, access, session };
 }
 const setup = { name: "Shop owner", pin: "0409" };

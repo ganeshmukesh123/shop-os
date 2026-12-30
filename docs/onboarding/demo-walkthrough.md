@@ -177,3 +177,17 @@ errors** and **Confirm import**: 2 items are added.
 | Clock and time-zone warnings (W22)      | set the computer to another time zone            |
 | Page tries to leave or open a window    | no screen does this; see W25                     |
 | Importing a shade file (W39)            | needs your own shade file                        |
+
+## Disposable PIN tests on macOS
+
+Run `SHOPOS_TEST_PINS=1 pnpm dev` to open an isolated shop in
+`~/Library/Application Support/@shopos/desktop/shopos-test-pins.sqlite`.
+Use invented PINs only. Anyone with a copy of this file or its backups can read
+every test PIN. After first setup, run the following query in this file.
+
+```sql
+SELECT name, pin_hash AS test_pin FROM app_user;
+```
+
+Quit and run `pnpm dev` to return to your regular development shop. The test file
+remains readable. This switch has no effect in demo or packaged builds.

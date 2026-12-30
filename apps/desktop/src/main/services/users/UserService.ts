@@ -15,12 +15,17 @@ interface IGrantEdit {
 }
 
 export class UserService {
+  private readonly audit: IAuditPort;
+  private readonly encodePin: typeof hashPin;
   constructor(
     private readonly db: DB,
     private readonly ctx: ICtx,
     private readonly session: SessionManager,
-    private readonly audit: IAuditPort,
-  ) {}
+    options: { audit: IAuditPort; encodePin?: typeof hashPin },
+  ) {
+    this.audit = options.audit;
+    this.encodePin = options.encodePin ?? hashPin;
+  }
   private owner(tx: Handle) {
     const state = this.session.current();
     if (!state.user) throw new CoreError("NOT_SIGNED_IN", "Sign in first.");
@@ -39,7 +44,7 @@ export class UserService {
   async create(input: { name: string; role: RoleCode; pin: string }) {
     const actor = this.owner(this.db);
     const name = this.validName(input.name);
-    const pinHash = await hashPin(input.pin);
+    const pinHash = await this.encodePin(input.pin);
 
     return this.db.transaction((tx) => {
       if (this.owner(tx) !== actor)
@@ -93,7 +98,7 @@ export class UserService {
   }
   async resetPin(id: string, pin: string) {
     const actor = this.owner(this.db);
-    const pinHash = await hashPin(pin);
+    const pinHash = await this.encodePin(pin);
     return this.db.transaction((tx) => {
       if (this.owner(tx) !== actor)
         throw new CoreError("PERMISSION_DENIED", "The signed-in owner changed.");

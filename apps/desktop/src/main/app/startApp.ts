@@ -62,7 +62,7 @@ export interface IStartAppDependencies {
   getFocusedWindow: () => BrowserWindow | undefined;
 }
 
-function buildServices(state: IAppState): IServices {
+function buildServices(state: IAppState, testPins: boolean): IServices {
   const { db, sqlite } = state.connection!;
   const context = state.context!;
   state.backup = new BackupService(sqlite, db, context);
@@ -71,7 +71,7 @@ function buildServices(state: IAppState): IServices {
   rebuildItemSalesStats(db, context);
   const search = new SearchService(db, context);
   return {
-    guard: new CommandGuard(db, context),
+    guard: new CommandGuard(db, context, testPins),
     inventory: new InventoryService(db, context),
     itemList: new ItemListService(db, context, search),
     search,
@@ -143,7 +143,7 @@ export function startApp(
     .whenReady()
     .then(async () => {
       await openShopDatabase(state, config, now());
-      const services = buildServices(state);
+      const services = buildServices(state, config.isDev && config.testPins === true);
       const audit = new AuditService(state.connection!.db, state.context!);
       state.stopAudit = scheduleAudit((stopped) => audit.verify(stopped));
       const defaultSession = dependencies.getDefaultSession();

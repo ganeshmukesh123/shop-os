@@ -6,6 +6,8 @@ import type { DB } from "../db/connection";
 import type { ICtx } from "../db/seed";
 import { PermissionRepository } from "../repositories/PermissionRepository";
 import { SessionRepository } from "../repositories/SessionRepository";
+import { hashPin } from "../session/pinHasher";
+import { encodeTestPin, verifyTestPin } from "../session/testPins";
 import { SessionManager } from "../session/SessionManager";
 import type { Handlers } from "./handlers";
 import { toFailure } from "./command";
@@ -117,13 +119,19 @@ export class CommandGuard {
   readonly users: SessionRepository;
   readonly userAdmin: UserService;
   readonly ownerAccess: OwnerAccess;
-  constructor(db: DB, ctx: ICtx) {
+  constructor(db: DB, ctx: ICtx, testPins = false) {
+    const encode = testPins ? encodeTestPin : hashPin;
     this.users = new SessionRepository(db, ctx);
     this.permissions = new PermissionRepository(db, ctx);
     const audit = new AuditService(db, ctx);
-    this.session = new SessionManager(this.users, Date.now, undefined, audit);
-    this.userAdmin = new UserService(db, ctx, this.session, audit);
-    this.ownerAccess = new OwnerAccess(db, ctx, this.session, audit);
+    this.session = new SessionManager(
+      this.users,
+      Date.now,
+      testPins ? verifyTestPin : undefined,
+      audit,
+    );
+    this.userAdmin = new UserService(db, ctx, this.session, { audit, encodePin: encode });
+    this.ownerAccess = new OwnerAccess(db, ctx, this.session, { audit, encodePin: encode });
   }
   needsSetup() {
     return !this.permissions.configured();
