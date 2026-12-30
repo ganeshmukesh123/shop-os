@@ -5,8 +5,12 @@ export function scheduleAudit(scan: (stopped: () => boolean) => Promise<unknown>
   async function run() {
     try {
       await scan(() => stopped);
-    } catch {
-      console.error("Audit verification failed to run.");
+    } catch (error) {
+      const code = error instanceof Error && "code" in error ? error.code : undefined;
+      console.error(
+        "Audit verification failed to run.",
+        typeof code === "string" && /^SQLITE_[A-Z_]+$/.test(code) ? code : "UNKNOWN",
+      );
     }
     if (stopped) return;
     const midnight = new Date();
