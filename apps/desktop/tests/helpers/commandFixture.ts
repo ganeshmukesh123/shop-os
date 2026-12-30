@@ -5,7 +5,7 @@ import { CommandGuard, policyFor } from "../../src/main/ipc/guard";
 export class CommandFixture extends CommandGuard {
   override authorize(name: string) {
     policyFor(name);
-    if (this.needsSetup() && !name.startsWith("session.")) return;
+    if (this.needsSetup() && !name.startsWith("session.") && !name.startsWith("users.")) return;
     super.authorize(name);
   }
 }

@@ -7,3 +7,4 @@ export * from "./expectedCash";
 export * from "./denominations";
 export * from "./dayCloseSummary";
 export * from "./sessionCommands";
+export * from "./userCommands";

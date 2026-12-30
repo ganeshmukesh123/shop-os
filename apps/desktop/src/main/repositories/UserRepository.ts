@@ -20,6 +20,26 @@ export class UserRepository {
       .from(appUser)
       .innerJoin(appRole, and(eq(appUser.roleId, appRole.id), eq(appRole.shopId, this.ctx.shopId)));
   }
+  list() {
+    return this.profiles()
+      .where(eq(appUser.shopId, this.ctx.shopId))
+      .orderBy(appUser.name, appUser.id)
+      .all();
+  }
+  edit(id: string, name: string, roleId: string) {
+    this.db
+      .update(appUser)
+      .set({ name, roleId, updatedAt: nowMs() })
+      .where(and(eq(appUser.id, id), eq(appUser.shopId, this.ctx.shopId)))
+      .run();
+  }
+  resetPin(id: string, pinHash: string) {
+    this.db
+      .update(appUser)
+      .set({ pinHash, failedPinCount: 0, lockedUntil: null, updatedAt: nowMs() })
+      .where(and(eq(appUser.id, id), eq(appUser.shopId, this.ctx.shopId)))
+      .run();
+  }
   get(id: string) {
     return this.profiles()
       .where(and(eq(appUser.shopId, this.ctx.shopId), eq(appUser.id, id)))
