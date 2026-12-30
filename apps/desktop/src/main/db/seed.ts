@@ -2,7 +2,7 @@ import { insertCatalogueSeed } from "./catalogueSeed";
 import type { DB, Handle } from "./connection";
 import { newId, nowMs } from "./ids";
 import { insertLookupSeed } from "./lookupSeed";
-import { location, shopProfile } from "./schema";
+import { device, location, shopProfile } from "./schema";
 import { insertSystemItemSeed } from "./systemItemSeed";
 
 export const SHOP_FLOOR_NAME = "Shop floor";
@@ -50,6 +50,7 @@ function insertFirstRunRows(tx: Handle, ctx: ICtx): void {
       backupFolder: "",
     })
     .run();
+  insertDevice(tx, ctx, now);
   tx.insert(location)
     .values({
       id: newId(),
@@ -70,4 +71,19 @@ export function loadCtx(db: DB): ICtx {
   const row = db.select().from(shopProfile).get();
   if (!row) return ensureSeed(db);
   return { businessId: row.businessId, shopId: row.shopId, deviceId: row.deviceId };
+}
+
+function insertDevice(tx: Handle, ctx: ICtx, now: number) {
+  // The device seed trigger also installs the initial roles and cash kinds on upgrade.
+  tx.insert(device)
+    .values({
+      id: ctx.deviceId,
+      businessId: ctx.businessId,
+      shopId: ctx.shopId,
+      createdAt: now,
+      updatedAt: now,
+      counterCode: "C1",
+      label: "My Shop",
+    })
+    .run();
 }

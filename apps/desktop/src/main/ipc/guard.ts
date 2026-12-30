@@ -7,6 +7,8 @@ import { PermissionRepository } from "../repositories/PermissionRepository";
 import { SessionRepository } from "../repositories/SessionRepository";
 import { SessionManager } from "../session/SessionManager";
 import type { Handlers } from "./handlers";
+import { FamilyRepository } from "../repositories/FamilyRepository";
+import { editsPrice, adjustmentValue } from "./guardValues";
 import { toFailure } from "./command";
 
 export const SESSION_POLICY = {
@@ -107,11 +109,13 @@ export function checkSession(policy: string, state: { user?: { id: string }; isL
   if (state.isLocked) throw new CoreError("SESSION_LOCKED", "Unlock the counter.");
 }
 export class CommandGuard {
+  private readonly variants: FamilyRepository;
   readonly session: SessionManager;
   private readonly permissions: PermissionRepository;
   readonly users: SessionRepository;
   readonly ownerAccess: OwnerAccess;
   constructor(db: DB, ctx: ICtx) {
+    this.variants = new FamilyRepository(db, ctx);
     this.users = new SessionRepository(db, ctx);
     this.permissions = new PermissionRepository(db, ctx);
     const audit = new AuditService(db, ctx);
@@ -121,23 +125,37 @@ export class CommandGuard {
   needsSetup() {
     return !this.permissions.configured();
   }
-  authorize(name: string) {
+  authorize(name: string, input?: unknown) {
     const policy = policyFor(name);
     if (policy === "public") return;
     const state = this.session.current();
     checkSession(policy, state);
     const id = state.user?.id;
-    if (!id || !this.users.find(id)?.active)
-      throw new CoreError("USER_INACTIVE", "This user is unavailable.");
+    if (!id) throw new CoreError("NOT_SIGNED_IN", "Sign in first.");
     if (policy === "session") return;
-    this.requirePermission(id, policy);
+    if (name === "system.pickPdfPath" && this.canExportBill(id)) return;
+    if (
+      ["bills.list", "bills.get", "bills.gaps"].includes(name) &&
+      state.user?.role === "accountant"
+    )
+      return;
+    this.requirePermission(id, policy, input);
+    if (editsPrice(this.variants, name, input)) this.requirePermission(id, "price.edit");
   }
 
-  private requirePermission(id: string, policy: string) {
+  private canExportBill(id: string) {
+    const bill = this.permissions.grant(id, "bill.create");
+    return bill?.mode === "allow" && bill.thresholdPaise === null;
+  }
+  private requirePermission(id: string, policy: string, input?: unknown) {
     const grant = this.permissions.grant(id, policy);
     if (!grant) throw new CoreError("PERMISSION_DENIED", "No grant for this action.");
     const rule = { ...grant, mode: grant.mode as PermissionMode };
-    const mode = permissionMode(new Map([[policy, rule]]), policy);
+    const amount =
+      policy === "stock.adjust" && rule.mode === "allow" && rule.thresholdPaise !== null
+        ? adjustmentValue(this.variants, input)
+        : undefined;
+    const mode = permissionMode(new Map([[policy, rule]]), policy, amount);
     if (mode === "request") throw new CoreError("APPROVAL_REQUIRED", "Approval required.");
     if (mode !== "allow") throw new CoreError("PERMISSION_DENIED", "Action not allowed.");
   }
@@ -149,7 +167,7 @@ export function guardHandlers(guard: CommandGuard, handlers: Handlers): Handlers
       name,
       async (input: unknown) => {
         try {
-          guard.authorize(name);
+          guard.authorize(name, input);
           return await handler(input);
         } catch (error) {
           return toFailure(error);

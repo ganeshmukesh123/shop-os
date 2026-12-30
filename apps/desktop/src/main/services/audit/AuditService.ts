@@ -46,6 +46,7 @@ export class AuditService implements IAuditPort {
   }
   async verify(stopped: () => boolean = () => false) {
     const store = new AuditRepository(this.db, this.ctx);
+    let first: { deviceId: string; seq: number } | null = null;
     for (const head of store.heads()) {
       const failure = await this.scan(head.deviceId, head.end ?? 0, stopped);
       if (stopped()) return null;
@@ -58,10 +59,10 @@ export class AuditService implements IAuditPort {
             this.now(),
           ),
         );
-        return { deviceId: head.deviceId, seq: failure };
+        first ??= { deviceId: head.deviceId, seq: failure };
       }
     }
-    return null;
+    return first;
   }
 
   private async scan(deviceId: string, end: number, stopped: () => boolean) {

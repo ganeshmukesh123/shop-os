@@ -73,6 +73,7 @@ export const ownerRecovery = sqliteTable(
     usedAt: integer("used_at"),
   },
   (columns) => [
+    check("recovery_hash", sql`length(trim(code_hash))>0`),
     uniqueIndex("unused_recovery")
       .on(columns.userId)
       .where(sql`used_at is null`),

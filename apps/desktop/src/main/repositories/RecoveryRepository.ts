@@ -4,13 +4,17 @@ import { newId } from "../db/ids";
 import { appUser, appRole, ownerRecovery } from "../db/schema";
 import type { ICtx } from "../db/seed";
 
+// The first-owner contract requires zero users across the entire database.
+export function hasAnyUser(db: Handle) {
+  return !!db.select({ id: appUser.id }).from(appUser).limit(1).get();
+}
 export class RecoveryRepository {
   constructor(
     private readonly db: Handle,
     private readonly ctx: ICtx,
   ) {}
   configured() {
-    return !!this.db.select({ id: appUser.id }).from(appUser).limit(1).get();
+    return hasAnyUser(this.db);
   }
   current() {
     return this.db
