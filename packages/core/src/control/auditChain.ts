@@ -31,7 +31,35 @@ export function canonicalJson(value: JsonValue): string {
 }
 
 export function hashAuditRow(prevHash: string, row: AuditPayload, sha256: Sha256): string {
-  return sha256(prevHash + canonicalJson(row));
+  // Preserve the original offline byte format even when sync adds receipt metadata.
+  const {
+    deviceId,
+    seq,
+    action,
+    entityId,
+    entityType,
+    userId,
+    deviceTime,
+    beforeJson,
+    afterJson,
+    reason,
+  } = row;
+  return sha256(
+    prevHash +
+      canonicalJson({
+        deviceId,
+        seq,
+        action,
+        entityId,
+        entityType,
+        userId,
+        deviceTime,
+        serverTime: null,
+        beforeJson,
+        afterJson,
+        reason,
+      }),
+  );
 }
 
 // Stream in ascending sequence per device. A trusted external head is needed to detect truncation.

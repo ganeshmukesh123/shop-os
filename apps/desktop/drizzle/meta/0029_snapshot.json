@@ -1248,6 +1248,22 @@
         "shop_profile_theme": {
           "name": "shop_profile_theme",
           "value": "\"shop_profile\".\"theme\" is null or \"shop_profile\".\"theme\" in ('system','light','dark')"
+        },
+        "profile_idle_lock_minutes": {
+          "name": "profile_idle_lock_minutes",
+          "value": "typeof(idle_lock_minutes)='integer' AND idle_lock_minutes BETWEEN 1 AND 60"
+        },
+        "profile_cash_variance_alert_paise": {
+          "name": "profile_cash_variance_alert_paise",
+          "value": "typeof(cash_variance_alert_paise)='integer' AND cash_variance_alert_paise>=0"
+        },
+        "profile_denominations_paise": {
+          "name": "profile_denominations_paise",
+          "value": "json_type(denominations_paise)='array'"
+        },
+        "profile_manager_delegated_kinds": {
+          "name": "profile_manager_delegated_kinds",
+          "value": "json_type(manager_delegated_kinds)='array'"
         }
       }
     },
@@ -5034,7 +5050,12 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
-      "checkConstraints": {}
+      "checkConstraints": {
+        "recovery_hash": {
+          "name": "recovery_hash",
+          "value": "length(trim(code_hash))>0"
+        }
+      }
     },
     "role_permission": {
       "name": "role_permission",

@@ -16,3 +16,9 @@ it.each([1.1, NaN, Infinity, Number.MAX_SAFE_INTEGER])(
     );
   },
 );
+
+it("rejects negative counted cash", () => {
+  expect(() => cashVariance(10, -1)).toThrowError(
+    expect.objectContaining({ code: "INVALID_AMOUNT" }),
+  );
+});
