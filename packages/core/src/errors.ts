@@ -1,6 +1,7 @@
 export type ErrorCode =
   | "INVALID_PIN"
   | "WRONG_PIN"
+  | "AUTH_BUSY"
   | "USER_LOCKED"
   | "USER_INACTIVE"
   | "SESSION_LOCKED"
