@@ -10,6 +10,8 @@ Sources read: the spec, PRD section 10 Control (FR-CTL-001 to 008), the permissi
 
 ### D1. PIN hashing with Node's built-in scrypt, plus lockout
 
+Local Electron session test, 2026-12-29: one SQLite-backed sign-in took 528 ms with the specified scrypt parameters. The 300 ms goal remains open. Repeat on the packaged counter before release.
+
 - **Decision**: PINs (4 to 6 digits) are hashed with `crypto.scrypt` (N = 2^17, r = 8, p = 1, 16-byte random salt, 32-byte key), stored as `scrypt$N$r$p$salt$hash`. After 5 wrong PINs for a user, that user is locked for 30 seconds, doubling each time to at most 15 minutes; the owner can unlock.
 - **Rationale**: NFR-008 ("PINs are never stored readably"). The architecture names Argon2id; OWASP's Password Storage Cheat Sheet ranks Argon2id first and scrypt as the choice "where Argon2id is not available". Argon2id in Node needs a native package (`argon2`) or a WebAssembly one, and this project already fights one native module (better-sqlite3's Electron build, CLAUDE.md). scrypt is built into Node, so no package and no native build.
 - **Honest limit**: a 6-digit PIN has only 1,000,000 values, so any hash can be brute-forced by someone who has the database file. The real protection is the lockout (online guessing) and, for the file, database encryption (001 D4, deferred) and the OS account. Recorded so nobody relies on the hash alone.
