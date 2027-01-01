@@ -22,7 +22,7 @@ description: "Task list for feature 005: roles, approvals, audit log, cash day-c
 
 - [ ] T001 Ask the owner OD-1 (recovery code) and OD-2 (delegated kinds) and record them in `specs/005-roles-approvals-audit/research.md`
 - [ ] T002 Check OI-1: print `process.versions.node` and whether `crypto.argon2` exists in the packaged app; record the result in `specs/005-roles-approvals-audit/research.md` under D1
-- [ ] T003 [P] Create `core/src/control/` with an `index.ts` barrel exported from `core/src/index.ts`
+- [x] T003 [P] Create `core/src/control/` with an `index.ts` barrel exported from `core/src/index.ts`
 
 ---
 
@@ -30,13 +30,13 @@ description: "Task list for feature 005: roles, approvals, audit log, cash day-c
 
 ### Core rules, tests first
 
-- [ ] T004 [P] Write tests in `core/tests/control/permissions.test.ts`: every cell of the seeded table in `data-model.md` gives the listed mode; "up to threshold" allows at or below `threshold_paise` and requests above; unknown key denies; delegation leaves the manager’s own action mode unchanged
-- [ ] T005 [P] Write tests in `core/tests/control/approvalStateMachine.test.ts`: requested to approved, rejected or expired; approved to consumed or expired; every other transition refused; expiry at requested + 120,000 ms; self-approval refused; approver needs decision authority for the kind
-- [ ] T006 [P] Write tests in `core/tests/control/auditChain.test.ts`: canonical JSON with sorted keys; `row_hash` = SHA-256(prev_hash + canonical row); first `prev_hash` is 64 zeros; chains are per device (two devices' rows with the same `seq` are both valid); changing any field of any row is found at that device and `seq`; a missing interior row is found; a valid prefix alone passes (no trusted head)
-- [ ] T007 [P] Write tests in `core/tests/control/expectedCash.test.ts` and `denominations.test.ts`: ₹2,000 + ₹19,200 + ₹1,500 - ₹250 - ₹1,000 - ₹3,000 = ₹18,450; variance -₹250; denomination counts in paise sum exactly; a count total that differs gives `COUNT_MISMATCH`
-- [ ] T008 [P] Write tests in `core/tests/control/discountLimit.test.ts` and `pinRules.test.ts`: user limit overrides role limit in percent and rupees per bill; PIN 4 to 6 digits only; lockout 30 s after 5 failures, doubling, at most 15 minutes
-- [ ] T009 [P] Write tests in `core/tests/control/dayCloseSummary.test.ts`: sales by mode, pending UPI, credit given, collections, returns, cancels, approvals, cash difference from a fixed day of documents; each figure lists its document ids; missing features show "not in use"
-- [ ] T010 Implement `core/src/control/*.ts` to pass T004 to T009
+- [x] T004 [P] Write tests in `core/tests/control/permissions.test.ts`: every cell of the seeded table in `data-model.md` gives the listed mode; "up to threshold" allows at or below `threshold_paise` and requests above; unknown key denies; delegation leaves the manager’s own action mode unchanged
+- [x] T005 [P] Write tests in `core/tests/control/approvalStateMachine.test.ts`: requested to approved, rejected or expired; approved to consumed or expired; every other transition refused; expiry at requested + 120,000 ms; self-approval refused; approver needs decision authority for the kind
+- [x] T006 [P] Write tests in `core/tests/control/auditChain.test.ts`: canonical JSON with sorted keys; `row_hash` = SHA-256(prev_hash + canonical row); first `prev_hash` is 64 zeros; chains are per device (two devices' rows with the same `seq` are both valid); changing any field of any row is found at that device and `seq`; a missing interior row is found; a valid prefix alone passes (no trusted head)
+- [x] T007 [P] Write tests in `core/tests/control/expectedCash.test.ts` and `denominations.test.ts`: ₹2,000 + ₹19,200 + ₹1,500 - ₹250 - ₹1,000 - ₹3,000 = ₹18,450; variance -₹250; denomination counts in paise sum exactly; a count total that differs gives `COUNT_MISMATCH`
+- [x] T008 [P] Write tests in `core/tests/control/discountLimit.test.ts` and `pinRules.test.ts`: user limit overrides role limit in percent and rupees per bill; PIN 4 to 6 digits only; lockout 30 s after 5 failures, doubling, at most 15 minutes
+- [x] T009 [P] Write tests in `core/tests/control/dayCloseSummary.test.ts`: sales by mode, pending UPI, credit given, collections, returns, cancels, approvals, cash difference from a fixed day of documents; each figure lists its document ids; missing features show "not in use"
+- [x] T010 Implement `core/src/control/*.ts` to pass T004 to T009
 
 ### Schema
 

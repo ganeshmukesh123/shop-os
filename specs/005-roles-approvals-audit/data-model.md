@@ -79,7 +79,7 @@ One row for this computer: `kind` (`desktop`), `counter_code`, `label`, `revoked
 | action                  | for example `item.update`, `bill.cancel`, `approval.decide`, `user.sign_in`, `pin.failed`, `settings.update`, `data.export`                  |
 | entity_type, entity_id  | nullable for sign-in                                                                                                                         |
 | user_id, device_id      | user nullable only for failed PINs of unknown users                                                                                          |
-| device_time             | epoch ms (local clock); `server_time` nullable, filled by 010                                                                                |
+| device_time             | epoch ms (local clock); `server_time` nullable, reserved as null on device. Feature 010 stores receipts separately                                                                                |
 | before_json, after_json | changed fields only, nullable                                                                                                                |
 | reason                  | nullable text up to 200                                                                                                                      |
 | prev_hash, row_hash     | 64 hex characters each; first row's `prev_hash` is 64 zeros                                                                                  |
@@ -112,14 +112,13 @@ Nullable `user_id` added to `bill`, `bill_line` not needed (the bill has it), `s
 
 ## Derived values (in `@shopos/core`)
 
-- `checkPermission(permissions, key, { amountPaise? })` returning `allow`, `request`, `deny`.
-- `effectiveDiscountLimit(role, user)`.
-- `canApprove(approverRole, delegatedKinds, kind, requesterId, approverId)`.
-- `nextApprovalStatus(current, event, nowMs)`.
-- `hashAuditRow(prevHash, row)`, `verifyAuditChain(rows)`.
-- `expectedCash(entries)`, `countTotal(denominations)`, `cashVariance(expected, counted)`.
-- `buildDayCloseSummary(input)`.
-- `isPinFormatValid(pin)` (4 to 6 digits), `lockoutUntil(failedCount, nowMs)`.
+- `seedPermissions(role, adjustmentThresholdPaise)` and `permissionMode(policy, key, amountPaise?)` return the seed map and the actor's mode respectively. The desktop supplies the persisted policy after setup.
+- `discountLimit(role, user)` resolves each nullable cap separately.
+- `canTransition(request, to, now, actor)` checks status, expiry, identity and delegation. The consuming transaction must also check the signed-in requester, subject, fingerprint and amount.
+- `hashAuditRow(prevHash, payload, sha256)` and `verifyAuditChain(rows, sha256)` take a synchronous UTF-8 to lowercase hex SHA-256 function from the caller. Hash the previous link followed by canonical JSON of the camelCase payload, using only declared payload fields with serverTime fixed to null, excluding both hash fields. Keep beforeJson and afterJson as stored strings. Stream rows in ascending sequence per device. Verification returns the first device and expected sequence in error, or null.
+- `expectedCash(entries)`, `countTotal(denominations, declaredPaise?)` and `cashVariance(expectedPaise, countedPaise)` use integer paise.
+- `buildDayCloseSummary(input)` receives amounts grouped by the caller for one business day. Each figure carries its document IDs. Null means the feature is not in use. An empty list means zero transactions.
+- `validPin(pin)` checks 4 to 6 digits. Add `lockoutMs(failedAttempts)` to the time of the failed attempt to obtain the lock deadline.
 
 Example: expected ₹18,450.00, counted ₹18,200.00: variance -₹250.00; above the ₹200.00 alert, so an exception is raised for the owner.
 
