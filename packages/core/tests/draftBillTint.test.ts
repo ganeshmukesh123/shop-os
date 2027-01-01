@@ -44,4 +44,33 @@ describe("evaluateDraft with a tinted can (spec 002 T064)", () => {
       sourceBillLineId: "line-earlier",
     });
   });
+
+  it("sends machineTint with the line and refuses a ₹0 machine amount (spec 020)", () => {
+    const machineLine: IDraftLine = {
+      key: "line-2",
+      itemId: "apex-4l",
+      name: "Apex Ultima Base 1 4 L",
+      unit: "pcs",
+      allowsDecimal: false,
+      qty: "2",
+      rate: "1450",
+      disc: "",
+      discMode: "rupees",
+      machineTint: { shadeId: "shade-7241" },
+      tintLabel: "Asian Paints 7241 — Magnolia Mist · Non-returnable",
+    };
+
+    const okEval = evaluateDraft({ lines: [machineLine], billDisc: "", billDiscMode: "rupees" });
+    expect(okEval.valid).toBe(true);
+    expect(okEval.input?.[0]?.machineTint).toEqual({ shadeId: "shade-7241" });
+    expect(okEval.grandTotalPaise).toBe(290_000);
+
+    const zeroEval = evaluateDraft({
+      lines: [{ ...machineLine, rate: "0" }],
+      billDisc: "",
+      billDiscMode: "rupees",
+    });
+    expect(zeroEval.valid).toBe(false);
+    expect(zeroEval.lines[0]?.errorField).toBe("rate");
+  });
 });

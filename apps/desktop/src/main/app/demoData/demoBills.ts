@@ -9,6 +9,8 @@ export interface IDemoBillLine {
   enteredUom?: string;
   /** A tinted can, mixed by this shade's current formula */
   shadeName?: string;
+  /** A machine-tinted can or tint-only service line, by normalised library shade code (spec 020) */
+  machineShadeCode?: string;
 }
 
 export interface IDemoBill {
@@ -108,6 +110,26 @@ export const DEMO_BILLS: readonly IDemoBill[] = [
     lines: [
       { itemName: "Apex Pastel 1 L", quantityMilli: 2_000, ratePaise: 43_000, shadeName: "Peach" },
       { itemName: "PVC Pipe 1/2 inch 3 m", quantityMilli: 4_000, ratePaise: 18_000 },
+    ],
+  },
+  {
+    hoursAgo: 1,
+    customerName: "Patel",
+    paymentMode: "upi",
+    billDiscountPaise: 0,
+    lines: [
+      {
+        itemName: "Apex Pastel 4 L",
+        quantityMilli: 1_000,
+        ratePaise: 175_000,
+        machineShadeCode: "7241",
+      },
+      {
+        itemName: "Tinting",
+        quantityMilli: 1_000,
+        ratePaise: 18_000,
+        machineShadeCode: "8812",
+      },
     ],
   },
 ];

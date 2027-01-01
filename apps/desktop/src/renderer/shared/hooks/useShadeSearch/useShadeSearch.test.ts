@@ -76,4 +76,22 @@ describe("useShadeSearch (spec 002 T064, T066)", () => {
 
     expect(fake.calls).toHaveLength(0);
   });
+
+  it("ignores remembered shades from another brand when a brand filter is active", async () => {
+    const asianShade = { id: "ap-1", shadeName: "Magnolia", brandId: "brand-ap" } as ITintShade;
+    const bergerShade = { id: "bg-1", shadeName: "Coral", brandId: "brand-bg" } as ITintShade;
+    installFakeShopos({
+      "tint.shades.search": () => ({ shades: [asianShade] }),
+    });
+    const { result } = renderHook(() => useShadeSearch());
+
+    act(() => result.current.setBrandId("brand-ap"));
+    await waitFor(() => expect(result.current.shades).toEqual([asianShade]));
+
+    act(() => result.current.remember(bergerShade));
+    expect(result.current.shades).toEqual([asianShade]);
+
+    act(() => result.current.remember({ ...asianShade, shadeName: "Magnolia Updated" }));
+    expect(result.current.shades.map((shade) => shade.shadeName)).toEqual(["Magnolia Updated"]);
+  });
 });

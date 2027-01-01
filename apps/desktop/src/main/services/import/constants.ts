@@ -8,3 +8,6 @@ export const MAX_IMPORT_FILE_BYTES = 10 * 1024 * 1024;
 /** PREVIEW_EXPIRED when the shop's items changed between a preview and its commit. */
 export const PREVIEW_CHANGED_MESSAGE =
   "The shop's items changed since this preview. Open the file again";
+
+/** PREVIEW_EXPIRED when the source file changed or disappeared between preview and commit (FR-014). */
+export const SOURCE_CHANGED_MESSAGE = "The file changed since this preview. Open the file again";
