@@ -2,7 +2,7 @@ import {
   getBrowserStorage,
   readStoredPreference,
 } from "../../shared/theme/themePreference/themePreference";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import type { ISessionDisplay } from "@shopos/core";
 import { call, messageOf } from "../../shared/api/api";
 import { uiText } from "../../shared/text/strings";
@@ -73,10 +73,12 @@ export function useAccess() {
   const { state, clear, setError, refresh } = counter;
   const [recover, setRecover] = useState(false);
   const [code, setCode] = useState("");
+  const inFlight = useRef(false);
   const [busy, setBusy] = useState(false);
   const mode = modeFor(state, recover);
   async function submit(form: FormData) {
-    if (busy) return;
+    if (inFlight.current) return;
+    inFlight.current = true;
     setBusy(true);
     setError("");
     try {
@@ -87,6 +89,7 @@ export function useAccess() {
     } catch (reason) {
       setError(messageOf(reason));
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   }

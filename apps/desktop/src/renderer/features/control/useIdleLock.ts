@@ -5,14 +5,15 @@ export function useIdleLock(active: boolean, end: (command: "session.lock") => P
   useEffect(() => {
     if (!active) return;
     let disposed = false;
-    let last = 0;
+    let last = -Infinity;
     let timer: ReturnType<typeof setTimeout>;
     const lock = () => {
       if (!disposed) void end("session.lock");
     };
     const touch = () => {
-      if (Date.now() - last < 10000) return;
-      last = Date.now();
+      const now = Date.now();
+      if (now >= last && now - last < 10000) return;
+      last = now;
       void call("session.touch", {})
         .then(({ lockAtMs }) => {
           if (disposed) return;
