@@ -2,7 +2,7 @@ import {
   getBrowserStorage,
   readStoredPreference,
 } from "../../shared/theme/themePreference/themePreference";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import type { ISessionDisplay } from "@shopos/core";
 import { ApiError, call, messageOf } from "../../shared/api/api";
 import { uiText } from "../../shared/text/strings";
@@ -77,6 +77,11 @@ function useCounterState() {
   };
 }
 function describeError(reason: unknown) {
+  if (reason instanceof ApiError && reason.code === "USER_LOCKED") {
+    const until = (reason.details as { until?: number } | undefined)?.until;
+    if (typeof until === "number" && Number.isFinite(until))
+      return uiText.access.retryIn(Math.max(1, Math.ceil((until - Date.now()) / 1000)));
+  }
   if (!(reason instanceof ApiError) || reason.code !== "WRONG_PIN") return messageOf(reason);
   const attempts = (reason.details as { attemptsLeft?: number } | undefined)?.attemptsLeft;
   if (!attempts) return reason.message;
@@ -88,10 +93,12 @@ export function useAccess() {
   const { state, clear, setError, refresh } = counter;
   const [recover, setRecover] = useState(false);
   const [code, setCode] = useState("");
+  const inFlight = useRef(false);
   const [busy, setBusy] = useState(false);
   const mode = modeFor(state, recover);
   async function submit(form: FormData) {
-    if (busy) return;
+    if (inFlight.current) return;
+    inFlight.current = true;
     setBusy(true);
     setError("");
     try {
@@ -102,6 +109,7 @@ export function useAccess() {
     } catch (reason) {
       setError(describeError(reason));
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   }

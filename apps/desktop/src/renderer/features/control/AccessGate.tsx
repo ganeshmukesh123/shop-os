@@ -78,9 +78,11 @@ function ScreenShield({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
     const dialog = ref.current!;
-    dialog.showModal?.();
+    if (dialog.showModal) dialog.showModal();
+    else dialog.open = true;
     const blockShortcut = (event: KeyboardEvent) => {
-      if (event.ctrlKey || event.metaKey) event.stopPropagation();
+      if (event.key === "Escape") event.preventDefault();
+      if (event.key === "Escape" || event.ctrlKey || event.metaKey) event.stopPropagation();
     };
     window.addEventListener("keydown", blockShortcut, true);
     return () => {
@@ -91,6 +93,9 @@ function ScreenShield({ children }: { children: ReactNode }) {
   return (
     <dialog
       ref={ref}
+      onPointerDown={(event) => event.stopPropagation()}
+      onClick={(event) => event.stopPropagation()}
+      onFocus={(event) => event.stopPropagation()}
       className="access-shield"
       aria-label={uiText.appName}
       onCancel={(event) => event.preventDefault()}

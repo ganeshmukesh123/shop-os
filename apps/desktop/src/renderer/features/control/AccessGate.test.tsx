@@ -1,3 +1,4 @@
+import { Dialog } from "@radix-ui/themes";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { installFakeShopos } from "../../../../tests/helpers/fakeShopos";
 import { AccessGate, CounterControls } from "./AccessGate";
@@ -40,6 +41,8 @@ it("keeps the counter hidden until the owner saves the recovery code and signs i
   fill(ids.confirm, "1235");
   fireEvent.click(screen.getByTestId(ids.submit));
   await screen.findByTestId(ids.error);
+  expect((screen.getByTestId(ids.pin) as HTMLInputElement).value).toBe("");
+  fill(ids.pin, "1234");
   fill(ids.confirm, "1234");
   fireEvent.click(screen.getByTestId(ids.submit));
   expect((await screen.findByTestId(ids.code)).textContent).toBe("ABCD-EFGH-JKLM");
@@ -173,4 +176,66 @@ it("warns about the last attempt without dismissing the lock screen on Escape", 
   fill(ids.pin, "1234");
   fireEvent.click(screen.getByTestId(ids.submit));
   expect((await screen.findByTestId(ids.error)).textContent).toContain("1 attempt left");
+});
+
+it("keeps the underlying dialog open during shield interactions", async () => {
+  const change = vi.fn();
+  installFakeShopos({
+    "session.current": () => ({ user, accounts: [user], needsSetup: false, isLocked: true }),
+  });
+  render(
+    <AccessGate>
+      <Dialog.Root open onOpenChange={change}>
+        <Dialog.Content aria-describedby={undefined}>
+          <Dialog.Title>Unfinished bill</Dialog.Title>
+        </Dialog.Content>
+      </Dialog.Root>
+    </AccessGate>,
+  );
+  const pin = await screen.findByTestId(ids.pin);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  fireEvent.pointerDown(pin);
+  fireEvent.focusIn(pin);
+  fireEvent.click(pin);
+  fill(ids.pin, "1234");
+  fireEvent.keyDown(pin, { key: "Escape" });
+  expect(change).not.toHaveBeenCalled();
+});
+
+it("protects the PIN during verification and restores keyboard focus after lockout", async () => {
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const signIn = vi.fn(async () => {
+    await pending;
+    throw Object.assign(new Error("Locked"), {
+      code: "USER_LOCKED",
+      details: { until: Date.now() + 30000 },
+    });
+  });
+  installFakeShopos({
+    "session.current": () => ({ accounts: [user], needsSetup: false, isLocked: false }),
+    "session.signIn": signIn,
+  });
+  render(<AccessGate>Counter</AccessGate>);
+  const pin = (await screen.findByTestId(ids.pin)) as HTMLInputElement;
+  await vi.waitFor(() => expect(document.activeElement).toBe(pin));
+  const tile = screen.getByTestId(ids.tile);
+  tile.focus();
+  fireEvent.click(tile);
+  expect(document.activeElement).toBe(pin);
+  const digit = screen.getAllByTestId(ids.digit)[0]!;
+  digit.focus();
+  fireEvent.click(digit);
+  expect(document.activeElement).toBe(pin);
+  fill(ids.pin, "1234");
+  fireEvent.click(screen.getByTestId(ids.submit));
+  expect(pin.readOnly).toBe(true);
+  fill(ids.pin, "9");
+  expect(pin.value).toBe("");
+  release();
+  expect((await screen.findByTestId(ids.error)).textContent).toContain("30 seconds");
+  expect(document.activeElement).toBe(pin);
+  expect(signIn).toHaveBeenCalledOnce();
 });

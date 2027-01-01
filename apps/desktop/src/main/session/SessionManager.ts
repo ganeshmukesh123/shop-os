@@ -1,3 +1,4 @@
+import type { Handle } from "../db/connection";
 import type { IAuditPort } from "../services/audit/AuditService";
 import { CoreError, lockoutMs, type RoleCode } from "@shopos/core";
 import type { SessionRepository } from "../repositories/SessionRepository";
@@ -62,12 +63,20 @@ export class SessionManager {
       this.store.log((tx) => this.audit?.record(tx, { action: "session.lock", userId }));
   }
   signOut() {
+    try {
+      if (this.user) this.store.log((tx) => this.recordSignOut(tx));
+    } finally {
+      this.clearAfterSignOut();
+    }
+  }
+  recordSignOut(tx: Handle) {
+    if (this.user) this.audit?.record(tx, { action: "user.sign_out", userId: this.user.id });
+  }
+  clearAfterSignOut() {
     this.revision++;
-    const userId = this.user?.id;
     this.user = undefined;
     this.locked = false;
     this.lastActivity = 0;
-    if (userId) this.store.log((tx) => this.audit?.record(tx, { action: "user.sign_out", userId }));
   }
   switchUser(userId: string, pin: string) {
     return this.signIn(userId, pin);
@@ -95,9 +104,17 @@ export class SessionManager {
       const now = this.now();
       if (!matches) this.fail(userId, user.failed + 1, now);
       if (revision !== this.revision) throw new CoreError("NOT_SIGNED_IN", "Sign in again.");
-      const action = this.user ? "user.switch" : "user.sign_in";
+      const previous = this.user?.id;
+      const event =
+        previous && previous !== userId
+          ? {
+              action: "user.switch",
+              beforeJson: JSON.stringify({ userId: previous }),
+              afterJson: JSON.stringify({ userId }),
+            }
+          : { action: "user.sign_in" };
       this.store.record(userId, { failed: 0, until: null, now }, (tx) =>
-        this.audit?.record(tx, { action, userId }),
+        this.audit?.record(tx, { ...event, userId }),
       );
       this.user = { id: user.id, name: user.name, role: user.role as RoleCode };
       this.locked = false;
