@@ -23,11 +23,16 @@ export interface IDraftLine {
   /** Spec 002 T064: a tinted can (its shade's formula, or a repeat of a billed line) and the
    * words shown under it ("Sky Blue: Blue 12.5 ml, Black 0.75 ml") */
   tint?: TintRef;
+  /** Spec 020: a machine-tinted can or tint-only line (mutually exclusive with `tint`) */
+  machineTint?: MachineTintRef;
   tintLabel?: string;
 }
 
 /** Which mix a tinted can is sold with (contracts bills.save line tint). */
 export type TintRef = { formulaId: string } | { sourceBillLineId: string };
+
+/** Which shade a machine-tinted can or tint-only line is billed with (spec 020). */
+export type MachineTintRef = { shadeId: string };
 
 export interface IDraftBill {
   lines: IDraftLine[];
@@ -53,6 +58,7 @@ export type DraftInputLine = ILineInput & {
   enteredUom?: string;
   qtyEnteredMilli?: number;
   tint?: TintRef;
+  machineTint?: MachineTintRef;
 };
 
 export interface IDraftEvaluation {
@@ -140,6 +146,8 @@ export function evaluateDraft(draftBill: IDraftBill): IDraftEvaluation {
       return fail("This unit accepts whole numbers only", "qty");
     const rate = parseRupees(draftLine.rate);
     if (rate === null) return fail("Enter the rate in rupees", "rate");
+    if (draftLine.machineTint && rate <= 0)
+      return fail("Machine amount must be more than ₹0", "rate");
     try {
       // Inside the try: an amount too large to hold exactly must become a line error, never a throw.
       const gross = mulQtyRate(quantityMilli, rate);
@@ -157,6 +165,7 @@ export function evaluateDraft(draftBill: IDraftBill): IDraftEvaluation {
         lineDiscountPaise: disc.paise,
         ...enteredFields(draftLine, enteredMilli),
         ...(draftLine.tint ? { tint: draftLine.tint } : {}),
+        ...(draftLine.machineTint ? { machineTint: draftLine.machineTint } : {}),
       });
       return { amountPaise: amount, error: null, baseQtyMilli: quantityMilli };
     } catch (caughtError) {

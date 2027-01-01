@@ -9,6 +9,7 @@ import { IMPORT_SOURCE_TEST_IDS } from "../../src/renderer/features/import/Impor
 import { ITEM_CHOOSER_TEST_IDS } from "../../src/renderer/features/labels/LabelPrint/components/ItemChooser/constants";
 import { LABEL_ACTIONS_TEST_IDS } from "../../src/renderer/features/labels/LabelPrint/components/LabelActions/constants";
 import { PREVIEW_RESULT_TEST_IDS } from "../../src/renderer/features/import/ImportPreview/components/PreviewResult/constants";
+import { PREVIEW_TABLE_TEST_IDS } from "../../src/renderer/features/import/ImportPreview/components/PreviewTable/constants";
 import { TOAST_TEST_IDS } from "../../src/renderer/shared/components/Toast/constants";
 
 /**
@@ -133,7 +134,7 @@ test("import 3,000 items, print their labels, and import a shade file", async ()
       .filter({ hasText: /^Items/ })
       .click();
 
-    // Step 2: 3,000 rows, 20 with errors, 5 like items the shop has; 2,980 saved
+    // Step 2: 3,000 rows, 20 with errors, 5 like items the shop has (start unticked per spec 020 US6); 2,975 saved
     await answerDialogs(app, itemFile(dataDir));
     await chooseItemsTool(page, "Import");
     const started = Date.now();
@@ -150,13 +151,16 @@ test("import 3,000 items, print their labels, and import a shade file", async ()
     expect(previewMs).toBeLessThan(SC_005_LIMIT_MS);
     await expect(page.getByRole("rowheader", { name: /^\d+$/ })).toHaveCount(20);
     await expect(page.getByText(/looks like Tap/)).toHaveCount(5);
+    await expect(page.getByTestId(PREVIEW_TABLE_TEST_IDS.pageSummaryText)).toContainText(
+      "1–50 of 2980",
+    );
     await expect(page.getByTestId(IMPORT_ACTIONS_TEST_IDS.confirmImportButton)).toBeDisabled();
     await page.getByTestId(PREVIEW_RESULT_TEST_IDS.leaveOutErrorsCheckbox).click();
     await page.getByTestId(IMPORT_ACTIONS_TEST_IDS.confirmImportButton).click();
     await expect(
       page
         .getByTestId(TOAST_TEST_IDS.text)
-        .filter({ hasText: "26 families and 2980 items added" })
+        .filter({ hasText: "25 families and 2975 items added" })
         .first(),
     ).toBeVisible({
       timeout: 60_000,

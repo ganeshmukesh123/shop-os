@@ -84,7 +84,7 @@ Staff find the original bill by number, phone or by scanning the printed QR, cho
 3. **Given** no original bill, **Then** the return needs owner approval.
 4. **Given** an item sold at contractor price returned by a retail customer, **Then** the refund is at the original price (EC-11).
 5. **Given** a partial return of a kit, **Then** the refund is prorated by component value (EC-12).
-6. **Given** a tinted line marked non-returnable, **Then** no return posts without owner approval; with approval, the return credits a reduced value and routes the tinted pack to the shop's `tinted_returns` location (FR-TNT-007).
+6. **Given** a tinted can line marked non-returnable (formula-mixed from 002 or machine-tinted from 020), **Then** no return posts without owner approval; with approval, the return credits a reduced value and routes the tinted pack to the shop's `tinted_returns` location (FR-TNT-007). A `Tint only` service line (spec 020 D10, billed on the stockless `tinting` charge item) has no physical can to return.
 
 ---
 

@@ -18,6 +18,7 @@ export function StatusMessage({ role, id, label, children, action, testId }: ISt
         <Text weight="bold">{label}</Text> {children}
         {action && (
           <Button
+            data-testid={action.testId}
             size="1"
             variant="soft"
             color={STATUS_COLOR_BY_ROLE[role]}

@@ -1,4 +1,4 @@
-import type { IDraftEvaluation, IDraftLine, IItem, TintRef } from "@shopos/core";
+import type { IDraftEvaluation, IDraftLine, IItem, MachineTintRef, TintRef } from "@shopos/core";
 import type { IBillForm } from "../../../billForm";
 
 export interface IBillFormState {
@@ -15,13 +15,14 @@ export interface IBillFormState {
   removeLine: (lineKey: string) => void;
   /** Adds a line for the item, or one more of it when it is already on the bill. */
   addItem: (item: IItem) => void;
-  /** Spec 002 T064: a tinted can, as a line of its own */
+  /** Spec 002 T064 & Spec 020: a formula-tinted or machine-tinted line of its own */
   addTintedItem: (item: IItem, tinted: ITintedPick) => void;
 }
 
-/** What the tinting desk hands the bill: the mix, the can's price and the words for the line. */
+/** What the tinting desk hands the bill: the formula or machine shade, price, and display label. */
 export interface ITintedPick {
-  tint: TintRef;
+  tint?: TintRef;
+  machineTint?: MachineTintRef;
   ratePaise: number;
   label: string;
 }
