@@ -78,7 +78,8 @@ function ScreenShield({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
     const dialog = ref.current!;
-    dialog.showModal?.();
+    if (dialog.showModal) dialog.showModal();
+    else dialog.open = true;
     const blockShortcut = (event: KeyboardEvent) => {
       if (event.key === "Escape") event.preventDefault();
       if (event.key === "Escape" || event.ctrlKey || event.metaKey) event.stopPropagation();

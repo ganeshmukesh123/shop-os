@@ -74,9 +74,10 @@ export function AccessForm({ access }: { access: Access }) {
         event.preventDefault();
         const form = event.currentTarget;
         const data = new FormData(form);
-        form.querySelectorAll<HTMLInputElement>('input[type="password"]').forEach((field) => {
-          field.value = "";
-        });
+        if (creating)
+          form.querySelectorAll<HTMLInputElement>('input[type="password"]').forEach((field) => {
+            field.value = "";
+          });
         void access.submit(data);
       }}
     >

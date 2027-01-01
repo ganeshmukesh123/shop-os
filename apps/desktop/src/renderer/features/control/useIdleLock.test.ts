@@ -38,3 +38,13 @@ it("ignores a touch response after leaving the counter", async () => {
   await vi.advanceTimersByTimeAsync(60000);
   expect(lock).not.toHaveBeenCalled();
 });
+
+it("contacts main after a backward clock jump", async () => {
+  vi.useFakeTimers();
+  const touch = vi.fn(() => ({ lockAtMs: Date.now() + 60000 }));
+  installFakeShopos({ "session.touch": touch });
+  renderHook(() => useIdleLock(true, async () => {}));
+  vi.setSystemTime(Date.now() - 60000);
+  fireEvent.keyDown(window, { key: "A" });
+  expect(touch).toHaveBeenCalledTimes(2);
+});

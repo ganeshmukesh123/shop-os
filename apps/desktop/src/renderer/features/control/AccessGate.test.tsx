@@ -201,3 +201,41 @@ it("keeps the underlying dialog open during shield interactions", async () => {
   fireEvent.keyDown(pin, { key: "Escape" });
   expect(change).not.toHaveBeenCalled();
 });
+
+it("protects the PIN during verification and restores keyboard focus after lockout", async () => {
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const signIn = vi.fn(async () => {
+    await pending;
+    throw Object.assign(new Error("Locked"), {
+      code: "USER_LOCKED",
+      details: { until: Date.now() + 30000 },
+    });
+  });
+  installFakeShopos({
+    "session.current": () => ({ accounts: [user], needsSetup: false, isLocked: false }),
+    "session.signIn": signIn,
+  });
+  render(<AccessGate>Counter</AccessGate>);
+  const pin = (await screen.findByTestId(ids.pin)) as HTMLInputElement;
+  await vi.waitFor(() => expect(document.activeElement).toBe(pin));
+  const tile = screen.getByTestId(ids.tile);
+  tile.focus();
+  fireEvent.click(tile);
+  expect(document.activeElement).toBe(pin);
+  const digit = screen.getAllByTestId(ids.digit)[0]!;
+  digit.focus();
+  fireEvent.click(digit);
+  expect(document.activeElement).toBe(pin);
+  fill(ids.pin, "1234");
+  fireEvent.click(screen.getByTestId(ids.submit));
+  expect(pin.readOnly).toBe(true);
+  fill(ids.pin, "9");
+  expect(pin.value).toBe("");
+  release();
+  expect((await screen.findByTestId(ids.error)).textContent).toContain("30 seconds");
+  expect(document.activeElement).toBe(pin);
+  expect(signIn).toHaveBeenCalledOnce();
+});

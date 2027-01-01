@@ -77,6 +77,11 @@ function useCounterState() {
   };
 }
 function describeError(reason: unknown) {
+  if (reason instanceof ApiError && reason.code === "USER_LOCKED") {
+    const until = (reason.details as { until?: number } | undefined)?.until;
+    if (typeof until === "number" && Number.isFinite(until))
+      return uiText.access.retryIn(Math.max(1, Math.ceil((until - Date.now()) / 1000)));
+  }
   if (!(reason instanceof ApiError) || reason.code !== "WRONG_PIN") return messageOf(reason);
   const attempts = (reason.details as { attemptsLeft?: number } | undefined)?.attemptsLeft;
   if (!attempts) return reason.message;
