@@ -25,7 +25,9 @@ export function userHandlers(users: UserService): Pick<Handlers, keyof IUserComm
     })),
     "users.save": cmd<"users.save">(save, async (input: IUserCommands["users.save"][0]) => ({
       user: profile(
-        "id" in input ? users.edit(input.id, input.name, input.role) : await users.create(input),
+        input.id !== undefined
+          ? users.edit(input.id, input.name, input.role)
+          : await users.create(input),
       ),
     })),
     "users.setActive": cmd<"users.setActive">(
