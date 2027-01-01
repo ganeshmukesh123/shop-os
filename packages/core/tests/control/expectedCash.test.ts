@@ -22,3 +22,6 @@ it("rejects negative counted cash", () => {
     expect.objectContaining({ code: "INVALID_AMOUNT" }),
   );
 });
+it("accepts zero counted cash as a full shortfall", () => {
+  expect(cashVariance(10, 0)).toBe(-10);
+});
