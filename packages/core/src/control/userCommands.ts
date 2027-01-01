@@ -7,7 +7,7 @@ type Saved = { user: IUserProfile };
 type Details = { name: string; role: RoleCode };
 export interface IUserCommands {
   "users.list": [Record<string, never>, { users: IUserProfile[] }];
-  "users.save": [Details & ({ id: string } | { pin: string }), Saved];
+  "users.save": [Details & ({ id: string; pin?: never } | { pin: string; id?: never }), Saved];
   "users.setActive": [{ id: string; active: boolean }, Saved];
   "users.resetPin": [{ id: string; pin: string }, Saved];
 }

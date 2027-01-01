@@ -16,10 +16,6 @@ import { toFailure } from "./command";
 
 export const SESSION_POLICY = {
   "session.setupOwner": "public",
-  "users.list": "users.manage",
-  "users.save": "users.manage",
-  "users.setActive": "users.manage",
-  "users.resetPin": "users.manage",
   "session.signIn": "public",
   "session.switchUser": "public",
   "session.recoverOwner": "public",
@@ -31,6 +27,11 @@ export const SESSION_POLICY = {
 
 export const COMMAND_POLICY = {
   ...SESSION_POLICY,
+  "users.list": "users.manage",
+  "users.save": "users.manage",
+  "users.setActive": "users.manage",
+  "users.resetPin": "users.manage",
+
   "bills.draft.save": "bill.create",
   "bills.draft.load": "bill.create",
   "bills.save": "bill.create",
