@@ -123,8 +123,10 @@ export class CommandGuard {
   readonly users: SessionRepository;
   readonly userAdmin: UserService;
   readonly ownerAccess: OwnerAccess;
+  private readonly disposable: boolean;
   constructor(db: DB, ctx: ICtx, testPins = false) {
-    const encode = testPins ? encodeTestPin : hashPin;
+    this.disposable = import.meta.env.DEV && testPins;
+    const encode = import.meta.env.DEV && testPins ? encodeTestPin : hashPin;
     this.variants = new FamilyRepository(db, ctx);
     this.users = new SessionRepository(db, ctx);
     this.permissions = new PermissionRepository(db, ctx);
@@ -132,17 +134,28 @@ export class CommandGuard {
     this.session = new SessionManager(
       this.users,
       Date.now,
-      testPins ? verifyTestPin : undefined,
+      import.meta.env.DEV && testPins ? verifyTestPin : undefined,
       audit,
     );
     this.userAdmin = new UserService(db, ctx, this.session, { audit, encodePin: encode });
     this.ownerAccess = new OwnerAccess(db, ctx, this.session, { audit, encodePin: encode });
+  }
+  private checkBackupAccess(name: string) {
+    if (
+      this.disposable &&
+      ["backup.run", "backup.planRestore", "backup.restore", "system.pickBackupFile"].includes(name)
+    )
+      throw new CoreError(
+        "PERMISSION_DENIED",
+        "Backup and restore are disabled for disposable shops.",
+      );
   }
   needsSetup() {
     return !this.permissions.configured();
   }
   authorize(name: string, input?: unknown) {
     const policy = policyFor(name);
+    this.checkBackupAccess(name);
     if (policy === "public") return;
     const state = this.session.current();
     checkSession(policy, state);

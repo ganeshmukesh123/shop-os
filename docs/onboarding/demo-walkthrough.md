@@ -181,8 +181,8 @@ errors** and **Confirm import**: 2 items are added.
 ## Disposable PIN tests on macOS
 
 Run `SHOPOS_TEST_PINS=1 pnpm dev` to open an isolated shop in
-`~/Library/Application Support/@shopos/desktop/shopos-test-pins.sqlite`.
-Use invented PINs only. Anyone with a copy of this file or its backups can read
+`~/Library/Application Support/@shopos/desktop/test-pins/shopos-test-pins.sqlite`.
+Backup and restore are disabled in this mode. Use invented PINs only. Anyone with a copy of this file can read
 every test PIN. After first setup, run the following query in this file.
 
 ```sql

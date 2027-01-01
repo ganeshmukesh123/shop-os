@@ -13,6 +13,15 @@ it("keeps disposable PINs readable only in test mode and verifies exact digits",
       code: "WRONG_PIN",
     });
     await guard.session.signIn(user.id, "0123");
+    for (const command of [
+      "backup.run",
+      "backup.planRestore",
+      "backup.restore",
+      "system.pickBackupFile",
+    ])
+      expect(() => guard.authorize(command)).toThrowError(
+        expect.objectContaining({ code: "PERMISSION_DENIED" }),
+      );
     await expect(guard.userAdmin.resetPin(user.id, "bad")).rejects.toMatchObject({
       code: "INVALID_PIN",
     });

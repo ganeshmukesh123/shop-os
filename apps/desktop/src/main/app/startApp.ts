@@ -36,7 +36,14 @@ import { rebuildItemSalesStats } from "../repositories/SalesStatRepository";
 import { SearchService } from "../services/search";
 import { PrintService } from "../services/PrintService";
 import { SettingsService } from "../services/SettingsService";
-import { BACKUP_EVERY_MILLISECONDS, listTrustedPageUrls, type IAppConfig } from "./appConfig";
+import { validPin } from "@shopos/core";
+import {
+  TEST_PINS_FOLDER,
+  TEST_PINS_DATABASE_FILE_NAME,
+  BACKUP_EVERY_MILLISECONDS,
+  listTrustedPageUrls,
+  type IAppConfig,
+} from "./appConfig";
 import { createAppState, type IAppState } from "./appState";
 import { seedDemoShop } from "./demoData";
 import { registerQuitHooks, startBackupTimer } from "./backupLifecycle";
@@ -97,12 +104,36 @@ function buildServices(state: IAppState, testPins: boolean): IServices {
   };
 }
 
+function checkDisposablePath(config: IAppConfig, dataFolder: string) {
+  if (
+    config.testPins &&
+    (!import.meta.env.DEV ||
+      !config.isDev ||
+      config.seedsDemoData ||
+      path.basename(dataFolder) !== TEST_PINS_FOLDER ||
+      path.basename(config.databasePath) !== TEST_PINS_DATABASE_FILE_NAME)
+  )
+    throw new Error("Disposable shop requires its own development database.");
+}
+function checkDisposableAccounts(sqlite: ReturnType<typeof openCheckedSqlite>) {
+  try {
+    if (!sqlite.prepare("select 1 from sqlite_master where name='app_user'").get()) return;
+    const pins = sqlite.prepare("select pin_hash from app_user").pluck().all();
+    if (!pins.every((pin) => typeof pin === "string" && validPin(pin)))
+      throw new Error("Cannot open a regular shop in disposable mode.");
+  } catch (error) {
+    sqlite.close();
+    throw error;
+  }
+}
 /** Integrity check, then a backup if a migration is pending on real data, then migrate and seed (task T091). */
 async function openShopDatabase(state: IAppState, config: IAppConfig, now: Date): Promise<void> {
   const dataFolder = path.dirname(config.databasePath);
+  checkDisposablePath(config, dataFolder);
   fs.mkdirSync(dataFolder, { recursive: true });
   const sqlite = openCheckedSqlite(config.databasePath);
-  const needsBackup = needsPreMigrationBackup(sqlite, config.migrationsFolder);
+  if (import.meta.env.DEV && config.testPins) checkDisposableAccounts(sqlite);
+  const needsBackup = !config.testPins && needsPreMigrationBackup(sqlite, config.migrationsFolder);
   if (needsBackup) {
     await backupBeforeMigrating(sqlite, path.join(dataFolder, PRE_MIGRATION_FOLDER_NAME), now);
   }
@@ -122,7 +153,7 @@ async function handleStartFailure(
   const message = caughtError instanceof Error ? caughtError.message : String(caughtError);
   const isDamagedDatabase =
     caughtError instanceof CoreError && caughtError.code === "DATABASE_CORRUPT";
-  if (isDamagedDatabase) {
+  if (isDamagedDatabase && !config.testPins) {
     await offerRestoreForDamagedDatabase(dependencies, config.databasePath, message);
     return;
   }
@@ -138,7 +169,7 @@ export function startApp(
 ): Promise<void> {
   const { app } = dependencies;
   const state = createAppState();
-  registerQuitHooks(app, state);
+  registerQuitHooks(app, state, config.testPins);
   return app
     .whenReady()
     .then(async () => {
@@ -160,7 +191,7 @@ export function startApp(
         listTrustedPageUrls(config),
       );
       createMainWindow(dependencies.createBrowserWindow, config);
-      startBackupTimer(state, BACKUP_EVERY_MILLISECONDS);
+      if (!config.testPins) startBackupTimer(state, BACKUP_EVERY_MILLISECONDS);
       app.on("activate", () => {
         if (dependencies.getAllWindows().length === 0) {
           createMainWindow(dependencies.createBrowserWindow, config);

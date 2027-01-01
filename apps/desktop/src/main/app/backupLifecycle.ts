@@ -29,14 +29,18 @@ export function startBackupTimer(
 }
 
 /** Back up once more on close, then quit. */
-export function registerQuitHooks(app: Pick<App, "on" | "quit">, state: IAppState): void {
+export function registerQuitHooks(
+  app: Pick<App, "on" | "quit">,
+  state: IAppState,
+  skipBackup = false,
+): void {
   app.on("before-quit", (quitEvent) => {
     if (state.isQuitting || !state.backup) return;
     state.isQuitting = true;
     quitEvent.preventDefault();
     state.stopAudit?.();
     stopBackupTimer(state);
-    void runBackupQuietly(state).finally(() => {
+    void (skipBackup ? Promise.resolve() : runBackupQuietly(state)).finally(() => {
       state.connection?.sqlite.close();
       app.quit();
     });

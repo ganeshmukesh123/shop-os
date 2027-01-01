@@ -4,6 +4,9 @@ import { CoreError, validPin } from "@shopos/core";
 const COST = 2 ** 17;
 const PREFIX = "scrypt$131072$8$1";
 const FORMAT = /^scrypt\$131072\$8\$1\$([a-f0-9]{32})\$([a-f0-9]{64})$/;
+export function isPinHash(value: unknown) {
+  return typeof value === "string" && FORMAT.test(value);
+}
 function derive(pin: string, salt: Buffer): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     scrypt(
