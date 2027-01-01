@@ -1,3 +1,4 @@
+import { CommandGuard } from "../../src/main/ipc/guard";
 import { SettingsService } from "../../src/main/services/SettingsService";
 import { createHandlers } from "../../src/main/ipc/handlers";
 import { createTestDb, type ITestDb } from "../helpers/testDb";
@@ -62,7 +63,10 @@ describe("settings theme (spec 018 T035)", () => {
 describe("settings.getTheme and settings.setTheme commands", () => {
   function buildHandlers() {
     const settings = new SettingsService(testDb.db, testDb.ctx);
-    return createHandlers({ settings } as never, {} as never);
+    return createHandlers(
+      { settings, guard: new CommandGuard(testDb.db, testDb.ctx) } as never,
+      {} as never,
+    );
   }
 
   it("round-trips a choice through the command envelope", async () => {

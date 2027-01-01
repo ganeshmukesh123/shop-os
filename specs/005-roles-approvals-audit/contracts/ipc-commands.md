@@ -78,3 +78,7 @@ There is no command that updates or deletes an audit entry.
 | `reports.list` / `reports.setStatus` |                                                      | `{ reports[] }` / `{ report }`                   |                |
 | `reports.export`                     | `{ filePath }`                                       | `{ filePath }` (zip of reports and attachments)  | `WRITE_FAILED` |
 | `reports.armMicrophone`              | `{}`                                                 | `{ armedUntilMs }` (2 minutes; see research D10) |                |
+
+### M1 rollout
+
+The explicit policy map in `desktop/src/main/ipc/guard.ts` covers all registered commands. During migration, existing commands retain single-counter behavior only while the shop has zero user records. Remove this temporary path when mandatory owner setup ships (T024). Deactivation does not restore it. Requests that require approval stay blocked until transactional approval consumption is wired. Session policies are tested independently ahead of registration in T022.
