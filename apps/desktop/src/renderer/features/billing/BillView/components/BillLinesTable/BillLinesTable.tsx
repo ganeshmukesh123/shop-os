@@ -23,7 +23,10 @@ export function BillLinesTable({ lines }: IBillLinesTableProps) {
           <Table.Row data-testid={TEST_IDS.lineRow} key={billLine.id}>
             <Table.RowHeaderCell data-testid={TEST_IDS.nameCell}>
               {billLine.itemNameSnapshot}
-              {billLine.tint && <TintedNote colorants={billLine.tint.colorants} />}
+              {billLine.tintShade && <TintedNote shade={billLine.tintShade} />}
+              {!billLine.tintShade && billLine.tint && (
+                <TintedNote colorants={billLine.tint.colorants} />
+              )}
             </Table.RowHeaderCell>
             <Table.Cell data-testid={TEST_IDS.quantityCell} justify="end">
               {formatQuantity(billLine.quantityMilli)} {billLine.unitSnapshot}

@@ -23,6 +23,7 @@ import { MIX_PANEL_TEST_IDS } from "../../src/renderer/features/billing/TintPick
 import { REPEAT_SHADES_TEST_IDS } from "../../src/renderer/features/billing/RepeatShades/constants";
 import { SHADE_FINDER_TEST_IDS } from "../../src/renderer/features/billing/TintPicker/components/ShadeFinder/constants";
 import { SHADE_FORM_ACTIONS_TEST_IDS } from "../../src/renderer/features/billing/TintPicker/components/ShadeFormActions/constants";
+import { TINT_DESK_TEST_IDS } from "../../src/renderer/features/billing/TintDesk/constants";
 import { TINTED_NOTE_TEST_IDS } from "../../src/renderer/features/billing/BillView/components/BillLinesTable/components/TintedNote/constants";
 
 /**
@@ -97,6 +98,7 @@ async function startTintedBill(page: Page, can: string) {
     .getByTestId(BILL_SEARCH_BOX_TEST_IDS.matchOption)
     .filter({ hasText: /Royale/ })
     .click();
+  await page.getByTestId(TINT_DESK_TEST_IDS.mixByFormulaButton).click();
   await page
     .getByTestId(CHOICE_LIST_TEST_IDS.choiceOption)
     .and(page.getByRole("radio", { name: can }))
