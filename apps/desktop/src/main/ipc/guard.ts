@@ -130,13 +130,13 @@ export class CommandGuard {
     if (policy === "public") return;
     const state = this.session.current();
     checkSession(policy, state);
-    if (!state.user) throw new CoreError("NOT_SIGNED_IN", "Sign in first.");
-    const id = state.user.id;
+    const id = state.user?.id;
+    if (!id) throw new CoreError("NOT_SIGNED_IN", "Sign in first.");
     if (policy === "session") return;
     if (name === "system.pickPdfPath" && this.canExportBill(id)) return;
     if (
       ["bills.list", "bills.get", "bills.gaps"].includes(name) &&
-      state.user.role === "accountant"
+      state.user?.role === "accountant"
     )
       return;
     this.requirePermission(id, policy, input);
