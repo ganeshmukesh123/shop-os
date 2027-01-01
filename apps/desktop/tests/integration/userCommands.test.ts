@@ -34,3 +34,29 @@ it("provisions a replacement owner on a populated shop and keeps the original ac
   ).toEqual(history);
   testDb.sqlite.close();
 }, 20000);
+
+it("rejects invalid PINs, mixed payloads and unauthorized administration", async () => {
+  const {
+    handlers,
+    testDb: { sqlite },
+  } = buildHandlersFixture();
+  const created = await handlers["session.setupOwner"]({ name: "Owner", pin: "1234" });
+  if (!created.ok) throw new Error(created.message);
+  const id = created.data.user.id;
+  await handlers["session.signIn"]({ userId: id, pin: "1234" });
+  const staff = { name: "Staff", role: "counter", pin: "12" } as const;
+  expect(await handlers["users.save"](staff)).toMatchObject({ code: "INVALID_PIN" });
+  expect(await handlers["users.resetPin"]({ id, pin: "12" })).toMatchObject({
+    code: "INVALID_PIN",
+  });
+  expect(await handlers["users.save"]({ ...staff, id, pin: "4321" })).toMatchObject({
+    code: "INVALID_FIELD",
+  });
+  const saved = await handlers["users.save"]({ ...staff, pin: "4321" });
+  if (!saved.ok) throw new Error(saved.message);
+  await handlers["session.switchUser"]({ userId: saved.data.user.id, pin: "4321" });
+  expect(await handlers["users.list"]({})).toMatchObject({ code: "PERMISSION_DENIED" });
+  await handlers["session.lock"]({});
+  expect(await handlers["users.list"]({})).toMatchObject({ code: "SESSION_LOCKED" });
+  sqlite.close();
+}, 30000);
