@@ -197,6 +197,13 @@
       "when": 1798566005578,
       "tag": "0027_control_foundation",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "6",
+      "when": 1798581781765,
+      "tag": "0028_audit_alerts",
+      "breakpoints": true
     }
   ]
 }

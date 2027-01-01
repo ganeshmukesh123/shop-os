@@ -54,8 +54,8 @@ description: "Task list for feature 005: roles, approvals, audit log, cash day-c
 
 ### Audit writer
 
-- [ ] T019 Write tests in `desktop/src/main/services/audit/AuditService.test.ts`: `record` inside the caller's transaction (rolled back with it); `seq` increases by 1 per device under concurrent writes from one process; `verify` finds a tampered row; a device time more than 10 minutes earlier than the last entry raises a clock `exception_event`; with a fake clock and one continuously running app, assert a startup scan and a scan on each of two successive nights; a broken link raises an owner exception
-- [ ] T020 Implement `desktop/src/main/repositories/AuditRepository.ts`, `desktop/src/main/services/audit/AuditService.ts` and the `AuditPort` adapter to pass T019; run `verify` in the background at start in `desktop/src/main/app/startApp.ts` and nightly while the app stays open; schedule the next local night after each run
+- [x] T019 Write tests in `desktop/src/main/services/audit/AuditService.test.ts`: `record` inside the caller's transaction (rolled back with it); `seq` increases by 1 per device under concurrent writes from one process; `verify` finds a tampered row; a device time more than 10 minutes earlier than the last entry raises a clock `exception_event`; with a fake clock and one continuously running app, assert a startup scan and a scan on each of two successive nights; a broken link raises an owner exception
+- [x] T020 Implement `desktop/src/main/repositories/AuditRepository.ts`, `desktop/src/main/services/audit/AuditService.ts` and the `AuditPort` adapter to pass T019; run `verify` in the background at start in `desktop/src/main/app/startApp.ts` and nightly while the app stays open; schedule the next local night after each run
 
 **Checkpoint (M1 exit)**: core green; guard on every command; audit writer in place.
 

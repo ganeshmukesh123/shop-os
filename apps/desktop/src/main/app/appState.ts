@@ -8,6 +8,7 @@ export interface IAppState {
   context: ICtx | null;
   backup: BackupService | null;
   backupTimer: NodeJS.Timeout | null;
+  stopAudit?: () => void;
   isQuitting: boolean;
 }
 

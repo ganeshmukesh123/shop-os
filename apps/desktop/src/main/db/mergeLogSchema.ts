@@ -91,7 +91,10 @@ export const exceptionEvent = sqliteTable(
       foreignColumns: [exceptionKind.businessId, exceptionKind.code],
     }),
     index("exception_event_status_idx").on(tableColumns.status),
-    check("exception_event_subject_type", sql`${tableColumns.subjectType} in ('item_variant')`),
+    check(
+      "exception_event_subject_type",
+      sql`${tableColumns.subjectType} in ('item_variant','device')`,
+    ),
     check("exception_event_subject_ids_array", jsonArray(tableColumns.subjectIds)),
     check(
       "exception_event_detail_len",

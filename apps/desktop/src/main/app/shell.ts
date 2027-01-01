@@ -31,6 +31,7 @@ function restoreAndRelaunch(
   const { app, dialog, state, databasePath, migrationsFolder } = dependencies;
   try {
     state.isQuitting = true;
+    state.stopAudit?.();
     stopBackupTimer(state);
     state.connection?.sqlite.close();
     if (numbering) {

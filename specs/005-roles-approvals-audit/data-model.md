@@ -132,3 +132,7 @@ Example: expected ₹18,450.00, counted ₹18,200.00: variance -₹250.00; above
 - `approval_request(status, expires_at)`, `approval_request(subject_type, subject_id)`.
 - `audit_log(device_id, seq)` unique, `audit_log(entity_type, entity_id)`, `audit_log(action, device_time)`.
 - `cash_entry(session_id)`, cash session identity and active-session indexes as defined above.
+
+### Migration 0028
+
+Device alerts share the exception table with inventory reports. The migration preserves old rows and reinstalls the open-to-resolved trigger. An audit scan or a backwards clock creates the corresponding lookup code and open device alert in one transaction. Inventory queries only return item subjects. The scan checks 256 rows per page up to the captured device sequence and yields between pages.

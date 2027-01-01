@@ -34,6 +34,7 @@ export function registerQuitHooks(app: Pick<App, "on" | "quit">, state: IAppStat
     if (state.isQuitting || !state.backup) return;
     state.isQuitting = true;
     quitEvent.preventDefault();
+    state.stopAudit?.();
     stopBackupTimer(state);
     void runBackupQuietly(state).finally(() => {
       state.connection?.sqlite.close();

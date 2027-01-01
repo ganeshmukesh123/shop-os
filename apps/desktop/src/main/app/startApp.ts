@@ -1,3 +1,5 @@
+import { AuditService } from "../services/audit/AuditService";
+import { scheduleAudit } from "../services/audit/scheduleAudit";
 import { CommandGuard } from "../ipc/guard";
 import fs from "node:fs";
 import path from "node:path";
@@ -142,6 +144,8 @@ export function startApp(
     .then(async () => {
       await openShopDatabase(state, config, now());
       const services = buildServices(state);
+      const audit = new AuditService(state.connection!.db, state.context!);
+      state.stopAudit = scheduleAudit((stopped) => audit.verify(stopped));
       const defaultSession = dependencies.getDefaultSession();
       installSecurityHeaders(defaultSession, config.isDev);
       installPermissionPolicy(defaultSession);

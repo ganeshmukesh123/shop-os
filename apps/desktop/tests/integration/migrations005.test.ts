@@ -110,6 +110,20 @@ select 'request',business_id,shop_id,0,0,id,'cancel','bill','bill1','hash','coun
   sqlite.close();
 });
 
+it("retains existing item reports and the resolution trigger through migration 0028", () => {
+  const path = createDatabaseFileAtMigration0004WithOneBill();
+  const before = openDatabase(path, { migrationsFolder: migrationsFolderUpTo(28) }).sqlite;
+  before.exec(`insert into exception_event(id,business_id,shop_id,created_at,updated_at,kind,subject_type,subject_ids)
+ select 'issue',business_id,shop_id,1,1,'duplicate_suspect','item_variant','["item"]' from shop_profile`);
+  const snapshot = before.prepare("select * from exception_event where id='issue'").get();
+  before.close();
+  const { sqlite } = openDatabase(path, { migrationsFolder: MIGRATIONS });
+  expect(sqlite.prepare("select * from exception_event where id='issue'").get()).toEqual(snapshot);
+  expect(() => sqlite.exec("update exception_event set detail='changed' where id='issue'")).toThrow(
+    /open to resolved/,
+  );
+  sqlite.close();
+});
 it("allows cancellation only without close data", () => {
   const sqlite = setup();
   sqlite.exec("update cash_session set status='counting'");
