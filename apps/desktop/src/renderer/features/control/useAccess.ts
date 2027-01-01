@@ -77,24 +77,29 @@ function useCounterState() {
   };
 }
 function describeError(reason: unknown) {
-  if (reason instanceof ApiError && reason.code === "USER_LOCKED") {
+  if (!(reason instanceof ApiError)) return messageOf(reason);
+  if (reason.code === "USER_LOCKED") {
     const until = (reason.details as { until?: number } | undefined)?.until;
     if (typeof until === "number" && Number.isFinite(until))
       return uiText.access.retryIn(Math.max(1, Math.ceil((until - Date.now()) / 1000)));
   }
-  if (!(reason instanceof ApiError) || reason.code !== "WRONG_PIN") return messageOf(reason);
+  if (reason.code !== "WRONG_PIN") return messageOf(reason);
   const attempts = (reason.details as { attemptsLeft?: number } | undefined)?.attemptsLeft;
   if (!attempts) return reason.message;
   const hint = attempts === 1 ? uiText.access.lastAttempt : `${attempts} ${uiText.access.attempts}`;
   return `${reason.message} ${hint}.`;
+}
+function useSubmission() {
+  const inFlight = useRef(false);
+  const [busy, setBusy] = useState(false);
+  return { inFlight, busy, setBusy };
 }
 export function useAccess() {
   const counter = useCounterState();
   const { state, clear, setError, refresh } = counter;
   const [recover, setRecover] = useState(false);
   const [code, setCode] = useState("");
-  const inFlight = useRef(false);
-  const [busy, setBusy] = useState(false);
+  const { inFlight, busy, setBusy } = useSubmission();
   const mode = modeFor(state, recover);
   async function submit(form: FormData) {
     if (inFlight.current) return;
