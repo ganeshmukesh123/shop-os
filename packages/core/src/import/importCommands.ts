@@ -48,8 +48,10 @@ export interface IItemImportPreview {
   missingUnits: string[];
   /** Rows of items the shop already has (same family and attribute values): not saved again */
   alreadyInShop: number[];
-  /** Spec 020: total previewable non-error rows and first page for the selectable table */
+  /** Spec 020: total previewable non-error rows, exact selection counts and first page */
   rowsTotal?: number;
+  selectableCount?: number;
+  defaultSelectedCount?: number;
   firstRows?: IImportPreviewRow[];
 }
 
@@ -63,8 +65,10 @@ export interface IShadeImportPreview {
   /** Cans of shades the shop has whose mix changed: saved as the next version */
   newVersions: number;
   newShades: number;
-  /** Spec 020: total previewable non-error rows and first page for the selectable table */
+  /** Spec 020: total previewable non-error rows, exact selection counts and first page */
   rowsTotal?: number;
+  selectableCount?: number;
+  defaultSelectedCount?: number;
   firstRows?: IImportPreviewRow[];
 }
 

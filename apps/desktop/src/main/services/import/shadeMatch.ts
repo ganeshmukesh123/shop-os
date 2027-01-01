@@ -8,6 +8,10 @@ import type { IBaseCan, ImportRepository } from "../../repositories/ImportReposi
 
 /** One formula of a shade: its base can and colorants in the shop, ready to save. */
 export interface IReadyFormula {
+  rowNumber: number;
+  productName: string;
+  baseType: string;
+  packSize: string;
   baseVariantId: string;
   lines: { colorantVariantId: string; qtyMilli: number }[];
 }
@@ -43,10 +47,18 @@ function matchFormula(
     colorantVariantId: context.catalogue.colorantIdByName.get(line.colorantName)!,
     qtyMilli: line.qtyMilli,
   }));
-  return {
-    formula: can && errors.length === 0 ? { baseVariantId: can.variantId, lines } : null,
-    errors,
-  };
+  const readyFormula: IReadyFormula | null =
+    can && errors.length === 0
+      ? {
+          rowNumber: formula.rowNumber,
+          productName: shade.brandName ?? "",
+          baseType: formula.baseType,
+          packSize: formula.packSize,
+          baseVariantId: can.variantId,
+          lines,
+        }
+      : null;
+  return { formula: readyFormula, errors };
 }
 
 /**
