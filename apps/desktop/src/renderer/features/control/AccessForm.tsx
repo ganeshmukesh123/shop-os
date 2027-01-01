@@ -57,7 +57,7 @@ function Identity({ access }: { access: Access }) {
           name="recovery"
           placeholder={labels.codeHint}
           required
-          maxLength={14}
+          maxLength={32}
           autoComplete="off"
         />
       </Text>
@@ -72,7 +72,13 @@ export function AccessForm({ access }: { access: Access }) {
       autoComplete="off"
       onSubmit={(event) => {
         event.preventDefault();
-        void access.submit(new FormData(event.currentTarget));
+        const form = event.currentTarget;
+        const data = new FormData(form);
+        if (creating)
+          form.querySelectorAll<HTMLInputElement>('input[type="password"]').forEach((field) => {
+            field.value = "";
+          });
+        void access.submit(data);
       }}
     >
       <Flex direction="column" gap="4">

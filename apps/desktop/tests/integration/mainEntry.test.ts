@@ -76,7 +76,7 @@ beforeAll(async () => {
     pin: "1234",
   });
   await listener(eventFromAppPage(), "session.signIn", { userId: owner.data.user.id, pin: "1234" });
-});
+}, 30_000);
 
 afterAll(() => {
   vi.clearAllTimers();

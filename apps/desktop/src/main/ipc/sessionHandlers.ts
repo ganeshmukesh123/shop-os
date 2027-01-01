@@ -7,8 +7,9 @@ import { cmd } from "./command";
 const empty = z.object({}).strict();
 const pin = z.string().regex(/^[0-9]{4,6}$/, "Enter 4 to 6 digits.");
 const account = z.object({ userId: z.string().min(1).max(80), pin }).strict();
-const setup = z.object({ name: z.string().trim().min(1).max(60), pin }).strict();
-const recovery = z.object({ recoveryCode: z.string().min(1).max(32), newPin: pin }).strict();
+const newPin = z.string().max(64);
+const setup = z.object({ name: z.string().trim().min(1).max(60), pin: newPin }).strict();
+const recovery = z.object({ recoveryCode: z.string().min(1).max(32), newPin }).strict();
 
 export function sessionHandlers(guard: CommandGuard): Pick<Handlers, keyof ISessionCommands> {
   const { session, users, ownerAccess } = guard;

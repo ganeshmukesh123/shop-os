@@ -33,9 +33,16 @@
   min-height: 2.75rem;
 }
 @media print {
+  .access-shield,
+  .access-layer,
+  .access-card,
+  .access-card * {
+    color-scheme: light;
+    color: CanvasText;
+    background: Canvas;
+  }
   .access-layer {
     position: static;
-    background: var(--color-background);
   }
   .access-layer button {
     display: none;
