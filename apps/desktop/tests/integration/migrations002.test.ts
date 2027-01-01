@@ -62,13 +62,15 @@ describe("spec 002 migrations on a 001 database (T021)", () => {
     const { snapshot, after002 } = upgradeAcross002(options);
 
     expect(snapshot.bills).toHaveLength(1);
-    expect(allRows(after002, "bill")).toEqual(snapshot.bills);
+    expect(allRows(after002, "bill")).toEqual(
+      snapshot.bills.map((row) => ({ ...row, user_id: null })),
+    );
     expect(allRows(after002, "bill_line")).toEqual(
       snapshot.lines.map((lineRow) => ({ ...lineRow, ...BILL_LINE_002_COLUMNS })),
     );
     expect(allRows(after002, "bill_tender")).toEqual(snapshot.tenders);
     expect(allRows(after002, "stock_movement")).toEqual(
-      snapshot.movements.map((movementRow) => ({ ...movementRow, batch_id: null })),
+      snapshot.movements.map((movementRow) => ({ ...movementRow, batch_id: null, user_id: null })),
     );
     expect(after002.pragma("foreign_key_check")).toEqual([]);
     expect(after002.pragma("integrity_check")).toEqual([{ integrity_check: "ok" }]);

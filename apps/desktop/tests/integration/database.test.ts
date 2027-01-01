@@ -1,3 +1,6 @@
+import * as control from "../../src/main/db/controlSchema";
+import * as audit from "../../src/main/db/auditSchema";
+import * as cash from "../../src/main/db/cashSchema";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -163,6 +166,7 @@ describe("schema contract", () => {
     ]);
     // Type, document type and batch are foreign keys since spec 002 T019 (research D17)
     expect(referencedTables(stockMovement)).toEqual([
+      "app_user",
       "item_batch",
       "item_variant",
       "location",
@@ -175,8 +179,25 @@ describe("schema contract", () => {
     expect(referencedTables(billTender)).toEqual(["bill", "tender_mode", "tender_status"]);
   });
 
+  it("matches control foreign keys to the migrated database", () => {
+    const { sqlite } = createTestDb();
+    for (const table of Object.values({ ...control, ...audit, ...cash })) {
+      const config = getTableConfig(table);
+      const targets = config.foreignKeys.map(
+        (key) => getTableConfig(key.reference().foreignTable).name,
+      );
+      const stored = sqlite
+        .prepare('select "table" from pragma_foreign_key_list(?) order by "table"')
+        .pluck()
+        .all(config.name);
+      expect(targets.sort(), config.name).toEqual(stored);
+    }
+    sqlite.close();
+  });
+
   it("names every table and column in snake_case", () => {
     const tables = [
+      ...Object.values({ ...control, ...audit, ...cash }),
       itemFamily,
       itemVariant,
       bill,

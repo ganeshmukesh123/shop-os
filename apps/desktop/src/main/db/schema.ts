@@ -1,3 +1,4 @@
+import { appUser } from "./controlSchema";
 import { sql } from "drizzle-orm";
 import {
   check,
@@ -27,6 +28,7 @@ export const bill = sqliteTable(
   "bill",
   {
     ...base,
+    userId: text("user_id").references(() => appUser.id),
     // The id of the device that saved the bill (the shop profile's device id on this release)
     deviceId: text("device_id").notNull(),
     // counter_code: the counter or series the bill was made at, for example C1
@@ -190,8 +192,24 @@ export const shopProfile = sqliteTable(
     timeZone: text("time_zone").notNull().default("Asia/Kolkata"),
     // The screen's System, Light or Dark choice; null until first saved (spec 018 T035)
     theme: text("theme"),
+    idleLockMinutes: integer("idle_lock_minutes").notNull().default(5),
+    cashVarianceAlertPaise: integer("cash_variance_alert_paise").notNull().default(20000),
+    denominationsPaise: text("denominations_paise")
+      .notNull()
+      .default("[50000,20000,10000,5000,2000,1000,500,200,100]"),
+    managerDelegatedKinds: text("manager_delegated_kinds").notNull().default("[]"),
   },
   (tableColumns) => [
+    check(
+      "profile_idle_lock_minutes",
+      sql`typeof(idle_lock_minutes)='integer' AND idle_lock_minutes BETWEEN 1 AND 60`,
+    ),
+    check(
+      "profile_cash_variance_alert_paise",
+      sql`typeof(cash_variance_alert_paise)='integer' AND cash_variance_alert_paise>=0`,
+    ),
+    check("profile_denominations_paise", sql`json_type(denominations_paise)='array'`),
+    check("profile_manager_delegated_kinds", sql`json_type(manager_delegated_kinds)='array'`),
     check("shop_profile_name_len", sql`length(${tableColumns.name}) between 1 and 80`),
     check("shop_profile_address_len", sql`length(${tableColumns.address}) <= 200`),
     check("shop_profile_phone_len", sql`length(${tableColumns.phone}) <= 20`),
@@ -275,3 +293,7 @@ export const backupLog = sqliteTable(
   },
   (tableColumns) => [check("backup_log_status", sql`${tableColumns.status} in ('ok','failed')`)],
 );
+
+export * from "./controlSchema";
+export * from "./auditSchema";
+export * from "./cashSchema";

@@ -67,12 +67,16 @@ describe("migration 0026 upgrade and Tinting seed parity (spec 020 T018)", () =>
   ])("leaves every existing bill, line, tender and movement unchanged with %s", (_label, opts) => {
     const { snapshot, after020 } = upgradeAcross020(opts);
 
-    expect(allRows(after020, "bill")).toEqual(snapshot.bills);
+    expect(allRows(after020, "bill")).toEqual(
+      snapshot.bills.map((row) => ({ ...row, user_id: null })),
+    );
     expect(allRows(after020, "bill_line")).toEqual(
       snapshot.lines.map((lineRow) => ({ ...lineRow, ...MACHINE_TINT_NULL_COLUMNS })),
     );
     expect(allRows(after020, "bill_tender")).toEqual(snapshot.tenders);
-    expect(allRows(after020, "stock_movement")).toEqual(snapshot.movements);
+    expect(allRows(after020, "stock_movement")).toEqual(
+      snapshot.movements.map((row) => ({ ...row, user_id: null })),
+    );
     expect(after020.pragma("foreign_key_check")).toEqual([]);
     expect(after020.pragma("integrity_check")).toEqual([{ integrity_check: "ok" }]);
   });

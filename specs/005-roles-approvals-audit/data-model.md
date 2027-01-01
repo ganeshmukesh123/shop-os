@@ -2,6 +2,10 @@
 
 Builds on 001's target shape and 002's `exception_event`. Conventions unchanged. Decisions in `research.md` D1 to D12.
 
+## Migration 0027
+
+The first device seeds the same five roles and 100 permission rows for new and upgraded shops. The device keeps the profile ID from `shop_profile.device_id`. No user or PIN is created automatically. Manager stock adjustments above zero require approval until the owner sets a threshold. Delegation starts empty. The initial denomination list covers ₹1 through ₹500 in common notes and coins. Historical bills and stock movements retain a null user ID.
+
 ## Overview
 
 ```
