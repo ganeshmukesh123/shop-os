@@ -49,12 +49,7 @@ function PinPad({
 }
 
 export function SignIn({ access }: { access: ReturnType<typeof useAccess> }) {
-  const { accounts, selected, select, pin, setPin } = usePinEntry(access);
-  const pinRef = useRef<HTMLInputElement>(null);
-  const focus = () => pinRef.current?.focus();
-  useEffect(() => {
-    if (!access.busy) pinRef.current?.focus();
-  }, [access.busy, selected]);
+  const { accounts, selected, select, pin, setPin, pinRef, focus } = usePinEntry(access);
   return (
     <Flex direction="column" gap="3">
       <Flex
@@ -98,7 +93,7 @@ function PinInput({
   pin,
   onChange,
 }: {
-  pinRef: React.RefObject<HTMLInputElement | null>;
+  pinRef: React.RefObject<HTMLInputElement>;
   busy: boolean;
   pin: string;
   onChange: (value: string) => void;
@@ -128,14 +123,20 @@ function PinInput({
 }
 function usePinEntry(access: ReturnType<typeof useAccess>) {
   const accounts = access.state?.accounts ?? [];
-  const [picked, select] = useState(access.state?.user?.id ?? accounts[0]?.id);
+  const current = access.state?.user?.id;
+  const [picked, select] = useState(current);
   const selected =
     accounts.find((account) => account.id === picked)?.id ??
-    accounts.find((account) => account.id === access.state?.user?.id)?.id ??
+    accounts.find((account) => account.id === current)?.id ??
     accounts[0]?.id;
+  const pinRef = useRef<HTMLInputElement>(null);
+  const focus = () => pinRef.current?.focus();
+  useEffect(() => {
+    if (!access.busy) pinRef.current?.focus();
+  }, [access.busy, selected]);
   const [pin, setPin] = useState("");
   useEffect(() => {
     setPin("");
   }, [access.busy, selected]);
-  return { accounts, selected, select, pin, setPin };
+  return { accounts, selected, select, pin, setPin, pinRef, focus };
 }
