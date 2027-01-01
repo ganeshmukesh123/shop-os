@@ -21,7 +21,7 @@ description: "Task list for feature 005: roles, approvals, audit log, cash day-c
 ## Phase 1: Setup
 
 - [ ] T001 Ask the owner OD-1 (recovery code) and OD-2 (delegated kinds) and record them in `specs/005-roles-approvals-audit/research.md`
-- [ ] T002 Check OI-1: print `process.versions.node` and whether `crypto.argon2` exists in the packaged app; record the result in `specs/005-roles-approvals-audit/research.md` under D1
+- [x] T002 Check OI-1: print `process.versions.node` and whether `crypto.argon2` exists in the packaged app; record the result in `specs/005-roles-approvals-audit/research.md` under D1
 - [x] T003 [P] Create `core/src/control/` with an `index.ts` barrel exported from `core/src/index.ts`
 
 ---

@@ -13,9 +13,9 @@ Sources read: the spec, PRD section 10 Control (FR-CTL-001 to 008), the permissi
 Local Electron session test, 2026-12-29: one SQLite-backed sign-in took 528 ms with the specified scrypt parameters. The 300 ms goal remains open. Repeat on the packaged counter before release.
 
 - **Decision**: PINs (4 to 6 digits) are hashed with `crypto.scrypt` (N = 2^17, r = 8, p = 1, 16-byte random salt, 32-byte key), stored as `scrypt$N$r$p$salt$hash`. After 5 wrong PINs for a user, that user is locked for 30 seconds, doubling each time to at most 15 minutes; the owner can unlock.
-- **Rationale**: NFR-008 ("PINs are never stored readably"). The architecture names Argon2id; OWASP's Password Storage Cheat Sheet ranks Argon2id first and scrypt as the choice "where Argon2id is not available". Argon2id in Node needs a native package (`argon2`) or a WebAssembly one, and this project already fights one native module (better-sqlite3's Electron build, CLAUDE.md). scrypt is built into Node, so no package and no native build.
+- **Rationale**: NFR-008 ("PINs are never stored readably"). The architecture names Argon2id; OWASP's Password Storage Cheat Sheet ranks Argon2id first and scrypt as the choice "where Argon2id is not available". The packaged runtime cannot run Node’s built-in crypto.argon2 with Argon2id (OI-1 below). Native and WASM alternatives would add a dependency and packaging checks. Built-in scrypt avoids those costs.
 - **Honest limit**: a 6-digit PIN has only 1,000,000 values, so any hash can be brute-forced by someone who has the database file. The real protection is the lockout (online guessing) and, for the file, database encryption (001 D4, deferred) and the OS account. Recorded so nobody relies on the hash alone.
-- **Open item OI-1**: if the Electron version in use exposes Node's built-in `crypto.argon2` (added to Node in the 24.x line; not yet checked against Electron 43's Node), switch the algorithm then; the stored format names its algorithm, so old hashes keep working.
+- **OI-1 resolved, 2026-12-30**. The macOS arm64 packaged E2E build reports Electron 43.8.13 and Node 24.22.3. The crypto module exposes an argon2 function. A real async argon2id call with a random 16-byte nonce, 32768 KiB memory, three passes, parallelism 1 and a 32-byte output returned ERR_CRYPTO_ARGON2_NOT_SUPPORTED. The Electron test runner returned the same failure. Keep scrypt. Repeat the functional probe when changing Electron versions.
 
 ### D2. Owner PIN recovery: a printed recovery code
 
@@ -87,7 +87,7 @@ A database from 001 has no users. On the first start after this migration the ap
 
 | ID   | Item                                                                         | Resolve by                                                            | Milestone      |
 | ---- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------- | -------------- |
-| OI-1 | Node's built-in Argon2 available in Electron 43's Node                       | Check `process.versions.node` and `crypto.argon2` in the packaged app | M1             |
+| OI-1 | Packaged Argon2id | Resolved in D1. Keep scrypt. | M1 |
 | OI-2 | 018 permission-policy change for the microphone in the problem-report dialog | Agreed in 018's spec or plan                                          | M4             |
 | OI-3 | Legal minimum retention for access logs and whether purging is wanted at all | Shop's CA or lawyer                                                   | Before go-live |
 | OI-4 | Cash difference threshold and denomination list                              | Owner                                                                 | M4             |
