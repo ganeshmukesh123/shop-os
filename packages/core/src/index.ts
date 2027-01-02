@@ -58,3 +58,4 @@ export * from "./theme";
 export * from "./commands";
 export * from "./draftBill";
 export * from "./control";
+export * from "./khata";

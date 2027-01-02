@@ -2,6 +2,8 @@
 
 **Branch**: `004-parties-khata` | **Date**: 2026-11-18 | **Spec**: [spec.md](./spec.md)
 
+**Prerequisites verified (T001, 2027-01-02)**: Feature 002 (`002-items-variants-tinting`) is merged on `main`, and feature 005 (`005-roles-approvals-audit`) is implemented and verified on stacked PRs `#379`–`#392` (`feat/005-polish`), supplying `ApprovalPort`, `AuditPort`, and `CashPort`. Feature 004 branches stack on `feat/005-polish`.
+
 **Input**: Feature specification from `/specs/004-parties-khata/spec.md`, PRD section 8, the architecture reference sections 7.4 and 11.5, the constitution v2.1.0, and the designs of 001, 002, 003 and 005.
 
 ## Summary

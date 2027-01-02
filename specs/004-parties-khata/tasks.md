@@ -20,8 +20,8 @@ description: "Task list for feature 004: parties and khata"
 
 ## Phase 1: Setup
 
-- [ ] T001 Confirm 002 and 005 are merged on `main` and that 005's `ApprovalPort` is available; record the state in `specs/004-parties-khata/plan.md`
-- [ ] T002 [P] Create `core/src/khata/` with an `index.ts` barrel exported from `core/src/index.ts`
+- [x] T001 Confirm 002 and 005 are merged on `main` and that 005's `ApprovalPort` is available; record the state in `specs/004-parties-khata/plan.md`
+- [x] T002 [P] Create `core/src/khata/` with an `index.ts` barrel exported from `core/src/index.ts`
 
 ---
 
@@ -29,13 +29,13 @@ description: "Task list for feature 004: parties and khata"
 
 ### Core rules, tests first
 
-- [ ] T003 [P] Write tests in `core/tests/khata/ledgerSum.test.ts`: opening ₹12,000 + bill ₹8,000 - payment ₹15,000 = ₹5,000; a property test of 1,000 random entries where the balance always equals the sum; sign rules per entry type (`bill_credit` positive, `payment` negative, `adjustment` either)
-- [ ] T004 [P] Write tests in `core/tests/khata/allocateOldestFirst.test.ts`: bills ₹3,000, ₹5,000, ₹2,000 and ₹6,000 paid give ₹3,000 and ₹3,000; selected bill first; excess stays as advance; negative allocations undo a reversed payment; no allocation above a bill's open amount; the same function allocates a ₹5,000 `payment_out` against negative purchase-bill entries (009) using absolute amounts
-- [ ] T005 [P] Write tests in `core/tests/khata/ageing.test.ts`: buckets 0-30, 31-60, 61-90, over 90 from the bill's business date; cut points from settings; day 30 is in 0-30 and day 31 in 31-60
-- [ ] T006 [P] Write tests in `core/tests/khata/partyCredit.test.ts`: limit ₹50,000, balance ₹45,000, new ₹8,000 gives `over_limit`; new ₹2,000 gives `warn_near_limit` (94%); a bill 45 days old with credit days 30 gives `overdue` with "Overdue bill #<number>"; limit 0 or null gives `CREDIT_NOT_ALLOWED`
-- [ ] T007 [P] Write tests in `core/tests/khata/statement.test.ts`: opening balance = sum before the period and shown first; entries in date order; closing = opening + period entries
-- [ ] T008 [P] Write tests in `core/tests/khata/messageTemplate.test.ts`, `gstin.test.ts`, `phone.test.ts`: placeholders `{name}`, `{amount}` (Indian grouping), `{oldest_bill}`, `{upi_id}`, `{shop_name}` filled; unknown placeholder rejected; GSTIN 15 characters with state code, PAN shape, `Z` and a check character (warning only); phones normalised to 10 digits with `+91` and spaces removed
-- [ ] T009 Implement `core/src/khata/*.ts` to pass T003 to T008
+- [x] T003 [P] Write tests in `core/tests/khata/ledgerSum.test.ts`: opening ₹12,000 + bill ₹8,000 - payment ₹15,000 = ₹5,000; a property test of 1,000 random entries where the balance always equals the sum; sign rules per entry type (`bill_credit` positive, `payment` negative, `adjustment` either)
+- [x] T004 [P] Write tests in `core/tests/khata/allocateOldestFirst.test.ts`: bills ₹3,000, ₹5,000, ₹2,000 and ₹6,000 paid give ₹3,000 and ₹3,000; selected bill first; excess stays as advance; negative allocations undo a reversed payment; no allocation above a bill's open amount; the same function allocates a ₹5,000 `payment_out` against negative purchase-bill entries (009) using absolute amounts
+- [x] T005 [P] Write tests in `core/tests/khata/ageing.test.ts`: buckets 0-30, 31-60, 61-90, over 90 from the bill's business date; cut points from settings; day 30 is in 0-30 and day 31 in 31-60
+- [x] T006 [P] Write tests in `core/tests/khata/partyCredit.test.ts`: limit ₹50,000, balance ₹45,000, new ₹8,000 gives `over_limit`; new ₹2,000 gives `warn_near_limit` (94%); a bill 45 days old with credit days 30 gives `overdue` with "Overdue bill #<number>"; limit 0 or null gives `CREDIT_NOT_ALLOWED`
+- [x] T007 [P] Write tests in `core/tests/khata/statement.test.ts`: opening balance = sum before the period and shown first; entries in date order; closing = opening + period entries
+- [x] T008 [P] Write tests in `core/tests/khata/messageTemplate.test.ts`, `gstin.test.ts`, `phone.test.ts`: placeholders `{name}`, `{amount}` (Indian grouping), `{oldest_bill}`, `{upi_id}`, `{shop_name}` filled; unknown placeholder rejected; GSTIN 15 characters with state code, PAN shape, `Z` and a check character (warning only); phones normalised to 10 digits with `+91` and spaces removed
+- [x] T009 Implement `core/src/khata/*.ts` to pass T003 to T008
 
 ### Schema
 
