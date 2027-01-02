@@ -7,6 +7,7 @@ import type { IUserFormProps } from "./types";
 export function UserForm({ draft, isBusy, onChange, onSubmit, onCancel }: IUserFormProps) {
   const labels = uiText.controlAdmin.users;
   const roleLabels = uiText.controlAdmin.roles;
+  const placeholders = uiText.controlAdmin.placeholders;
   const isEditing = draft.id !== undefined;
 
   return (
@@ -19,6 +20,7 @@ export function UserForm({ draft, isBusy, onChange, onSubmit, onCancel }: IUserF
               {labels.name}
               <TextField.Root
                 mt="1"
+                placeholder={placeholders.name}
                 data-testid={TEST_IDS.nameInput}
                 value={draft.name}
                 maxLength={60}
@@ -53,6 +55,7 @@ export function UserForm({ draft, isBusy, onChange, onSubmit, onCancel }: IUserF
                   type="password"
                   inputMode="numeric"
                   maxLength={6}
+                  placeholder={placeholders.pin}
                   data-testid={TEST_IDS.pinInput}
                   value={draft.pin}
                   onChange={(changeEvent) =>
@@ -70,6 +73,7 @@ export function UserForm({ draft, isBusy, onChange, onSubmit, onCancel }: IUserF
               <TextField.Root
                 mt="1"
                 inputMode="decimal"
+                placeholder={placeholders.percent}
                 data-testid={TEST_IDS.discountPercentInput}
                 value={draft.discountPercent}
                 onChange={(changeEvent) => onChange({ discountPercent: changeEvent.target.value })}
@@ -82,6 +86,7 @@ export function UserForm({ draft, isBusy, onChange, onSubmit, onCancel }: IUserF
               <TextField.Root
                 mt="1"
                 inputMode="decimal"
+                placeholder={placeholders.rupees}
                 data-testid={TEST_IDS.discountRupeesInput}
                 value={draft.discountRupees}
                 onChange={(changeEvent) => onChange({ discountRupees: changeEvent.target.value })}

@@ -29,6 +29,7 @@ function ResetPinCard(props: IResetPinCardProps) {
             type="password"
             inputMode="numeric"
             maxLength={6}
+            placeholder={uiText.controlAdmin.placeholders.pin}
             data-testid={TEST_IDS.resetPinInput}
             value={props.pinValue}
             onChange={(changeEvent) =>

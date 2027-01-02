@@ -84,6 +84,7 @@ export function SettingsScreen() {
                     <TextField.Root
                       mt="1"
                       inputMode="numeric"
+                      placeholder={idleLabels.placeholder}
                       data-testid={TEST_IDS.idleLockInput}
                       value={String(idleMinutes)}
                       onChange={(changeEvent) =>

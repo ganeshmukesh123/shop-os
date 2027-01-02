@@ -100,6 +100,7 @@ export class BillRepository {
       .insert(bill)
       .values({
         ...this.base(),
+        userId: newBill.userId ?? null,
         deviceId: this.ctx.deviceId,
         counterCode: newBill.seriesCode,
         billNo: newBill.number,

@@ -149,7 +149,14 @@ function createBillHandlers(services: IServices): Pick<Handlers, BillCommandName
       payload: services.billing.loadDraft(),
     })),
     "bills.save": cmd<"bills.save">(billsSaveInput, (commandInput) =>
-      salesCountsRefreshedAfter(services.search, services.billing.saveBill(commandInput)),
+      salesCountsRefreshedAfter(
+        services.search,
+        services.billing.saveBill(
+          commandInput,
+          new Date(),
+          services.guard.session.current().user?.id ?? null,
+        ),
+      ),
     ),
     "bills.list": cmd<"bills.list">(billsListInput, (commandInput) =>
       services.billing.listBills(commandInput),

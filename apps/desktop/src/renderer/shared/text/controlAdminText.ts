@@ -9,6 +9,14 @@ export const controlAdminText = {
   idleLock: {
     label: "Auto-lock after idle (minutes)",
     help: "Locks the counter after 1 to 60 minutes without activity.",
+    placeholder: "5",
+  },
+  placeholders: {
+    name: "Staff member name",
+    pin: "4 to 6 digits",
+    percent: "e.g. 5",
+    rupees: "e.g. 200",
+    threshold: "e.g. 500",
   },
   roles: {
     owner: "Owner",
