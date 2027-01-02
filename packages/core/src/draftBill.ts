@@ -1,5 +1,8 @@
 import { CoreError } from "./errors";
 import { computeBill, computeLine, discountFromPercent, type ILineInput } from "./billing";
+import type { IPricedBatch } from "./billing/advancedBillingCommands";
+import type { PriceGuardStatus } from "./pricing/priceGuards";
+import type { PriceSource } from "./pricing/resolveUnitPrice";
 import { mulQtyRate, parseRupees } from "./money";
 import { isValidQuantity, parseQuantity } from "./quantity";
 import { convertToBaseMilli } from "./units/unitConversion";
@@ -26,6 +29,16 @@ export interface IDraftLine {
   /** Spec 020: a machine-tinted can or tint-only line (mutually exclusive with `tint`) */
   machineTint?: MachineTintRef;
   tintLabel?: string;
+  /** Spec 003: manual rate override, price source, batch, guards, approval, and quote link */
+  isManualPrice?: boolean;
+  priceSource?: PriceSource;
+  batchId?: string | null;
+  mrpCapPaise?: number | null;
+  costPaise?: number | null;
+  guard?: PriceGuardStatus;
+  batches?: IPricedBatch[];
+  approvalId?: string | null;
+  quotationLineId?: string | null;
 }
 
 /** Which mix a tinted can is sold with (contracts bills.save line tint). */
@@ -59,6 +72,10 @@ export type DraftInputLine = ILineInput & {
   qtyEnteredMilli?: number;
   tint?: TintRef;
   machineTint?: MachineTintRef;
+  batchId?: string | null;
+  isManualPrice?: boolean;
+  approvalId?: string | null;
+  quotationLineId?: string | null;
 };
 
 export interface IDraftEvaluation {
@@ -166,6 +183,10 @@ export function evaluateDraft(draftBill: IDraftBill): IDraftEvaluation {
         ...enteredFields(draftLine, enteredMilli),
         ...(draftLine.tint ? { tint: draftLine.tint } : {}),
         ...(draftLine.machineTint ? { machineTint: draftLine.machineTint } : {}),
+        ...(draftLine.batchId ? { batchId: draftLine.batchId } : {}),
+        ...(draftLine.isManualPrice ? { isManualPrice: true } : {}),
+        ...(draftLine.approvalId ? { approvalId: draftLine.approvalId } : {}),
+        ...(draftLine.quotationLineId ? { quotationLineId: draftLine.quotationLineId } : {}),
       });
       return { amountPaise: amount, error: null, baseQtyMilli: quantityMilli };
     } catch (caughtError) {

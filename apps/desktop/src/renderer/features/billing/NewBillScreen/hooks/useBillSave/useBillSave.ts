@@ -19,6 +19,7 @@ function buildSaveInput(
   return {
     clientBillId: form.clientBillId,
     ...(form.partyId ? { partyId: form.partyId } : {}),
+    ...(form.tierCode ? { tierCode: form.tierCode } : {}),
     customerName: form.customerName.trim() || undefined,
     paymentMode: form.paymentMode,
     billDiscountPaise: evaluation.billDiscountPaise,
@@ -35,12 +36,20 @@ function buildSaveInput(
         qtyEnteredMilli,
         tint,
         machineTint,
+        batchId,
+        isManualPrice,
+        approvalId,
+        quotationLineId,
       }) => ({
         ...(enteredUom
           ? { itemId, quantityMilli: qtyEnteredMilli!, ratePaise, lineDiscountPaise, enteredUom }
           : { itemId, quantityMilli, ratePaise, lineDiscountPaise }),
         ...(tint ? { tint } : {}),
         ...(machineTint ? { machineTint } : {}),
+        ...(batchId ? { batchId } : {}),
+        ...(isManualPrice ? { isManualPrice: true } : {}),
+        ...(approvalId ? { approvalId } : {}),
+        ...(quotationLineId ? { quotationLineId } : {}),
       }),
     ),
   };

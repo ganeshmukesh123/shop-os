@@ -6,6 +6,7 @@ export interface IBillForm {
   draft: IDraftBill;
   partyId?: string | null;
   partyName?: string;
+  tierCode?: string | null;
   customerName: string;
   paymentMode: PaymentMode;
 }

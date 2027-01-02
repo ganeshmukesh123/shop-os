@@ -1,4 +1,5 @@
 import { accessText } from "./accessText";
+import { advancedBillingText } from "./advancedBillingText";
 import { controlAdminText } from "./controlAdminText";
 import { khataText } from "./khataText";
 import { billGridText } from "./billGridText";
@@ -23,6 +24,7 @@ import { tintingText } from "./tintingText";
 /** All screen text lives here so Hindi can be added later. */
 export const uiText = {
   access: accessText,
+  advancedBilling: advancedBillingText,
   controlAdmin: controlAdminText,
   khata: khataText,
   appName: "Shop OS",
