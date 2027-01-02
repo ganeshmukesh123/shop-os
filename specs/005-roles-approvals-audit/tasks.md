@@ -81,9 +81,9 @@ description: "Task list for feature 005: roles, approvals, audit log, cash day-c
 
 **Independent Test**: quickstart 2.
 
-- [ ] T029 [P] [US2] Write tests in `desktop/src/main/services/approvals/ApprovalService.test.ts`: request, approve by owner PIN, reject with reason, expire at 2 minutes; manager approves only delegated kinds; `SELF_APPROVAL`; a second decision is ignored and logged; `consume` fails for another subject, another amount, twice, or after expiry; the same manager delegated below_cost must request their own below-cost action, cannot decide it, and can approve another user’s below-cost request The approver who decided a request cannot consume it in their own session (`APPROVAL_INVALID`); only the requester can.
+- [x] T029 [P] [US2] Write tests in `desktop/src/main/services/approvals/ApprovalService.test.ts`: request, approve by owner PIN, reject with reason, expire at 2 minutes; manager approves only delegated kinds; `SELF_APPROVAL`; a second decision is ignored and logged; `consume` fails for another subject, another amount, twice, or after expiry; the same manager delegated below_cost must request their own below-cost action, cannot decide it, and can approve another user’s below-cost request The approver who decided a request cannot consume it in their own session (`APPROVAL_INVALID`); only the requester can.
 - [ ] T030 [P] [US2] Write tests in `desktop/tests/integration/approvalOnBill.test.ts`: 002's bill save (via 001's screen) with a below-cost line needs an approval and consumes it in the bill transaction; a failed bill save leaves the approval unconsumed Two below-cost lines need two approvals, both consumed in the bill transaction, and one missing gives `APPROVAL_REQUIRED` for that line only; replacing an approved line with another below-cost item at the same price gives `APPROVAL_INVALID` and the bill is not saved.
-- [ ] T031 [US2] Implement `desktop/src/main/repositories/ApprovalRepository.ts`, `desktop/src/main/services/approvals/ApprovalService.ts` and the `ApprovalPort` adapter to pass T029 and T030; register `approvals.*`
+- [x] T031 [US2] Implement `desktop/src/main/repositories/ApprovalRepository.ts`, `desktop/src/main/services/approvals/ApprovalService.ts` and the `ApprovalPort` adapter to pass T029 and T030; register `approvals.*`
 - [ ] T032 [US2] Apply discount limits (role and user, percent and rupees per bill) to the existing bill save path in `desktop/src/main/services/BillingService.ts`, returning `APPROVAL_REQUIRED` with kind `over_discount`; wire the stock-adjust threshold (`stock.adjust` mode and threshold) into `desktop/src/main/services/InventoryService.ts`
 - [ ] T033 [US2] Require a `cancel` approval in the existing cancel path and record the cancel in the audit log
 - [ ] T034 [P] [US2] Build `desktop/src/renderer/features/control/ApprovalPrompt/` (what is asked, by whom, amount; approver picker and PIN; 2-minute countdown; reject reason) and reuse it from billing, cancel and stock adjust
@@ -139,7 +139,7 @@ description: "Task list for feature 005: roles, approvals, audit log, cash day-c
 ---
 
 - [ ] T058 [US3] FR-005: verify old bill and access audit fixtures remain queryable past seven years and one year respectively after startup and nightly maintenance; no purge job.
-- [ ] T059 [US2] FR-003: verify each risky kind against the on-device decision and expiry contract. Track consumer integration for returns and post-save edits in 003 and credit limits in 004; hand remote decisions and offline timeout tests to 010.
+- [x] T059 [US2] FR-003: verify each risky kind against the on-device decision and expiry contract. Track consumer integration for returns and post-save edits in 003 and credit limits in 004; hand remote decisions and offline timeout tests to 010.
 
 ## Functional requirement coverage
 
