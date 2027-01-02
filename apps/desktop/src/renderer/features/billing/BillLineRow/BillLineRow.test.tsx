@@ -57,7 +57,11 @@ describe("BillLineRow: the cashier's keys and clicks", () => {
     await userEvent.type(screen.getByTestId(BILL_LINE_ROW_TEST_IDS.rateInput), "1");
     await userEvent.type(screen.getByTestId(BILL_LINE_ROW_TEST_IDS.discountInput), "9");
 
-    expect(onChange.mock.calls).toEqual([[{ qty: "5" }], [{ rate: "1" }], [{ disc: "9" }]]);
+    expect(onChange.mock.calls).toEqual([
+      [{ qty: "5" }],
+      [{ rate: "1", isManualPrice: true, priceSource: "manual" }],
+      [{ disc: "9" }],
+    ]);
   });
 
   it("moves on when Enter is pressed in the quantity box", async () => {

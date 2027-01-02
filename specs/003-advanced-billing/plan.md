@@ -125,3 +125,7 @@ Window 26 April to 6 June 2027 (proposed, 002 research D16), after 005 and 004.
 | `tender_resolution` table            | UPI confirmation without updating a saved tender      | Updating the tender status edits a saved record                         |
 | Ports for approval, audit and ledger | Build and test before 004 and 005 code; keep layering | Calling 004 and 005 services directly couples the use cases             |
 | `qrcode` package (OD-1)              | Amount-bearing UPI QR (FR-BIL-011)                    | An in-house QR encoder risks a wrong payee QR                           |
+
+## Recorded timings
+
+- **SC-001** (5-line keyboard-only bill entry, target <= 45 s): measured **158 ms** in `apps/desktop/tests/e2e/keyboardBilling.spec.ts` (2027-01-02).

@@ -1,5 +1,14 @@
 import { forwardRef, useId } from "react";
-import { Box, Button, Flex, SegmentedControl, Table, Text, TextField } from "@radix-ui/themes";
+import {
+  Badge,
+  Box,
+  Button,
+  Flex,
+  SegmentedControl,
+  Table,
+  Text,
+  TextField,
+} from "@radix-ui/themes";
 import {
   formatRupees,
   type DraftLineField,
@@ -57,17 +66,30 @@ export const BillLineRow = forwardRef<HTMLInputElement, IProps>(function BillLin
           />
         </Table.Cell>
         <Table.Cell width={LAYOUT.rateColumnWidth}>
-          <TextField.Root
-            data-testid={TEST_IDS.rateInput}
-            size="3"
-            inputMode="decimal"
-            aria-label={`${uiText.bill.rate} ${line.name}`}
-            value={line.rate}
-            placeholder={uiText.placeholders.bill.rate}
-            {...marksOf("rate")}
-            onFocus={(focusEvent) => focusEvent.target.select()}
-            onChange={(changeEvent) => onChange({ rate: changeEvent.target.value })}
-          />
+          <Flex direction="column" gap="1">
+            <TextField.Root
+              data-testid={TEST_IDS.rateInput}
+              size="3"
+              inputMode="decimal"
+              aria-label={`${uiText.bill.rate} ${line.name}`}
+              value={line.rate}
+              placeholder={uiText.placeholders.bill.rate}
+              {...marksOf("rate")}
+              onFocus={(focusEvent) => focusEvent.target.select()}
+              onChange={(changeEvent) =>
+                onChange({
+                  rate: changeEvent.target.value,
+                  isManualPrice: true,
+                  priceSource: "manual",
+                })
+              }
+            />
+            {line.isManualPrice && (
+              <Badge data-testid={TEST_IDS.manualPriceBadge} color="amber" variant="soft" size="1">
+                {uiText.advancedBilling.toolbar.manualPriceBadge}
+              </Badge>
+            )}
+          </Flex>
         </Table.Cell>
         <Table.Cell width={LAYOUT.discountColumnWidth}>
           <Flex gap="2" align="center">

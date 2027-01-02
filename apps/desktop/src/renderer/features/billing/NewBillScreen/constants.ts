@@ -8,4 +8,9 @@ export const MAX_MATCHES = 8;
 export const NEW_BILL_SCREEN_TEST_IDS = {
   titleHeading: "new-bill-screen-title-heading",
   tintOnlyButton: "new-bill-screen-tint-only-button",
+  shortcutsButton: "new-bill-screen-shortcuts-button",
+  customerButton: "new-bill-screen-customer-button",
+  tierBadge: "new-bill-screen-tier-badge",
+  holdButton: "new-bill-screen-hold-button",
+  recallButton: "new-bill-screen-recall-button",
 } as const;

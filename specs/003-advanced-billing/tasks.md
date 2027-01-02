@@ -65,11 +65,11 @@ description: "Task list for feature 003: advanced counter billing"
 - [x] T024 [US1] Implement `desktop/src/main/services/billing/PriceLinesService.ts` and `HeldBillService.ts` in `desktop/src/main/services/held/` with `HeldBillRepository.ts` to pass T021 and T022
 - [x] T025 [US1] Extend `desktop/src/main/services/billing/SaveBill.ts` (split from `BillingService.ts`) for party, tier and customer rules to pass T023
 - [x] T026 [US1] Add `bills.price` and `held.*` to `core/src/commands.ts` and `desktop/src/main/ipc/handlers.ts`
-- [ ] T027 [P] [US1] Create `desktop/src/renderer/features/billing/shortcuts.ts` from `contracts/keyboard-shortcuts.md` and `ShortcutHelp/` (F1)
-- [ ] T028 [P] [US1] Build `desktop/src/renderer/features/billing/CustomerPicker/` (F7; search by name or phone; quick-add with name, phone and consent tick through 004's command)
-- [ ] T029 [P] [US1] Build `desktop/src/renderer/features/billing/HeldBills/` (F3 hold, F4 recall list)
-- [ ] T030 [US1] Wire tier repricing into the bill screen hook (`useBillDraft`): changing the party calls `bills.price` and keeps manual prices with a "Manual price" badge; focus returns to search after each line
-- [ ] T031 [US1] Write the e2e spec `desktop/tests/e2e/keyboardBilling.spec.ts` for quickstart 1 and record the SC-001 timing in `specs/003-advanced-billing/plan.md`
+- [x] T027 [P] [US1] Create `desktop/src/renderer/features/billing/shortcuts.ts` from `contracts/keyboard-shortcuts.md` and `ShortcutHelp/` (F1)
+- [x] T028 [P] [US1] Build `desktop/src/renderer/features/billing/CustomerPicker/` (F7; search by name or phone; quick-add with name, phone and consent tick through 004's command)
+- [x] T029 [P] [US1] Build `desktop/src/renderer/features/billing/HeldBills/` (F3 hold, F4 recall list)
+- [x] T030 [US1] Wire tier repricing into the bill screen hook (`useBillDraft`): changing the party calls `bills.price` and keeps manual prices with a "Manual price" badge; focus returns to search after each line
+- [x] T031 [US1] Write the e2e spec `desktop/tests/e2e/keyboardBilling.spec.ts` for quickstart 1 and record the SC-001 timing in `specs/003-advanced-billing/plan.md`
 
 ---
 
