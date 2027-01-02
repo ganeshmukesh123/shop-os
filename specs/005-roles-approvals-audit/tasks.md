@@ -70,7 +70,7 @@ description: "Task list for feature 005: roles, approvals, audit log, cash day-c
 - [x] T023 [US1] Record sign-in, sign-out, failed PIN, lockout, switch and recovery in the audit log through `AuditPort`
 - [x] T024 [P] [US1] Build `desktop/src/renderer/features/control/OwnerSetup/` (shown before any screen when no user exists; recovery code with Print and "I have written it down")
 - [x] T025 [P] [US1] Build `desktop/src/renderer/features/control/SignIn/` (user tiles, PIN pad with large keys, attempts left) and `LockOverlay/` (over the current screen; quick switch)
-- [ ] T026 [P] [US1] Build `desktop/src/renderer/features/control/Users/` and `Roles/` (permission grid matching the PRD table, action modes and independent per-kind manager delegation)
+- [x] T026 [P] [US1] Build `desktop/src/renderer/features/control/Users/` and `Roles/` (permission grid matching the PRD table, action modes and independent per-kind manager delegation)
 - [ ] T027 [US1] Add the throttled `session.touch` on input events in the app shell and hide actions the role cannot use (the main-process guard still decides)
 - [ ] T028 [US1] Write the e2e spec `desktop/tests/e2e/signInRoles.spec.ts` for quickstart 1 (including the `sqlite3` CLI check that no PIN is readable)
 - [x] T057 [US1] FR-004: persist percent and rupee limits per role and nullable overrides per user; expose both through owner-only role/user settings. Test save, reload, override and removal against T008/T032. _(Listed in US1 so the limits are saved before T032 applies them.)_ Expose them through `roles.setDiscountLimits` (owner-only) and `roles.list`. Test that a 10% role limit and a ₹50 user limit on a ₹1,000 bill allow ₹50 and require approval for ₹75.

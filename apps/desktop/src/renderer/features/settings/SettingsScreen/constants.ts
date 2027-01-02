@@ -3,4 +3,8 @@ export const SETTINGS_SCREEN_TEST_IDS = {
   loadingText: "settings-screen-loading-text",
   titleHeading: "settings-screen-title-heading",
   saveButton: "settings-screen-save-button",
+  shopTab: "settings-screen-shop-tab",
+  usersTab: "settings-screen-users-tab",
+  rolesTab: "settings-screen-roles-tab",
+  idleLockInput: "settings-screen-idle-lock-input",
 } as const;
