@@ -202,6 +202,15 @@ export class BillingService {
       // The 90-day sales that rank the bill search (spec 002 T048)
       new SalesStatRepository(tx, this.ctx).recordSale(billedAt, baseLines);
       bills.clearDraft();
+      if (actor?.cash && saved.paymentMode === "cash" && saved.grandTotalPaise > 0) {
+        actor.cash.record(tx, {
+          kind: "cash_sale",
+          amountPaise: saved.grandTotalPaise,
+          docType: "bill",
+          docId: saved.id,
+          userId: actor.userId,
+        });
+      }
       if (actor?.audit) {
         actor.audit.record(tx, {
           action: "bill.save",
@@ -263,6 +272,19 @@ export class BillingService {
         now.getTime(),
       );
       if (!wasPosted) throw new CoreError("ALREADY_CANCELLED", "This bill is already cancelled");
+      if (
+        actor?.cash &&
+        savedBill.bill.paymentMode === "cash" &&
+        savedBill.bill.grandTotalPaise > 0
+      ) {
+        actor.cash.record(tx, {
+          kind: "cash_sale_reverse",
+          amountPaise: -savedBill.bill.grandTotalPaise,
+          docType: "bill",
+          docId: input.id,
+          userId: actor.userId,
+        });
+      }
       if (actor?.audit) {
         actor.audit.record(tx, {
           action: "bill.cancel",
