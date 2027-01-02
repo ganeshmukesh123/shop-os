@@ -7,7 +7,7 @@ import { createDatabaseFileAtMigration0004WithOneBill } from "../helpers/upgrade
 it("keeps posted bills and stock intact when upgrading through 0027", () => {
   const path = createDatabaseFileAtMigration0004WithOneBill();
   const before = openDatabase(path, { migrationsFolder: migrationsFolderUpTo(27) }).sqlite;
-  const bills = before.prepare("select *,null as user_id from bill").all();
+  const bills = before.prepare("select *,null as user_id,null as party_id from bill").all();
   const movements = before
     .prepare("select *,null as user_id from stock_movement order by id")
     .all();

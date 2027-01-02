@@ -328,6 +328,62 @@ export class LedgerRepository {
     }));
   }
 
+  listOpenItemsForAgeing(partyId?: string): Array<{
+    id: string;
+    partyId: string;
+    partyName: string;
+    entryType: string;
+    amountPaise: number;
+    businessDate: string;
+    billNo: string | null;
+    allocatedPaise: number;
+  }> {
+    const partyFilter = partyId ? sql`and e.party_id = ${partyId}` : sql``;
+    return this.db.all<{
+      id: string;
+      partyId: string;
+      partyName: string;
+      entryType: string;
+      amountPaise: number;
+      businessDate: string;
+      billNo: string | null;
+      allocatedPaise: number;
+    }>(sql`
+      select
+        e.id as id,
+        e.party_id as partyId,
+        p.name as partyName,
+        e.entry_type as entryType,
+        e.amount_paise as amountPaise,
+        e.business_date as businessDate,
+        b.bill_no as billNo,
+        coalesce(a.alloc_sum, 0) as allocatedPaise
+      from party_ledger_entry e
+      inner join party p on p.id = e.party_id
+      left join (
+        select settled_entry_id, sum(amount_paise) as alloc_sum
+        from ledger_allocation
+        group by settled_entry_id
+      ) a on a.settled_entry_id = e.id
+      left join bill b on e.doc_type = 'bill' and b.id = e.doc_id
+      where e.business_id = ${this.ctx.businessId}
+        ${partyFilter}
+        and (
+          (e.entry_type = 'bill_credit' and not exists (
+            select 1 from party_ledger_entry r
+            where r.business_id = e.business_id
+              and r.entry_type = 'bill_cancel_reverse'
+              and r.doc_type = 'bill'
+              and r.doc_id = e.doc_id
+          ))
+          or (e.entry_type = 'opening_balance' and e.amount_paise > 0)
+          or (e.entry_type = 'purchase_bill' and e.amount_paise < 0)
+        )
+        and abs(e.amount_paise) > coalesce(a.alloc_sum, 0)
+      order by p.name collate nocase asc, e.business_date asc, e.id asc
+    `);
+  }
+
   recordBalanceMismatchException(detail: string, atMs = nowMs()): void {
     this.db
       .insert(exceptionKind)

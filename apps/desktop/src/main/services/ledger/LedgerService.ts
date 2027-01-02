@@ -1,4 +1,5 @@
 import {
+  ageOpenItems,
   allocateOldestFirst,
   assertLedgerEntrySign,
   buildStatement,
@@ -6,8 +7,12 @@ import {
   checkPartyCredit,
   CoreError,
   daysBetweenBusinessDates,
+  DEFAULT_AGEING_BUCKETS,
   openAmounts,
   reverseAllocations,
+  type AgeingCuts,
+  type IAgeingPartyRow,
+  type ILedgerAgeingResult,
   type ILedgerAllocationRecord,
   type ILedgerEntryView,
   type IPartyCreditCheckResult,
@@ -101,6 +106,60 @@ export class LedgerService {
       ...input,
       todayBusinessDate: this.todayBusinessDate(),
     });
+  }
+
+  ageing(input: { partyId?: string; todayBusinessDate?: string } = {}): ILedgerAgeingResult {
+    const today = input.todayBusinessDate ?? this.todayBusinessDate();
+    const rawItems = this.repo.listOpenItemsForAgeing(input.partyId);
+    const cuts: AgeingCuts = DEFAULT_AGEING_BUCKETS;
+
+    const grouped = new Map<
+      string,
+      {
+        partyId: string;
+        partyName: string;
+        openItems: Array<{ id: string; businessDate: string; openPaise: Paise; billNo?: string }>;
+      }
+    >();
+
+    for (const row of rawItems) {
+      const remainingMag = Math.max(0, Math.abs(row.amountPaise) - Number(row.allocatedPaise));
+      if (remainingMag > 0) {
+        const signedOpen = row.amountPaise < 0 ? -remainingMag : remainingMag;
+        let bucketGroup = grouped.get(row.partyId);
+        if (!bucketGroup) {
+          bucketGroup = { partyId: row.partyId, partyName: row.partyName, openItems: [] };
+          grouped.set(row.partyId, bucketGroup);
+        }
+        bucketGroup.openItems.push({
+          id: row.id,
+          businessDate: row.businessDate,
+          openPaise: signedOpen,
+          ...(row.billNo ? { billNo: row.billNo } : {}),
+        });
+      }
+    }
+
+    const rows: IAgeingPartyRow[] = [];
+    const totals = { d0to30: 0, d31to60: 0, d61to90: 0, over90: 0, totalOpenPaise: 0 };
+
+    for (const group of grouped.values()) {
+      const aged = ageOpenItems(group.openItems, today, cuts);
+      rows.push({
+        partyId: group.partyId,
+        partyName: group.partyName,
+        buckets: aged.buckets,
+        totalOpenPaise: aged.totalOpenPaise,
+        bills: aged.items,
+      });
+      totals.d0to30 += aged.buckets.d0to30;
+      totals.d31to60 += aged.buckets.d31to60;
+      totals.d61to90 += aged.buckets.d61to90;
+      totals.over90 += aged.buckets.over90;
+      totals.totalOpenPaise += aged.totalOpenPaise;
+    }
+
+    return { rows, totals };
   }
 
   adjust(

@@ -120,6 +120,7 @@ type BillCommandName = Exclude<
   | `reports.${string}`
   | `parties.${string}`
   | `ledger.${string}`
+  | `payments.${string}`
   | `session.${string}`
   | ItemCommandName
   | SystemCommandName

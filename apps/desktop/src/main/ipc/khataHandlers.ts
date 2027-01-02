@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { CoreError, type ILedgerCommands, type IPartyCommands } from "@shopos/core";
+import {
+  CoreError,
+  type ILedgerCommands,
+  type IPartyCommands,
+  type IPaymentCommands,
+} from "@shopos/core";
 import type { CommandGuard } from "./guard";
 import type { Handlers } from "./handlers";
 import { cmd, none } from "./command";
@@ -91,15 +96,63 @@ const adjustInput = z
   })
   .strict();
 
+const ageingInput = z.object({ partyId: z.string().min(1).max(80).optional() }).strict();
+
+const paymentModeEnum = z.enum(["cash", "upi", "cheque", "bank_transfer"]);
+
+const receivePaymentInput = z
+  .object({
+    clientPaymentId: z.string().min(1).max(80),
+    partyId: z.string().min(1).max(80),
+    mode: paymentModeEnum,
+    amountPaise: z.number().int(),
+    reference: z.string().max(100).nullable().optional(),
+    cheque: z
+      .object({
+        number: z.string().max(40),
+        bank: z.string().max(80),
+        date: z.string().max(20),
+      })
+      .strict()
+      .nullable()
+      .optional(),
+    allocateTo: z.array(z.string().min(1).max(80)).max(200).optional(),
+  })
+  .strict();
+
+const reversePaymentInput = z
+  .object({
+    paymentId: z.string().min(1).max(80),
+    note: z.string().max(200),
+  })
+  .strict();
+
+const listPaymentsInput = z
+  .object({
+    partyId: z.string().min(1).max(80).optional(),
+    from: dateSchema.optional(),
+    to: dateSchema.optional(),
+  })
+  .strict();
+
+const printReceiptInput = z
+  .object({
+    id: z.string().min(1).max(80),
+    target: z.enum(["receipt", "a4", "a5"]).optional(),
+  })
+  .strict();
+
+const shareReceiptInput = z.object({ id: z.string().min(1).max(80) }).strict();
+
 function actorOf(guard: CommandGuard) {
   const userId = guard.session.current().user?.id;
   if (!userId) return undefined;
-  return { userId, approvals: guard.approvals, audit: guard.audit };
+  return { userId, approvals: guard.approvals, audit: guard.audit, cash: guard.cash };
 }
 
 export function khataHandlers(
   guard: CommandGuard,
-): Pick<Handlers, keyof IPartyCommands | keyof ILedgerCommands> {
+): Pick<Handlers, keyof IPartyCommands | keyof ILedgerCommands | keyof IPaymentCommands> {
   return {
     "parties.search": cmd<"parties.search">(
       searchInput,
@@ -147,5 +200,33 @@ export function khataHandlers(
       },
     ),
     "ledger.verify": cmd<"ledger.verify">(none(), () => guard.ledger.verify()),
+    "ledger.ageing": cmd<"ledger.ageing">(
+      ageingInput,
+      (input: IPaymentCommands["ledger.ageing"][0]) => guard.ledger.ageing(input),
+    ),
+    "payments.receive": cmd<"payments.receive">(
+      receivePaymentInput,
+      (input: IPaymentCommands["payments.receive"][0]) =>
+        guard.payments.receive(input, actorOf(guard)),
+    ),
+    "payments.reverse": cmd<"payments.reverse">(
+      reversePaymentInput,
+      (input: IPaymentCommands["payments.reverse"][0]) =>
+        guard.payments.reverse(input, actorOf(guard)),
+    ),
+    "payments.list": cmd<"payments.list">(
+      listPaymentsInput,
+      (input: IPaymentCommands["payments.list"][0]) => guard.payments.list(input),
+    ),
+    "payments.printReceipt": cmd<"payments.printReceipt">(
+      printReceiptInput,
+      (input: IPaymentCommands["payments.printReceipt"][0]) =>
+        guard.payments.printReceipt(input.id, input.target),
+    ),
+    "payments.shareReceipt": cmd<"payments.shareReceipt">(
+      shareReceiptInput,
+      (input: IPaymentCommands["payments.shareReceipt"][0]) =>
+        guard.payments.shareReceipt(input.id, actorOf(guard)),
+    ),
   };
 }
