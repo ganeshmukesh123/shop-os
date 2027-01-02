@@ -265,3 +265,36 @@ describe("startApp", () => {
     expect(parts.createBrowserWindow).not.toHaveBeenCalled();
   });
 });
+
+it("refuses disposable mode on a regular path or a shop with hashed accounts", async () => {
+  const { parts, dependencies } = buildDependencies();
+  const config = buildConfig({ isDev: true, testPins: true });
+  await startApp(dependencies, config);
+  expect(parts.app.exit).toHaveBeenCalledWith(1);
+  expect(fs.existsSync(config.databasePath)).toBe(false);
+  const databasePath = path.join(
+    makeTempFolder("shopos-dev-"),
+    "test-pins",
+    "shopos-test-pins.sqlite",
+  );
+  fs.mkdirSync(path.dirname(databasePath));
+  const db = new Database(databasePath);
+  db.exec("create table app_user(pin_hash text); insert into app_user values ('scrypt$hash')");
+  db.close();
+  await startApp(dependencies, { ...config, databasePath });
+  expect(parts.app.exit).toHaveBeenCalledTimes(2);
+  expect(parts.dialog.showOpenDialog).not.toHaveBeenCalled();
+  expect(electronMocks.handle).not.toHaveBeenCalled();
+});
+it("schedules only the audit timer in a disposable shop", async () => {
+  const databasePath = path.join(
+    makeTempFolder("shopos-dev-"),
+    "test-pins",
+    "shopos-test-pins.sqlite",
+  );
+  await startApp(
+    buildDependencies().dependencies,
+    buildConfig({ isDev: true, testPins: true, databasePath }),
+  );
+  expect(vi.getTimerCount()).toBe(1);
+});

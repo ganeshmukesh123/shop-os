@@ -3,6 +3,8 @@ import { pathToFileURL } from "node:url";
 import type { App } from "electron";
 
 export const BACKUP_EVERY_MILLISECONDS = 15 * 60 * 1000;
+export const TEST_PINS_FOLDER = "test-pins";
+export const TEST_PINS_DATABASE_FILE_NAME = "shopos-test-pins.sqlite";
 const DATABASE_FILE_NAME = "shopos.sqlite";
 const DEV_DATABASE_FILE_NAME = "shopos-dev.sqlite";
 /** `pnpm dev:demo` keeps the demo shop apart from your own dev data. */
@@ -13,6 +15,7 @@ export type IEnvironment = Record<string, string | undefined>;
 export interface IAppConfig {
   /** True only when running from the dev server, never in a packaged app. */
   isDev: boolean;
+  testPins?: boolean;
   /** Dev only: fill an empty database with the demo shop at start (SHOPOS_DEMO_DATA=1). */
   seedsDemoData: boolean;
   rendererUrl: string | undefined;
@@ -43,14 +46,20 @@ export function readAppConfig(
   const rendererUrl = environment["ELECTRON_RENDERER_URL"];
   const isDev = !app.isPackaged && !!rendererUrl;
   const seedsDemoData = isDev && environment["SHOPOS_DEMO_DATA"] === "1";
+  const testPins =
+    import.meta.env.DEV && isDev && !seedsDemoData && environment["SHOPOS_TEST_PINS"] === "1";
   // A throwaway database in dev, so development never touches real shop data.
   const devDatabaseFileName = seedsDemoData ? DEMO_DATABASE_FILE_NAME : DEV_DATABASE_FILE_NAME;
   const databaseFileName = isDev ? devDatabaseFileName : DATABASE_FILE_NAME;
   return {
     isDev,
     seedsDemoData,
+    testPins,
     rendererUrl,
-    databasePath: path.join(app.getPath("userData"), databaseFileName),
+    databasePath: path.join(
+      app.getPath("userData"),
+      testPins ? path.join(TEST_PINS_FOLDER, TEST_PINS_DATABASE_FILE_NAME) : databaseFileName,
+    ),
     migrationsFolder: app.isPackaged
       ? path.join(locations.resourcesPath, "drizzle")
       : path.resolve(locations.baseDirectory, "../../drizzle"),

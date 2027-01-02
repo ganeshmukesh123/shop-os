@@ -1,3 +1,4 @@
+import { isPinHash } from "../../session/pinHasher";
 import fs from "node:fs";
 import path from "node:path";
 import Database from "better-sqlite3";
@@ -13,6 +14,11 @@ const KEEP_DAYS = 30;
 const KEEP_TODAY = 4;
 const NAME_RE = /^shopos-(\d{8})-(\d{6})\.sqlite$/;
 
+function validateAccounts(db: Database.Database) {
+  for (const hash of db.prepare("select pin_hash from app_user").pluck().iterate()) {
+    if (!isPinHash(hash)) throw new Error("Unsupported account credential format");
+  }
+}
 /** A file is a usable backup only if SQLite opens it, integrity_check passes and our tables exist. */
 export function validateBackupFile(file: string): void {
   let db: Database.Database | undefined;
@@ -25,6 +31,7 @@ export function validateBackupFile(file: string): void {
         db.prepare("select name from sqlite_master where type='table'").all() as { name: string }[]
       ).map((tableRow) => tableRow.name),
     );
+    if (names.has("app_user")) validateAccounts(db);
     for (const tableName of ["bill", "bill_line", "stock_movement", "shop_profile"]) {
       if (!names.has(tableName)) throw new Error(`missing table ${tableName}`);
     }

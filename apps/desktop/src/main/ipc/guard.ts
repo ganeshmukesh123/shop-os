@@ -6,6 +6,8 @@ import type { DB } from "../db/connection";
 import type { ICtx } from "../db/seed";
 import { PermissionRepository } from "../repositories/PermissionRepository";
 import { SessionRepository } from "../repositories/SessionRepository";
+import { hashPin } from "../session/pinHasher";
+import { encodeTestPin, verifyTestPin } from "../session/testPins";
 import { SessionManager } from "../session/SessionManager";
 import type { Handlers } from "./handlers";
 import { FamilyRepository } from "../repositories/FamilyRepository";
@@ -122,20 +124,39 @@ export class CommandGuard {
   readonly users: SessionRepository;
   readonly userAdmin: UserService;
   readonly ownerAccess: OwnerAccess;
-  constructor(db: DB, ctx: ICtx) {
+  private readonly disposable: boolean;
+  constructor(db: DB, ctx: ICtx, testPins = false) {
+    this.disposable = import.meta.env.DEV && testPins;
+    const encode = import.meta.env.DEV && testPins ? encodeTestPin : hashPin;
     this.variants = new FamilyRepository(db, ctx);
     this.users = new SessionRepository(db, ctx);
     this.permissions = new PermissionRepository(db, ctx);
     const audit = new AuditService(db, ctx);
-    this.session = new SessionManager(this.users, Date.now, undefined, audit);
-    this.userAdmin = new UserService(db, ctx, this.session, audit);
-    this.ownerAccess = new OwnerAccess(db, ctx, this.session, audit);
+    this.session = new SessionManager(
+      this.users,
+      Date.now,
+      import.meta.env.DEV && testPins ? verifyTestPin : undefined,
+      audit,
+    );
+    this.userAdmin = new UserService(db, ctx, this.session, { audit, encodePin: encode });
+    this.ownerAccess = new OwnerAccess(db, ctx, this.session, { audit, encodePin: encode });
+  }
+  private checkBackupAccess(name: string) {
+    if (
+      this.disposable &&
+      ["backup.run", "backup.planRestore", "backup.restore", "system.pickBackupFile"].includes(name)
+    )
+      throw new CoreError(
+        "PERMISSION_DENIED",
+        "Backup and restore are disabled for disposable shops.",
+      );
   }
   needsSetup() {
     return !this.permissions.configured();
   }
   authorize(name: string, input?: unknown) {
     const policy = policyFor(name);
+    this.checkBackupAccess(name);
     if (policy === "public") return;
     const state = this.session.current();
     checkSession(policy, state);

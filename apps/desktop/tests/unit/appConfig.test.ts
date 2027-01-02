@@ -122,3 +122,15 @@ describe("listTrustedPageUrls", () => {
     ).toEqual(["http://localhost:5173/"]);
   });
 });
+
+it("isolates readable test PINs and ignores the switch in packaged builds", () => {
+  const env = { ELECTRON_RENDERER_URL: DEV_SERVER_URL, SHOPOS_TEST_PINS: "1" };
+  const test = readAppConfig(buildApp(false), env, LOCATIONS);
+  expect(path.basename(test.databasePath)).toBe("shopos-test-pins.sqlite");
+  expect(path.basename(path.dirname(test.databasePath))).toBe("test-pins");
+  expect(test.testPins).toBe(true);
+  expect(readAppConfig(buildApp(true), env, LOCATIONS).testPins).toBe(false);
+  expect(
+    readAppConfig(buildApp(false), { ...env, SHOPOS_DEMO_DATA: "1" }, LOCATIONS).testPins,
+  ).toBe(false);
+});

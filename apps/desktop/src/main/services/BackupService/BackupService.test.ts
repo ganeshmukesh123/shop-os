@@ -172,3 +172,19 @@ describe("backup", () => {
     expect(files()).toHaveLength(1);
   });
 });
+
+it("rejects readable PIN backups and accepts supported hashes", async () => {
+  const file = path.join(dir, "credential.sqlite");
+  testDb.sqlite
+    .exec(`insert into app_user(id,business_id,shop_id,created_at,updated_at,name,role_id,pin_hash)
+select code,business_id,shop_id,0,0,label,id,'0123' from app_role where code='owner'`);
+  await testDb.sqlite.backup(file);
+  expect(() => validateBackupFile(file)).toThrowError(
+    expect.objectContaining({ code: "INVALID_BACKUP" }),
+  );
+  testDb.sqlite
+    .prepare("update app_user set pin_hash=?")
+    .run("scrypt$131072$8$1$" + "a".repeat(32) + "$" + "b".repeat(64));
+  await testDb.sqlite.backup(file);
+  expect(() => validateBackupFile(file)).not.toThrow();
+});

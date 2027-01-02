@@ -26,13 +26,19 @@ function locked(until: number) {
 }
 export class OwnerAccess {
   private busy = false;
+  private readonly now: () => number;
+  private readonly audit: IAuditPort;
+  private readonly encodePin: typeof hashPin;
   constructor(
     private readonly db: DB,
     private readonly ctx: ICtx,
     private readonly session: SessionManager,
-    private readonly audit: IAuditPort,
-    private readonly now: () => number = Date.now,
-  ) {}
+    options: { audit: IAuditPort; now?: () => number; encodePin?: typeof hashPin },
+  ) {
+    this.audit = options.audit;
+    this.now = options.now ?? Date.now;
+    this.encodePin = options.encodePin ?? hashPin;
+  }
   private ensureEmpty(tx: Handle) {
     if (new RecoveryRepository(tx, this.ctx).configured())
       throw new CoreError("ALREADY_SET_UP", "Owner setup has already finished.");
@@ -42,7 +48,7 @@ export class OwnerAccess {
     const name = input.name.trim();
     if (!name || name.length > 60) throw new CoreError("INVALID_FIELD", "Enter the owner's name.");
     const recoveryCode = generateCode();
-    const pinHash = await hashPin(input.pin);
+    const pinHash = await this.encodePin(input.pin);
     const codeHash = await hashSecret(recoveryCode);
     return this.db.transaction(
       (tx) => {
@@ -76,7 +82,7 @@ export class OwnerAccess {
       const matches = await verifySecret(printedCode(code), original.hash);
       if (!matches) throw this.failure(original.id);
       const newRecoveryCode = generateCode();
-      const pinHash = await hashPin(newPin);
+      const pinHash = await this.encodePin(newPin);
       const codeHash = await hashSecret(newRecoveryCode);
       this.db.transaction(
         (tx) => {

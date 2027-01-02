@@ -8,7 +8,7 @@ import { OwnerAccess } from "./OwnerAccess";
 function fixture(now: () => number = Date.now) {
   const { sqlite, db, ctx } = createTestDb();
   const session = new SessionManager(new SessionRepository(db, ctx));
-  const access = new OwnerAccess(db, ctx, session, new AuditService(db, ctx), now);
+  const access = new OwnerAccess(db, ctx, session, { now, audit: new AuditService(db, ctx) });
   return { sqlite, access, session };
 }
 const setup = { name: "Shop owner", pin: "0409" };
@@ -114,7 +114,7 @@ it("keeps setup closed when a restore contains another shop's account", async ()
   );
   expect(new PermissionRepository(db, ctx).configured()).toBe(true);
   const session = new SessionManager(new SessionRepository(db, ctx));
-  const access = new OwnerAccess(db, ctx, session, new AuditService(db, ctx));
+  const access = new OwnerAccess(db, ctx, session, { audit: new AuditService(db, ctx) });
   await expect(access.setupOwner(setup)).rejects.toMatchObject({ code: "ALREADY_SET_UP" });
   sqlite.close();
 });
