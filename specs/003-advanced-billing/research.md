@@ -118,13 +118,13 @@ Numbers are taken inside the bill transaction (001), so a crash cannot leave a g
 | OI-1 | Bank accepts amount-bearing UPI intent QR for the shop's merchant VPA                                                        | Shop's bank          | M3        |
 | OI-2 | Whether WhatsApp share of the bill PDF is acceptable as "share" for the owner (link plus saved PDF, no automatic attachment) | Owner                | M2        |
 | OI-3 | Printed QR on the bill: allowed on a Bill of Supply and a tax invoice without changing their mandatory content               | Shop's CA (with 008) | M4        |
-| OI-4 | Discount limits per role (PRD defaults are examples)                                                                         | Owner (005 settings) | M3        |
+| OI-4 | Discount limits per role (PRD defaults are examples: Owner 100%, Manager 10% / 1000 bp, Counter 3% / 300 bp; already editable in 005 Roles settings, pending owner confirmation) | Owner (005 settings) | M3        |
 
 ## Owner decisions needed
 
 | ID   | Question                                | Recommendation | Needed by |
 | ---- | --------------------------------------- | -------------- | --------- |
-| OD-1 | Add the `qrcode` package for the UPI QR | Yes (D7)       | M3        |
+| OD-1 | Add the `qrcode` package for the UPI QR | Pending owner package approval; implement zero-dependency ISO/IEC 18004 QR SVG encoder in core until `qrcode` is approved | M3        |
 
 ## References
 

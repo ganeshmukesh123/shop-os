@@ -20,9 +20,9 @@ description: "Task list for feature 003: advanced counter billing"
 
 ## Phase 1: Setup
 
-- [ ] T001 Confirm 002, 004 and 005 are merged; if 004 or 005 is not, create fakes for `ApprovalPort`, `AuditPort` and `PartyLedgerPort` in `desktop/src/main/ports/fakes/` and note which stories are limited in `specs/003-advanced-billing/plan.md`
-- [ ] T002 Ask the owner OD-1 (the `qrcode` package) and OI-4 (discount limits) and record the answers in `specs/003-advanced-billing/research.md`
-- [ ] T003 [P] Define `ApprovalPort`, `AuditPort` and `PartyLedgerPort` interfaces in `desktop/src/main/ports/` (method names from feature 005 and 004 contracts) with `types.ts`
+- [x] T001 Confirm 002, 004 and 005 are merged; if 004 or 005 is not, create fakes for `ApprovalPort`, `AuditPort` and `PartyLedgerPort` in `desktop/src/main/ports/fakes/` and note which stories are limited in `specs/003-advanced-billing/plan.md`
+- [x] T002 Ask the owner OD-1 (the `qrcode` package) and OI-4 (discount limits) and record the answers in `specs/003-advanced-billing/research.md`
+- [x] T003 [P] Define `ApprovalPort`, `AuditPort` and `PartyLedgerPort` interfaces in `desktop/src/main/ports/` (method names from feature 005 and 004 contracts) with `types.ts`
 
 ---
 
@@ -30,16 +30,16 @@ description: "Task list for feature 003: advanced counter billing"
 
 ### Core rules, tests first
 
-- [ ] T004 [P] Write tests in `core/tests/pricing/resolveUnitPrice.test.ts`: party ₹105 beats Contractor ₹110 beats Retail ₹120; a manual price is kept on a tier change
-- [ ] T005 [P] Write tests in `core/tests/pricing/spreadBillDiscount.test.ts`: ₹100 on ₹600 and ₹400 gives ₹60 and ₹40; ₹100 on three lines of ₹333.33 gives shares that sum to exactly ₹100.00 with the remainder on the last line; zero discount gives zeros
-- [ ] T006 [P] Write tests in `core/tests/pricing/discountLimit.test.ts`: effective discount (line plus bill) as basis points of gross; 3% limit allows ₹30 off ₹1,000 and refuses ₹31; splitting across lines does not bypass it
-- [ ] T007 [P] Write tests in `core/tests/pricing/priceGuards.test.ts`: cap per base unit = `mrp_paise x 1000 / mrp_pack_qty_milli` rounded down (MRP ₹4,500 per 90 m coil gives ₹50.00 per metre); ₹460 over a ₹450 cap gives `above_mrp`; ₹290 under cost ₹300 gives `below_cost`; no cost gives `cost_unknown`; no batch gives no cap
-- [ ] T008 [P] Write tests in `core/tests/tenders/allocateTenders.test.ts` and `creditLimit.test.ts`: tenders must sum to the total; change due ₹150 on ₹2,000 cash for ₹1,850; credit ₹8,000 on balance ₹45,000 and limit ₹50,000 is over the limit
-- [ ] T009 [P] Write tests in `core/tests/tenders/upiIntent.test.ts`: `upi://pay?pa=shop@bank&pn=Shop%20Name&am=1000.00&cu=INR&tn=C1%2F26-27%2F000123`; 5 paise gives `0.05`; values URL-encoded; no floating point used (property test over 0 to 10,00,00,000 paise)
-- [ ] T010 [P] Write tests in `core/tests/returns/refundForReturnLine.test.ts`: 2 of 5 at ₹110 with a ₹10 share each refunds ₹200; a line of 5 at ₹110 with ₹50 line discount (`amount_paise` ₹500) and ₹50 bill-discount share refunds 2 x ₹90 = ₹180 (the line discount is not subtracted twice); refund uses the original net price, never a current price; rounding half up once Several returns of one line: a 2-unit line with a 1-paise net refunds 1 then 0, never more than the net in total.
-- [ ] T011 [P] Write tests in `core/tests/quotes/quoteRules.test.ts`: open quantity = quoted minus converted; valid until issue date + 7; expired on day 9 needs a pricing choice
-- [ ] T012 [P] Write tests in `core/tests/billing/versionRules.test.ts`, `interStateCheck.test.ts`, `seriesGaps.test.ts`: same business date allows edit, next date refuses; current version is the one no row replaces; composition with another state gives `INTER_STATE_UNDER_COMPOSITION`; seqs 1, 2, 4 with `last_seq` 4 give gap 3
-- [ ] T013 Implement `core/src/pricing/*.ts`, `core/src/tenders/*.ts`, `core/src/returns/*.ts`, `core/src/quotes/*.ts`, `core/src/billing/*.ts` to pass T004 to T012, exported from `core/src/index.ts`
+- [x] T004 [P] Write tests in `core/tests/pricing/resolveUnitPrice.test.ts`: party ₹105 beats Contractor ₹110 beats Retail ₹120; a manual price is kept on a tier change
+- [x] T005 [P] Write tests in `core/tests/pricing/spreadBillDiscount.test.ts`: ₹100 on ₹600 and ₹400 gives ₹60 and ₹40; ₹100 on three lines of ₹333.33 gives shares that sum to exactly ₹100.00 with the remainder on the last line; zero discount gives zeros
+- [x] T006 [P] Write tests in `core/tests/pricing/discountLimit.test.ts`: effective discount (line plus bill) as basis points of gross; 3% limit allows ₹30 off ₹1,000 and refuses ₹31; splitting across lines does not bypass it
+- [x] T007 [P] Write tests in `core/tests/pricing/priceGuards.test.ts`: cap per base unit = `mrp_paise x 1000 / mrp_pack_qty_milli` rounded down (MRP ₹4,500 per 90 m coil gives ₹50.00 per metre); ₹460 over a ₹450 cap gives `above_mrp`; ₹290 under cost ₹300 gives `below_cost`; no cost gives `cost_unknown`; no batch gives no cap
+- [x] T008 [P] Write tests in `core/tests/tenders/allocateTenders.test.ts` and `creditLimit.test.ts`: tenders must sum to the total; change due ₹150 on ₹2,000 cash for ₹1,850; credit ₹8,000 on balance ₹45,000 and limit ₹50,000 is over the limit
+- [x] T009 [P] Write tests in `core/tests/tenders/upiIntent.test.ts`: `upi://pay?pa=shop@bank&pn=Shop%20Name&am=1000.00&cu=INR&tn=C1%2F26-27%2F000123`; 5 paise gives `0.05`; values URL-encoded; no floating point used (property test over 0 to 10,00,00,000 paise)
+- [x] T010 [P] Write tests in `core/tests/returns/refundForReturnLine.test.ts`: 2 of 5 at ₹110 with a ₹10 share each refunds ₹200; a line of 5 at ₹110 with ₹50 line discount (`amount_paise` ₹500) and ₹50 bill-discount share refunds 2 x ₹90 = ₹180 (the line discount is not subtracted twice); refund uses the original net price, never a current price; rounding half up once Several returns of one line: a 2-unit line with a 1-paise net refunds 1 then 0, never more than the net in total.
+- [x] T011 [P] Write tests in `core/tests/quotes/quoteRules.test.ts`: open quantity = quoted minus converted; valid until issue date + 7; expired on day 9 needs a pricing choice
+- [x] T012 [P] Write tests in `core/tests/billing/versionRules.test.ts`, `interStateCheck.test.ts`, `seriesGaps.test.ts`: same business date allows edit, next date refuses; current version is the one no row replaces; composition with another state gives `INTER_STATE_UNDER_COMPOSITION`; seqs 1, 2, 4 with `last_seq` 4 give gap 3
+- [x] T013 Implement `core/src/pricing/*.ts`, `core/src/tenders/*.ts`, `core/src/returns/*.ts`, `core/src/quotes/*.ts`, `core/src/billing/*.ts` to pass T004 to T012, exported from `core/src/index.ts`
 
 ### Schema
 
