@@ -78,6 +78,7 @@ const EXPECTED_COMMAND_NAMES = [
   "tint.charges.save",
   "tint.formulas.list",
   "import.pickFile",
+  "import.preview.rows",
   "import.items.preview",
   "import.items.commit",
   "import.shades.preview",

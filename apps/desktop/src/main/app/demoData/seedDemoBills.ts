@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { BillLineInput, IDraftLine } from "@shopos/core";
+import { TINTING_SYSTEM_KEY, type BillLineInput, type IDraftLine } from "@shopos/core";
 import { MILLISECONDS_PER_HOUR } from "./constants";
 import {
   DEMO_BILLS,
@@ -9,25 +9,32 @@ import {
   type IDemoBillLine,
 } from "./demoBills";
 import { idOf } from "./idOf";
-import type { DemoFormulaIds, DemoItemIds, IDemoServices } from "./types";
+import type { DemoFormulaIds, DemoItemIds, DemoMachineShadeIds, IDemoServices } from "./types";
 
 interface IBillContext {
   services: IDemoServices;
   itemIds: DemoItemIds;
   formulaIds: DemoFormulaIds;
+  machineShadeIds: DemoMachineShadeIds;
 }
 
 function toLineInput(context: IBillContext, demoLine: IDemoBillLine): BillLineInput {
   const tint = demoLine.shadeName
     ? { formulaId: idOf(context.formulaIds, demoLine.shadeName) }
     : undefined;
+  const machineTint = demoLine.machineShadeCode
+    ? { shadeId: idOf(context.machineShadeIds, demoLine.machineShadeCode) }
+    : undefined;
+  const itemId =
+    demoLine.itemName === "Tinting" ? TINTING_SYSTEM_KEY : idOf(context.itemIds, demoLine.itemName);
   return {
-    itemId: idOf(context.itemIds, demoLine.itemName),
+    itemId,
     quantityMilli: demoLine.quantityMilli,
     ratePaise: demoLine.ratePaise,
     lineDiscountPaise: demoLine.lineDiscountPaise ?? 0,
     enteredUom: demoLine.enteredUom,
     tint,
+    machineTint,
   };
 }
 

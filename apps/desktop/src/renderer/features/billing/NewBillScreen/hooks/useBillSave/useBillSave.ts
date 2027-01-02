@@ -24,11 +24,13 @@ function buildSaveInput(form: IBillForm, evaluation: IDraftEvaluation) {
         enteredUom,
         qtyEnteredMilli,
         tint,
+        machineTint,
       }) => ({
         ...(enteredUom
           ? { itemId, quantityMilli: qtyEnteredMilli!, ratePaise, lineDiscountPaise, enteredUom }
           : { itemId, quantityMilli, ratePaise, lineDiscountPaise }),
         ...(tint ? { tint } : {}),
+        ...(machineTint ? { machineTint } : {}),
       }),
     ),
   };

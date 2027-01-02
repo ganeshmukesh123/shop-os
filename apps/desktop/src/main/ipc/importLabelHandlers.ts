@@ -1,6 +1,7 @@
 import {
   importCommitInput,
   importPreviewInput,
+  importPreviewRowsInput,
   labelsExportPdfInput,
   labelsPrintInput,
   type IImportLabelCommandMap,
@@ -17,6 +18,9 @@ export function createImportLabelHandlers(
     "import.pickFile": cmd<"import.pickFile">(none(), async () => ({
       path: await shell.pickImportFile(),
     })),
+    "import.preview.rows": cmd<"import.preview.rows">(importPreviewRowsInput, (input) =>
+      imports.getPreviewRows(input),
+    ),
     "import.items.preview": cmd<"import.items.preview">(importPreviewInput, (input) =>
       imports.previewItems(input),
     ),
