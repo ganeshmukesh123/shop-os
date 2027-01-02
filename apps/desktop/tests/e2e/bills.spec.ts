@@ -1,7 +1,7 @@
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { expect, test, type Page } from "@playwright/test";
-import { forceQuit, launch } from "./launch";
+import { forceQuit, launch, grantTransaction } from "./launch";
 import { SIDE_MENU_TEST_IDS } from "../../src/renderer/app/SideMenu/constants";
 import { BILLS_FILTERS_TEST_IDS } from "../../src/renderer/features/bills/BillsScreen/components/BillsFilters/constants";
 import { BILLS_SCREEN_TEST_IDS } from "../../src/renderer/features/bills/BillsScreen/constants";
@@ -45,6 +45,7 @@ const rowFor = (page: Page, text: string) => page.getByRole("row", { name: new R
 // quickstart.md scenario 5 (spec US3): find a bill, open it, cancel it, see stock come back.
 test("bills: find by number, customer and date, open, cancel with a reason, stock restored", async () => {
   const { app, page, dataDir } = await launch();
+  grantTransaction(dataDir, "bill.cancel");
   try {
     await page.evaluate(async () => {
       const created = await window.shopos["items.create"]({

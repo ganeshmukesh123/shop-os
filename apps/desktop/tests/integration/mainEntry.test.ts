@@ -66,7 +66,17 @@ beforeAll(async () => {
   process.env["SHOPOS_USER_DATA"] = electronMocks.userDataFolder.value;
   await import("../../src/main/index"); // importing the entry file starts the app, as Electron does
   await vi.waitFor(() => expect(electronMocks.constructedWindows).toHaveLength(1));
-});
+  const listener = electronMocks.handle.mock.calls[0]?.[1] as (
+    event: unknown,
+    name: string,
+    input: unknown,
+  ) => Promise<{ data: { user: { id: string } } }>;
+  const owner = await listener(eventFromAppPage(), "session.setupOwner", {
+    name: "Owner",
+    pin: "1234",
+  });
+  await listener(eventFromAppPage(), "session.signIn", { userId: owner.data.user.id, pin: "1234" });
+}, 30_000);
 
 afterAll(() => {
   vi.clearAllTimers();

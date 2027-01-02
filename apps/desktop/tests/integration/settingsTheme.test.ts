@@ -1,4 +1,4 @@
-import { CommandGuard } from "../../src/main/ipc/guard";
+import { CommandFixture } from "../helpers/commandFixture";
 import { SettingsService } from "../../src/main/services/SettingsService";
 import { createHandlers } from "../../src/main/ipc/handlers";
 import { createTestDb, type ITestDb } from "../helpers/testDb";
@@ -64,7 +64,7 @@ describe("settings.getTheme and settings.setTheme commands", () => {
   function buildHandlers() {
     const settings = new SettingsService(testDb.db, testDb.ctx);
     return createHandlers(
-      { settings, guard: new CommandGuard(testDb.db, testDb.ctx) } as never,
+      { settings, guard: new CommandFixture(testDb.db, testDb.ctx) } as never,
       {} as never,
     );
   }

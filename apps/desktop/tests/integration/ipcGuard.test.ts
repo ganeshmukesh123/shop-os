@@ -1,3 +1,5 @@
+import { CommandGuard } from "../../src/main/ipc/guard";
+import { createTestDb } from "../helpers/testDb";
 import { COMMAND_NAMES } from "@shopos/core";
 import { buildHandlersFixture } from "../helpers/handlersFixture";
 import { COMMAND_POLICY, SESSION_POLICY, checkSession, policyFor } from "../../src/main/ipc/guard";
@@ -67,6 +69,15 @@ it("blocks export before opening a dialog and reads current grants for every cal
   sqlite.close();
 });
 
+it("requires first-owner setup before any business command", () => {
+  const { sqlite, db, ctx } = createTestDb();
+  const guard = new CommandGuard(db, ctx);
+  expect(() => guard.authorize("bills.save")).toThrowError(
+    expect.objectContaining({ code: "NOT_SIGNED_IN" }),
+  );
+  expect(() => guard.authorize("session.setupOwner")).not.toThrow();
+  sqlite.close();
+});
 it("checks changed prices, account reads and stored adjustment values", async () => {
   const {
     services,

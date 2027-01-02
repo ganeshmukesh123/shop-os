@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { forceQuit, launch } from "./launch";
+import { forceQuit, launch, grantTransaction } from "./launch";
 import { SIDE_MENU_TEST_IDS } from "../../src/renderer/app/SideMenu/constants";
 import { BILL_ACTIONS_TEST_IDS } from "../../src/renderer/features/billing/BillView/components/BillActions/constants";
 import { BILL_HEADER_TEST_IDS } from "../../src/renderer/features/billing/BillView/components/BillHeader/constants";
@@ -142,6 +142,7 @@ async function saveBill(page: Page): Promise<string> {
 
 test("tinting: bill Sky Blue, a custom shade, same as last time, and cancel", async () => {
   const { app, page, dataDir } = await launch();
+  grantTransaction(dataDir, "bill.cancel");
   let firstBill = "";
   try {
     await setUpPaintShop(page);

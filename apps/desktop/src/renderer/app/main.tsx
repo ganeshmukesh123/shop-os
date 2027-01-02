@@ -1,3 +1,4 @@
+import { AccessGate } from "../features/control/AccessGate";
 import "@radix-ui/themes/styles.css";
 import "./app.css";
 import { StrictMode } from "react";
@@ -10,7 +11,9 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <ThemeProvider>
       <ToastProvider>
-        <App />
+        <AccessGate>
+          <App />
+        </AccessGate>
       </ToastProvider>
     </ThemeProvider>
   </StrictMode>,

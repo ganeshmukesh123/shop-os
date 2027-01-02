@@ -93,7 +93,7 @@ export const COMMAND_POLICY = {
   "tint.formulas.list": "session",
   "tint.charges.list": "session",
   "items.list": "session",
-  "settings.getTheme": "session",
+  "settings.getTheme": "public",
   "settings.setTheme": "session",
 } as const satisfies Record<CommandName, string>;
 
@@ -128,18 +128,13 @@ export class CommandGuard {
   }
   authorize(name: string, input?: unknown) {
     const policy = policyFor(name);
-    // Existing single-counter shops retain their workflow until first-owner setup (T024).
     if (policy === "public") return;
-    if (!name.startsWith("session.") && !this.permissions.configured()) return;
     const state = this.session.current();
     checkSession(policy, state);
     const id = state.user?.id;
     if (!id) throw new CoreError("NOT_SIGNED_IN", "Sign in first.");
     if (policy === "session") return;
-    if (name === "system.pickPdfPath") {
-      const bill = this.permissions.grant(id, "bill.create");
-      if (bill?.mode === "allow" && bill.thresholdPaise === null) return;
-    }
+    if (name === "system.pickPdfPath" && this.canExportBill(id)) return;
     if (
       ["bills.list", "bills.get", "bills.gaps"].includes(name) &&
       state.user?.role === "accountant"
@@ -149,6 +144,10 @@ export class CommandGuard {
     if (editsPrice(this.variants, name, input)) this.requirePermission(id, "price.edit");
   }
 
+  private canExportBill(id: string) {
+    const bill = this.permissions.grant(id, "bill.create");
+    return bill?.mode === "allow" && bill.thresholdPaise === null;
+  }
   private requirePermission(id: string, policy: string, input?: unknown) {
     const grant = this.permissions.grant(id, policy);
     if (!grant) throw new CoreError("PERMISSION_DENIED", "No grant for this action.");

@@ -81,4 +81,8 @@ There is no command that updates or deletes an audit entry.
 
 ### M1 rollout
 
-The explicit policy map in `desktop/src/main/ipc/guard.ts` covers all registered commands. During migration, existing commands retain single-counter behavior only while the shop has zero user records. Remove this temporary path when mandatory owner setup ships (T024). Deactivation does not restore it. Requests that require approval stay blocked until transactional approval consumption is wired. The eight session commands are registered and tested through the typed bridge.
+The explicit policy map in `desktop/src/main/ipc/guard.ts` covers all registered commands. First-owner setup is mandatory. Only the read-only theme preference and public session operations are available before login. The renderer retries the initial theme save after sign-in. Requests that require approval stay blocked until transactional approval consumption is wired. The eight session commands are registered and tested through the typed bridge.
+
+For thresholded stock adjustments, the guard values the absolute change at the stored purchase price. Set operations compare the requested quantity with current stock. Missing cost requires approval. T032 must preserve this check when moving valuation and approval consumption into the write transaction.
+
+Concurrent PIN or recovery checks return `AUTH_BUSY`. A timed lockout returns `USER_LOCKED` with `until`. Recovery accepts the printed code with or without spaces or hyphens.
