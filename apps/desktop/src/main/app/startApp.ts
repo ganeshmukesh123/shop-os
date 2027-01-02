@@ -1,6 +1,6 @@
 import { AuditService } from "../services/audit/AuditService";
 import { scheduleAudit } from "../services/audit/scheduleAudit";
-import { LedgerService } from "../services/ledger/LedgerService";
+import { scheduleLedgerVerify } from "../services/ledger/scheduleLedgerVerify";
 import { CommandGuard } from "../ipc/guard";
 import fs from "node:fs";
 import path from "node:path";
@@ -70,6 +70,7 @@ export interface IStartAppDependencies {
   createBrowserWindow: CreateBrowserWindow;
   getAllWindows: () => readonly unknown[];
   getFocusedWindow: () => BrowserWindow | undefined;
+  onResume?: (listener: () => void) => () => void;
 }
 
 function buildServices(
@@ -195,11 +196,14 @@ export function startApp(
         microphoneArm,
       );
       const audit = new AuditService(state.connection!.db, state.context!);
-      const ledger = new LedgerService(state.connection!.db, state.context!);
-      state.stopAudit = scheduleAudit(async (stopped) => {
-        await audit.verify(stopped);
-        if (!stopped()) ledger.verify();
+      state.stopAudit = scheduleAudit((stopped) => audit.verify(stopped));
+      const ledgerScheduler = scheduleLedgerVerify({
+        verify: () => services.guard.ledger.verify(),
+        getTimeZone: () => services.settings.get().timeZone,
+        onResume: dependencies.onResume,
       });
+      state.stopLedgerVerify = () => ledgerScheduler.stop();
+      services.settings.setOnTimeZoneChanged(() => ledgerScheduler.rescheduleForTimeZoneChange());
       const defaultSession = dependencies.getDefaultSession();
       installSecurityHeaders(defaultSession, config.isDev);
       installPermissionPolicy(defaultSession, { trustedUrls, microphoneArm });

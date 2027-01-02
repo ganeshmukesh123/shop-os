@@ -135,9 +135,9 @@ describe("startApp", () => {
     expect(setPermissionCheckHandler.mock.lastCall?.[0]({}, "media")).toBe(false);
   });
 
-  it("starts the periodic backup and audit timers", async () => {
+  it("starts the periodic backup, audit, and ledger verify timers", async () => {
     await startApp(buildDependencies().dependencies, buildConfig());
-    expect(vi.getTimerCount()).toBe(2);
+    expect(vi.getTimerCount()).toBe(3);
   });
 
   it("listens for activate, before-quit and window-all-closed", async () => {
@@ -286,7 +286,7 @@ it("refuses disposable mode on a regular path or a shop with hashed accounts", a
   expect(parts.dialog.showOpenDialog).not.toHaveBeenCalled();
   expect(electronMocks.handle).not.toHaveBeenCalled();
 });
-it("schedules only the audit timer in a disposable shop", async () => {
+it("schedules only the audit and ledger verify timers in a disposable shop", async () => {
   const databasePath = path.join(
     makeTempFolder("shopos-dev-"),
     "test-pins",
@@ -296,5 +296,5 @@ it("schedules only the audit timer in a disposable shop", async () => {
     buildDependencies().dependencies,
     buildConfig({ isDev: true, testPins: true, databasePath }),
   );
-  expect(vi.getTimerCount()).toBe(1);
+  expect(vi.getTimerCount()).toBe(2);
 });

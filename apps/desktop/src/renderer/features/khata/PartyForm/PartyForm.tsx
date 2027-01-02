@@ -104,7 +104,7 @@ export function PartyForm({ open, editingParty, onOpenChange, onSaved }: IPartyF
     if (creditLimit.trim()) {
       const parsed = parseRupees(creditLimit);
       if (parsed === null) {
-        setError("Enter a valid credit limit in rupees.");
+        setError(labels.invalidCreditLimit);
         return;
       }
       creditLimitPaise = parsed;
@@ -114,7 +114,7 @@ export function PartyForm({ open, editingParty, onOpenChange, onSaved }: IPartyF
     if (creditDays.trim()) {
       const numericDays = Number.parseInt(creditDays.trim(), 10);
       if (!Number.isInteger(numericDays) || numericDays < 0 || numericDays > 365) {
-        setError("Credit days must be between 0 and 365.");
+        setError(labels.invalidCreditDays);
         return;
       }
       parsedDays = numericDays;

@@ -9,6 +9,7 @@ export interface IAppState {
   backup: BackupService | null;
   backupTimer: NodeJS.Timeout | null;
   stopAudit?: () => void;
+  stopLedgerVerify?: () => void;
   isQuitting: boolean;
 }
 

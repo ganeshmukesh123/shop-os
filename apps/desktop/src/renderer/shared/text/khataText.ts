@@ -55,6 +55,8 @@ export const khataText = {
     cancel: "Cancel",
     savedToast: "Party saved",
     warningLabel: "Saved with warning",
+    invalidCreditLimit: "Enter a valid credit limit in rupees.",
+    invalidCreditDays: "Credit days must be between 0 and 365.",
   },
   placeholders: {
     search: "Search by name or phone…",
@@ -214,6 +216,7 @@ export const khataText = {
     adjustTitle: "Post adjustment",
     adjustButton: "Post adjustment",
     adjustedToast: "Ledger adjustment posted",
+    invalidAmount: "Enter a non-zero rupee amount.",
   },
   prices: {
     title: "Party-specific prices",
