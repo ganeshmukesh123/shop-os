@@ -120,9 +120,9 @@ description: "Task list for feature 005: roles, approvals, audit log, cash day-c
 
 **Independent Test**: quickstart 5.
 
-- [ ] T047 [P] [US5] Write tests in `desktop/src/main/services/reports/ProblemReportService.test.ts`: text, photo and voice stored with screen, user and time; attachments copied into the data folder; `EMPTY_REPORT`; export zip holds reports and attachments; creation records one audit entry with actor and report ID; audit failure rolls back creation and rejected input leaves no entry
-- [ ] T048 [US5] Implement `desktop/src/main/services/reports/ProblemReportService.ts` and `ReportRepository.ts` to pass T047; `reports.*` commands; call AuditPort.record in the report creation transaction (metadata only, no attachment contents)
-- [ ] T049 [US5] Change feature 018's permission policy in `desktop/src/main/app/permissionPolicy/` to allow audio `media` for the app's own origin only while `reports.armMicrophone` is armed (2 minutes), with a test in `desktop/tests/unit/permissionPolicy.test.ts`; record the change in `specs/018-electron-hardening/research.md`
+- [x] T047 [P] [US5] Write tests in `desktop/src/main/services/reports/ProblemReportService.test.ts`: text, photo and voice stored with screen, user and time; attachments copied into the data folder; `EMPTY_REPORT`; export zip holds reports and attachments; creation records one audit entry with actor and report ID; audit failure rolls back creation and rejected input leaves no entry
+- [x] T048 [US5] Implement `desktop/src/main/services/reports/ProblemReportService.ts` and `ReportRepository.ts` to pass T047; `reports.*` commands; call AuditPort.record in the report creation transaction (metadata only, no attachment contents)
+- [x] T049 [US5] Change feature 018's permission policy in `desktop/src/main/app/permissionPolicy/` to allow audio `media` for the app's own origin only while `reports.armMicrophone` is armed (2 minutes), with a test in `desktop/tests/unit/permissionPolicy.test.ts`; record the change in `specs/018-electron-hardening/research.md`
 - [ ] T050 [P] [US5] Build `desktop/src/renderer/features/control/ProblemReport/` (button in the app shell on every screen; text, photo pick or paste, voice record with a stop button)
 - [ ] T051 [US5] Write the e2e spec `desktop/tests/e2e/problemReport.spec.ts` for quickstart 5 (voice recording with a fake media stream)
 
