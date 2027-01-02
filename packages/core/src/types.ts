@@ -56,6 +56,7 @@ export interface IStockMovement {
 export interface IBill {
   id: string;
   number: string;
+  versionNo?: number;
   seriesCode: string;
   seq: number;
   billDate: string;

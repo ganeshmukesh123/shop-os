@@ -316,16 +316,17 @@ export class BillingService {
       const bills = new BillRepository(tx, this.ctx);
       const savedBill = bills.get(input.id);
       if (!savedBill) throw new CoreError("NOT_FOUND", "Bill not found");
+      const targetBillId = savedBill.bill.id;
       if (actor) {
         enforceCancelApproval(tx, this.ctx, {
           actor,
-          billId: input.id,
+          billId: targetBillId,
           billNumber: savedBill.bill.number,
           approvalId: input.approvalId,
         });
       }
       const wasPosted = new BillCancelRepository(tx, this.ctx).markCancelled(
-        input.id,
+        targetBillId,
         reason,
         now.getTime(),
       );
@@ -334,7 +335,7 @@ export class BillingService {
         const profile = new SettingsRepository(tx, this.ctx).get();
         const ledgerPort = createPartyLedgerPort(new LedgerService(this.db, this.ctx));
         ledgerPort.reverseBillCredit(tx, {
-          billId: input.id,
+          billId: targetBillId,
           businessDate: businessDateOf(now.getTime(), profile.timeZone),
           note: reason,
           userId: actor?.userId ?? null,
@@ -350,7 +351,7 @@ export class BillingService {
           kind: "cash_sale_reverse",
           amountPaise: -savedBill.bill.grandTotalPaise,
           docType: "bill",
-          docId: input.id,
+          docId: targetBillId,
           userId: actor.userId,
         });
       }
@@ -359,7 +360,7 @@ export class BillingService {
           action: "bill.cancel",
           userId: actor.userId,
           entityType: "bill",
-          entityId: input.id,
+          entityId: targetBillId,
           beforeJson: JSON.stringify({ status: "posted" }),
           afterJson: JSON.stringify({ status: "cancelled", cancelReason: reason }),
           reason,
@@ -369,15 +370,15 @@ export class BillingService {
       const stock = new StockRepository(tx, this.ctx);
       const items = new ItemRepository(tx, this.ctx);
       const families = new FamilyRepository(tx, this.ctx);
-      // Every sale movement of the bill, the colorants of a tinted can included (spec 002 T062)
-      const sales = stock.forBill(input.id).filter((movement) => movement.reason === "sale");
+      // Every sale movement of the current version, the colorants of a tinted can included (spec 002 T062)
+      const sales = stock.forBill(targetBillId).filter((movement) => movement.reason === "sale");
       for (const sale of sales) {
         const survivorId = finalSurvivorOf(families, sale.itemId);
         stock.append({
           itemId: survivorId,
           quantityMilli: -sale.quantityMilli,
           reason: "sale_cancel",
-          billId: input.id,
+          billId: targetBillId,
         });
         items.addStockDelta(survivorId, -sale.quantityMilli);
       }
@@ -385,7 +386,7 @@ export class BillingService {
         now,
         savedBill.lines.map((savedLine) => savedLine.itemId),
       );
-      return { bill: bills.get(input.id)!.bill };
+      return { bill: bills.get(targetBillId)!.bill };
     });
   }
 
