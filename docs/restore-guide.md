@@ -55,13 +55,35 @@ If you choose a file that is not a Shop OS backup, the app refuses it and change
 
 A saved bill is never changed, even if a customer asks for their name to be removed. It keeps exactly what was printed on it for the period the law requires bills to be kept (72 months from the annual return due date, CGST Rule 56; longer for records involved in an appeal, revision, proceeding or investigation, which are kept until one year after it is finally disposed of, [CGST Act section 36](https://upload.indiacode.nic.in/showfile?actid=AC_CEN_2_2_00042_201712_1517807328102&filename=a2017-12.pdf&type=actfile); both are still to be confirmed with the shop's CA). The only personal detail this version holds is the optional **customer name** typed on a bill; it stays with the bill. Shop OS stores no phone numbers or addresses of customers in this version. Everything else held about a person (from a later version, their party record) can be removed on request; the bill itself stays. Restoring a backup keeps your bills as they were printed.
 
-## Owner access after restore (planned for feature 005)
+## Owner PIN recovery and access after restore
 
-Before you need a restore, create a second trusted Owner with a separate PIN, verify they can sign in, and take a backup containing both owners. Keep recovery codes separately from backups.
+Shop OS stores only scrypt hashes of PINs and recovery codes — there is no master password or builder back door. Keep your printed recovery code in a safe place separate from backups, and create a second trusted Owner account on day one.
 
-Restoring also restores the users and credentials as of the backup date. Use **Forgot PIN** with the recovery code valid for that copy if available. If both PIN and code are lost, use the current database if it is intact, or the copy made in step 5 of the restore (kept outside the backup folder). If restoring damaged data, keep the original and work on a separate copy. Have the other active Owner sign in with their own PIN, open **Users**, and create a replacement Owner. Save the new recovery code, verify the new Owner can sign in, then deactivate the inaccessible account. Its history and the restored shop records stay in place; owner creation and deactivation are audited.
+### Option 1: Recover with the printed recovery code ("Forgot PIN")
 
-First-run setup refuses any database that already contains users. Without another valid owner credential, keep the database and backups until a credential is found. Reinstallation and possession of a backup do not authorize a new owner.
+Use this when an Owner forgets their PIN and still has the 12-character recovery code (`XXXX-XXXX-XXXX`) shown when the owner account was created (or last recovered):
+
+1. On the sign-in or lock screen, click **Forgot PIN**.
+2. Type the 12-character recovery code (spaces or hyphens are optional).
+3. Enter a new 4 to 6 digit PIN and confirm it, then submit.
+4. Shop OS shows a **new** 12-character recovery code once and invalidates the old one. Write down or print the new code immediately, then click to confirm you have saved it.
+5. Sign in with your new PIN.
+
+Recovery attempts share the same brute-force lockout as PIN sign-in (5 wrong tries lock out for 30 seconds, doubling up to 15 minutes). Both the recovery and the code rotation are recorded in the audit log.
+
+### Option 2: Second-owner fallback (when both PIN and recovery code are lost)
+
+Before an emergency, create a second trusted Owner with a separate PIN, verify they can sign in, and take a backup containing both owners. Keep recovery codes separately from backups.
+
+If one Owner loses both their PIN and recovery code (on a live counter or after restoring a backup):
+
+1. Preserve the current database if it is intact, or use the pre-restore backup copy made in step 5 of the restore (kept outside the backup folder). If restoring damaged data, keep the original file untouched and work on a separate copy.
+2. Have the other active Owner sign in with their own PIN.
+3. Open **Settings > Users**.
+4. Either reset the locked-out owner's PIN, or create a replacement Owner account, save the new recovery code, verify the replacement Owner can sign in, and then deactivate the inaccessible account.
+5. All bills, stock history, and restored shop records remain intact; user creation, PIN reset, and deactivation are recorded in the audit log.
+
+Restoring a backup restores the users and credentials as of that backup date. First-run setup refuses any database that already contains users. Without a surviving Owner PIN or valid recovery code, preserve the database and backups until a credential is found — reinstalling Shop OS or holding a backup file does not authorize a new owner.
 
 ## First run on a Mac (the build is not notarised)
 

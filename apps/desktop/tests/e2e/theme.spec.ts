@@ -3,6 +3,14 @@ import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { launch } from "./launch";
 import { SIDE_MENU_TEST_IDS } from "../../src/renderer/app/SideMenu/constants";
+import { ACCESS_IDS } from "../../src/renderer/features/control/constants";
+import { AUDIT_VIEWER_TEST_IDS } from "../../src/renderer/features/control/AuditViewer/constants";
+import { CASH_SESSION_TEST_IDS } from "../../src/renderer/features/control/CashSession/constants";
+import { DAY_CLOSE_TEST_IDS } from "../../src/renderer/features/control/DayClose/constants";
+import { PROBLEM_REPORT_TEST_IDS } from "../../src/renderer/features/control/ProblemReport/constants";
+import { ROLES_TEST_IDS } from "../../src/renderer/features/control/Roles/constants";
+import { USERS_TEST_IDS } from "../../src/renderer/features/control/Users/constants";
+import { SETTINGS_SCREEN_TEST_IDS } from "../../src/renderer/features/settings/SettingsScreen/constants";
 import { THEME_PICKER_TEST_IDS } from "../../src/renderer/shared/theme/ThemePicker/constants";
 
 test("document colour scheme follows the chosen appearance", async () => {
@@ -86,6 +94,64 @@ test("an old local-storage theme is copied into a database that has none", async
   try {
     await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
     await expect.poll(() => readSavedTheme(dataDir)).toBe("dark");
+  } finally {
+    await app.close();
+  }
+});
+
+test("feature 005 control screens render cleanly in System, Light, and Dark (quickstart 6)", async () => {
+  const { app, page } = await launch();
+  try {
+    const documentRoot = page.locator("html");
+    await page
+      .getByTestId(SIDE_MENU_TEST_IDS.entryButton)
+      .filter({ hasText: /^Settings$/ })
+      .click();
+
+    const themeModes = [
+      { label: "System", scheme: null },
+      { label: "Light", scheme: "light" },
+      { label: "Dark", scheme: "dark" },
+    ] as const;
+
+    for (const { label, scheme } of themeModes) {
+      await page.getByTestId(SETTINGS_SCREEN_TEST_IDS.shopTab).click();
+      await page
+        .getByTestId(THEME_PICKER_TEST_IDS.themeOption)
+        .and(page.getByRole("radio", { name: label }))
+        .click();
+
+      if (scheme) await expect(documentRoot).toHaveCSS("color-scheme", scheme);
+
+      await page.getByTestId(SETTINGS_SCREEN_TEST_IDS.usersTab).click();
+      await expect(page.getByTestId(USERS_TEST_IDS.section)).toBeVisible();
+
+      await page.getByTestId(SETTINGS_SCREEN_TEST_IDS.rolesTab).click();
+      await expect(page.getByTestId(ROLES_TEST_IDS.section)).toBeVisible();
+
+      await page.getByTestId(SETTINGS_SCREEN_TEST_IDS.auditTab).click();
+      await expect(page.getByTestId(AUDIT_VIEWER_TEST_IDS.section)).toBeVisible();
+
+      await page.getByTestId(SETTINGS_SCREEN_TEST_IDS.cashTab).click();
+      await expect(page.getByTestId(CASH_SESSION_TEST_IDS.openButton)).toBeVisible();
+      await expect(page.getByTestId(DAY_CLOSE_TEST_IDS.section)).toBeVisible();
+
+      await page.getByTestId(SETTINGS_SCREEN_TEST_IDS.reportsTab).click();
+      await expect(page.getByTestId(PROBLEM_REPORT_TEST_IDS.listSection)).toBeVisible();
+
+      await page.getByTestId(PROBLEM_REPORT_TEST_IDS.openButton).click();
+      await expect(page.getByTestId(PROBLEM_REPORT_TEST_IDS.dialog)).toBeVisible();
+      await page.getByTestId(PROBLEM_REPORT_TEST_IDS.cancelButton).click();
+      await expect(page.getByTestId(PROBLEM_REPORT_TEST_IDS.dialog)).toBeHidden();
+    }
+
+    // Verify Lock overlay renders in Dark mode and unlocks cleanly.
+    await page.getByTestId(ACCESS_IDS.lock).click();
+    await expect(page.getByTestId(ACCESS_IDS.pin)).toBeVisible();
+    await expect(documentRoot).toHaveCSS("color-scheme", "dark");
+    await page.getByTestId(ACCESS_IDS.pin).fill("1256");
+    await page.getByTestId(ACCESS_IDS.submit).click();
+    await expect(page.getByTestId(ACCESS_IDS.lock)).toBeVisible();
   } finally {
     await app.close();
   }
