@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Box, Button, Flex, Heading, Separator, Tabs, Text, TextField } from "@radix-ui/themes";
 import { LAYOUT } from "../../../shared/constants/layout";
 import { ThemePicker } from "../../../shared/theme/ThemePicker";
@@ -5,6 +6,8 @@ import { useThemePreference } from "../../../shared/theme/useThemePreference";
 import { uiText } from "../../../shared/text/strings";
 import { useRoleAccess } from "../../control/AccessGate";
 import { AuditViewer } from "../../control/AuditViewer";
+import { CashSession } from "../../control/CashSession";
+import { DayClose } from "../../control/DayClose";
 import { RolesScreen } from "../../control/Roles";
 import { UsersScreen } from "../../control/Users";
 import { BackupSection } from "./components/BackupSection/BackupSection";
@@ -27,6 +30,7 @@ function parseIdleMinutes(rawValue: string): number | undefined {
 export function SettingsScreen() {
   const { preference: themePreference, setPreference: setThemePreference } = useThemePreference();
   const { can } = useRoleAccess();
+  const [cashRefreshKey, setCashRefreshKey] = useState(0);
   const settings = useSettingsScreen();
   const { shopProfile } = settings;
   const restoreBackup = useRestoreBackup(shopProfile, settings.toast);
@@ -36,6 +40,7 @@ export function SettingsScreen() {
   const canExportData = can("data.export");
   const canManageUsers = can("users.manage");
   const canViewAudit = can("report.profit");
+  const canUseCash = can("payment.receive") || can("report.profit");
   const showBackupSection = canEditSettings || canExportData;
   const templateCheck = checkNumberTemplate(shopProfile, new Date());
   const idleMinutes = shopProfile.idleLockMinutes ?? 5;
@@ -71,6 +76,11 @@ export function SettingsScreen() {
           {canViewAudit && (
             <Tabs.Trigger data-testid={TEST_IDS.auditTab} value="audit">
               {tabLabels.audit}
+            </Tabs.Trigger>
+          )}
+          {canUseCash && (
+            <Tabs.Trigger data-testid={TEST_IDS.cashTab} value="cash">
+              {tabLabels.cash}
             </Tabs.Trigger>
           )}
         </Tabs.List>
@@ -157,6 +167,15 @@ export function SettingsScreen() {
             <Box pt="3">
               <AuditViewer />
             </Box>
+          </Tabs.Content>
+        )}
+        {canUseCash && (
+          <Tabs.Content value="cash">
+            <Flex direction="column" gap="5" pt="3">
+              <CashSession onChanged={() => setCashRefreshKey((key) => key + 1)} />
+              <Separator size="4" />
+              <DayClose refreshKey={cashRefreshKey} />
+            </Flex>
           </Tabs.Content>
         )}
       </Tabs.Root>

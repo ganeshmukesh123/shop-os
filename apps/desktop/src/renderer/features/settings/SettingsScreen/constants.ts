@@ -7,5 +7,6 @@ export const SETTINGS_SCREEN_TEST_IDS = {
   usersTab: "settings-screen-users-tab",
   rolesTab: "settings-screen-roles-tab",
   auditTab: "settings-screen-audit-tab",
+  cashTab: "settings-screen-cash-tab",
   idleLockInput: "settings-screen-idle-lock-input",
 } as const;
