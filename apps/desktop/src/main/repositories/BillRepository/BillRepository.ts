@@ -81,9 +81,14 @@ export class BillRepository {
     const now = nowMs();
     const row = this.databaseHandle
       .insert(numberSeries)
-      .values({ ...this.base(), counterCode, financialYear, template, lastSeq: 1 })
+      .values({ ...this.base(), counterCode, financialYear, docKind: "bill", template, lastSeq: 1 })
       .onConflictDoUpdate({
-        target: [numberSeries.shopId, numberSeries.counterCode, numberSeries.financialYear],
+        target: [
+          numberSeries.shopId,
+          numberSeries.counterCode,
+          numberSeries.financialYear,
+          numberSeries.docKind,
+        ],
         set: { lastSeq: sql`${numberSeries.lastSeq} + 1`, template, updatedAt: now },
       })
       .returning({ seq: numberSeries.lastSeq, numberSeriesId: numberSeries.id })

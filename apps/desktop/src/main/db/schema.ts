@@ -1,4 +1,6 @@
+import { approvalRequest } from "./auditSchema";
 import { appUser } from "./controlSchema";
+import { party } from "./partySchema";
 import { sql } from "drizzle-orm";
 import {
   check,
@@ -12,7 +14,7 @@ import {
 import { base } from "./schemaBase";
 
 import { itemVariant } from "./itemSchema";
-import { tenderMode, tenderStatus } from "./lookupSchema";
+import { docKind, tenderMode, tenderStatus } from "./lookupSchema";
 import { tintFormula, tintShade } from "./tintSchema";
 
 // Feature 002 tables live in their own files; drizzle-kit reads them through these re-exports.
@@ -44,6 +46,7 @@ export const bill = sqliteTable(
     billedAt: integer("billed_at").notNull(),
     // business_date: that instant's calendar date in the shop's time zone (YYYY-MM-DD), worked out once
     businessDate: text("business_date").notNull(),
+    partyId: text("party_id").references(() => party.id),
     customerName: text("customer_name"),
     // Idempotency key from the screen that started the bill; unique per shop. Null only for bills saved before it existed.
     clientBillId: text("client_bill_id"),
@@ -156,6 +159,7 @@ export const billTender = sqliteTable(
     amountPaise: integer("amount_paise").notNull(),
     // status: a tender_status code; 'label' in this release (the app does not collect money)
     status: text("status").notNull(),
+    approvalId: text("approval_id").references(() => approvalRequest.id),
   },
   (tableColumns) => [
     index("bill_tender_bill_idx").on(tableColumns.billId),
@@ -198,8 +202,12 @@ export const shopProfile = sqliteTable(
       .notNull()
       .default("[50000,20000,10000,5000,2000,1000,500,200,100]"),
     managerDelegatedKinds: text("manager_delegated_kinds").notNull().default("[]"),
+    upiVpa: text("upi_vpa"),
+    upiPayeeName: text("upi_payee_name"),
+    ageingBuckets: text("ageing_buckets").notNull().default("[30,60,90]"),
   },
   (tableColumns) => [
+    check("profile_ageing_buckets", sql`json_type(ageing_buckets)='array'`),
     check(
       "profile_idle_lock_minutes",
       sql`typeof(idle_lock_minutes)='integer' AND idle_lock_minutes BETWEEN 1 AND 60`,
@@ -234,15 +242,21 @@ export const numberSeries = sqliteTable(
     ...base,
     counterCode: text("counter_code").notNull(),
     financialYear: text("financial_year").notNull(),
+    docKind: text("doc_kind").notNull().default("bill"),
     // The bill number template last used with this series, for example {series}/{fy}/{seq}
     template: text("template").notNull(),
     lastSeq: integer("last_seq").notNull(),
   },
   (tableColumns) => [
+    foreignKey({
+      columns: [tableColumns.businessId, tableColumns.docKind],
+      foreignColumns: [docKind.businessId, docKind.code],
+    }),
     uniqueIndex("number_series_uq").on(
       tableColumns.shopId,
       tableColumns.counterCode,
       tableColumns.financialYear,
+      tableColumns.docKind,
     ),
   ],
 );
@@ -297,3 +311,5 @@ export const backupLog = sqliteTable(
 export * from "./controlSchema";
 export * from "./auditSchema";
 export * from "./cashSchema";
+export * from "./partySchema";
+export * from "./khataSchema";

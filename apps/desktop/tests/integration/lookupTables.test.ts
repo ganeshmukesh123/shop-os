@@ -106,7 +106,9 @@ describe("the rebuild keeps every row (spec 002 T019)", () => {
     expect(tableRows(after0019, "stock_movement")).toEqual(
       movementsBefore.map((movementRow) => ({ ...movementRow, batch_id: null, user_id: null })),
     );
-    expect(tableRows(after0019, "bill_tender")).toEqual(tendersBefore);
+    expect(tableRows(after0019, "bill_tender")).toEqual(
+      tendersBefore.map((tenderRow) => ({ ...tenderRow, approval_id: null })),
+    );
     expect(after0019.pragma("foreign_key_check")).toEqual([]);
   });
 

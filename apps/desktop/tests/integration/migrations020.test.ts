@@ -68,12 +68,14 @@ describe("migration 0026 upgrade and Tinting seed parity (spec 020 T018)", () =>
     const { snapshot, after020 } = upgradeAcross020(opts);
 
     expect(allRows(after020, "bill")).toEqual(
-      snapshot.bills.map((row) => ({ ...row, user_id: null })),
+      snapshot.bills.map((row) => ({ ...row, user_id: null, party_id: null })),
     );
     expect(allRows(after020, "bill_line")).toEqual(
       snapshot.lines.map((lineRow) => ({ ...lineRow, ...MACHINE_TINT_NULL_COLUMNS })),
     );
-    expect(allRows(after020, "bill_tender")).toEqual(snapshot.tenders);
+    expect(allRows(after020, "bill_tender")).toEqual(
+      snapshot.tenders.map((row) => ({ ...row, approval_id: null })),
+    );
     expect(allRows(after020, "stock_movement")).toEqual(
       snapshot.movements.map((row) => ({ ...row, user_id: null })),
     );

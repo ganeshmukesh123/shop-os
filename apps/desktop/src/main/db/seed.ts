@@ -1,6 +1,7 @@
 import { insertCatalogueSeed } from "./catalogueSeed";
 import type { DB, Handle } from "./connection";
 import { newId, nowMs } from "./ids";
+import { insertKhataSeed } from "./khataSeed";
 import { insertLookupSeed } from "./lookupSeed";
 import { device, location, shopProfile } from "./schema";
 import { insertSystemItemSeed } from "./systemItemSeed";
@@ -64,6 +65,7 @@ function insertFirstRunRows(tx: Handle, ctx: ICtx): void {
     .run();
   insertCatalogueSeed(tx, ctx);
   insertLookupSeed(tx, ctx);
+  insertKhataSeed(tx, ctx);
   insertSystemItemSeed(tx, ctx);
 }
 

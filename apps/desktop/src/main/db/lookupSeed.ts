@@ -1,6 +1,7 @@
 import type { Handle } from "./connection";
 import { newId, nowMs } from "./ids";
 import {
+  docKind,
   exceptionKind,
   movementDocType,
   movementType,
@@ -15,9 +16,10 @@ import { location } from "./stockSchema";
  * lookupTables.test.ts proves both give the same rows.
  */
 export const SEEDED_MOVEMENT_DOC_TYPES = ["bill", "item_merge"] as const;
-export const SEEDED_TENDER_MODES = ["cash", "upi", "card", "unpaid"] as const;
+export const SEEDED_TENDER_MODES = ["cash", "upi", "card", "unpaid", "credit"] as const;
 export const SEEDED_TENDER_STATUSES = ["label"] as const;
 export const SEEDED_EXCEPTION_KINDS = ["duplicate_barcode", "duplicate_suspect"] as const;
+export const SEEDED_DOC_KINDS = ["bill", "receipt"] as const;
 
 export const SEEDED_MOVEMENT_TYPES = [
   { code: "opening", direction: "in", requiresDoc: 0, requiredDocType: null, requiresReason: 0 },
@@ -71,6 +73,7 @@ export function insertLookupSeed(
   transaction.insert(tenderMode).values(codeRows(SEEDED_TENDER_MODES)).run();
   transaction.insert(tenderStatus).values(codeRows(SEEDED_TENDER_STATUSES)).run();
   transaction.insert(exceptionKind).values(codeRows(SEEDED_EXCEPTION_KINDS)).run();
+  transaction.insert(docKind).values(codeRows(SEEDED_DOC_KINDS)).run();
   transaction
     .insert(location)
     .values({ id: newId(), ...stamp, name: TINTED_RETURNS_NAME, kind: "tinted_returns" })

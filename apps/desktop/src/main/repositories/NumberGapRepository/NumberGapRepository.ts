@@ -42,13 +42,21 @@ export class NumberGapRepository {
           eq(numberSeries.shopId, this.ctx.shopId),
           eq(numberSeries.counterCode, counterCode),
           eq(numberSeries.financialYear, financialYear),
+          eq(numberSeries.docKind, "bill"),
         ),
       )
       .get();
     if (existingSeries) return existingSeries;
     return this.databaseHandle
       .insert(numberSeries)
-      .values({ ...this.base(nowMs), counterCode, financialYear, template, lastSeq: 0 })
+      .values({
+        ...this.base(nowMs),
+        counterCode,
+        financialYear,
+        docKind: "bill",
+        template,
+        lastSeq: 0,
+      })
       .returning({ id: numberSeries.id, lastSeq: numberSeries.lastSeq })
       .get();
   }
