@@ -23,6 +23,7 @@ export interface ILaunched {
 export async function launch(
   dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "shopos-e2e-")),
   signIn = true,
+  extraArgs: readonly string[] = [],
 ): Promise<ILaunched> {
   // CI on Linux may need Chromium's sandbox switched off (open item O1 in specs/017.../research.md);
   // off by default so local runs keep the real sandbox.
@@ -32,6 +33,7 @@ export async function launch(
     executablePath: packagedExecutable,
     args: [
       ...sandboxArguments,
+      ...extraArgs,
       ...(packagedExecutable ? [] : [path.resolve(__dirname, "../../out/main/index.js")]),
     ],
     env: { ...process.env, SHOPOS_USER_DATA: dataDir },
