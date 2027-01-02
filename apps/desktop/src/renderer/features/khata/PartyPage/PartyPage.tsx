@@ -16,6 +16,7 @@ import { uiText } from "../../../shared/text/strings";
 import { formatBalanceWords } from "../formatBalance";
 import { PartyForm } from "../PartyForm";
 import { ReceivePaymentDialog } from "../ReceivePayment";
+import { StatementShareDialog } from "../StatementShare";
 import { AgeingCard } from "./AgeingCard";
 import { LedgerTable } from "./LedgerTable";
 import { PartyPrices } from "./PartyPrices";
@@ -44,6 +45,7 @@ export function PartyPage({ partyId, onBack }: IPartyPageProps) {
   const [error, setError] = useState<string | null>(null);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isReceiveOpen, setIsReceiveOpen] = useState(false);
+  const [isStatementOpen, setIsStatementOpen] = useState(false);
 
   const load = useCallback(async () => {
     setError(null);
@@ -129,6 +131,14 @@ export function PartyPage({ partyId, onBack }: IPartyPageProps) {
               onClick={() => setIsReceiveOpen(true)}
             >
               {labels.payments.receiveButton}
+            </Button>
+            <Button
+              type="button"
+              variant="soft"
+              data-testid={TEST_IDS.sendStatementButton}
+              onClick={() => setIsStatementOpen(true)}
+            >
+              {labels.statements.sendButton}
             </Button>
             <Button
               type="button"
@@ -232,6 +242,16 @@ export function PartyPage({ partyId, onBack }: IPartyPageProps) {
             openBills={detail.ageingRow?.bills ?? []}
             onOpenChange={setIsReceiveOpen}
             onSaved={() => void load()}
+          />
+
+          <StatementShareDialog
+            open={isStatementOpen}
+            partyId={partyId}
+            partyName={detail.party.name}
+            primaryPhone={
+              detail.phones.find((row) => row.isPrimary)?.phone ?? detail.phones[0]?.phone ?? null
+            }
+            onOpenChange={setIsStatementOpen}
           />
 
           <PartyForm

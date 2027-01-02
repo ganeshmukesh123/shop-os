@@ -1,0 +1,16 @@
+export const REMINDERS_TEST_IDS = {
+  section: "reminders-section",
+  templateSelect: "reminders-template-select",
+  editTemplatesButton: "reminders-edit-templates-button",
+  startButton: "reminders-start-button",
+  table: "reminders-overdue-table",
+  row: "reminders-overdue-row",
+  emptyText: "reminders-empty-text",
+  stepCard: "reminders-step-card",
+  stepPartyName: "reminders-step-party-name",
+  sendNextButton: "reminders-send-next-button",
+  skipButton: "reminders-skip-button",
+  sentCountText: "reminders-sent-count-text",
+  doneBanner: "reminders-done-banner",
+  errorMessage: "reminders-error-message",
+} as const;

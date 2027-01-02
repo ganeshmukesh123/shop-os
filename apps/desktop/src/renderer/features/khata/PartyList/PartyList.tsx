@@ -13,10 +13,11 @@ import { useRoleAccess } from "../../control/AccessGate";
 import { formatBalanceWords } from "../formatBalance";
 import { PartyForm } from "../PartyForm";
 import { PartyPage } from "../PartyPage";
+import { RemindersPanel } from "../Reminders";
 import { AgeingList } from "./AgeingList";
 import { PARTY_LIST_TEST_IDS as TEST_IDS } from "./constants";
 
-type KhataListView = "parties" | "ageing";
+type KhataListView = "parties" | "ageing" | "reminders";
 
 export function PartyList() {
   const labels = uiText.khata;
@@ -59,7 +60,7 @@ export function PartyList() {
   useEffect(() => {
     if (view === "parties") {
       void loadParties();
-    } else {
+    } else if (view === "ageing") {
       void loadAgeing();
     }
   }, [view, loadParties, loadAgeing]);
@@ -114,6 +115,15 @@ export function PartyList() {
               onClick={() => setView("ageing")}
             >
               {labels.ageing.viewAgeing}
+            </Button>
+            <Button
+              type="button"
+              size="1"
+              variant={view === "reminders" ? "solid" : "soft"}
+              data-testid={TEST_IDS.viewRemindersButton}
+              onClick={() => setView("reminders")}
+            >
+              {labels.reminders.viewReminders}
             </Button>
           </Flex>
         </Flex>
@@ -185,6 +195,7 @@ export function PartyList() {
       )}
 
       {view === "ageing" && <AgeingList ageing={ageing} onSelectParty={setSelectedPartyId} />}
+      {view === "reminders" && <RemindersPanel />}
 
       {view === "parties" && parties.length === 0 && (
         <Text size="2" color="gray" data-testid={TEST_IDS.emptyText}>
