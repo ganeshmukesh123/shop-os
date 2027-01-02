@@ -111,8 +111,8 @@ description: "Task list for feature 005: roles, approvals, audit log, cash day-c
 - [x] T042 [P] [US4] Write tests in `desktop/src/main/services/cash/DayCloseService.test.ts`: summary figures for a scripted day equal the hand calculation; drill-down ids point at the right documents; match the scripted count and close to their committed audit entries (actor, session, before/after); reading the summary adds none
 - [x] T043 [US4] Implement `desktop/src/main/repositories/CashRepository.ts`, `desktop/src/main/services/cash/CashService.ts`, the `CashPort` adapter and `DayCloseService.ts` to pass T041 and T042; call `CashPort.record` from the cash-mode bill save and cancel; call AuditPort.record inside each open (including implicit open), count transition and close transaction, including the final denomination count, and inside the transaction of each standalone cash-out or cash-in entry
 - [x] T044 [US4] Register `cash.*` and `dayClose.summary`; show open owner exceptions (cash variance, clock, audit chain) after the owner signs in
-- [ ] T045 [P] [US4] Build `desktop/src/renderer/features/control/CashSession/` (open, cash out and in, count by denomination with live total, variance and reason) and `DayClose/` (summary with drill-down)
-- [ ] T046 [US4] Write the e2e spec `desktop/tests/e2e/dayClose.spec.ts` for quickstart 4 (steps needing 003 and 004 are skipped with a note until they merge); time SC-003
+- [x] T045 [P] [US4] Build `desktop/src/renderer/features/control/CashSession/` (open, cash out and in, count by denomination with live total, variance and reason) and `DayClose/` (summary with drill-down)
+- [x] T046 [US4] Write the e2e spec `desktop/tests/e2e/dayClose.spec.ts` for quickstart 4 (steps needing 003 and 004 are skipped with a note until they merge); time SC-003
 
 ---
 
