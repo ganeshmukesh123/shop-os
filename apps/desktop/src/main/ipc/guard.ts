@@ -58,6 +58,7 @@ export const COMMAND_POLICY = {
   "import.pickFile": "item.edit",
   "import.items.preview": "item.edit",
   "import.items.commit": "item.edit",
+  "import.preview.rows": "item.edit",
   "import.shades.preview": "item.edit",
   "import.shades.commit": "item.edit",
   "labels.print": "item.edit",

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Flex, Heading } from "@radix-ui/themes";
+import { Button, Flex, Heading } from "@radix-ui/themes";
 import type { IItemSearchRow, IItem } from "@shopos/core";
 import { LAYOUT } from "../../../shared/constants/layout";
 import { uiText } from "../../../shared/text/strings";
@@ -21,12 +21,14 @@ import { BillSummaryPanel } from "./components/BillSummaryPanel";
 import { RecoverDraftDialog } from "./components/RecoverDraftDialog";
 import { useRoundedTotal } from "../RoundOffLine/useRoundedTotal";
 import { BarcodeChooser } from "../BarcodeChooser";
+import { TintDesk } from "../TintDesk";
 import { NEW_BILL_SCREEN_TEST_IDS as TEST_IDS } from "./constants";
 
 export function NewBillScreen() {
   const [ready, setReady] = useState(false);
   const [recover, setRecover] = useState<IBillForm | null>(null);
   const [gridFamily, setGridFamily] = useState<IItemSearchRow | null>(null);
+  const [isTintOnlyOpen, setIsTintOnlyOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const { rememberLineToFocus, onQtyFieldRef } = useQuantityFocus();
   const {
@@ -66,9 +68,20 @@ export function NewBillScreen() {
     },
     [addItem, clearSearch],
   );
-  // A variant row is added; a family row opens its grid to choose the variant (spec 002 T038)
-  const chooseRow = (row: IItemSearchRow) =>
-    row.item ? addItemAndClearSearch(row.item) : setGridFamily(row);
+  // A base paint opens TintDesk even with one pack; other variants add directly, families open grid
+  const chooseRow = (row: IItemSearchRow) => {
+    const isBasePaint = row.familyKind === "base_paint";
+    if (isBasePaint) {
+      const familyId = row.kind === "variant" && row.item?.familyId ? row.item.familyId : row.id;
+      setGridFamily({ ...row, id: familyId });
+      return;
+    }
+    if (row.item) {
+      addItemAndClearSearch(row.item);
+      return;
+    }
+    setGridFamily(row);
+  };
   const barcode = useBarcodeEntry(addItemAndClearSearch);
   const highlightedRow = matches[highlightedIndex];
 
@@ -85,9 +98,19 @@ export function NewBillScreen() {
 
   return (
     <Flex direction="column" gap="3" maxWidth={LAYOUT.pageWide}>
-      <Heading data-testid={TEST_IDS.titleHeading} size="6">
-        {uiText.bill.title}
-      </Heading>
+      <Flex justify="between" align="center">
+        <Heading data-testid={TEST_IDS.titleHeading} size="6">
+          {uiText.bill.title}
+        </Heading>
+        <Button
+          data-testid={TEST_IDS.tintOnlyButton}
+          type="button"
+          variant="soft"
+          onClick={() => setIsTintOnlyOpen(true)}
+        >
+          {uiText.bill.tintDesk.tintOnlyButton}
+        </Button>
+      </Flex>
 
       <BillSearchBox
         ref={searchRef}
@@ -145,6 +168,18 @@ export function NewBillScreen() {
           }}
           onPickTinted={(item, pick) => {
             setGridFamily(null);
+            addTintedItem(item, pick);
+            clearSearch();
+          }}
+        />
+      )}
+
+      {isTintOnlyOpen && (
+        <TintDesk
+          initialMode="tint_only"
+          onClose={() => setIsTintOnlyOpen(false)}
+          onAddTinted={(item, pick) => {
+            setIsTintOnlyOpen(false);
             addTintedItem(item, pick);
             clearSearch();
           }}

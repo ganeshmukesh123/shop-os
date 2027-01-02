@@ -18,7 +18,10 @@ export function toSearchRows(
   return results.flatMap((result): IItemSearchRow[] => {
     if (result.kind === "variant") {
       const item = items.get(result.id);
-      return item ? [variantRow(result, item)] : [];
+      if (!item) return [];
+      const family = item.familyId ? families.getFamily(item.familyId) : null;
+      const basePaintKind = family?.kind === "base_paint" ? { familyKind: family.kind } : {};
+      return [{ ...variantRow(result, item), ...basePaintKind }];
     }
     const family = families.getFamily(result.id);
     const live = families
