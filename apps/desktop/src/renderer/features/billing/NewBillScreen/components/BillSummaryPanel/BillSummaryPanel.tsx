@@ -7,6 +7,7 @@ import { invalidFieldProps } from "../../../../../shared/forms/invalidFieldProps
 import { uiText } from "../../../../../shared/text/strings";
 import { isEmptyForm } from "../../../billForm";
 import { RoundOffLine } from "../../../RoundOffLine/RoundOffLine";
+import { CreditPartyPicker } from "./CreditPartyPicker";
 import type { IBillSummaryPanelProps } from "./types";
 import { BILL_SUMMARY_PANEL_TEST_IDS as TEST_IDS } from "./constants";
 
@@ -69,6 +70,20 @@ export function BillSummaryPanel({
             </Select.Content>
           </Select.Root>
         </div>
+        {form.paymentMode === "credit" && (
+          <CreditPartyPicker
+            partyId={form.partyId}
+            partyName={form.partyName}
+            grandTotalPaise={roundedTotal.roundedTotalPaise}
+            onSelect={(selected) =>
+              onFormChange({
+                partyId: selected?.id ?? null,
+                partyName: selected?.name ?? "",
+                customerName: selected ? selected.name : form.customerName,
+              })
+            }
+          />
+        )}
       </Flex>
       <Flex direction="column" gap="2" align="end" minWidth={LAYOUT.formColumnMinWidth}>
         <Text data-testid={TEST_IDS.linesTotalText}>

@@ -1,5 +1,6 @@
 import { accessText } from "./accessText";
 import { controlAdminText } from "./controlAdminText";
+import { khataText } from "./khataText";
 import { billGridText } from "./billGridText";
 import { billBarcodeText, billTintText } from "./billBarcodeText";
 import { billRepeatText } from "./billRepeatText";
@@ -23,6 +24,7 @@ import { tintingText } from "./tintingText";
 export const uiText = {
   access: accessText,
   controlAdmin: controlAdminText,
+  khata: khataText,
   appName: "Shop OS",
   /** Stands in for the name in the folded side menu (spec 019). */
   appShortName: "SO",

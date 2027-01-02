@@ -67,10 +67,10 @@ description: "Task list for feature 004: parties and khata"
 - [x] T019 [US1] Implement `desktop/src/main/repositories/PartyRepository.ts` and `desktop/src/main/services/parties/PartyService.ts` to pass T016
 - [x] T020 [US1] Extend `desktop/src/main/services/BillingService.ts` (or 003's `SaveBill.ts` if merged) for credit bills and cancel through `PartyLedgerPort` to pass T017; implement `ledger.adjust` to pass T018
 - [x] T021 [US1] Add `parties.*`, `ledger.list`, `ledger.checkCredit`, `ledger.adjust`, `ledger.verify` to `core/src/commands.ts` and `desktop/src/main/ipc/handlers.ts`
-- [ ] T022 [P] [US1] Build `desktop/src/renderer/features/khata/PartyList/` (search by name or phone, balance with words "owes" or "advance") and `PartyForm/` (all fields; warnings shown before save)
-- [ ] T023 [P] [US1] Build `desktop/src/renderer/features/khata/PartyPage/` with `LedgerTable/` (entries, running balance) and `PartyPrices/`
-- [ ] T024 [US1] Add a party picker and "Credit (khata)" payment choice to the 001 bill screen in `desktop/src/renderer/features/billing/`, with the 80% warning and the approval prompt from 005
-- [ ] T025 [US1] Write the e2e spec `desktop/tests/e2e/partyLedger.spec.ts` for quickstart 1; record OI-1 (GSTIN check on 20 real numbers) in `specs/004-parties-khata/research.md`
+- [x] T022 [P] [US1] Build `desktop/src/renderer/features/khata/PartyList/` (search by name or phone, balance with words "owes" or "advance") and `PartyForm/` (all fields; warnings shown before save)
+- [x] T023 [P] [US1] Build `desktop/src/renderer/features/khata/PartyPage/` with `LedgerTable/` (entries, running balance) and `PartyPrices/`
+- [x] T024 [US1] Add a party picker and "Credit (khata)" payment choice to the 001 bill screen in `desktop/src/renderer/features/billing/`, with the 80% warning and the approval prompt from 005
+- [x] T025 [US1] Write the e2e spec `desktop/tests/e2e/partyLedger.spec.ts` for quickstart 1; record OI-1 (GSTIN check on 20 real numbers) in `specs/004-parties-khata/research.md`
 
 ---
 

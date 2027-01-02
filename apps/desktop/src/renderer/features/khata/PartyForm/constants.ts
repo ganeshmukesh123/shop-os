@@ -1,0 +1,18 @@
+export const PARTY_FORM_TEST_IDS = {
+  dialog: "party-form-dialog",
+  nameInput: "party-form-name-input",
+  typeSelect: "party-form-type-select",
+  primaryPhoneInput: "party-form-primary-phone-input",
+  secondaryPhoneInput: "party-form-secondary-phone-input",
+  addressInput: "party-form-address-input",
+  areaInput: "party-form-area-input",
+  pinCodeInput: "party-form-pin-code-input",
+  gstinInput: "party-form-gstin-input",
+  tierInput: "party-form-tier-input",
+  creditLimitInput: "party-form-credit-limit-input",
+  creditDaysInput: "party-form-credit-days-input",
+  notesInput: "party-form-notes-input",
+  saveButton: "party-form-save-button",
+  cancelButton: "party-form-cancel-button",
+  errorMessage: "party-form-error-message",
+} as const;

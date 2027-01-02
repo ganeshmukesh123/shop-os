@@ -9,7 +9,9 @@ export interface IBillFormState {
   replaceForm: (nextForm: IBillForm) => void;
   /** A fresh, empty form with a new clientBillId: after a save, or Clear bill. */
   resetForm: () => void;
-  updateForm: (patch: Partial<Pick<IBillForm, "customerName" | "paymentMode">>) => void;
+  updateForm: (
+    patch: Partial<Pick<IBillForm, "customerName" | "paymentMode" | "partyId" | "partyName">>,
+  ) => void;
   updateDraft: (patch: Partial<IBillForm["draft"]>) => void;
   patchLine: (lineKey: string, patch: Partial<IDraftLine>) => void;
   removeLine: (lineKey: string) => void;
