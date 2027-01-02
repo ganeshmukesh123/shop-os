@@ -82,7 +82,7 @@ Format: 15 characters, 2-digit state code, 10-character PAN, entity number, `Z`,
 
 | ID   | Item                                                                                                             | Resolve by                | Milestone |
 | ---- | ---------------------------------------------------------------------------------------------------------------- | ------------------------- | --------- |
-| OI-1 | GSTIN check-character algorithm verified on 20 real GSTINs from the shop's distributors                          | Owner's distributor bills | M2        |
+| OI-1 | GSTIN check-character algorithm verified on 20 real GSTINs from the shop's distributors (implemented as warning-only in core; awaits 20 real distributor bills from owner during M2 field review) | Owner's distributor bills | M2        |
 | OI-2 | Hosted statement PDF needs a server (010); local PDF attached by hand until then                                 | Owner accepts             | M4        |
 | OI-3 | `upi://` links open from a WhatsApp message on the customers' phones (Android and iPhone)                        | Test with 5 phones        | M4        |
 | OI-4 | Hindi reminder template wording                                                                                  | Owner                     | M4        |

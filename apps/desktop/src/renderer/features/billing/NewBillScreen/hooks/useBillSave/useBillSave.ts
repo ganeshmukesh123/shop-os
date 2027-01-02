@@ -18,6 +18,7 @@ function buildSaveInput(
 ) {
   return {
     clientBillId: form.clientBillId,
+    ...(form.partyId ? { partyId: form.partyId } : {}),
     customerName: form.customerName.trim() || undefined,
     paymentMode: form.paymentMode,
     billDiscountPaise: evaluation.billDiscountPaise,

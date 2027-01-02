@@ -4,6 +4,8 @@ import type { IBillForm } from "./types";
 export const emptyForm = (): IBillForm => ({
   clientBillId: crypto.randomUUID(),
   draft: { lines: [], billDisc: "", billDiscMode: "rupees" },
+  partyId: null,
+  partyName: "",
   customerName: "",
   paymentMode: "cash",
 });

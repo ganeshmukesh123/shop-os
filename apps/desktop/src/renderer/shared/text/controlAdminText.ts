@@ -8,6 +8,7 @@ export const controlAdminText = {
     audit: "Audit Log",
     cash: "Cash & Day-Close",
     reports: "Problem Reports",
+    parties: "Parties & Khata",
   },
   idleLock: {
     label: "Auto-lock after idle (minutes)",

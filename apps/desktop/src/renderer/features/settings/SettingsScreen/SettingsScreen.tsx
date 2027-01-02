@@ -9,6 +9,7 @@ import { AuditViewer } from "../../control/AuditViewer";
 import { CashSession } from "../../control/CashSession";
 import { DayClose } from "../../control/DayClose";
 import { ProblemReportsList } from "../../control/ProblemReport";
+import { PartyList } from "../../khata/PartyList";
 import { RolesScreen } from "../../control/Roles";
 import { UsersScreen } from "../../control/Users";
 import { BackupSection } from "./components/BackupSection/BackupSection";
@@ -42,6 +43,7 @@ export function SettingsScreen() {
   const canManageUsers = can("users.manage");
   const canViewAudit = can("report.profit");
   const canUseCash = can("payment.receive") || can("report.profit");
+  const canUseParties = can("bill.create") || can("report.profit");
   const showBackupSection = canEditSettings || canExportData;
   const templateCheck = checkNumberTemplate(shopProfile, new Date());
   const idleMinutes = shopProfile.idleLockMinutes ?? 5;
@@ -87,6 +89,11 @@ export function SettingsScreen() {
           {canManageUsers && (
             <Tabs.Trigger data-testid={TEST_IDS.reportsTab} value="reports">
               {tabLabels.reports}
+            </Tabs.Trigger>
+          )}
+          {canUseParties && (
+            <Tabs.Trigger data-testid={TEST_IDS.partiesTab} value="parties">
+              {tabLabels.parties}
             </Tabs.Trigger>
           )}
         </Tabs.List>
@@ -188,6 +195,13 @@ export function SettingsScreen() {
           <Tabs.Content value="reports">
             <Box pt="3">
               <ProblemReportsList />
+            </Box>
+          </Tabs.Content>
+        )}
+        {canUseParties && (
+          <Tabs.Content value="parties">
+            <Box pt="3">
+              <PartyList />
             </Box>
           </Tabs.Content>
         )}
