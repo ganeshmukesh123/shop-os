@@ -1,3 +1,9 @@
+import {
+  LEDGER_COMMAND_NAMES,
+  PARTY_COMMAND_NAMES,
+  type ILedgerCommands,
+  type IPartyCommands,
+} from "./khata/partyCommands";
 import { REPORT_NAMES, type IReportCommands } from "./control/reportCommands";
 import { CASH_NAMES, type ICashCommands } from "./control/cashCommands";
 import { AUDIT_NAMES, type IAuditCommands } from "./control/auditCommands";
@@ -49,6 +55,8 @@ export interface ICommandMap
     IAuditCommands,
     ICashCommands,
     IReportCommands,
+    IPartyCommands,
+    ILedgerCommands,
     IFamilyCommandMap,
     IItemListCommandMap,
     IMergeCommandMap,
@@ -96,6 +104,8 @@ export const COMMAND_NAMES = [
   ...AUDIT_NAMES,
   ...CASH_NAMES,
   ...REPORT_NAMES,
+  ...PARTY_COMMAND_NAMES,
+  ...LEDGER_COMMAND_NAMES,
   "items.list",
   "items.create",
   "items.update",

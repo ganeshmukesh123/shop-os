@@ -18,6 +18,7 @@ export const toBill = (billRow: typeof bill.$inferSelect, paymentMode: PaymentMo
   seriesCode: billRow.counterCode,
   seq: billRow.seq,
   billDate: localIsoOf(billRow.billedAt, billRow.timeZone),
+  ...(billRow.partyId !== null && { partyId: billRow.partyId }),
   customerName: billRow.customerName,
   docTitle: billRow.docTitle,
   paymentMode,
@@ -100,7 +101,7 @@ export class BillRepository {
    * The domain names (number, seriesCode, ...) are stored as bill_no, counter_code, ... (D18).
    * The payment mode is written as the bill's one tender, in the same transaction as the bill.
    */
-  insertBill(newBill: INewBill): IBill {
+  insertBillHeader(newBill: INewBill): IBill {
     const billRow = this.databaseHandle
       .insert(bill)
       .values({
@@ -114,6 +115,7 @@ export class BillRepository {
         seq: newBill.seq,
         billedAt: newBill.billedAt,
         businessDate: newBill.businessDate,
+        partyId: newBill.partyId ?? null,
         customerName: newBill.customerName,
         clientBillId: newBill.clientBillId,
         subtotalPaise: newBill.linesTotalPaise,
@@ -126,17 +128,37 @@ export class BillRepository {
       })
       .returning()
       .get();
+    return toBill(billRow, newBill.paymentMode);
+  }
+
+  insertTender(
+    billId: string,
+    mode: PaymentMode,
+    amountPaise: number,
+    approvalId: string | null = null,
+  ): void {
     this.databaseHandle
       .insert(billTender)
       .values({
         ...this.base(),
-        billId: billRow.id,
-        mode: newBill.paymentMode,
-        amountPaise: billRow.totalPaise,
+        billId,
+        mode,
+        amountPaise,
         status: "label",
+        approvalId,
       })
       .run();
-    return toBill(billRow, newBill.paymentMode);
+  }
+
+  insertBill(newBill: INewBill): IBill {
+    const saved = this.insertBillHeader(newBill);
+    this.insertTender(
+      saved.id,
+      newBill.paymentMode,
+      saved.grandTotalPaise,
+      newBill.creditApprovalId ?? null,
+    );
+    return saved;
   }
 
   insertLines(billId: string, lines: INewLine[]): IBillLine[] {

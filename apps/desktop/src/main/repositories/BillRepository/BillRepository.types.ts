@@ -11,6 +11,7 @@ export interface INewBill {
   billedAt: number;
   /** That instant's calendar date in the shop's time zone, YYYY-MM-DD. */
   businessDate: string;
+  partyId?: string | null;
   customerName: string | null;
   clientBillId: string;
   /** The shop's document title when the bill was saved; stored so a reprint is identical. */
@@ -18,6 +19,8 @@ export interface INewBill {
   /** The shop's zone when the bill was saved; its date and time are always shown in it. */
   timeZone: string;
   paymentMode: PaymentMode;
+  /** Approval id stored on the credit tender when over-limit or overdue (spec 004). */
+  creditApprovalId?: string | null;
   linesTotalPaise: number;
   billDiscountPaise: number;
   /** Signed difference to the nearest rupee, 0 when rounding is off. */

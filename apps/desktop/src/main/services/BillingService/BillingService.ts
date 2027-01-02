@@ -29,7 +29,14 @@ import { SalesStatRepository } from "../../repositories/SalesStatRepository";
 import { SettingsRepository } from "../../repositories/SettingsRepository";
 import { StockRepository } from "../../repositories/StockRepository";
 import { finalSurvivorOf } from "../barcode";
-import { enforceBillApprovals, enforceCancelApproval, type IControlActor } from "./billApprovals";
+import { LedgerService } from "../ledger/LedgerService";
+import { createPartyLedgerPort } from "../ledger/partyLedgerAdapter";
+import {
+  enforceBillApprovals,
+  enforceCancelApproval,
+  type IControlActor,
+  type IGatedRequirement,
+} from "./billApprovals";
 import { toBaseLines } from "./enteredUnits";
 import { prepareMachineTintLine, resolveLineItemId } from "./machineTintLines";
 import { prepareTintedLine, tintColumns, tintedOf } from "./tintedLines";
@@ -121,8 +128,35 @@ export class BillingService {
 
       // Lines keep exact paise; only the grand total is rounded, and the difference is kept apart (FR-010a).
       const rounded = roundBillTotal(totals.grandTotalPaise, profile.roundBillTotal);
+      const ledgerPort = createPartyLedgerPort(new LedgerService(this.db, this.ctx));
 
-      const saved = bills.insertBill({
+      let overCreditRequirement: IGatedRequirement | null = null;
+      if (input.paymentMode === "credit") {
+        if (!input.partyId) {
+          throw new CoreError("CREDIT_NEEDS_PARTY", "Choose a party for a credit bill.");
+        }
+        const creditCheck = ledgerPort.checkCredit(tx, {
+          partyId: input.partyId,
+          newCreditPaise: rounded.roundedTotalPaise,
+          todayBusinessDate: businessDate,
+        });
+        if (creditCheck.status === "over_limit" || creditCheck.status === "overdue") {
+          overCreditRequirement = {
+            kind: "over_credit",
+            subjectType: "draft_bill",
+            subjectId: input.clientBillId,
+            amountPaise: rounded.roundedTotalPaise,
+            detail: {
+              partyId: input.partyId,
+              status: creditCheck.status,
+              reason: creditCheck.reason ?? "Over credit limit",
+              usedBp: creditCheck.usedBp,
+            },
+          };
+        }
+      }
+
+      const saved = bills.insertBillHeader({
         number,
         seriesCode: profile.seriesCode,
         financialYear: billFinancialYear,
@@ -130,6 +164,7 @@ export class BillingService {
         seq,
         billedAt,
         businessDate,
+        partyId: input.partyId ?? null,
         customerName: input.customerName?.trim() || null,
         clientBillId: input.clientBillId,
         docTitle: profile.docTitle,
@@ -141,13 +176,16 @@ export class BillingService {
         grandTotalPaise: rounded.roundedTotalPaise,
         userId: actor?.userId ?? userId,
       });
+
+      let creditApprovalId: string | null = null;
       if (actor) {
-        enforceBillApprovals(tx, this.ctx, {
+        const result = enforceBillApprovals(tx, this.ctx, {
           actor,
           clientBillId: input.clientBillId,
           billId: saved.id,
           billDiscountPaise: input.billDiscountPaise,
           approvalIds: input.approvalIds,
+          overCreditRequirement,
           lines: pricedLines.map((lineInput, lineIndex) => ({
             draftLineKey: input.lines[lineIndex]?.draftLineKey,
             itemId: lineInput.itemId,
@@ -157,6 +195,26 @@ export class BillingService {
             lineDiscountPaise: lineInput.lineDiscountPaise,
             amountPaise: totals.lineAmounts[lineIndex]!,
           })),
+        });
+        creditApprovalId = result.creditApprovalId;
+      } else if (overCreditRequirement) {
+        throw new CoreError("APPROVAL_REQUIRED", "Approval required.", {
+          ...overCreditRequirement,
+          required: [overCreditRequirement],
+        });
+      }
+
+      bills.insertTender(saved.id, input.paymentMode, saved.grandTotalPaise, creditApprovalId);
+
+      if (input.paymentMode === "credit" && input.partyId && saved.grandTotalPaise > 0) {
+        ledgerPort.postBillCredit(tx, {
+          partyId: input.partyId,
+          billId: saved.id,
+          amountPaise: saved.grandTotalPaise,
+          businessDate,
+          userId: actor?.userId ?? userId,
+          approvalId: creditApprovalId,
+          occurredAt: billedAt,
         });
       }
       const lines = bills.insertLines(
@@ -272,6 +330,17 @@ export class BillingService {
         now.getTime(),
       );
       if (!wasPosted) throw new CoreError("ALREADY_CANCELLED", "This bill is already cancelled");
+      if (savedBill.bill.paymentMode === "credit") {
+        const profile = new SettingsRepository(tx, this.ctx).get();
+        const ledgerPort = createPartyLedgerPort(new LedgerService(this.db, this.ctx));
+        ledgerPort.reverseBillCredit(tx, {
+          billId: input.id,
+          businessDate: businessDateOf(now.getTime(), profile.timeZone),
+          note: reason,
+          userId: actor?.userId ?? null,
+          occurredAt: now.getTime(),
+        });
+      }
       if (
         actor?.cash &&
         savedBill.bill.paymentMode === "cash" &&

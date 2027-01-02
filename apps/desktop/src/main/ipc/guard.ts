@@ -1,5 +1,7 @@
 import os from "node:os";
 import path from "node:path";
+import { LedgerService } from "../services/ledger/LedgerService";
+import { PartyService } from "../services/parties/PartyService";
 import { ProblemReportService } from "../services/reports/ProblemReportService";
 import type { IMicrophoneArm } from "../app/permissionPolicy/permissionPolicy";
 import { CashService } from "../services/cash/CashService";
@@ -72,6 +74,17 @@ export const COMMAND_POLICY = {
   "reports.setStatus": "users.manage",
   "reports.export": "data.export",
   "reports.armMicrophone": "session",
+  "parties.search": "session",
+  "parties.create": "bill.create",
+  "parties.update": "item.edit",
+  "parties.setActive": "item.edit",
+  "parties.get": "session",
+  "parties.setPrices": "price.edit",
+  "parties.recordConsent": "bill.create",
+  "ledger.list": "session",
+  "ledger.checkCredit": "session",
+  "ledger.adjust": "session",
+  "ledger.verify": "report.profit",
 
   "bills.draft.save": "bill.create",
   "bills.draft.load": "bill.create",
@@ -170,6 +183,8 @@ export class CommandGuard {
   readonly cash: CashService;
   readonly dayClose: DayCloseService;
   readonly reports: ProblemReportService;
+  readonly ledger: LedgerService;
+  readonly parties: PartyService;
   private readonly disposable: boolean;
   constructor(
     db: DB,
@@ -196,6 +211,8 @@ export class CommandGuard {
       dataDir: options?.dataDir ?? path.join(os.tmpdir(), "shopos-reports-default"),
       microphoneArm: options?.microphoneArm,
     });
+    this.ledger = new LedgerService(db, ctx);
+    this.parties = new PartyService(db, ctx, this.ledger);
   }
   private checkBackupAccess(name: string) {
     if (
