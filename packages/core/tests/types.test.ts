@@ -58,8 +58,8 @@ const isAccepted = (
 ) => schema.safeParse(input).success;
 
 describe("constants", () => {
-  it("lists the four payment modes and the six movement reasons", () => {
-    expect([...PAYMENT_MODES]).toEqual(["cash", "upi", "card", "unpaid"]);
+  it("lists the payment modes and the six movement reasons", () => {
+    expect([...PAYMENT_MODES]).toEqual(["cash", "upi", "card", "unpaid", "credit"]);
     expect([...MOVEMENT_REASONS]).toEqual([
       "opening",
       "adjustment",

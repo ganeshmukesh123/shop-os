@@ -8,7 +8,7 @@ const paise = z.number().int().safe();
 const nonNegPaise = paise.min(0);
 const qtyMilli = z.number().int().safe();
 
-export const PAYMENT_MODES = ["cash", "upi", "card", "unpaid"] as const;
+export const PAYMENT_MODES = ["cash", "upi", "card", "unpaid", "credit"] as const;
 export const paymentModeSchema = z.enum(PAYMENT_MODES);
 export type PaymentMode = z.infer<typeof paymentModeSchema>;
 
@@ -59,6 +59,7 @@ export interface IBill {
   seriesCode: string;
   seq: number;
   billDate: string;
+  partyId?: string | null;
   customerName: string | null;
   /** The document title printed on this bill, stored when it was saved (FR-015a). */
   docTitle: string;
@@ -201,6 +202,7 @@ export type BillLineInput = z.infer<typeof billLineInput>;
 export const billsSaveInput = z.object({
   /** Unique id made when the bill is started; saving the same id twice returns the first bill (no duplicates). */
   clientBillId: z.string().uuid(),
+  partyId: z.string().min(1).max(80).optional(),
   customerName: z.string().trim().max(80).optional(),
   paymentMode: paymentModeSchema,
   billDiscountPaise: nonNegPaise,

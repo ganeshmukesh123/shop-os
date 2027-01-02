@@ -165,9 +165,18 @@ export function enforceBillApprovals(
     lines: readonly IPricedBillLine[];
     billDiscountPaise: number;
     approvalIds?: readonly string[];
+    overCreditRequirement?: IGatedRequirement | null;
   },
-): void {
-  const { actor, clientBillId, billId, lines, billDiscountPaise, approvalIds = [] } = options;
+): { creditApprovalId: string | null } {
+  const {
+    actor,
+    clientBillId,
+    billId,
+    lines,
+    billDiscountPaise,
+    approvalIds = [],
+    overCreditRequirement = null,
+  } = options;
   const belowCost = collectBelowCostRequirements(tx, ctx, actor.userId, lines);
   const grossTotalPaise = lines.reduce(
     (sum, line) => sum + line.amountPaise + line.lineDiscountPaise,
@@ -179,8 +188,20 @@ export function enforceBillApprovals(
     grossTotalPaise,
     totalDiscountPaise: lineDiscounts + billDiscountPaise,
   });
-  const required = overDiscount ? [...belowCost, overDiscount] : belowCost;
-  if (required.length === 0) return;
+  const required: IGatedRequirement[] = [...belowCost];
+  if (overDiscount) required.push(overDiscount);
+  if (overCreditRequirement) {
+    const grant = getPermissionGrant(tx, ctx, actor.userId, "credit.over_limit");
+    const mode = (grant?.mode ?? "deny") as PermissionMode;
+    if (mode === "deny") {
+      throw new CoreError(
+        "PERMISSION_DENIED",
+        "Over-limit or overdue credit sales are not allowed for your role.",
+      );
+    }
+    if (mode === "request") required.push(overCreditRequirement);
+  }
+  if (required.length === 0) return { creditApprovalId: null };
 
   const repo = new ApprovalRepository(tx, ctx);
   const supplied = approvalIds
@@ -212,6 +233,7 @@ export function enforceBillApprovals(
     });
   }
 
+  let creditApprovalId: string | null = null;
   for (const item of toConsume) {
     actor.approvals.consume(tx, item.approvalId, {
       kind: item.requirement.kind,
@@ -223,7 +245,11 @@ export function enforceBillApprovals(
       consumedByType: "bill",
       consumedById: billId,
     });
+    if (item.requirement.kind === "over_credit") {
+      creditApprovalId = item.approvalId;
+    }
   }
+  return { creditApprovalId };
 }
 
 export function enforceCancelApproval(

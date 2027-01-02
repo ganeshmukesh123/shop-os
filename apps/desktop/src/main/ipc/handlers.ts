@@ -1,3 +1,4 @@
+import { khataHandlers } from "./khataHandlers";
 import { reportHandlers } from "./reportHandlers";
 import { cashHandlers } from "./cashHandlers";
 import { auditHandlers } from "./auditHandlers";
@@ -117,6 +118,8 @@ type BillCommandName = Exclude<
   | `cash.${string}`
   | "dayClose.summary"
   | `reports.${string}`
+  | `parties.${string}`
+  | `ledger.${string}`
   | `session.${string}`
   | ItemCommandName
   | SystemCommandName
@@ -216,6 +219,7 @@ export function createHandlers(services: IServices, shell: IShell): Handlers {
     ...auditHandlers(services.guard),
     ...cashHandlers(services.guard),
     ...reportHandlers(services.guard),
+    ...khataHandlers(services.guard),
     ...sessionHandlers(services.guard),
     ...createItemHandlers(services),
     ...createBillHandlers(services),

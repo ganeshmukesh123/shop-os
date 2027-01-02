@@ -175,7 +175,7 @@ export const uiText = {
     printFailedHint: "The bill is saved. You can try again or save a PDF.",
     pdfSaved: "PDF saved",
   },
-  payment: { cash: "Cash", upi: "UPI", card: "Card", unpaid: "Unpaid" },
+  payment: { cash: "Cash", upi: "UPI", card: "Card", unpaid: "Unpaid", credit: "Credit (khata)" },
   settings: {
     title: "Settings",
     shop: "Shop details (shown on the bill)",

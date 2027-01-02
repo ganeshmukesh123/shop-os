@@ -1,23 +1,29 @@
 import {
   allocateOldestFirst,
   assertLedgerEntrySign,
+  buildStatement,
+  businessDateOf,
   checkPartyCredit,
   CoreError,
   daysBetweenBusinessDates,
   openAmounts,
   reverseAllocations,
   type ILedgerAllocationRecord,
+  type ILedgerEntryView,
   type IPartyCreditCheckResult,
   type Paise,
 } from "@shopos/core";
 import type { DB, Handle } from "../../db/connection";
-import { nowMs } from "../../db/ids";
+import { newId, nowMs } from "../../db/ids";
 import type { ICtx } from "../../db/seed";
 import {
   LedgerRepository,
   type IInsertLedgerEntryInput,
   type IStoredLedgerEntry,
 } from "../../repositories/LedgerRepository";
+import { SettingsRepository } from "../../repositories/SettingsRepository";
+import type { IApprovalPort } from "../approvals/ApprovalService";
+import type { IAuditPort } from "../audit/AuditService";
 
 export interface ILedgerBalanceMismatch {
   partyId: string;
@@ -44,9 +50,142 @@ export class LedgerService {
 
   constructor(
     private readonly db: DB,
-    ctx: ICtx,
+    private readonly ctx: ICtx,
   ) {
     this.repo = new LedgerRepository(db, ctx);
+  }
+
+  private todayBusinessDate(atMs = nowMs()): string {
+    const profile = new SettingsRepository(this.db, this.ctx).get();
+    return businessDateOf(atMs, profile.timeZone);
+  }
+
+  list(input: { partyId: string; from?: string; to?: string }): {
+    openingPaise: Paise;
+    entries: ILedgerEntryView[];
+    closingPaise: Paise;
+  } {
+    const profile = this.repo.getPartyCreditProfile(input.partyId);
+    if (!profile) throw new CoreError("NOT_FOUND", "Party not found.");
+    const stored = this.repo.listEntriesForParty(input.partyId);
+    const openByEntryId = new Map(
+      this.listOpenDebtsInTx(this.db, input.partyId).map((item) => [item.entry.id, item.openPaise]),
+    );
+    const statement = buildStatement({
+      entries: stored,
+      fromDate: input.from ?? "0000-01-01",
+      toDate: input.to ?? "9999-12-31",
+    });
+    return {
+      openingPaise: statement.openingPaise,
+      entries: statement.entries.map((row) => ({
+        id: row.entry.id,
+        partyId: row.entry.partyId,
+        entryType: row.entry.entryType,
+        amountPaise: row.entry.amountPaise,
+        docType: row.entry.docType,
+        docId: row.entry.docId,
+        businessDate: row.entry.businessDate,
+        note: row.entry.note,
+        approvalId: row.entry.approvalId,
+        occurredAt: row.entry.occurredAt,
+        runningBalancePaise: row.runningBalancePaise,
+        ...(openByEntryId.has(row.entry.id) && { openPaise: openByEntryId.get(row.entry.id) }),
+      })),
+      closingPaise: statement.closingPaise,
+    };
+  }
+
+  checkCredit(input: { partyId: string; newCreditPaise: Paise }): IPartyCreditCheckResult {
+    return this.checkCreditInTx(this.db, {
+      ...input,
+      todayBusinessDate: this.todayBusinessDate(),
+    });
+  }
+
+  adjust(
+    input: { partyId: string; amountPaise: Paise; note: string; approvalId?: string },
+    actor: { userId: string; approvals: IApprovalPort; audit?: IAuditPort },
+  ): { entry: ILedgerEntryView } {
+    const trimmedNote = input.note.trim();
+    if (!trimmedNote) {
+      throw new CoreError("NOTE_REQUIRED", "A note is required for a ledger adjustment.");
+    }
+    assertLedgerEntrySign("adjustment", input.amountPaise);
+    const profile = this.repo.getPartyCreditProfile(input.partyId);
+    if (!profile) throw new CoreError("NOT_FOUND", "Party not found.");
+
+    if (!input.approvalId) {
+      throw new CoreError("APPROVAL_REQUIRED", "Approval required for ledger adjustment.", {
+        kind: "over_credit",
+        subjectType: "party",
+        subjectId: input.partyId,
+        amountPaise: Math.abs(input.amountPaise),
+        detail: {
+          partyId: input.partyId,
+          amountPaise: input.amountPaise,
+          note: trimmedNote,
+        },
+      });
+    }
+
+    const atMs = nowMs();
+    const businessDate = this.todayBusinessDate(atMs);
+    const entryId = newId();
+
+    const result = this.db.transaction((tx) => {
+      actor.approvals.consume(tx, input.approvalId!, {
+        kind: "over_credit",
+        subjectType: "party",
+        subjectId: input.partyId,
+        amountPaise: Math.abs(input.amountPaise),
+        actingUserId: actor.userId,
+        consumedByType: "party_ledger_entry",
+        consumedById: entryId,
+      });
+      const posted = this.postInTx(tx, {
+        id: entryId,
+        partyId: input.partyId,
+        entryType: "adjustment",
+        amountPaise: input.amountPaise,
+        businessDate,
+        note: trimmedNote,
+        approvalId: input.approvalId!,
+        userId: actor.userId,
+        occurredAt: atMs,
+      });
+      if (actor.audit) {
+        actor.audit.record(tx, {
+          action: "ledger.adjust",
+          userId: actor.userId,
+          entityType: "party",
+          entityId: input.partyId,
+          afterJson: JSON.stringify({
+            entryId: posted.entry.id,
+            amountPaise: posted.entry.amountPaise,
+            balancePaise: posted.balancePaise,
+          }),
+          reason: trimmedNote,
+        });
+      }
+      return posted;
+    });
+
+    return {
+      entry: {
+        id: result.entry.id,
+        partyId: result.entry.partyId,
+        entryType: result.entry.entryType,
+        amountPaise: result.entry.amountPaise,
+        docType: result.entry.docType,
+        docId: result.entry.docId,
+        businessDate: result.entry.businessDate,
+        note: result.entry.note,
+        approvalId: result.entry.approvalId,
+        occurredAt: result.entry.occurredAt,
+        runningBalancePaise: result.balancePaise,
+      },
+    };
   }
 
   postInTx(
