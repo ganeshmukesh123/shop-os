@@ -49,7 +49,9 @@ import { seedDemoShop } from "./demoData";
 import { registerQuitHooks, startBackupTimer } from "./backupLifecycle";
 import { createMainWindow, type CreateBrowserWindow } from "./mainWindow";
 import {
+  createMicrophoneArm,
   installPermissionPolicy,
+  type IMicrophoneArm,
   type IPermissionSession,
 } from "./permissionPolicy/permissionPolicy";
 import { installSecurityHeaders } from "./securityHeaders";
@@ -69,7 +71,12 @@ export interface IStartAppDependencies {
   getFocusedWindow: () => BrowserWindow | undefined;
 }
 
-function buildServices(state: IAppState, testPins: boolean): IServices {
+function buildServices(
+  state: IAppState,
+  testPins: boolean,
+  dataDir: string,
+  microphoneArm: IMicrophoneArm,
+): IServices {
   const { db, sqlite } = state.connection!;
   const context = state.context!;
   state.backup = new BackupService(sqlite, db, context);
@@ -78,7 +85,7 @@ function buildServices(state: IAppState, testPins: boolean): IServices {
   rebuildItemSalesStats(db, context);
   const search = new SearchService(db, context);
   return {
-    guard: new CommandGuard(db, context, testPins),
+    guard: new CommandGuard(db, context, testPins, { dataDir, microphoneArm }),
     inventory: new InventoryService(db, context),
     itemList: new ItemListService(db, context, search),
     search,
@@ -174,12 +181,19 @@ export function startApp(
     .whenReady()
     .then(async () => {
       await openShopDatabase(state, config, now());
-      const services = buildServices(state, config.isDev && config.testPins === true);
+      const trustedUrls = listTrustedPageUrls(config);
+      const microphoneArm = createMicrophoneArm();
+      const services = buildServices(
+        state,
+        config.isDev && config.testPins === true,
+        path.dirname(config.databasePath),
+        microphoneArm,
+      );
       const audit = new AuditService(state.connection!.db, state.context!);
       state.stopAudit = scheduleAudit((stopped) => audit.verify(stopped));
       const defaultSession = dependencies.getDefaultSession();
       installSecurityHeaders(defaultSession, config.isDev);
-      installPermissionPolicy(defaultSession);
+      installPermissionPolicy(defaultSession, { trustedUrls, microphoneArm });
       registerIpc(
         services,
         createShell({
@@ -188,7 +202,7 @@ export function startApp(
           databasePath: config.databasePath,
           migrationsFolder: config.migrationsFolder,
         }),
-        listTrustedPageUrls(config),
+        trustedUrls,
       );
       createMainWindow(dependencies.createBrowserWindow, config);
       if (!config.testPins) startBackupTimer(state, BACKUP_EVERY_MILLISECONDS);

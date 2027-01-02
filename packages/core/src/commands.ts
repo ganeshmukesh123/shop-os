@@ -1,3 +1,4 @@
+import { REPORT_NAMES, type IReportCommands } from "./control/reportCommands";
 import { CASH_NAMES, type ICashCommands } from "./control/cashCommands";
 import { AUDIT_NAMES, type IAuditCommands } from "./control/auditCommands";
 import { APPROVAL_NAMES, type IApprovalCommands } from "./control/approvalCommands";
@@ -47,6 +48,7 @@ export interface ICommandMap
     IApprovalCommands,
     IAuditCommands,
     ICashCommands,
+    IReportCommands,
     IFamilyCommandMap,
     IItemListCommandMap,
     IMergeCommandMap,
@@ -93,6 +95,7 @@ export const COMMAND_NAMES = [
   ...APPROVAL_NAMES,
   ...AUDIT_NAMES,
   ...CASH_NAMES,
+  ...REPORT_NAMES,
   "items.list",
   "items.create",
   "items.update",

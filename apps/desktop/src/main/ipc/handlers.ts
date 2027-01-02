@@ -1,3 +1,4 @@
+import { reportHandlers } from "./reportHandlers";
 import { cashHandlers } from "./cashHandlers";
 import { auditHandlers } from "./auditHandlers";
 import { approvalHandlers } from "./approvalHandlers";
@@ -115,6 +116,7 @@ type BillCommandName = Exclude<
   | `audit.${string}`
   | `cash.${string}`
   | "dayClose.summary"
+  | `reports.${string}`
   | `session.${string}`
   | ItemCommandName
   | SystemCommandName
@@ -213,6 +215,7 @@ export function createHandlers(services: IServices, shell: IShell): Handlers {
     ...approvalHandlers(services.guard.approvals),
     ...auditHandlers(services.guard),
     ...cashHandlers(services.guard),
+    ...reportHandlers(services.guard),
     ...sessionHandlers(services.guard),
     ...createItemHandlers(services),
     ...createBillHandlers(services),

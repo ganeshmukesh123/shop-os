@@ -27,6 +27,7 @@ Source: official Electron docs read 2026-11-15 (links in `spec.md`) and an audit
 ### R2. Deny all permissions (US2)
 - **Why**: Electron auto-approves permission requests by default.
 - **Trade-off**: later features add named exceptions (005 needs the microphone for problem-report voice notes; 015 needs none on the desktop, because camera scanning runs in the phone apps). Cost is one small function.
+- **Feature 005 update (T049)**: `installPermissionPolicy` accepts `trustedUrls` and a `microphoneArm` controller driven by `reports.armMicrophone`. When armed (2 minutes), audio-only `media` requests (`mediaTypes: ["audio"]` / `mediaType: "audio"`) from the app's own trusted origin are granted; video, foreign origins, unarmed requests, and all other permissions remain denied.
 - **Industry practice**: Electron security item 5. No named-company source found.
 - **References**: [Security](https://www.electronjs.org/docs/latest/tutorial/security).
 

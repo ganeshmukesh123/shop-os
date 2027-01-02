@@ -1,3 +1,7 @@
+import os from "node:os";
+import path from "node:path";
+import { ProblemReportService } from "../services/reports/ProblemReportService";
+import type { IMicrophoneArm } from "../app/permissionPolicy/permissionPolicy";
 import { CashService } from "../services/cash/CashService";
 import { DayCloseService } from "../services/cash/DayCloseService";
 import { ApprovalService } from "../services/approvals/ApprovalService";
@@ -63,6 +67,11 @@ export const COMMAND_POLICY = {
   "cash.cancelCount": "payment.receive",
   "cash.close": "payment.receive",
   "dayClose.summary": "session",
+  "reports.create": "session",
+  "reports.list": "users.manage",
+  "reports.setStatus": "users.manage",
+  "reports.export": "data.export",
+  "reports.armMicrophone": "session",
 
   "bills.draft.save": "bill.create",
   "bills.draft.load": "bill.create",
@@ -160,8 +169,14 @@ export class CommandGuard {
   readonly audit: AuditService;
   readonly cash: CashService;
   readonly dayClose: DayCloseService;
+  readonly reports: ProblemReportService;
   private readonly disposable: boolean;
-  constructor(db: DB, ctx: ICtx, testPins = false) {
+  constructor(
+    db: DB,
+    ctx: ICtx,
+    testPins = false,
+    options?: { dataDir?: string; microphoneArm?: IMicrophoneArm },
+  ) {
     this.disposable = import.meta.env.DEV && testPins;
     const encode = import.meta.env.DEV && testPins ? encodeTestPin : hashPin;
     const checkPin = import.meta.env.DEV && testPins ? verifyTestPin : undefined;
@@ -176,6 +191,11 @@ export class CommandGuard {
     this.approvals = new ApprovalService(db, ctx, this.session, { audit, verifyPin: checkPin });
     this.cash = new CashService(db, ctx, this.session, { audit });
     this.dayClose = new DayCloseService(db, ctx);
+    this.reports = new ProblemReportService(db, ctx, this.session, {
+      audit,
+      dataDir: options?.dataDir ?? path.join(os.tmpdir(), "shopos-reports-default"),
+      microphoneArm: options?.microphoneArm,
+    });
   }
   private checkBackupAccess(name: string) {
     if (
