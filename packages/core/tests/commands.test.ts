@@ -65,6 +65,8 @@ const EXPECTED_COMMAND_NAMES = [
   "templates.list",
   "templates.save",
   "whatsapp.open",
+  "import.parties.preview",
+  "import.parties.commit",
   "items.list",
   "items.create",
   "items.update",

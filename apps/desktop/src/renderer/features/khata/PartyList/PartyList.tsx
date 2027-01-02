@@ -12,6 +12,7 @@ import { uiText } from "../../../shared/text/strings";
 import { useRoleAccess } from "../../control/AccessGate";
 import { formatBalanceWords } from "../formatBalance";
 import { PartyForm } from "../PartyForm";
+import { PartyImportDialog } from "../PartyImport";
 import { PartyPage } from "../PartyPage";
 import { RemindersPanel } from "../Reminders";
 import { AgeingList } from "./AgeingList";
@@ -29,6 +30,7 @@ export function PartyList() {
   const [ageing, setAgeing] = useState<ILedgerAgeingResult | null>(null);
   const [selectedPartyId, setSelectedPartyId] = useState<string | null>(null);
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [isImportOpen, setIsImportOpen] = useState(false);
   const [warnings, setWarnings] = useState<IPartyWarning[]>([]);
   const [verifyText, setVerifyText] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -137,6 +139,17 @@ export function PartyList() {
               onClick={() => void handleVerify()}
             >
               {labels.verifyBalances}
+            </Button>
+          )}
+          {can("item.edit") && (
+            <Button
+              type="button"
+              variant="soft"
+              color="gray"
+              data-testid={TEST_IDS.importButton}
+              onClick={() => setIsImportOpen(true)}
+            >
+              {labels.partyImport.buttonLabel}
             </Button>
           )}
           {can("bill.create") && (
@@ -254,6 +267,12 @@ export function PartyList() {
           setWarnings(savedWarnings);
           void loadParties();
         }}
+      />
+
+      <PartyImportDialog
+        open={isImportOpen}
+        onOpenChange={setIsImportOpen}
+        onImported={() => void loadParties()}
       />
     </Flex>
   );

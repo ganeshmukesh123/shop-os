@@ -1,6 +1,7 @@
 import os from "node:os";
 import path from "node:path";
 import { LedgerService } from "../services/ledger/LedgerService";
+import { PartyImportService } from "../services/import/PartyImport";
 import { PartyService } from "../services/parties/PartyService";
 import { PaymentService } from "../services/payments/PaymentService";
 import { ReminderService } from "../services/reminders/ReminderService";
@@ -102,6 +103,8 @@ export const COMMAND_POLICY = {
   "templates.list": "session",
   "templates.save": "settings.edit",
   "whatsapp.open": "session",
+  "import.parties.preview": "item.edit",
+  "import.parties.commit": "item.edit",
 
   "bills.draft.save": "bill.create",
   "bills.draft.load": "bill.create",
@@ -205,6 +208,7 @@ export class CommandGuard {
   readonly payments: PaymentService;
   readonly statements: StatementService;
   readonly reminders: ReminderService;
+  readonly partyImports: PartyImportService;
   private readonly disposable: boolean;
   constructor(
     db: DB,
@@ -245,6 +249,9 @@ export class CommandGuard {
       ledger: this.ledger,
     });
     this.reminders = new ReminderService(db, ctx, {
+      ledger: this.ledger,
+    });
+    this.partyImports = new PartyImportService(db, ctx, {
       ledger: this.ledger,
     });
   }

@@ -5,6 +5,7 @@ export const PARTY_LIST_TEST_IDS = {
   viewRemindersButton: "party-list-view-reminders-button",
   searchInput: "party-list-search-input",
   addButton: "party-list-add-button",
+  importButton: "party-list-import-button",
   verifyButton: "party-list-verify-button",
   warningMessage: "party-list-warning-message",
   verifyMessage: "party-list-verify-message",

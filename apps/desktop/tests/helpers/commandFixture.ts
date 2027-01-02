@@ -21,7 +21,8 @@ export class CommandFixture extends CommandGuard {
       !name.startsWith("statements.") &&
       !name.startsWith("reminders.") &&
       !name.startsWith("templates.") &&
-      name !== "whatsapp.open"
+      name !== "whatsapp.open" &&
+      !name.startsWith("import.parties.")
     )
       return;
     super.authorize(name, input);

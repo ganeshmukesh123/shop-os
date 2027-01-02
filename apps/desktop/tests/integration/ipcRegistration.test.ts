@@ -107,6 +107,8 @@ const DISPATCH_CASES = {
   "templates.list": { input: {}, expected: { ok: false, code: "NOT_SIGNED_IN" } },
   "templates.save": { input: {}, expected: { ok: false, code: "NOT_SIGNED_IN" } },
   "whatsapp.open": { input: {}, expected: { ok: false, code: "NOT_SIGNED_IN" } },
+  "import.parties.preview": { input: {}, expected: { ok: false, code: "NOT_SIGNED_IN" } },
+  "import.parties.commit": { input: {}, expected: { ok: false, code: "NOT_SIGNED_IN" } },
   "session.touch": { input: {}, expected: { ok: false, code: "NOT_SIGNED_IN" } },
   "session.lock": { input: {}, expected: { ok: true, data: {} } },
   "session.signOut": { input: {}, expected: { ok: true, data: {} } },
