@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { Badge, Button, Checkbox, Flex, Heading, Table, Text, TextField } from "@radix-ui/themes";
-import { formatRupees, type IPartySearchRow, type IPartyWarning } from "@shopos/core";
+import {
+  formatRupees,
+  type ILedgerAgeingResult,
+  type IPartySearchRow,
+  type IPartyWarning,
+} from "@shopos/core";
 import { call, messageOf } from "../../../shared/api/api";
 import { StatusMessage } from "../../../shared/components/StatusMessage";
 import { uiText } from "../../../shared/text/strings";
@@ -8,14 +13,19 @@ import { useRoleAccess } from "../../control/AccessGate";
 import { formatBalanceWords } from "../formatBalance";
 import { PartyForm } from "../PartyForm";
 import { PartyPage } from "../PartyPage";
+import { AgeingList } from "./AgeingList";
 import { PARTY_LIST_TEST_IDS as TEST_IDS } from "./constants";
+
+type KhataListView = "parties" | "ageing";
 
 export function PartyList() {
   const labels = uiText.khata;
   const { can } = useRoleAccess();
+  const [view, setView] = useState<KhataListView>("parties");
   const [query, setQuery] = useState("");
   const [includeInactive, setIncludeInactive] = useState(false);
   const [parties, setParties] = useState<IPartySearchRow[]>([]);
+  const [ageing, setAgeing] = useState<ILedgerAgeingResult | null>(null);
   const [selectedPartyId, setSelectedPartyId] = useState<string | null>(null);
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [warnings, setWarnings] = useState<IPartyWarning[]>([]);
@@ -36,9 +46,23 @@ export function PartyList() {
     }
   }, [query, includeInactive]);
 
+  const loadAgeing = useCallback(async () => {
+    setError(null);
+    try {
+      const result = await call("ledger.ageing", {});
+      setAgeing(result);
+    } catch (caughtError) {
+      setError(messageOf(caughtError));
+    }
+  }, []);
+
   useEffect(() => {
-    void loadParties();
-  }, [loadParties]);
+    if (view === "parties") {
+      void loadParties();
+    } else {
+      void loadAgeing();
+    }
+  }, [view, loadParties, loadAgeing]);
 
   const handleVerify = async () => {
     setError(null);
@@ -70,7 +94,29 @@ export function PartyList() {
   return (
     <Flex direction="column" gap="3" data-testid={TEST_IDS.section}>
       <Flex justify="between" align="center" wrap="wrap" gap="2">
-        <Heading size="4">{labels.title}</Heading>
+        <Flex align="center" gap="3" wrap="wrap">
+          <Heading size="4">{labels.title}</Heading>
+          <Flex gap="1">
+            <Button
+              type="button"
+              size="1"
+              variant={view === "parties" ? "solid" : "soft"}
+              data-testid={TEST_IDS.viewPartiesButton}
+              onClick={() => setView("parties")}
+            >
+              {labels.ageing.viewParties}
+            </Button>
+            <Button
+              type="button"
+              size="1"
+              variant={view === "ageing" ? "solid" : "soft"}
+              data-testid={TEST_IDS.viewAgeingButton}
+              onClick={() => setView("ageing")}
+            >
+              {labels.ageing.viewAgeing}
+            </Button>
+          </Flex>
+        </Flex>
         <Flex gap="2" align="center" wrap="wrap">
           {can("report.profit") && (
             <Button
@@ -95,23 +141,25 @@ export function PartyList() {
         </Flex>
       </Flex>
 
-      <Flex gap="3" align="center" wrap="wrap">
-        <TextField.Root
-          data-testid={TEST_IDS.searchInput}
-          placeholder={labels.placeholders.search}
-          value={query}
-          onChange={(changeEvent) => setQuery(changeEvent.target.value)}
-        />
-        <Text as="label" size="2">
-          <Flex align="center" gap="2">
-            <Checkbox
-              checked={includeInactive}
-              onCheckedChange={(checked) => setIncludeInactive(checked === true)}
-            />
-            {labels.includeInactive}
-          </Flex>
-        </Text>
-      </Flex>
+      {view === "parties" && (
+        <Flex gap="3" align="center" wrap="wrap">
+          <TextField.Root
+            data-testid={TEST_IDS.searchInput}
+            placeholder={labels.placeholders.search}
+            value={query}
+            onChange={(changeEvent) => setQuery(changeEvent.target.value)}
+          />
+          <Text as="label" size="2">
+            <Flex align="center" gap="2">
+              <Checkbox
+                checked={includeInactive}
+                onCheckedChange={(checked) => setIncludeInactive(checked === true)}
+              />
+              {labels.includeInactive}
+            </Flex>
+          </Text>
+        </Flex>
+      )}
 
       {error && (
         <StatusMessage role="danger" label={uiText.status.error}>
@@ -136,11 +184,15 @@ export function PartyList() {
         </StatusMessage>
       )}
 
-      {parties.length === 0 ? (
+      {view === "ageing" && <AgeingList ageing={ageing} onSelectParty={setSelectedPartyId} />}
+
+      {view === "parties" && parties.length === 0 && (
         <Text size="2" color="gray" data-testid={TEST_IDS.emptyText}>
           {query.trim() ? labels.noMatch : labels.empty}
         </Text>
-      ) : (
+      )}
+
+      {view === "parties" && parties.length > 0 && (
         <Table.Root variant="surface" data-testid={TEST_IDS.table}>
           <Table.Header>
             <Table.Row>

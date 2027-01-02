@@ -85,9 +85,9 @@ description: "Task list for feature 004: parties and khata"
 - [x] T028 [US2] Implement `desktop/src/main/repositories/PaymentRepository.ts` and `desktop/src/main/services/payments/PaymentService.ts` to pass T026; receipt series `RC{counter}/{fy}/{seq5}`
 - [x] T029 [US2] Implement `ledger.ageing` in `LedgerService.ts` to pass T027; allocate new credit bills against an existing advance automatically
 - [x] T030 [US2] Implement receipt layout `desktop/src/main/services/payments/receiptHtml.ts`, `payments.printReceipt` and `payments.shareReceipt`
-- [ ] T031 [P] [US2] Build `desktop/src/renderer/features/khata/ReceivePayment/` (mode, amount, reference or cheque fields, bill picker with open amounts, allocation preview) and `PartyPage/AgeingCard/`
-- [ ] T032 [P] [US2] Add an all-parties ageing list to `desktop/src/renderer/features/khata/PartyList/`
-- [ ] T033 [US2] Write the e2e spec `desktop/tests/e2e/payments.spec.ts` for quickstart 2; record OI-5 in `specs/004-parties-khata/research.md`
+- [x] T031 [P] [US2] Build `desktop/src/renderer/features/khata/ReceivePayment/` (mode, amount, reference or cheque fields, bill picker with open amounts, allocation preview) and `PartyPage/AgeingCard/`
+- [x] T032 [P] [US2] Add an all-parties ageing list to `desktop/src/renderer/features/khata/PartyList/`
+- [x] T033 [US2] Write the e2e spec `desktop/tests/e2e/payments.spec.ts` for quickstart 2; record OI-5 in `specs/004-parties-khata/research.md`
 
 ---
 

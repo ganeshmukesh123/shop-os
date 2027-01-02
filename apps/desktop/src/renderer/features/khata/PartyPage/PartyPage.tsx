@@ -3,6 +3,7 @@ import { Badge, Button, Card, Flex, Heading, Separator, Text } from "@radix-ui/t
 import {
   formatRupees,
   type ConsentPurpose,
+  type IAgeingPartyRow,
   type ILedgerEntryView,
   type IParty,
   type IPartyConsentState,
@@ -14,6 +15,8 @@ import { StatusMessage } from "../../../shared/components/StatusMessage";
 import { uiText } from "../../../shared/text/strings";
 import { formatBalanceWords } from "../formatBalance";
 import { PartyForm } from "../PartyForm";
+import { ReceivePaymentDialog } from "../ReceivePayment";
+import { AgeingCard } from "./AgeingCard";
 import { LedgerTable } from "./LedgerTable";
 import { PartyPrices } from "./PartyPrices";
 import { PARTY_PAGE_TEST_IDS as TEST_IDS } from "./constants";
@@ -27,6 +30,7 @@ interface ILoadedParty {
   openingPaise: number;
   entries: ILedgerEntryView[];
   closingPaise: number;
+  ageingRow: IAgeingPartyRow | null;
 }
 
 export interface IPartyPageProps {
@@ -39,13 +43,15 @@ export function PartyPage({ partyId, onBack }: IPartyPageProps) {
   const [detail, setDetail] = useState<ILoadedParty | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isEditOpen, setIsEditOpen] = useState(false);
+  const [isReceiveOpen, setIsReceiveOpen] = useState(false);
 
   const load = useCallback(async () => {
     setError(null);
     try {
-      const [partyResult, ledgerResult] = await Promise.all([
+      const [partyResult, ledgerResult, ageingResult] = await Promise.all([
         call("parties.get", { id: partyId }),
         call("ledger.list", { partyId }),
+        call("ledger.ageing", { partyId }),
       ]);
       setDetail({
         party: partyResult.party,
@@ -56,6 +62,7 @@ export function PartyPage({ partyId, onBack }: IPartyPageProps) {
         openingPaise: ledgerResult.openingPaise,
         entries: ledgerResult.entries,
         closingPaise: ledgerResult.closingPaise,
+        ageingRow: ageingResult.rows[0] ?? null,
       });
     } catch (caughtError) {
       setError(messageOf(caughtError));
@@ -115,7 +122,14 @@ export function PartyPage({ partyId, onBack }: IPartyPageProps) {
           )}
         </Flex>
         {detail && (
-          <Flex gap="2">
+          <Flex gap="2" wrap="wrap">
+            <Button
+              type="button"
+              data-testid={TEST_IDS.receivePaymentButton}
+              onClick={() => setIsReceiveOpen(true)}
+            >
+              {labels.payments.receiveButton}
+            </Button>
             <Button
               type="button"
               variant="soft"
@@ -197,6 +211,8 @@ export function PartyPage({ partyId, onBack }: IPartyPageProps) {
             </Flex>
           </Card>
 
+          <AgeingCard ageingRow={detail.ageingRow} />
+
           <LedgerTable
             partyId={partyId}
             openingPaise={detail.openingPaise}
@@ -208,6 +224,15 @@ export function PartyPage({ partyId, onBack }: IPartyPageProps) {
           <Separator size="4" />
 
           <PartyPrices partyId={partyId} prices={detail.prices} onSaved={() => void load()} />
+
+          <ReceivePaymentDialog
+            open={isReceiveOpen}
+            partyId={partyId}
+            partyName={detail.party.name}
+            openBills={detail.ageingRow?.bills ?? []}
+            onOpenChange={setIsReceiveOpen}
+            onSaved={() => void load()}
+          />
 
           <PartyForm
             open={isEditOpen}

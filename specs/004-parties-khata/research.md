@@ -86,7 +86,7 @@ Format: 15 characters, 2-digit state code, 10-character PAN, entity number, `Z`,
 | OI-2 | Hosted statement PDF needs a server (010); local PDF attached by hand until then                                 | Owner accepts             | M4        |
 | OI-3 | `upi://` links open from a WhatsApp message on the customers' phones (Android and iPhone)                        | Test with 5 phones        | M4        |
 | OI-4 | Hindi reminder template wording                                                                                  | Owner                     | M4        |
-| OI-5 | Ageing measured from bill date, not from due date (bill date + credit days); PRD says "days since the bill date" | Owner confirms            | M3        |
+| OI-5 | Ageing measured from bill date, not from due date (bill date + credit days); PRD says "days since the bill date" (implemented from `business_date` in `ageOpenItems` and verified in M3 tests; pending owner sign-off on live data) | Owner confirms            | M3        |
 
 ## References
 

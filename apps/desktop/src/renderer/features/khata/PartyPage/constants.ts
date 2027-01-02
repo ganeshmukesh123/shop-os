@@ -3,6 +3,7 @@ export const PARTY_PAGE_TEST_IDS = {
   backButton: "party-page-back-button",
   nameHeading: "party-page-name-heading",
   balanceText: "party-page-balance-text",
+  receivePaymentButton: "party-page-receive-payment-button",
   editButton: "party-page-edit-button",
   toggleActiveButton: "party-page-toggle-active-button",
   errorMessage: "party-page-error-message",

@@ -87,6 +87,18 @@ describe("PartyList & PartyPage (T022, T023)", () => {
         },
         prices: [],
       }),
+      "ledger.ageing": () => ({
+        rows: [
+          {
+            partyId: "p1",
+            partyName: "Sharma Builders",
+            buckets: { d0to30: 500_000, d31to60: 0, d61to90: 0, over90: 0 },
+            totalOpenPaise: 500_000,
+            bills: [],
+          },
+        ],
+        totals: { d0to30: 500_000, d31to60: 0, d61to90: 0, over90: 0, totalOpenPaise: 500_000 },
+      }),
       "ledger.list": () => ({
         openingPaise: 0,
         entries: [
