@@ -18,11 +18,15 @@ export function sessionHandlers(guard: CommandGuard): Pick<Handlers, keyof ISess
     return { user, role: user.role, permissions: users.permissions(user.id) };
   };
   return {
-    "session.current": cmd<"session.current">(empty, () => ({
-      ...session.current(),
-      accounts: users.accounts(),
-      needsSetup: guard.needsSetup(),
-    })),
+    "session.current": cmd<"session.current">(empty, () => {
+      const current = session.current();
+      return {
+        ...current,
+        ...(current.user ? { permissions: users.permissions(current.user.id) } : {}),
+        accounts: users.accounts(),
+        needsSetup: guard.needsSetup(),
+      };
+    }),
     "session.setupOwner": cmd<"session.setupOwner">(setup, (input) =>
       ownerAccess.setupOwner(input),
     ),

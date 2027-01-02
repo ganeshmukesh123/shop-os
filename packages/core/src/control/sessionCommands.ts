@@ -8,6 +8,7 @@ export interface ISessionDisplay {
   needsSetup: boolean;
   accounts: { id: string; name: string }[];
   user?: ISessionUser;
+  permissions?: string[];
   isLocked: boolean;
 }
 type Empty = Record<string, never>;
