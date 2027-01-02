@@ -11,7 +11,9 @@ export class CommandFixture extends CommandGuard {
       !name.startsWith("users.") &&
       !name.startsWith("roles.") &&
       !name.startsWith("approvals.") &&
-      !name.startsWith("audit.")
+      !name.startsWith("audit.") &&
+      !name.startsWith("cash.") &&
+      name !== "dayClose.summary"
     )
       return;
     super.authorize(name, input);

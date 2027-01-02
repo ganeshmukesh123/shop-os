@@ -1,3 +1,5 @@
+import { CashService } from "../services/cash/CashService";
+import { DayCloseService } from "../services/cash/DayCloseService";
 import { ApprovalService } from "../services/approvals/ApprovalService";
 import { AuditService } from "../services/audit/AuditService";
 import { UserService } from "../services/users/UserService";
@@ -53,6 +55,14 @@ export const COMMAND_POLICY = {
   "audit.list": "report.profit",
   "audit.verify": "report.profit",
   "audit.export": "data.export",
+  "cash.open": "payment.receive",
+  "cash.current": "session",
+  "cash.out": "payment.receive",
+  "cash.in": "payment.receive",
+  "cash.startCount": "payment.receive",
+  "cash.cancelCount": "payment.receive",
+  "cash.close": "payment.receive",
+  "dayClose.summary": "session",
 
   "bills.draft.save": "bill.create",
   "bills.draft.load": "bill.create",
@@ -148,6 +158,8 @@ export class CommandGuard {
   readonly ownerAccess: OwnerAccess;
   readonly approvals: ApprovalService;
   readonly audit: AuditService;
+  readonly cash: CashService;
+  readonly dayClose: DayCloseService;
   private readonly disposable: boolean;
   constructor(db: DB, ctx: ICtx, testPins = false) {
     this.disposable = import.meta.env.DEV && testPins;
@@ -162,6 +174,8 @@ export class CommandGuard {
     this.userAdmin = new UserService(db, ctx, this.session, { audit, encodePin: encode });
     this.ownerAccess = new OwnerAccess(db, ctx, this.session, { audit, encodePin: encode });
     this.approvals = new ApprovalService(db, ctx, this.session, { audit, verifyPin: checkPin });
+    this.cash = new CashService(db, ctx, this.session, { audit });
+    this.dayClose = new DayCloseService(db, ctx);
   }
   private checkBackupAccess(name: string) {
     if (

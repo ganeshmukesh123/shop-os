@@ -14,6 +14,7 @@ import type { ICtx } from "../../db/seed";
 import { ApprovalRepository } from "../../repositories/ApprovalRepository";
 import type { IApprovalPort } from "../approvals/ApprovalService";
 import type { IAuditPort } from "../audit/AuditService";
+import type { ICashPort } from "../cash/CashService";
 
 const sha256 = (text: string) => crypto.createHash("sha256").update(text).digest("hex");
 
@@ -21,6 +22,7 @@ export interface IControlActor {
   userId: string;
   approvals: IApprovalPort;
   audit?: IAuditPort;
+  cash?: ICashPort;
 }
 
 export interface IGatedRequirement {

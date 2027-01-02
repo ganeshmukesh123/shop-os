@@ -28,6 +28,14 @@ const EXPECTED_COMMAND_NAMES = [
   "audit.list",
   "audit.verify",
   "audit.export",
+  "cash.open",
+  "cash.current",
+  "cash.out",
+  "cash.in",
+  "cash.startCount",
+  "cash.cancelCount",
+  "cash.close",
+  "dayClose.summary",
   "items.list",
   "items.create",
   "items.update",
@@ -111,9 +119,9 @@ describe("command list", () => {
   });
 
   it("uses the area.action form for every command", () => {
-    expect(COMMAND_NAMES.every((commandName) => /^[a-z]+\.[A-Za-z.]+$/.test(commandName))).toBe(
-      true,
-    );
+    expect(
+      COMMAND_NAMES.every((commandName) => /^[a-z][A-Za-z]*\.[A-Za-z.]+$/.test(commandName)),
+    ).toBe(true);
   });
 });
 

@@ -1,3 +1,4 @@
+import { cashHandlers } from "./cashHandlers";
 import { auditHandlers } from "./auditHandlers";
 import { approvalHandlers } from "./approvalHandlers";
 import { roleHandlers } from "./roleHandlers";
@@ -112,6 +113,8 @@ type BillCommandName = Exclude<
   | `roles.${string}`
   | `approvals.${string}`
   | `audit.${string}`
+  | `cash.${string}`
+  | "dayClose.summary"
   | `session.${string}`
   | ItemCommandName
   | SystemCommandName
@@ -126,7 +129,12 @@ type BillCommandName = Exclude<
 function currentControlActor(services: IServices) {
   const userId = services.guard.session.current().user?.id;
   if (!userId) return undefined;
-  return { userId, approvals: services.guard.approvals, audit: services.guard.audit };
+  return {
+    userId,
+    approvals: services.guard.approvals,
+    audit: services.guard.audit,
+    cash: services.guard.cash,
+  };
 }
 
 function createItemHandlers(services: IServices): Pick<Handlers, ItemCommandName> {
@@ -204,6 +212,7 @@ export function createHandlers(services: IServices, shell: IShell): Handlers {
     ...roleHandlers(services.guard.userAdmin),
     ...approvalHandlers(services.guard.approvals),
     ...auditHandlers(services.guard),
+    ...cashHandlers(services.guard),
     ...sessionHandlers(services.guard),
     ...createItemHandlers(services),
     ...createBillHandlers(services),
