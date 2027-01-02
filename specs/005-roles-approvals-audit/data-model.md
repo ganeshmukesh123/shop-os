@@ -136,3 +136,9 @@ Example: expected ₹18,450.00, counted ₹18,200.00: variance -₹250.00; above
 ### Migration 0028
 
 Device alerts share the exception table with inventory reports. The migration preserves old rows and reinstalls the open-to-resolved trigger. An audit scan or a backwards clock creates the corresponding lookup code and open device alert in one transaction. Inventory queries only return item subjects. The scan checks 256 rows per page up to the captured device sequence and yields between pages.
+
+### Migration 0029
+
+The first owner receives a single-use, printable recovery code. Store only its salted scrypt hash. Persist failed recovery attempts and the lock deadline separately from PIN attempts. The old code becomes used in the same transaction as PIN replacement, code rotation and the audit record. A new sign-in is required after recovery.
+
+Manager delegation is opt-in. Only cancellations and stock adjustments may be delegated.

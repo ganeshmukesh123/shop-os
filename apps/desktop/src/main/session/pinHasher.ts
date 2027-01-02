@@ -20,13 +20,19 @@ function derive(pin: string, salt: Buffer): Promise<Buffer> {
 }
 export async function hashPin(pin: string): Promise<string> {
   if (!validPin(pin)) throw new CoreError("INVALID_PIN", "Enter 4 to 6 digits.");
+  return hashSecret(pin);
+}
+export async function hashSecret(pin: string) {
   const salt = randomBytes(16);
   const key = await derive(pin, salt);
   return [PREFIX, salt.toString("hex"), key.toString("hex")].join("$");
 }
 export async function verifyPin(pin: string, stored: string): Promise<boolean> {
+  return validPin(pin) && verifySecret(pin, stored);
+}
+export async function verifySecret(pin: string, stored: string) {
   const match = FORMAT.exec(stored);
-  if (!match || !validPin(pin)) return false;
+  if (!match) return false;
   const key = await derive(pin, Buffer.from(match[1]!, "hex"));
   return timingSafeEqual(key, Buffer.from(match[2]!, "hex"));
 }

@@ -20,7 +20,7 @@ description: "Task list for feature 005: roles, approvals, audit log, cash day-c
 
 ## Phase 1: Setup
 
-- [ ] T001 Ask the owner OD-1 (recovery code) and OD-2 (delegated kinds) and record them in `specs/005-roles-approvals-audit/research.md`
+- [x] T001 Ask the owner OD-1 (recovery code) and OD-2 (delegated kinds) and record them in `specs/005-roles-approvals-audit/research.md`
 - [x] T002 Check OI-1: print `process.versions.node` and whether `crypto.argon2` exists in the packaged app; record the result in `specs/005-roles-approvals-audit/research.md` under D1
 - [x] T003 [P] Create `core/src/control/` with an `index.ts` barrel exported from `core/src/index.ts`
 
@@ -63,7 +63,7 @@ description: "Task list for feature 005: roles, approvals, audit log, cash day-c
 
 ## Phase 3: User Story 1 - PIN login and roles (M2, 1 to 7 Mar; P1) MVP
 
-T021–T022 progress: active-owner checks, replacement users, last-owner protection and audited permission edits have service tests. First-owner recovery and command registration are pending.
+T021–T022 progress: active-owner checks, replacement users, last-owner protection and audited permission edits have service tests. First-owner setup and recovery are tested. Command registration remains pending.
 
 **Independent Test**: quickstart 1.
 
