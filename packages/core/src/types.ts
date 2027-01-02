@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isValidTimeZone } from "./businessDate";
+import { MANAGER_DELEGABLE_KINDS, type ApprovalKind } from "./control/approvalStateMachine";
 import type { ErrorCode } from "./errors";
 
 /** Wire format: money = integer paise, quantity = integer thousandths. */
@@ -112,6 +113,10 @@ export interface IShopProfile {
   roundBillTotal: boolean;
   /** Named zone for the business date and financial year (FR-019a), for example Asia/Kolkata. */
   timeZone: string;
+  /** Idle lock timeout in minutes (1 to 60, default 5; FR-002). */
+  idleLockMinutes?: number;
+  /** Approval kinds delegated to Managers independently of action mode (FR-003). */
+  managerDelegatedKinds?: ApprovalKind[];
 }
 
 // ---------- command inputs ----------
@@ -243,6 +248,8 @@ export const settingsUpdateInput = z.object({
   docTitle: z.string().trim().min(1, "Document title is required").max(30),
   roundBillTotal: z.boolean(),
   timeZone: z.string().refine(isValidTimeZone, "Unknown time zone"),
+  idleLockMinutes: z.number().int().min(1).max(60).optional(),
+  managerDelegatedKinds: z.array(z.enum(MANAGER_DELEGABLE_KINDS)).optional(),
 });
 export type SettingsUpdateInput = z.infer<typeof settingsUpdateInput>;
 

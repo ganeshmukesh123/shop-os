@@ -1,4 +1,5 @@
 import { and, eq, sql } from "drizzle-orm";
+import type { IDiscountLimit } from "@shopos/core";
 import type { Handle } from "../db/connection";
 import type { ICtx } from "../db/seed";
 import { appUser, appRole } from "../db/schema";
@@ -16,6 +17,8 @@ export class UserRepository {
         name: appUser.name,
         role: appRole.code,
         isActive: sql`${appUser.isActive}`.mapWith(Boolean),
+        discountLimitBp: appUser.discountLimitBp,
+        discountLimitPaise: appUser.discountLimitPaise,
       })
       .from(appUser)
       .innerJoin(appRole, and(eq(appUser.roleId, appRole.id), eq(appRole.shopId, this.ctx.shopId)));
@@ -26,10 +29,15 @@ export class UserRepository {
       .orderBy(appUser.name, appUser.id)
       .all();
   }
-  edit(id: string, name: string, roleId: string) {
+  edit(id: string, name: string, roleId: string, limits?: IDiscountLimit) {
     this.db
       .update(appUser)
-      .set({ name, roleId, updatedAt: nowMs() })
+      .set({
+        name,
+        roleId,
+        ...(limits ? { discountLimitBp: limits.bp, discountLimitPaise: limits.paise } : {}),
+        updatedAt: nowMs(),
+      })
       .where(and(eq(appUser.id, id), eq(appUser.shopId, this.ctx.shopId)))
       .run();
   }
@@ -56,7 +64,7 @@ export class UserRepository {
       )
       .all();
   }
-  insert(name: string, roleId: string, pinHash: string) {
+  insert(name: string, roleId: string, pinHash: string, limits?: IDiscountLimit) {
     const now = nowMs();
     const id = newId();
     this.db
@@ -66,6 +74,8 @@ export class UserRepository {
         name,
         roleId,
         pinHash,
+        discountLimitBp: limits?.bp ?? null,
+        discountLimitPaise: limits?.paise ?? null,
         businessId: this.ctx.businessId,
         shopId: this.ctx.shopId,
         createdAt: now,

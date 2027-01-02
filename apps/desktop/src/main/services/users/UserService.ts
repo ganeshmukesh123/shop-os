@@ -1,4 +1,4 @@
-import { CoreError, type RoleCode, type PermissionMode } from "@shopos/core";
+import { CoreError, type RoleCode } from "@shopos/core";
 import type { DB, Handle } from "../../db/connection";
 import type { ICtx } from "../../db/seed";
 import type { SessionManager } from "../../session/SessionManager";
@@ -6,30 +6,26 @@ import { hashPin } from "../../session/pinHasher";
 import { UserRepository } from "../../repositories/UserRepository";
 import { RoleRepository } from "../../repositories/RoleRepository";
 import type { IAuditPort } from "../audit/AuditService";
+import {
+  applyPermissionEdit,
+  applyRoleDiscountEdit,
+  isDemotingLastOwner,
+  isSameProfile,
+  resolveUserLimits,
+  validateDiscountLimits,
+  type IEditUserLimits,
+  type IGrantEdit,
+  type IRoleDiscountEdit,
+} from "./roleAdmin";
 
-interface IGrantEdit {
-  roleCode: RoleCode;
-  permission: string;
-  mode: PermissionMode;
-  thresholdPaise?: number | null;
+export interface ICreateUserInput {
+  name: string;
+  role: RoleCode;
+  pin: string;
+  discountLimitBp?: number | null;
+  discountLimitPaise?: number | null;
 }
 
-function validateAdministration(edit: IGrantEdit) {
-  const owner = edit.roleCode === "owner";
-  if (owner && ["settings.edit", "users.manage"].includes(edit.permission) && edit.mode !== "allow")
-    throw new CoreError("PERMISSION_DENIED", "Keep owner administration available.");
-  if (!owner && edit.permission === "users.manage" && edit.mode !== "deny")
-    throw new CoreError("PERMISSION_DENIED", "Only owners manage accounts.");
-}
-function grantThreshold(edit: IGrantEdit, previous: number | null) {
-  validateAdministration(edit);
-  if (edit.permission !== "stock.adjust" || edit.mode !== "allow") {
-    if (edit.thresholdPaise != null)
-      throw new CoreError("INVALID_FIELD", "Only allowed stock adjustments support thresholds.");
-    return null;
-  }
-  return edit.thresholdPaise === undefined ? previous : edit.thresholdPaise;
-}
 export class UserService {
   private readonly audit: IAuditPort;
   private readonly encodePin: typeof hashPin;
@@ -57,9 +53,13 @@ export class UserService {
       throw new CoreError("INVALID_FIELD", "Enter a name up to 60 characters.");
     return name;
   }
-  async create(input: { name: string; role: RoleCode; pin: string }) {
+  async create(input: ICreateUserInput) {
     const actor = this.owner(this.db);
     const name = this.validName(input.name);
+    const limits = validateDiscountLimits({
+      bp: input.discountLimitBp ?? null,
+      paise: input.discountLimitPaise ?? null,
+    });
     const pinHash = await this.encodePin(input.pin);
 
     return this.db.transaction((tx) => {
@@ -67,7 +67,7 @@ export class UserService {
         throw new CoreError("PERMISSION_DENIED", "The signed-in owner changed.");
       const role = new RoleRepository(tx, this.ctx).get(input.role);
       if (!role) throw new CoreError("INVALID_FIELD", "Unknown role.");
-      const user = new UserRepository(tx, this.ctx).insert(name, role.id, pinHash);
+      const user = new UserRepository(tx, this.ctx).insert(name, role.id, pinHash, limits);
       this.audit.record(tx, {
         action: "user.create",
         userId: actor,
@@ -82,7 +82,11 @@ export class UserService {
     this.owner(this.db);
     return new UserRepository(this.db, this.ctx).list();
   }
-  edit(id: string, rawName: string, roleCode: RoleCode) {
+  listRoles() {
+    this.owner(this.db);
+    return new RoleRepository(this.db, this.ctx).listRoles();
+  }
+  edit(id: string, rawName: string, roleCode: RoleCode, limitOverrides?: IEditUserLimits) {
     return this.db.transaction((tx) => {
       const userId = this.owner(tx);
       const users = new UserRepository(tx, this.ctx);
@@ -91,15 +95,12 @@ export class UserService {
       const name = this.validName(rawName);
       if (!before || !role)
         throw new CoreError("INVALID_FIELD", "Check the account, name and role.");
-      if (before.name === name && before.role === roleCode) return before;
-      if (
-        before.isActive &&
-        before.role === "owner" &&
-        roleCode !== "owner" &&
-        users.activeOwners().length === 1
-      )
+      const limits = resolveUserLimits(before, limitOverrides);
+      if (isSameProfile(before, name, roleCode, limits)) return before;
+      if (isDemotingLastOwner(before, roleCode, users.activeOwners().length)) {
         throw new CoreError("LAST_OWNER", "Keep one active owner.");
-      users.edit(id, name, role.id);
+      }
+      users.edit(id, name, role.id, limits);
       const after = users.get(id)!;
       this.audit.record(tx, {
         action: "user.update",
@@ -154,25 +155,14 @@ export class UserService {
   }
   setPermission(edit: IGrantEdit) {
     return this.db.transaction((tx) => {
-      const userId = this.owner(tx);
-      const roles = new RoleRepository(tx, this.ctx);
-      const grant = roles.permission(edit.roleCode, edit.permission);
-      if (!grant) throw new CoreError("UNKNOWN_PERMISSION", "Unknown permission.");
-      const { id, ...before } = grant;
-      const thresholdPaise = grantThreshold(edit, before.thresholdPaise);
-      if (thresholdPaise !== null && (!Number.isSafeInteger(thresholdPaise) || thresholdPaise < 0))
-        throw new CoreError("INVALID_FIELD", "Enter a valid threshold.");
-      const after = { mode: edit.mode, thresholdPaise };
-      if (before.mode === after.mode && before.thresholdPaise === thresholdPaise) return;
-      roles.update(id, edit.mode, thresholdPaise);
-      this.audit.record(tx, {
-        action: "permission.update",
-        userId,
-        entityType: "role_permission",
-        entityId: id,
-        beforeJson: JSON.stringify(before),
-        afterJson: JSON.stringify(after),
-      });
+      const actorId = this.owner(tx);
+      applyPermissionEdit(tx, this.ctx, this.audit, { actorId, edit });
+    });
+  }
+  setDiscountLimits(edit: IRoleDiscountEdit) {
+    return this.db.transaction((tx) => {
+      const actorId = this.owner(tx);
+      applyRoleDiscountEdit(tx, this.ctx, this.audit, { actorId, edit });
     });
   }
 }

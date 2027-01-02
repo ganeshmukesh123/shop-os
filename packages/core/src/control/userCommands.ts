@@ -1,10 +1,18 @@
 import type { ISessionUser } from "./sessionCommands";
 import type { RoleCode } from "./permissions";
-interface IUserProfile extends ISessionUser {
+
+export interface IUserProfile extends ISessionUser {
   isActive: boolean;
+  discountLimitBp: number | null;
+  discountLimitPaise: number | null;
 }
 type Saved = { user: IUserProfile };
-type Details = { name: string; role: RoleCode };
+type Details = {
+  name: string;
+  role: RoleCode;
+  discountLimitBp?: number | null;
+  discountLimitPaise?: number | null;
+};
 export interface IUserCommands {
   "users.list": [Record<string, never>, { users: IUserProfile[] }];
   "users.save": [Details & ({ id: string; pin?: never } | { pin: string; id?: never }), Saved];

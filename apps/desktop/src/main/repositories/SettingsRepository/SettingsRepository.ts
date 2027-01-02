@@ -1,9 +1,33 @@
 import { eq } from "drizzle-orm";
-import type { ReceiptWidth, SavedTheme, IShopProfile, ThemePreference } from "@shopos/core";
+import {
+  MANAGER_DELEGABLE_KINDS,
+  type ApprovalKind,
+  type ReceiptWidth,
+  type SavedTheme,
+  type IShopProfile,
+  type ThemePreference,
+} from "@shopos/core";
 import type { Handle } from "../../db/connection";
 import { nowMs } from "../../db/ids";
 import { shopProfile } from "../../db/schema";
 import type { ICtx } from "../../db/seed";
+
+function parseDelegatedKinds(raw: string): ApprovalKind[] {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    const allowed = new Set<string>(MANAGER_DELEGABLE_KINDS);
+    return Array.from(
+      new Set(
+        parsed.filter(
+          (entry): entry is ApprovalKind => typeof entry === "string" && allowed.has(entry),
+        ),
+      ),
+    );
+  } catch {
+    return [];
+  }
+}
 
 export class SettingsRepository {
   constructor(
@@ -30,6 +54,8 @@ export class SettingsRepository {
       docTitle: profileRow.docTitle,
       roundBillTotal: profileRow.roundBillTotal === 1,
       timeZone: profileRow.timeZone,
+      idleLockMinutes: profileRow.idleLockMinutes,
+      managerDelegatedKinds: parseDelegatedKinds(profileRow.managerDelegatedKinds),
     };
   }
 
@@ -53,11 +79,16 @@ export class SettingsRepository {
   }
 
   update(newProfile: IShopProfile): IShopProfile {
+    const { idleLockMinutes, managerDelegatedKinds, ...baseProfile } = newProfile;
     this.databaseHandle
       .update(shopProfile)
       .set({
-        ...newProfile,
-        roundBillTotal: newProfile.roundBillTotal ? 1 : 0,
+        ...baseProfile,
+        roundBillTotal: baseProfile.roundBillTotal ? 1 : 0,
+        ...(idleLockMinutes !== undefined ? { idleLockMinutes } : {}),
+        ...(managerDelegatedKinds !== undefined
+          ? { managerDelegatedKinds: JSON.stringify(Array.from(new Set(managerDelegatedKinds))) }
+          : {}),
         updatedAt: nowMs(),
       })
       .where(eq(shopProfile.shopId, this.ctx.shopId))

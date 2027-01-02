@@ -63,19 +63,17 @@ description: "Task list for feature 005: roles, approvals, audit log, cash day-c
 
 ## Phase 3: User Story 1 - PIN login and roles (M2, 1 to 7 Mar; P1) MVP
 
-T021–T022 progress: active-owner checks, replacement users, last-owner protection and audited permission edits have service tests. First-owner setup and recovery are tested. Session commands are registered. Owner-only user commands cover listing, creation, edits, activation and PIN resets. Role commands and restored-bill verification remain pending.
-
 **Independent Test**: quickstart 1.
 
-- [ ] T021 [P] [US1] Write tests in `desktop/src/main/services/users/UserService.test.ts`: `setupOwner` only when no user exists and returns a recovery code once (only its hash stored); recovery with the right code sets a new PIN and a new code; wrong code locks like a PIN; `LAST_OWNER`; permission edits audited with before and after; restore a populated copy: setup refuses, only a signed-in active owner can create a replacement via users.save, and existing users, bills and audit history survive
-- [ ] T022 [US1] Implement `desktop/src/main/repositories/UserRepository.ts`, `RoleRepository.ts` and `desktop/src/main/services/users/UserService.ts` to pass T021; register `session.*`, `users.*`, `roles.*`
+- [x] T021 [P] [US1] Write tests in `desktop/src/main/services/users/UserService.test.ts`: `setupOwner` only when no user exists and returns a recovery code once (only its hash stored); recovery with the right code sets a new PIN and a new code; wrong code locks like a PIN; `LAST_OWNER`; permission edits audited with before and after; restore a populated copy: setup refuses, only a signed-in active owner can create a replacement via users.save, and existing users, bills and audit history survive
+- [x] T022 [US1] Implement `desktop/src/main/repositories/UserRepository.ts`, `RoleRepository.ts` and `desktop/src/main/services/users/UserService.ts` to pass T021; register `session.*`, `users.*`, `roles.*`
 - [x] T023 [US1] Record sign-in, sign-out, failed PIN, lockout, switch and recovery in the audit log through `AuditPort`
 - [x] T024 [P] [US1] Build `desktop/src/renderer/features/control/OwnerSetup/` (shown before any screen when no user exists; recovery code with Print and "I have written it down")
 - [x] T025 [P] [US1] Build `desktop/src/renderer/features/control/SignIn/` (user tiles, PIN pad with large keys, attempts left) and `LockOverlay/` (over the current screen; quick switch)
 - [ ] T026 [P] [US1] Build `desktop/src/renderer/features/control/Users/` and `Roles/` (permission grid matching the PRD table, action modes and independent per-kind manager delegation)
 - [ ] T027 [US1] Add the throttled `session.touch` on input events in the app shell and hide actions the role cannot use (the main-process guard still decides)
 - [ ] T028 [US1] Write the e2e spec `desktop/tests/e2e/signInRoles.spec.ts` for quickstart 1 (including the `sqlite3` CLI check that no PIN is readable)
-- [ ] T057 [US1] FR-004: persist percent and rupee limits per role and nullable overrides per user; expose both through owner-only role/user settings. Test save, reload, override and removal against T008/T032. _(Listed in US1 so the limits are saved before T032 applies them.)_ Expose them through `roles.setDiscountLimits` (owner-only) and `roles.list`. Test that a 10% role limit and a ₹50 user limit on a ₹1,000 bill allow ₹50 and require approval for ₹75.
+- [x] T057 [US1] FR-004: persist percent and rupee limits per role and nullable overrides per user; expose both through owner-only role/user settings. Test save, reload, override and removal against T008/T032. _(Listed in US1 so the limits are saved before T032 applies them.)_ Expose them through `roles.setDiscountLimits` (owner-only) and `roles.list`. Test that a 10% role limit and a ₹50 user limit on a ₹1,000 bill allow ₹50 and require approval for ₹75.
 
 ---
 
