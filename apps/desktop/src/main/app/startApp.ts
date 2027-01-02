@@ -1,5 +1,6 @@
 import { AuditService } from "../services/audit/AuditService";
 import { scheduleAudit } from "../services/audit/scheduleAudit";
+import { LedgerService } from "../services/ledger/LedgerService";
 import { CommandGuard } from "../ipc/guard";
 import fs from "node:fs";
 import path from "node:path";
@@ -190,7 +191,11 @@ export function startApp(
         microphoneArm,
       );
       const audit = new AuditService(state.connection!.db, state.context!);
-      state.stopAudit = scheduleAudit((stopped) => audit.verify(stopped));
+      const ledger = new LedgerService(state.connection!.db, state.context!);
+      state.stopAudit = scheduleAudit(async (stopped) => {
+        await audit.verify(stopped);
+        if (!stopped()) ledger.verify();
+      });
       const defaultSession = dependencies.getDefaultSession();
       installSecurityHeaders(defaultSession, config.isDev);
       installPermissionPolicy(defaultSession, { trustedUrls, microphoneArm });

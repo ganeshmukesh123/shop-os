@@ -48,8 +48,8 @@ description: "Task list for feature 004: parties and khata"
 
 ### Ledger service (the only writer)
 
-- [ ] T014 Write tests in `desktop/src/main/services/ledger/LedgerService.test.ts`: post writes the entry and updates `party_balance` in the caller's transaction; a failure rolls both back; `verify` finds a deliberately corrupted balance and logs one `exception_event`; `rebuildPartyBalances` restores it
-- [ ] T015 Implement `desktop/src/main/repositories/LedgerRepository.ts`, `desktop/src/main/services/ledger/LedgerService.ts` and the `PartyLedgerPort` adapter in `desktop/src/main/services/ledger/partyLedgerAdapter.ts` to pass T014; run `verify` at start in `desktop/src/main/app/startApp.ts`
+- [x] T014 Write tests in `desktop/src/main/services/ledger/LedgerService.test.ts`: post writes the entry and updates `party_balance` in the caller's transaction; a failure rolls both back; `verify` finds a deliberately corrupted balance and logs one `exception_event`; `rebuildPartyBalances` restores it
+- [x] T015 Implement `desktop/src/main/repositories/LedgerRepository.ts`, `desktop/src/main/services/ledger/LedgerService.ts` and the `PartyLedgerPort` adapter in `desktop/src/main/services/ledger/partyLedgerAdapter.ts` to pass T014; run `verify` at start in `desktop/src/main/app/startApp.ts`
 
 **Checkpoint (M1 exit)**: core green; schema migrated; ledger writer in place.
 
