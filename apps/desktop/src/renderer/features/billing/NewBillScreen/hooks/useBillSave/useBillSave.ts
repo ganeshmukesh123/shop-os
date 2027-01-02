@@ -28,6 +28,7 @@ function buildSaveInput(
     // A tinted can carries its tint (spec 002 T064)
     lines: (evaluation.input ?? []).map(
       ({
+        draftLineKey,
         itemId,
         quantityMilli,
         ratePaise,
@@ -41,6 +42,7 @@ function buildSaveInput(
         approvalId,
         quotationLineId,
       }) => ({
+        ...(draftLineKey ? { draftLineKey } : {}),
         ...(enteredUom
           ? { itemId, quantityMilli: qtyEnteredMilli!, ratePaise, lineDiscountPaise, enteredUom }
           : { itemId, quantityMilli, ratePaise, lineDiscountPaise }),
@@ -76,6 +78,7 @@ export function useBillSave(
   form: IBillForm,
   evaluation: IDraftEvaluation,
   onSaved: () => void,
+  onRevertBelowCostLine?: (lineKey: string) => void,
 ): IBillSave {
   const toast = useToast();
   const [saved, setSaved] = useState<ISavedBill | null>(null);
@@ -88,6 +91,10 @@ export function useBillSave(
 
   const runSave = useCallback(
     async (approvalIds: readonly string[]) => {
+      if (form.draft.lines.some((line) => line.guard === "above_mrp")) {
+        toast("error", uiText.advancedBilling.guards.blockedAboveMrpToast);
+        return;
+      }
       const isInvalid = evaluation.valid === false;
       if (isInvalid) {
         toast("error", evaluation.errors[0] ?? uiText.bill.checkBill);
@@ -136,12 +143,24 @@ export function useBillSave(
 
   const rejectApproval = useCallback(
     (reason: string) => {
+      if (pendingApproval?.kind === "below_cost" && onRevertBelowCostLine) {
+        onRevertBelowCostLine(pendingApproval.subjectId);
+      }
       collectedApprovals.current = [];
       setPendingApproval(null);
       toast("error", `${uiText.controlAdmin.approval.rejectedToast}: ${reason}`);
     },
-    [toast],
+    [onRevertBelowCostLine, pendingApproval, toast],
   );
+
+  const timeoutApproval = useCallback(() => {
+    if (pendingApproval?.kind === "below_cost" && onRevertBelowCostLine) {
+      onRevertBelowCostLine(pendingApproval.subjectId);
+    }
+    collectedApprovals.current = [];
+    setPendingApproval(null);
+    toast("error", uiText.advancedBilling.guards.approvalTimedOutToast);
+  }, [onRevertBelowCostLine, pendingApproval, toast]);
 
   const cancelApproval = useCallback(() => {
     collectedApprovals.current = [];
@@ -160,6 +179,7 @@ export function useBillSave(
     pendingApproval,
     approveAndRetry,
     rejectApproval,
+    timeoutApproval,
     cancelApproval,
   };
 }

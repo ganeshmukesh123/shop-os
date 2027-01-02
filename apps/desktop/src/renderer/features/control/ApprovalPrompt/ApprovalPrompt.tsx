@@ -61,6 +61,7 @@ export function ApprovalPrompt({
   onApproved,
   onRejected,
   onCancel,
+  onTimeout,
 }: IApprovalPromptProps) {
   const text = uiText.controlAdmin.approval;
   const placeholders = uiText.controlAdmin.placeholders;
@@ -114,6 +115,12 @@ export function ApprovalPrompt({
   }, [approval]);
 
   const isExpired = approval !== null && remainingMs <= 0;
+
+  useEffect(() => {
+    if (isExpired && onTimeout) {
+      onTimeout();
+    }
+  }, [isExpired, onTimeout]);
 
   async function decide(decision: "approve" | "reject") {
     if (!approval) return;

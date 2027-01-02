@@ -337,6 +337,7 @@ export function saveBillUseCase(
     });
 
     let creditApprovalId: string | null = null;
+    let lineApprovalIds = new Map<number, string>();
     if (actor) {
       const result = enforceBillApprovals(tx, ctx, {
         actor,
@@ -353,9 +354,12 @@ export function saveBillUseCase(
           ratePaise: lineInput.ratePaise,
           lineDiscountPaise: lineInput.lineDiscountPaise,
           amountPaise: totals.lineAmounts[lineIndex]!,
+          unitCostPaise: lineBatches[lineIndex]!.unitCostPaise,
+          approvalId: input.lines[lineIndex]?.approvalId ?? null,
         })),
       });
       creditApprovalId = result.creditApprovalId;
+      lineApprovalIds = result.lineApprovalIds;
     } else if (overCreditRequirement) {
       throw new CoreError("APPROVAL_REQUIRED", "Approval required.", {
         ...overCreditRequirement,
@@ -401,7 +405,7 @@ export function saveBillUseCase(
           batchId: batchMeta.batchId,
           mrpCapPaise: batchMeta.mrpCapPaise,
           isManualPrice: input.lines[lineIndex]?.isManualPrice ?? false,
-          approvalId: input.lines[lineIndex]?.approvalId ?? null,
+          approvalId: lineApprovalIds.get(lineIndex) ?? input.lines[lineIndex]?.approvalId ?? null,
           quotationLineId: input.lines[lineIndex]?.quotationLineId ?? null,
           ...tintFields,
           costPaise: tintFields.costPaise ?? fallbackLineCost,

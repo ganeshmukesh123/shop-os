@@ -77,11 +77,11 @@ description: "Task list for feature 003: advanced counter billing"
 
 **Independent Test**: quickstart 2.
 
-- [ ] T032 [P] [US2] Write tests in `desktop/tests/integration/priceGuards.test.ts`: `bills.save` with a line above the cap fails `ABOVE_MRP` and writes nothing; below cost without an approval gives `APPROVAL_REQUIRED`; with a valid approval saves and consumes it; a reused or expired approval gives `APPROVAL_INVALID`; an approval for ₹290 does not allow ₹280
-- [ ] T033 [US2] Implement the guards in `desktop/src/main/services/billing/SaveBill.ts` through `ApprovalPort` to pass T032
-- [ ] T034 [P] [US2] Build `desktop/src/renderer/features/billing/LineGuardBadge/` ("Above MRP ₹450.00", "Below cost", "Cost unknown" as words plus colour) and the batch switch (Ctrl+B)
-- [ ] T035 [P] [US2] Build `desktop/src/renderer/features/billing/ApprovalPrompt/` (owner PIN dialog, 2-minute countdown, approve, reject; on reject or timeout revert the line price)
-- [ ] T036 [US2] Write the e2e spec `desktop/tests/e2e/priceGuards.spec.ts` for quickstart 2
+- [x] T032 [P] [US2] Write tests in `desktop/tests/integration/priceGuards.test.ts`: `bills.save` with a line above the cap fails `ABOVE_MRP` and writes nothing; below cost without an approval gives `APPROVAL_REQUIRED`; with a valid approval saves and consumes it; a reused or expired approval gives `APPROVAL_INVALID`; an approval for ₹290 does not allow ₹280
+- [x] T033 [US2] Implement the guards in `desktop/src/main/services/billing/SaveBill.ts` through `ApprovalPort` to pass T032
+- [x] T034 [P] [US2] Build `desktop/src/renderer/features/billing/LineGuardBadge/` ("Above MRP ₹450.00", "Below cost", "Cost unknown" as words plus colour) and the batch switch (Ctrl+B)
+- [x] T035 [P] [US2] Build `desktop/src/renderer/features/billing/ApprovalPrompt/` (owner PIN dialog, 2-minute countdown, approve, reject; on reject or timeout revert the line price)
+- [x] T036 [US2] Write the e2e spec `desktop/tests/e2e/priceGuards.spec.ts` for quickstart 2
 
 ---
 

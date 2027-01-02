@@ -19,6 +19,7 @@ import { LAYOUT } from "../../../shared/constants/layout";
 import { StatusMessage } from "../../../shared/components/StatusMessage/StatusMessage";
 import { invalidFieldProps } from "../../../shared/forms/invalidFieldProps";
 import { uiText } from "../../../shared/text/strings";
+import { LineGuardBadge } from "../LineGuardBadge";
 import { LineUnitCell } from "./components/LineUnitCell";
 import { BILL_LINE_ROW_TEST_IDS as TEST_IDS } from "./constants";
 
@@ -28,19 +29,27 @@ interface IProps {
   onChange: (patch: Partial<IDraftLine>) => void;
   onRemove: () => void;
   onEnterQty: () => void;
+  onSelectLine?: () => void;
 }
 
 /** One editable bill line. Errors are shown as text under the row, never by colour alone. */
 export const BillLineRow = forwardRef<HTMLInputElement, IProps>(function BillLineRow(
-  { line, result, onChange, onRemove, onEnterQty },
+  { line, result, onChange, onRemove, onEnterQty, onSelectLine },
   qtyRef,
 ) {
   const errorId = useId();
   const marksOf = (field: DraftLineField) =>
     invalidFieldProps(result.errorField === field, errorId);
+  const handleSwitchBatch = () => {
+    const batches = line.batches ?? [];
+    if (batches.length <= 1) return;
+    const currentIndex = batches.findIndex((batch) => batch.id === line.batchId);
+    const nextBatch = batches[(currentIndex + 1) % batches.length]!;
+    onChange({ batchId: nextBatch.id });
+  };
   return (
     <>
-      <Table.Row align="center">
+      <Table.Row align="center" onFocus={onSelectLine} onClick={onSelectLine}>
         <Table.RowHeaderCell data-testid={TEST_IDS.nameCell}>
           {line.name}
           {line.tintLabel && (
@@ -49,6 +58,7 @@ export const BillLineRow = forwardRef<HTMLInputElement, IProps>(function BillLin
             </Text>
           )}
           <LineUnitCell line={line} result={result} onChange={onChange} />
+          <LineGuardBadge line={line} onSwitchBatch={handleSwitchBatch} />
         </Table.RowHeaderCell>
         <Table.Cell width={LAYOUT.quantityColumnWidth}>
           <TextField.Root

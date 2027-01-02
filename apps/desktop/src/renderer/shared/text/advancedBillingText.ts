@@ -93,4 +93,15 @@ export const advancedBillingText = {
     confirmDiscardAndNew: "Discard & new bill",
     confirmStay: "Stay on bill",
   },
+  guards: {
+    aboveMrp: "Above MRP {mrp}",
+    belowCost: "Below cost",
+    costUnknown: "Cost unknown",
+    batchLabel: "Batch {code} · MRP {mrp}",
+    batchUnnamed: "MRP {mrp}",
+    switchBatch: "Switch batch (Ctrl+B)",
+    blockedAboveMrpToast: "Cannot save: one or more lines exceed MRP cap",
+    priceRevertedToast: "Below-cost price reverted",
+    approvalTimedOutToast: "Approval timed out — price reverted",
+  },
 } as const;

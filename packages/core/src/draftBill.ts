@@ -67,6 +67,7 @@ export interface IDraftLineResult {
 
 /** A wire line: always in the base unit; with the typed unit and quantity when one was chosen. */
 export type DraftInputLine = ILineInput & {
+  draftLineKey?: string;
   itemId: string;
   enteredUom?: string;
   qtyEnteredMilli?: number;
@@ -176,6 +177,7 @@ export function evaluateDraft(draftBill: IDraftBill): IDraftEvaluation {
         lineDiscountPaise: disc.paise,
       });
       inputs.push({
+        draftLineKey: draftLine.key,
         itemId: draftLine.itemId,
         quantityMilli: quantityMilli,
         ratePaise: rate,

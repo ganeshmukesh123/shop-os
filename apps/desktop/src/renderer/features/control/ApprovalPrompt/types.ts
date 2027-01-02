@@ -14,4 +14,5 @@ export interface IApprovalPromptProps {
   onApproved: (approvalId: string) => void;
   onRejected: (reason: string) => void;
   onCancel: () => void;
+  onTimeout?: () => void;
 }
