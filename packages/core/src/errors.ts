@@ -1,4 +1,6 @@
 export type ErrorCode =
+  | "LAST_OWNER"
+  | "UNKNOWN_PERMISSION"
   | "PERMISSION_DENIED"
   | "APPROVAL_REQUIRED"
   | "INVALID_PIN"
