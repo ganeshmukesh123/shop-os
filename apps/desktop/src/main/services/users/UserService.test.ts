@@ -121,6 +121,43 @@ it("updates a stock threshold without accepting fractional paise", async () => {
   ).toBe(10000);
   sqlite.close();
 });
+it("lists safe profiles, edits roles and protects the last owner", async () => {
+  const { users, sqlite } = await fixture();
+  expect(users.list()).toHaveLength(5);
+  expect(JSON.stringify(users.list())).not.toContain("fixture");
+  expect(() => users.edit("owner", "First", "manager")).toThrowError(
+    expect.objectContaining({ code: "LAST_OWNER" }),
+  );
+  expect(() => users.edit("missing", "First", "owner")).toThrow();
+  expect(users.edit("counter", " Staff ", "manager")).toMatchObject({
+    name: "Staff",
+    role: "manager",
+  });
+  expect(users.edit("counter", "Staff", "manager")).toMatchObject({ name: "Staff" });
+  expect(sqlite.prepare("select action from audit_log").all()).toEqual([{ action: "user.update" }]);
+  sqlite.close();
+});
+it("resets a PIN without logging credentials and clears failed attempts", async () => {
+  const { users, sqlite } = await fixture();
+  sqlite.exec("update app_user set failed_pin_count=3 where id='counter'");
+  await users.resetPin("counter", "938175");
+  expect(
+    sqlite.prepare("select failed_pin_count,pin_hash from app_user where id='counter'").get(),
+  ).toMatchObject({ failed_pin_count: 0, pin_hash: expect.stringMatching(/^scrypt/) });
+  expect(
+    JSON.stringify(sqlite.prepare("select before_json,after_json from audit_log").all()),
+  ).not.toMatch(/938175|scrypt/);
+  await expect(users.resetPin("unknown", "1256")).rejects.toMatchObject({ code: "INVALID_FIELD" });
+  sqlite.close();
+});
+it("blocks non-owner directory access and credential resets", async () => {
+  const { users, sqlite } = await fixture("manager");
+  expect(() => users.list()).toThrow();
+  await expect(users.resetPin("owner", "1256")).rejects.toMatchObject({
+    code: "PERMISSION_DENIED",
+  });
+  sqlite.close();
+});
 
 it("protects administration and clears inapplicable thresholds", async () => {
   const { users, sqlite } = await fixture();

@@ -63,7 +63,7 @@ description: "Task list for feature 005: roles, approvals, audit log, cash day-c
 
 ## Phase 3: User Story 1 - PIN login and roles (M2, 1 to 7 Mar; P1) MVP
 
-T021–T022 progress: active-owner checks, replacement users, last-owner protection and audited permission edits have service tests. First-owner setup and recovery are tested. Session commands are registered. User and role management commands remain pending.
+T021–T022 progress: active-owner checks, replacement users, last-owner protection and audited permission edits have service tests. First-owner setup and recovery are tested. Session commands are registered. Owner-only user commands cover listing, creation, edits, activation and PIN resets. Role commands and restored-bill verification remain pending.
 
 **Independent Test**: quickstart 1.
 

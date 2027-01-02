@@ -46,12 +46,17 @@ export class UserService {
       throw new CoreError("PERMISSION_DENIED", "An active owner is required.");
     return actor.id;
   }
-  async create(input: { name: string; role: RoleCode; pin: string }) {
-    const actor = this.owner(this.db);
-    const name = input.name.trim();
+  private validName(raw: string) {
+    const name = raw.trim();
     if (!name || name.length > 60)
       throw new CoreError("INVALID_FIELD", "Enter a name up to 60 characters.");
+    return name;
+  }
+  async create(input: { name: string; role: RoleCode; pin: string }) {
+    const actor = this.owner(this.db);
+    const name = this.validName(input.name);
     const pinHash = await hashPin(input.pin);
+
     return this.db.transaction((tx) => {
       if (this.owner(tx) !== actor)
         throw new CoreError("PERMISSION_DENIED", "The signed-in owner changed.");
@@ -66,6 +71,59 @@ export class UserService {
         afterJson: JSON.stringify(user),
       });
       return user;
+    });
+  }
+  list() {
+    this.owner(this.db);
+    return new UserRepository(this.db, this.ctx).list();
+  }
+  edit(id: string, rawName: string, roleCode: RoleCode) {
+    return this.db.transaction((tx) => {
+      const userId = this.owner(tx);
+      const users = new UserRepository(tx, this.ctx);
+      const before = users.get(id);
+      const role = new RoleRepository(tx, this.ctx).get(roleCode);
+      const name = this.validName(rawName);
+      if (!before || !role)
+        throw new CoreError("INVALID_FIELD", "Check the account, name and role.");
+      if (before.name === name && before.role === roleCode) return before;
+      if (
+        before.isActive &&
+        before.role === "owner" &&
+        roleCode !== "owner" &&
+        users.activeOwners().length === 1
+      )
+        throw new CoreError("LAST_OWNER", "Keep one active owner.");
+      users.edit(id, name, role.id);
+      const after = users.get(id)!;
+      this.audit.record(tx, {
+        action: "user.update",
+        userId,
+        entityType: "app_user",
+        entityId: id,
+        beforeJson: JSON.stringify(before),
+        afterJson: JSON.stringify(after),
+      });
+      return after;
+    });
+  }
+  async resetPin(id: string, pin: string) {
+    const actor = this.owner(this.db);
+    const pinHash = await hashPin(pin);
+    return this.db.transaction((tx) => {
+      if (this.owner(tx) !== actor)
+        throw new CoreError("PERMISSION_DENIED", "The signed-in owner changed.");
+      const users = new UserRepository(tx, this.ctx);
+      const target = users.get(id);
+      if (!target) throw new CoreError("INVALID_FIELD", "Unknown user.");
+      users.resetPin(id, pinHash);
+      this.audit.record(tx, {
+        action: "user.reset_pin",
+        userId: actor,
+        entityType: "app_user",
+        entityId: id,
+      });
+      return target;
     });
   }
   setActive(id: string, active: boolean) {

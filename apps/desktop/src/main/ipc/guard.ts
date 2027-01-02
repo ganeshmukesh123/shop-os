@@ -1,4 +1,5 @@
 import { AuditService } from "../services/audit/AuditService";
+import { UserService } from "../services/users/UserService";
 import { OwnerAccess } from "../services/users/OwnerAccess";
 import { CoreError, permissionMode, type CommandName, type PermissionMode } from "@shopos/core";
 import type { DB } from "../db/connection";
@@ -24,6 +25,11 @@ export const SESSION_POLICY = {
 
 export const COMMAND_POLICY = {
   ...SESSION_POLICY,
+  "users.list": "users.manage",
+  "users.save": "users.manage",
+  "users.setActive": "users.manage",
+  "users.resetPin": "users.manage",
+
   "bills.draft.save": "bill.create",
   "bills.draft.load": "bill.create",
   "bills.save": "bill.create",
@@ -114,6 +120,7 @@ export class CommandGuard {
   readonly session: SessionManager;
   private readonly permissions: PermissionRepository;
   readonly users: SessionRepository;
+  readonly userAdmin: UserService;
   readonly ownerAccess: OwnerAccess;
   constructor(db: DB, ctx: ICtx) {
     this.variants = new FamilyRepository(db, ctx);
@@ -121,6 +128,7 @@ export class CommandGuard {
     this.permissions = new PermissionRepository(db, ctx);
     const audit = new AuditService(db, ctx);
     this.session = new SessionManager(this.users, Date.now, undefined, audit);
+    this.userAdmin = new UserService(db, ctx, this.session, audit);
     this.ownerAccess = new OwnerAccess(db, ctx, this.session, audit);
   }
   needsSetup() {
