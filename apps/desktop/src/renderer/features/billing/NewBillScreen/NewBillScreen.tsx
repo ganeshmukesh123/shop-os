@@ -14,6 +14,7 @@ import { useBarcodeEntry } from "./hooks/useBarcodeEntry";
 import { useItemSearch } from "./hooks/useItemSearch";
 import { useLineConversions } from "./hooks/useLineConversions";
 import { useQuantityFocus } from "./hooks/useQuantityFocus";
+import { ApprovalPrompt } from "../../control/ApprovalPrompt";
 import { BillView } from "../BillView";
 import { BillLinesTable } from "./components/BillLinesTable";
 import { BillSearchBox } from "./components/BillSearchBox";
@@ -45,7 +46,16 @@ export function NewBillScreen() {
   } = useBillForm(rememberLineToFocus);
   useLineConversions(form.draft.lines, patchLine);
   const roundedTotal = useRoundedTotal(evaluation.grandTotalPaise);
-  const { saved, isSaving, save, startNewBill } = useBillSave(form, evaluation, resetForm);
+  const {
+    saved,
+    isSaving,
+    save,
+    startNewBill,
+    pendingApproval,
+    approveAndRetry,
+    rejectApproval,
+    cancelApproval,
+  } = useBillSave(form, evaluation, resetForm);
   const { query, matches, highlightedIndex, setQuery, setHighlightedIndex, clearSearch } =
     useItemSearch();
 
@@ -197,6 +207,15 @@ export function NewBillScreen() {
             replaceForm({ ...recover, clientBillId: recover.clientBillId ?? crypto.randomUUID() });
             setRecover(null);
           }}
+        />
+      )}
+
+      {pendingApproval && (
+        <ApprovalPrompt
+          requirement={pendingApproval}
+          onApproved={approveAndRetry}
+          onRejected={rejectApproval}
+          onCancel={cancelApproval}
         />
       )}
     </Flex>

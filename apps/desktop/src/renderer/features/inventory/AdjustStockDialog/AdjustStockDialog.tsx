@@ -11,6 +11,11 @@ import { uiText } from "../../../shared/text/strings";
 import { call, messageOf } from "../../../shared/api/api";
 import { useToast } from "../../../shared/components/Toast";
 import { invalidFieldProps } from "../../../shared/forms/invalidFieldProps";
+import {
+  ApprovalPrompt,
+  extractApprovalRequirement,
+  type IApprovalRequirement,
+} from "../../control/ApprovalPrompt";
 import { ADJUST_STOCK_DIALOG_TEST_IDS as TEST_IDS } from "./constants";
 import { readAdjustQuantity } from "./readAdjustQuantity";
 
@@ -32,6 +37,7 @@ export function AdjustStockDialog({
   const [error, setError] = useState<string | null>(null);
   const [invalidField, setInvalidField] = useState<"quantity" | "note" | null>(null);
   const [busy, setBusy] = useState(false);
+  const [pendingApproval, setPendingApproval] = useState<IApprovalRequirement | null>(null);
 
   const quantityMilli = readAdjustQuantity(mode, qty);
   const clearInvalid = (field: "quantity" | "note") => {
@@ -41,7 +47,7 @@ export function AdjustStockDialog({
     }
   };
 
-  async function save() {
+  async function save(approvalId?: string) {
     if (quantityMilli === null) {
       setInvalidField("quantity");
       return setError(uiText.adjust.quantityError);
@@ -51,6 +57,7 @@ export function AdjustStockDialog({
       return setError(uiText.adjust.noteError);
     }
     setInvalidField(null);
+    setPendingApproval(null);
     setBusy(true);
     try {
       await call("stock.adjust", {
@@ -58,11 +65,22 @@ export function AdjustStockDialog({
         mode,
         quantityMilli,
         note,
+        ...(approvalId ? { approvalId } : {}),
       });
       toast("success", `${item.name}: stock updated`);
       onDone();
     } catch (caughtError) {
-      setError(messageOf(caughtError));
+      const requirement = extractApprovalRequirement(caughtError, {
+        kind: "stock_adjust_over_threshold",
+        subjectType: "item",
+        subjectId: item.id,
+        detail: { item: item.name },
+      });
+      if (requirement) {
+        setPendingApproval(requirement);
+      } else {
+        setError(messageOf(caughtError));
+      }
     } finally {
       setBusy(false);
     }
@@ -167,6 +185,17 @@ export function AdjustStockDialog({
           </Flex>
         </Flex>
       </Dialog.Content>
+      {pendingApproval && (
+        <ApprovalPrompt
+          requirement={pendingApproval}
+          onApproved={(approvalId) => void save(approvalId)}
+          onRejected={(rejectedReason) => {
+            setPendingApproval(null);
+            setError(rejectedReason);
+          }}
+          onCancel={() => setPendingApproval(null)}
+        />
+      )}
     </Dialog.Root>
   );
 }
