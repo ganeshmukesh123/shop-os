@@ -51,7 +51,7 @@ export function LedgerTable({
     setError(null);
     const amountPaise = parseSignedRupees(amountText);
     if (amountPaise === null) {
-      setError("Enter a non-zero rupee amount.");
+      setError(labels.invalidAmount);
       return;
     }
     setIsBusy(true);

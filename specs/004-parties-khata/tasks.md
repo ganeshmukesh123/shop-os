@@ -121,13 +121,13 @@ description: "Task list for feature 004: parties and khata"
 
 ## Phase 7: Polish and cross-cutting
 
-- [ ] T046 [P] Check every khata screen in System, Light and Dark (quickstart 5); receipts and statements print black on white
-- [ ] T047 [P] Move all new screen text into `desktop/src/renderer/strings.ts`; message templates stay data (they are already per language)
+- [x] T046 [P] Check every khata screen in System, Light and Dark (quickstart 5); receipts and statements print black on white
+- [x] T047 [P] Move all new screen text into `desktop/src/renderer/strings.ts`; message templates stay data (they are already per language)
 
-- [ ] T048 Keep the independent startup `ledger.verify` in `desktop/src/main/app/startApp.ts` after the ledger service is ready. While open, use a one-shot timer for the next midnight in the configured shop time zone. After each run, recalculate from the current time and zone instead of adding 24 hours; replace the pending timer on shop time-zone changes. Recheck on wake before running, prevent overlap with the startup check, and clear on quit. Test startup and successive local midnights, including a zone change while a timer is pending.
+- [x] T048 Keep the independent startup `ledger.verify` in `desktop/src/main/app/startApp.ts` after the ledger service is ready. While open, use a one-shot timer for the next midnight in the configured shop time zone. After each run, recalculate from the current time and zone instead of adding 24 hours; replace the pending timer on shop time-zone changes. Recheck on wake before running, prevent overlap with the startup check, and clear on quit. Test startup and successive local midnights, including a zone change while a timer is pending.
 
-- [ ] T049 Note in `specs/003-advanced-billing/data-model.md` (when 003 starts) that `bill.party_id` and tender mode `credit` already exist from 004 (research D3)
-- [ ] T050 Run `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build && pnpm test:e2e`
+- [x] T049 Note in `specs/003-advanced-billing/data-model.md` (when 003 starts) that `bill.party_id` and tender mode `credit` already exist from 004 (research D3)
+- [x] T050 Run `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build && pnpm test:e2e`
 - [ ] T051 After go-live, measure SC-001 and SC-006 for 90 days and record them in `specs/004-parties-khata/plan.md`
 
 ---

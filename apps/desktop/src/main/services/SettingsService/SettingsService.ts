@@ -20,12 +20,19 @@ import { SettingsRepository } from "../../repositories/SettingsRepository";
 export class SettingsService {
   private readonly repo: SettingsRepository;
   private readonly billClock: BillClockRepository;
+  private onTimeZoneChanged?: (timeZone: string) => void;
   constructor(
     private readonly db: DB,
     private readonly ctx: ICtx,
+    options?: { onTimeZoneChanged?: (timeZone: string) => void },
   ) {
     this.repo = new SettingsRepository(db, ctx);
     this.billClock = new BillClockRepository(db, ctx);
+    this.onTimeZoneChanged = options?.onTimeZoneChanged;
+  }
+
+  setOnTimeZoneChanged(listener: (timeZone: string) => void): void {
+    this.onTimeZoneChanged = listener;
   }
 
   get(): IShopProfile {
@@ -41,8 +48,13 @@ export class SettingsService {
       input.timeZone,
     );
     if (!templateValidation.ok) throw new CoreError("INVALID_FIELD", templateValidation.reason);
-    if (!actor) return this.repo.update(input);
-    return this.db.transaction((tx) => {
+    if (!actor) {
+      const before = this.repo.get();
+      const after = this.repo.update(input);
+      if (before.timeZone !== after.timeZone) this.onTimeZoneChanged?.(after.timeZone);
+      return after;
+    }
+    const updated = this.db.transaction((tx) => {
       const repo = new SettingsRepository(tx, this.ctx);
       const before = repo.get();
       const after = repo.update(input);
@@ -60,8 +72,12 @@ export class SettingsService {
           afterJson: diff.afterJson,
         });
       }
-      return after;
+      return { before, after };
     });
+    if (updated.before.timeZone !== updated.after.timeZone) {
+      this.onTimeZoneChanged?.(updated.after.timeZone);
+    }
+    return updated.after;
   }
 
   getTheme(): SavedTheme {

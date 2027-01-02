@@ -53,12 +53,18 @@ function inShopZone(instantMs: number, timeZone: string): DateTime {
   return DateTime.fromMillis(instantMs, { zone: timeZone, ...MACHINE_FORMAT });
 }
 
-/**
- * The calendar date (YYYY-MM-DD) in the shop's named time zone at a UTC instant.
+/** The calendar date (YYYY-MM-DD) in the shop's named time zone at a UTC instant.
  * Works out once when a bill is saved; the device's own zone is never used (FR-019a).
  */
 export function businessDateOf(instantMs: number, timeZone: string): string {
   return inShopZone(instantMs, timeZone).toFormat(BUSINESS_DATE_FORMAT);
+}
+
+/** Milliseconds until the next local midnight (00:00:00.000) in the shop's named time zone. */
+export function msUntilNextLocalMidnight(instantMs: number, timeZone: string): number {
+  const zoned = inShopZone(instantMs, timeZone);
+  const nextMidnight = zoned.plus({ days: 1 }).startOf("day");
+  return Math.max(1, nextMidnight.toMillis() - instantMs);
 }
 
 /**

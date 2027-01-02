@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, Menu, session } from "electron";
+import { app, BrowserWindow, dialog, Menu, powerMonitor, session } from "electron";
 import { installAppMenu } from "./app/appMenu/appMenu";
 import { applyUserDataOverride, readAppConfig } from "./app/appConfig";
 import { isStartAllowedBySwitches } from "./app/debugSwitchPolicy/debugSwitchPolicy";
@@ -18,6 +18,10 @@ function startShopOs(): void {
       createBrowserWindow: (windowOptions) => new BrowserWindow(windowOptions),
       getAllWindows: () => BrowserWindow.getAllWindows(),
       getFocusedWindow: () => BrowserWindow.getFocusedWindow() ?? undefined,
+      onResume: (listener) => {
+        powerMonitor?.on("resume", listener);
+        return () => powerMonitor?.removeListener("resume", listener);
+      },
     },
     readAppConfig(app, process.env, {
       resourcesPath: process.resourcesPath,

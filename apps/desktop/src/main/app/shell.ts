@@ -32,6 +32,7 @@ function restoreAndRelaunch(
   try {
     state.isQuitting = true;
     state.stopAudit?.();
+    state.stopLedgerVerify?.();
     stopBackupTimer(state);
     state.connection?.sqlite.close();
     if (numbering) {

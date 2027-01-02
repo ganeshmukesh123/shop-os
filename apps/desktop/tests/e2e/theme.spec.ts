@@ -10,6 +10,13 @@ import { DAY_CLOSE_TEST_IDS } from "../../src/renderer/features/control/DayClose
 import { PROBLEM_REPORT_TEST_IDS } from "../../src/renderer/features/control/ProblemReport/constants";
 import { ROLES_TEST_IDS } from "../../src/renderer/features/control/Roles/constants";
 import { USERS_TEST_IDS } from "../../src/renderer/features/control/Users/constants";
+import { PARTY_FORM_TEST_IDS } from "../../src/renderer/features/khata/PartyForm/constants";
+import { PARTY_IMPORT_TEST_IDS } from "../../src/renderer/features/khata/PartyImport/constants";
+import { PARTY_LIST_TEST_IDS } from "../../src/renderer/features/khata/PartyList/constants";
+import { PARTY_PAGE_TEST_IDS } from "../../src/renderer/features/khata/PartyPage/constants";
+import { RECEIVE_PAYMENT_TEST_IDS } from "../../src/renderer/features/khata/ReceivePayment/constants";
+import { REMINDERS_TEST_IDS } from "../../src/renderer/features/khata/Reminders/constants";
+import { STATEMENT_SHARE_TEST_IDS } from "../../src/renderer/features/khata/StatementShare/constants";
 import { SETTINGS_SCREEN_TEST_IDS } from "../../src/renderer/features/settings/SettingsScreen/constants";
 import { THEME_PICKER_TEST_IDS } from "../../src/renderer/shared/theme/ThemePicker/constants";
 
@@ -152,6 +159,72 @@ test("feature 005 control screens render cleanly in System, Light, and Dark (qui
     await page.getByTestId(ACCESS_IDS.pin).fill("1256");
     await page.getByTestId(ACCESS_IDS.submit).click();
     await expect(page.getByTestId(ACCESS_IDS.lock)).toBeVisible();
+  } finally {
+    await app.close();
+  }
+});
+
+test("feature 004 khata screens render cleanly in System, Light, and Dark (quickstart 5)", async () => {
+  const { app, page } = await launch();
+  try {
+    const documentRoot = page.locator("html");
+    await page
+      .getByTestId(SIDE_MENU_TEST_IDS.entryButton)
+      .filter({ hasText: /^Settings$/ })
+      .click();
+
+    // Seed one party so PartyPage, ReceivePayment, and StatementShare can be inspected in every theme.
+    await page.getByTestId(SETTINGS_SCREEN_TEST_IDS.partiesTab).click();
+    await page.getByTestId(PARTY_LIST_TEST_IDS.addButton).click();
+    await page.getByTestId(PARTY_FORM_TEST_IDS.nameInput).fill("Theme Test Party");
+    await page.getByTestId(PARTY_FORM_TEST_IDS.primaryPhoneInput).fill("9876543210");
+    await page.getByTestId(PARTY_FORM_TEST_IDS.saveButton).click();
+    await expect(page.getByTestId(PARTY_FORM_TEST_IDS.dialog)).toBeHidden();
+
+    const themeModes = [
+      { label: "System", scheme: null },
+      { label: "Light", scheme: "light" },
+      { label: "Dark", scheme: "dark" },
+    ] as const;
+
+    for (const { label, scheme } of themeModes) {
+      await page.getByTestId(SETTINGS_SCREEN_TEST_IDS.shopTab).click();
+      await page
+        .getByTestId(THEME_PICKER_TEST_IDS.themeOption)
+        .and(page.getByRole("radio", { name: label }))
+        .click();
+
+      if (scheme) await expect(documentRoot).toHaveCSS("color-scheme", scheme);
+
+      await page.getByTestId(SETTINGS_SCREEN_TEST_IDS.partiesTab).click();
+      await expect(page.getByTestId(PARTY_LIST_TEST_IDS.section)).toBeVisible();
+
+      // Ageing & Reminders views
+      await page.getByTestId(PARTY_LIST_TEST_IDS.viewAgeingButton).click();
+      await expect(page.getByTestId(PARTY_LIST_TEST_IDS.section)).toBeVisible();
+      await page.getByTestId(PARTY_LIST_TEST_IDS.viewRemindersButton).click();
+      await expect(page.getByTestId(REMINDERS_TEST_IDS.section)).toBeVisible();
+      await page.getByTestId(PARTY_LIST_TEST_IDS.viewPartiesButton).click();
+
+      // Import dialog
+      await page.getByTestId(PARTY_LIST_TEST_IDS.importButton).click();
+      await expect(page.getByTestId(PARTY_IMPORT_TEST_IDS.dialog)).toBeVisible();
+      await page.getByTestId(PARTY_IMPORT_TEST_IDS.closeButton).click();
+
+      // PartyPage + ReceivePayment + StatementShare dialogs
+      await page.getByRole("button", { name: "Theme Test Party" }).click();
+      await expect(page.getByTestId(PARTY_PAGE_TEST_IDS.section)).toBeVisible();
+
+      await page.getByTestId(PARTY_PAGE_TEST_IDS.receivePaymentButton).click();
+      await expect(page.getByTestId(RECEIVE_PAYMENT_TEST_IDS.dialog)).toBeVisible();
+      await page.getByTestId(RECEIVE_PAYMENT_TEST_IDS.cancelButton).click();
+
+      await page.getByTestId(PARTY_PAGE_TEST_IDS.sendStatementButton).click();
+      await expect(page.getByTestId(STATEMENT_SHARE_TEST_IDS.dialog)).toBeVisible();
+      await page.getByTestId(STATEMENT_SHARE_TEST_IDS.closeButton).click();
+
+      await page.getByTestId(PARTY_PAGE_TEST_IDS.backButton).click();
+    }
   } finally {
     await app.close();
   }

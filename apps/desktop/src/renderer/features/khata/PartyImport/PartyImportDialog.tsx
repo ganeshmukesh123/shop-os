@@ -12,6 +12,7 @@ import {
   DialogScrollBody,
 } from "../../../shared/components/DialogScrollBody";
 import { StatusMessage } from "../../../shared/components/StatusMessage";
+import { fillText } from "../../../shared/text/fillText";
 import { uiText } from "../../../shared/text/strings";
 import { PARTY_IMPORT_TEST_IDS as TEST_IDS } from "./constants";
 
@@ -258,9 +259,10 @@ export function PartyImportDialog({ open, onOpenChange, onImported }: IPartyImpo
                 label={labels.committedLabel}
                 testId={TEST_IDS.successBanner}
               >
-                {labels.committedSummary
-                  .replace("{parties}", String(commitResult.partiesCreated))
-                  .replace("{entries}", String(commitResult.openingEntries))}
+                {fillText(labels.committedSummary, {
+                  parties: commitResult.partiesCreated,
+                  entries: commitResult.openingEntries,
+                })}
               </StatusMessage>
             )}
           </Flex>

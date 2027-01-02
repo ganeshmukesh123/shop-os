@@ -39,6 +39,7 @@ export function registerQuitHooks(
     state.isQuitting = true;
     quitEvent.preventDefault();
     state.stopAudit?.();
+    state.stopLedgerVerify?.();
     stopBackupTimer(state);
     void (skipBackup ? Promise.resolve() : runBackupQuietly(state)).finally(() => {
       state.connection?.sqlite.close();

@@ -24,7 +24,7 @@ held_bill (drafts)   unmet_demand   bill_number_gap (001, new reason)
 | version_no            | integer, not null, default 1                                                                     |
 | previous_version_id   | nullable FK to `bill`; set exactly when `version_no > 1` (CHECK)                                 |
 | edit_reason           | text 1-200, required when `version_no > 1`                                                       |
-| party_id              | nullable FK to `party` (004)                                                                     |
+| party_id              | nullable FK to `party` (004 — already added in migration `0030_khata_foundation.sql`, research 004 D3) |
 | price_tier_id         | FK to `price_tier`, not null, default Retail                                                     |
 | place_of_supply_state | text, 2 digits, not null, default the shop's `home_state_code`                                   |
 | quotation_id          | nullable FK to `quotation`                                                                       |
@@ -49,7 +49,7 @@ Unique indexes change: `(shop_id, bill_no)` becomes `(shop_id, bill_no, version_
 
 | Field          | Rule                                                                             |
 | -------------- | -------------------------------------------------------------------------------- |
-| mode           | adds `credit`; keeps `cash`, `upi`, `card`, `unpaid` (001 bills)                 |
+| mode           | adds `credit` (already seeded in `tender_mode` by feature 004 migration `0030_khata_foundation.sql`, research 004 D3); keeps `cash`, `upi`, `card`, `unpaid` (001 bills) |
 | status         | `label` (001 bills), `settled`, `pending_confirmation`                           |
 | reference      | text up to 40, nullable; unique per business for UPI (partial unique index)      |
 | tendered_paise | nullable, cash only, at least `amount_paise`; change due = tendered minus amount |

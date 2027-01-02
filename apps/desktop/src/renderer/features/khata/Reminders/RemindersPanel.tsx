@@ -3,6 +3,7 @@ import { Badge, Button, Card, Flex, Heading, Select, Table, Text } from "@radix-
 import { formatRupees, type IMessageTemplateRecord, type IOverduePartyRow } from "@shopos/core";
 import { call, messageOf } from "../../../shared/api/api";
 import { StatusMessage } from "../../../shared/components/StatusMessage";
+import { fillText } from "../../../shared/text/fillText";
 import { uiText } from "../../../shared/text/strings";
 import { useRoleAccess } from "../../control/AccessGate";
 import { TemplateEditor } from "./TemplateEditor";
@@ -147,7 +148,7 @@ export function RemindersPanel() {
               </Heading>
               <Text size="2">
                 {currentParty.phone} · {formatRupees(currentParty.overduePaise)} ·{" "}
-                {labels.daysOverdue.replace("{days}", String(currentParty.maxDaysOverdue))}
+                {fillText(labels.daysOverdue, { days: currentParty.maxDaysOverdue })}
               </Text>
             </Flex>
             <Flex gap="2">

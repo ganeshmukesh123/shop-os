@@ -54,6 +54,8 @@ vi.mock("electron", () => {
       },
     },
     ipcMain: { handle: electronMocks.handle },
+    powerMonitor: { on: vi.fn(), removeListener: vi.fn() },
+    shell: { openExternal: vi.fn(async () => {}) },
   };
 });
 
