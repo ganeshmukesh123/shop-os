@@ -47,6 +47,7 @@ export class BillingService {
   saveBill(
     raw: BillsSaveInput,
     now: Date = new Date(),
+    userId: string | null = null,
   ): { bill: IBill; lines: IBillLine[]; negativeStockItems: IItem[] } {
     const input = billsSaveInput.parse(raw);
     if (input.lines.length === 0)
@@ -136,6 +137,7 @@ export class BillingService {
         billDiscountPaise: totals.billDiscountPaise,
         roundOffPaise: rounded.roundOffPaise,
         grandTotalPaise: rounded.roundedTotalPaise,
+        userId,
       });
       const lines = bills.insertLines(
         saved.id,

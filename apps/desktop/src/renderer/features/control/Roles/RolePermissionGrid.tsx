@@ -49,6 +49,7 @@ function PermissionCell(props: IPermissionCellProps) {
             size="1"
             inputMode="decimal"
             aria-label={`${roleCode} ${permission} threshold`}
+            placeholder={adminText.placeholders.threshold}
             data-testid={TEST_IDS.thresholdInput}
             value={thresholdValue}
             onChange={(changeEvent) => props.onThresholdChange(changeEvent.target.value)}

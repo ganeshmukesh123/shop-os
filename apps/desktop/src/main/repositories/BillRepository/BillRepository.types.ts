@@ -24,6 +24,8 @@ export interface INewBill {
   roundOffPaise: number;
   /** The final total: lines total - discount + round-off. */
   grandTotalPaise: number;
+  /** Signed-in operator who saved the bill (spec 005 T013/US1). */
+  userId?: string | null;
 }
 
 export interface INewLine {

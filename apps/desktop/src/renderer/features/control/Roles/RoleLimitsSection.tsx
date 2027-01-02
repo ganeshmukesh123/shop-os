@@ -23,6 +23,7 @@ function RoleLimitRow({ roleCode, draft, isBusy, onChange, onSave }: IRoleLimitR
           size="2"
           inputMode="decimal"
           aria-label={`${roleLabel} ${adminText.roleGrid.percentColumn}`}
+          placeholder={adminText.placeholders.percent}
           data-testid={TEST_IDS.discountPercentInput}
           value={draft.percent}
           onChange={(changeEvent) => onChange({ percent: changeEvent.target.value })}
@@ -33,6 +34,7 @@ function RoleLimitRow({ roleCode, draft, isBusy, onChange, onSave }: IRoleLimitR
           size="2"
           inputMode="decimal"
           aria-label={`${roleLabel} ${adminText.roleGrid.rupeesColumn}`}
+          placeholder={adminText.placeholders.rupees}
           data-testid={TEST_IDS.discountRupeesInput}
           value={draft.rupees}
           onChange={(changeEvent) => onChange({ rupees: changeEvent.target.value })}
