@@ -1,8 +1,10 @@
-import { Button, Flex, Heading, Separator, Text } from "@radix-ui/themes";
+import { Box, Button, Flex, Heading, Separator, Tabs, Text, TextField } from "@radix-ui/themes";
 import { LAYOUT } from "../../../shared/constants/layout";
 import { ThemePicker } from "../../../shared/theme/ThemePicker";
 import { useThemePreference } from "../../../shared/theme/useThemePreference";
 import { uiText } from "../../../shared/text/strings";
+import { RolesScreen } from "../../control/Roles";
+import { UsersScreen } from "../../control/Users";
 import { BackupSection } from "./components/BackupSection/BackupSection";
 import { BillSettingsFields } from "./components/BillSettingsFields/BillSettingsFields";
 import { isBillSettingsValid } from "./components/BillSettingsFields/billSettingsValidity";
@@ -13,6 +15,13 @@ import { checkNumberTemplate } from "./numberTemplateCheck";
 import { useSettingsScreen } from "./useSettingsScreen";
 import { SETTINGS_SCREEN_TEST_IDS as TEST_IDS } from "./constants";
 
+function parseIdleMinutes(rawValue: string): number | undefined {
+  const digits = rawValue.replace(/\D/g, "");
+  if (digits === "") return undefined;
+  const parsed = Number.parseInt(digits, 10);
+  return Number.isSafeInteger(parsed) ? parsed : undefined;
+}
+
 export function SettingsScreen() {
   const { preference: themePreference, setPreference: setThemePreference } = useThemePreference();
   const settings = useSettingsScreen();
@@ -21,45 +30,97 @@ export function SettingsScreen() {
   if (!shopProfile) return <Text data-testid={TEST_IDS.loadingText}>{uiText.common.loading}…</Text>;
 
   const templateCheck = checkNumberTemplate(shopProfile, new Date());
-  const canSave = templateCheck.ok && !!shopProfile.name.trim() && isBillSettingsValid(shopProfile);
+  const idleMinutes = shopProfile.idleLockMinutes ?? 5;
+  const isIdleValid = idleMinutes >= 1 && idleMinutes <= 60;
+  const canSave =
+    templateCheck.ok &&
+    !!shopProfile.name.trim() &&
+    isBillSettingsValid(shopProfile) &&
+    isIdleValid;
+  const tabLabels = uiText.controlAdmin.tabs;
+  const idleLabels = uiText.controlAdmin.idleLock;
 
   return (
-    <Flex direction="column" gap="3" maxWidth={LAYOUT.pageNarrow}>
+    <Flex direction="column" gap="3" maxWidth={LAYOUT.pageWide}>
       <Heading data-testid={TEST_IDS.titleHeading} size="6">
         {uiText.settings.title}
       </Heading>
-      <Heading size="3">{uiText.settings.shop}</Heading>
-      <ShopProfileFields
-        profile={shopProfile}
-        templateCheck={templateCheck}
-        onChange={settings.change}
-      />
-      <BillSettingsFields settings={shopProfile} onChange={settings.change} />
-      <Flex>
-        <Button
-          data-testid={TEST_IDS.saveButton}
-          size="3"
-          onClick={() => void settings.save(shopProfile)}
-          disabled={!canSave}
-        >
-          {uiText.settings.save}
-        </Button>
-      </Flex>
+      <Tabs.Root defaultValue="shop">
+        <Tabs.List>
+          <Tabs.Trigger data-testid={TEST_IDS.shopTab} value="shop">
+            {tabLabels.shop}
+          </Tabs.Trigger>
+          <Tabs.Trigger data-testid={TEST_IDS.usersTab} value="users">
+            {tabLabels.users}
+          </Tabs.Trigger>
+          <Tabs.Trigger data-testid={TEST_IDS.rolesTab} value="roles">
+            {tabLabels.roles}
+          </Tabs.Trigger>
+        </Tabs.List>
+        <Tabs.Content value="shop">
+          <Flex direction="column" gap="3" pt="3" maxWidth={LAYOUT.pageNarrow}>
+            <Heading size="3">{uiText.settings.shop}</Heading>
+            <ShopProfileFields
+              profile={shopProfile}
+              templateCheck={templateCheck}
+              onChange={settings.change}
+            />
+            <BillSettingsFields settings={shopProfile} onChange={settings.change} />
+            <Box width={LAYOUT.seriesFieldWidth}>
+              <Text as="label" size="2" weight="medium">
+                {idleLabels.label}
+                <TextField.Root
+                  mt="1"
+                  inputMode="numeric"
+                  data-testid={TEST_IDS.idleLockInput}
+                  value={String(idleMinutes)}
+                  onChange={(changeEvent) =>
+                    settings.change({ idleLockMinutes: parseIdleMinutes(changeEvent.target.value) })
+                  }
+                />
+              </Text>
+              <Text as="div" size="1" color="gray" mt="1">
+                {idleLabels.help}
+              </Text>
+            </Box>
+            <Flex>
+              <Button
+                data-testid={TEST_IDS.saveButton}
+                size="3"
+                onClick={() => void settings.save(shopProfile)}
+                disabled={!canSave}
+              >
+                {uiText.settings.save}
+              </Button>
+            </Flex>
 
-      <Separator size="4" my="3" />
-      <Heading size="3">{uiText.settings.backup}</Heading>
-      <BackupSection
-        backupFolder={shopProfile.backupFolder}
-        status={settings.status}
-        isBackingUp={settings.isBackingUp}
-        onChooseFolder={() => void settings.chooseFolder(shopProfile)}
-        onBackUpNow={() => void settings.backUpNow()}
-        onRestore={() => void restoreBackup.start()}
-      />
+            <Separator size="4" my="3" />
+            <Heading size="3">{uiText.settings.backup}</Heading>
+            <BackupSection
+              backupFolder={shopProfile.backupFolder}
+              status={settings.status}
+              isBackingUp={settings.isBackingUp}
+              onChooseFolder={() => void settings.chooseFolder(shopProfile)}
+              onBackUpNow={() => void settings.backUpNow()}
+              onRestore={() => void restoreBackup.start()}
+            />
 
-      <Separator size="4" my="3" />
-      <Heading size="3">{uiText.theme.title}</Heading>
-      <ThemePicker preference={themePreference} onChange={setThemePreference} />
+            <Separator size="4" my="3" />
+            <Heading size="3">{uiText.theme.title}</Heading>
+            <ThemePicker preference={themePreference} onChange={setThemePreference} />
+          </Flex>
+        </Tabs.Content>
+        <Tabs.Content value="users">
+          <Box pt="3">
+            <UsersScreen />
+          </Box>
+        </Tabs.Content>
+        <Tabs.Content value="roles">
+          <Box pt="3">
+            <RolesScreen />
+          </Box>
+        </Tabs.Content>
+      </Tabs.Root>
       <RestoreBackupDialog {...restoreBackup.dialog} />
     </Flex>
   );

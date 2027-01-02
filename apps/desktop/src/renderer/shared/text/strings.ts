@@ -1,4 +1,5 @@
 import { accessText } from "./accessText";
+import { controlAdminText } from "./controlAdminText";
 import { billGridText } from "./billGridText";
 import { billBarcodeText, billTintText } from "./billBarcodeText";
 import { billRepeatText } from "./billRepeatText";
@@ -21,6 +22,7 @@ import { tintingText } from "./tintingText";
 /** All screen text lives here so Hindi can be added later. */
 export const uiText = {
   access: accessText,
+  controlAdmin: controlAdminText,
   appName: "Shop OS",
   /** Stands in for the name in the folded side menu (spec 019). */
   appShortName: "SO",
