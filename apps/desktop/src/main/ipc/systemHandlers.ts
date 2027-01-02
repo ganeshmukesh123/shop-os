@@ -28,7 +28,19 @@ function createBackupHandlers(
   shell: IShell,
 ): Pick<Handlers, BackupCommandName> {
   return {
-    "backup.run": cmd<"backup.run">(none(), () => services.backup.run()),
+    "backup.run": cmd<"backup.run">(none(), async () => {
+      const result = await services.backup.run();
+      const userId = services.guard.session.current().user?.id;
+      if (userId) {
+        services.guard.audit.recordDirect({
+          action: "backup.run",
+          userId,
+          entityType: "backup",
+          afterJson: JSON.stringify({ path: result.path }),
+        });
+      }
+      return result;
+    }),
     "backup.status": cmd<"backup.status">(none(), () => services.backup.status()),
     "backup.planRestore": cmd<"backup.planRestore">(
       backupPlanRestoreInput,
@@ -41,6 +53,15 @@ function createBackupHandlers(
         // Worked out again, never taken from the renderer; nothing is touched unless it still matches.
         const numbering = await planRestoreFor(commandInput, new Date());
         assertPlanIsConfirmed(numbering, commandInput.confirmedPreview);
+        const userId = services.guard.session.current().user?.id;
+        if (userId) {
+          services.guard.audit.recordDirect({
+            action: "backup.restore",
+            userId,
+            entityType: "backup",
+            afterJson: JSON.stringify({ filePath: commandInput.filePath }),
+          });
+        }
         shell.scheduleRestore(commandInput.filePath, numbering);
         return { restored: true, ...toRestorePreview(numbering) };
       },
@@ -54,9 +75,13 @@ export function createSystemHandlers(
 ): Pick<Handlers, SystemCommandName> {
   return {
     "settings.get": cmd<"settings.get">(none(), () => services.settings.get()),
-    "settings.update": cmd<"settings.update">(settingsUpdateInput, (commandInput) =>
-      services.settings.update(commandInput),
-    ),
+    "settings.update": cmd<"settings.update">(settingsUpdateInput, (commandInput) => {
+      const userId = services.guard.session.current().user?.id;
+      return services.settings.update(
+        commandInput,
+        userId ? { userId, audit: services.guard.audit } : undefined,
+      );
+    }),
     "settings.clockCheck": cmd<"settings.clockCheck">(
       settingsClockCheckInput,
       (commandInput: { deviceTimeZone: string }) =>

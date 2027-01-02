@@ -19,6 +19,7 @@ import { CatalogueRepository } from "../../repositories/CatalogueRepository";
 import { FamilyRepository } from "../../repositories/FamilyRepository";
 import { ItemRepository } from "../../repositories/ItemRepository";
 import { StockRepository } from "../../repositories/StockRepository";
+import { diffChangedFields } from "../audit/auditDiff";
 import { enforceStockAdjustApproval, type IControlActor } from "../BillingService/billApprovals";
 import { refuseMergedReactivation } from "../mergedItem";
 
@@ -28,7 +29,7 @@ export class InventoryService {
     private readonly ctx: ICtx,
   ) {}
 
-  createItem(raw: ItemsCreateInput): { item: IItem } {
+  createItem(raw: ItemsCreateInput, actor?: IControlActor): { item: IItem } {
     const input = itemsCreateInput.parse(raw);
     const allowsDecimal = input.allowsDecimal ?? defaultAllowsDecimal(input.unit);
     assertQuantity(input.openingQtyMilli, allowsDecimal);
@@ -53,11 +54,25 @@ export class InventoryService {
         });
         items.addStockDelta(created.id, input.openingQtyMilli);
       }
-      return { item: items.get(created.id)! };
+      const savedItem = items.get(created.id)!;
+      if (actor?.audit) {
+        actor.audit.record(tx, {
+          action: "item.create",
+          userId: actor.userId,
+          entityType: "item_variant",
+          entityId: savedItem.id,
+          afterJson: JSON.stringify({
+            name: savedItem.name,
+            unit: savedItem.unit,
+            pricePaise: savedItem.pricePaise,
+          }),
+        });
+      }
+      return { item: savedItem };
     });
   }
 
-  updateItem(raw: ItemsUpdateInput): { item: IItem } {
+  updateItem(raw: ItemsUpdateInput, actor?: IControlActor): { item: IItem } {
     const input = itemsUpdateInput.parse(raw);
     return this.db.transaction((tx) => {
       const items = new ItemRepository(tx, this.ctx);
@@ -84,6 +99,32 @@ export class InventoryService {
       }
       const updated = items.update(input.id, patch)!;
       new CatalogueRepository(tx, this.ctx).ensureCustomUnit(updated.unit, updated.allowsDecimal);
+      if (actor?.audit) {
+        const diff = diffChangedFields(
+          {
+            name: current.name,
+            unit: current.unit,
+            pricePaise: current.pricePaise,
+            active: current.active,
+          },
+          {
+            name: updated.name,
+            unit: updated.unit,
+            pricePaise: updated.pricePaise,
+            active: updated.active,
+          },
+        );
+        if (diff.afterJson) {
+          actor.audit.record(tx, {
+            action: "item.update",
+            userId: actor.userId,
+            entityType: "item_variant",
+            entityId: updated.id,
+            beforeJson: diff.beforeJson,
+            afterJson: diff.afterJson,
+          });
+        }
+      }
       return { item: updated };
     });
   }
@@ -122,7 +163,19 @@ export class InventoryService {
         });
       }
       items.addStockDelta(current.id, delta);
-      return { item: items.get(current.id)!, movement };
+      const updatedItem = items.get(current.id)!;
+      if (actor?.audit) {
+        actor.audit.record(tx, {
+          action: "stock.adjust",
+          userId: actor.userId,
+          entityType: "item_variant",
+          entityId: current.id,
+          beforeJson: JSON.stringify({ stockMilli: current.stockMilli }),
+          afterJson: JSON.stringify({ stockMilli: updatedItem.stockMilli, deltaMilli: delta }),
+          reason: input.note.trim(),
+        });
+      }
+      return { item: updatedItem, movement };
     });
   }
 

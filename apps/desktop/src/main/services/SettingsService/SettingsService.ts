@@ -12,13 +12,18 @@ import {
 } from "@shopos/core";
 import type { DB } from "../../db/connection";
 import type { ICtx } from "../../db/seed";
+import { diffChangedFields } from "../audit/auditDiff";
+import type { IAuditPort } from "../audit/AuditService";
 import { BillClockRepository } from "../../repositories/BillClockRepository";
 import { SettingsRepository } from "../../repositories/SettingsRepository";
 
 export class SettingsService {
   private readonly repo: SettingsRepository;
   private readonly billClock: BillClockRepository;
-  constructor(db: DB, ctx: ICtx) {
+  constructor(
+    private readonly db: DB,
+    private readonly ctx: ICtx,
+  ) {
     this.repo = new SettingsRepository(db, ctx);
     this.billClock = new BillClockRepository(db, ctx);
   }
@@ -27,7 +32,7 @@ export class SettingsService {
     return this.repo.get();
   }
 
-  update(raw: IShopProfile): IShopProfile {
+  update(raw: IShopProfile, actor?: { userId: string; audit: IAuditPort }): IShopProfile {
     const input = settingsUpdateInput.parse(raw);
     const templateValidation = validateNumberTemplate(
       input.numberTemplate,
@@ -36,7 +41,27 @@ export class SettingsService {
       input.timeZone,
     );
     if (!templateValidation.ok) throw new CoreError("INVALID_FIELD", templateValidation.reason);
-    return this.repo.update(input);
+    if (!actor) return this.repo.update(input);
+    return this.db.transaction((tx) => {
+      const repo = new SettingsRepository(tx, this.ctx);
+      const before = repo.get();
+      const after = repo.update(input);
+      const diff = diffChangedFields(
+        before as unknown as Record<string, unknown>,
+        after as unknown as Record<string, unknown>,
+      );
+      if (diff.afterJson) {
+        actor.audit.record(tx, {
+          action: "settings.update",
+          userId: actor.userId,
+          entityType: "shop_profile",
+          entityId: this.ctx.shopId,
+          beforeJson: diff.beforeJson,
+          afterJson: diff.afterJson,
+        });
+      }
+      return after;
+    });
   }
 
   getTheme(): SavedTheme {

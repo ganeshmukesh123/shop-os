@@ -50,6 +50,9 @@ export const COMMAND_POLICY = {
   "approvals.decideAtCounter": "session",
   "approvals.get": "session",
   "approvals.list": "session",
+  "audit.list": "report.profit",
+  "audit.verify": "report.profit",
+  "audit.export": "data.export",
 
   "bills.draft.save": "bill.create",
   "bills.draft.load": "bill.create",
