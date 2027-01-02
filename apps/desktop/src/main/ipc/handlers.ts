@@ -121,6 +121,12 @@ type BillCommandName = Exclude<
   | keyof IImportLabelCommandMap
 >;
 
+function currentControlActor(services: IServices) {
+  const userId = services.guard.session.current().user?.id;
+  if (!userId) return undefined;
+  return { userId, approvals: services.guard.approvals, audit: services.guard.audit };
+}
+
 function createItemHandlers(services: IServices): Pick<Handlers, ItemCommandName> {
   return {
     "items.list": cmd<"items.list">(itemsListInput, (commandInput) =>
@@ -133,7 +139,7 @@ function createItemHandlers(services: IServices): Pick<Handlers, ItemCommandName
       searchRefreshedAfter(services.inventory.updateItem(commandInput), services.search),
     ),
     "stock.adjust": cmd<"stock.adjust">(stockAdjustInput, (commandInput) =>
-      services.inventory.adjustStock(commandInput),
+      services.inventory.adjustStock(commandInput, currentControlActor(services)),
     ),
   };
 }
@@ -150,16 +156,13 @@ function createBillHandlers(services: IServices): Pick<Handlers, BillCommandName
     "bills.draft.load": cmd<"bills.draft.load">(none(), () => ({
       payload: services.billing.loadDraft(),
     })),
-    "bills.save": cmd<"bills.save">(billsSaveInput, (commandInput) =>
-      salesCountsRefreshedAfter(
+    "bills.save": cmd<"bills.save">(billsSaveInput, (commandInput) => {
+      const actor = currentControlActor(services);
+      return salesCountsRefreshedAfter(
         services.search,
-        services.billing.saveBill(
-          commandInput,
-          new Date(),
-          services.guard.session.current().user?.id ?? null,
-        ),
-      ),
-    ),
+        services.billing.saveBill(commandInput, new Date(), actor?.userId ?? null, actor),
+      );
+    }),
     "bills.list": cmd<"bills.list">(billsListInput, (commandInput) =>
       services.billing.listBills(commandInput),
     ),
@@ -167,7 +170,10 @@ function createBillHandlers(services: IServices): Pick<Handlers, BillCommandName
       services.billing.getBill(commandInput.id),
     ),
     "bills.cancel": cmd<"bills.cancel">(billsCancelInput, (commandInput) =>
-      salesCountsRefreshedAfter(services.search, services.billing.cancelBill(commandInput)),
+      salesCountsRefreshedAfter(
+        services.search,
+        services.billing.cancelBill(commandInput, new Date(), currentControlActor(services)),
+      ),
     ),
     "bills.gaps": cmd<"bills.gaps">(none(), () => ({ gaps: services.billing.listNumberGaps() })),
     "bills.print": cmd<"bills.print">(

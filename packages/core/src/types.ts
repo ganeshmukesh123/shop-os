@@ -156,6 +156,7 @@ export const stockAdjustInput = z.object({
   mode: z.enum(["add", "set"]),
   quantityMilli: qtyMilli,
   note: z.string().max(200),
+  approvalId: z.string().min(1).max(80).optional(),
 });
 export type StockAdjustInput = z.infer<typeof stockAdjustInput>;
 
@@ -166,6 +167,7 @@ export const draftSaveInput = z.object({ payload: z.unknown() });
 
 export const billLineInput = z
   .object({
+    draftLineKey: z.string().min(1).max(80).optional(),
     itemId: z.string().min(1),
     /** In `enteredUom` when it is given (2 rolls = 2000), else in the item's own unit */
     quantityMilli: qtyMilli,
@@ -203,6 +205,7 @@ export const billsSaveInput = z.object({
   paymentMode: paymentModeSchema,
   billDiscountPaise: nonNegPaise,
   lines: z.array(billLineInput),
+  approvalIds: z.array(z.string().min(1).max(80)).max(50).optional(),
 });
 export type BillsSaveInput = z.infer<typeof billsSaveInput>;
 
@@ -224,7 +227,11 @@ export const billsListInput = z.object({
 export type BillsListInput = z.infer<typeof billsListInput>;
 export const billsGetInput = z.object({ id: z.string().min(1) });
 /** An empty reason is refused by the cancel rule (REASON_REQUIRED), not here; 200 characters at most. */
-export const billsCancelInput = z.object({ id: z.string().min(1), reason: z.string().max(200) });
+export const billsCancelInput = z.object({
+  id: z.string().min(1),
+  reason: z.string().max(200),
+  approvalId: z.string().min(1).max(80).optional(),
+});
 export type BillsCancelInput = z.infer<typeof billsCancelInput>;
 export const billsPrintInput = z.object({
   id: z.string().min(1),
