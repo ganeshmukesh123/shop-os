@@ -46,4 +46,25 @@ describe("useFamilyPacks (spec 002 T064)", () => {
     );
     expect(result.current.loadError).toBeNull();
   });
+
+  it("exposes the family brandId and skips families.get when familyId is empty", async () => {
+    const fake = installFakeShopos({
+      "families.get": () =>
+        ({
+          family: { id: "opus", brandId: "brand-bo" },
+          variants: [can("opus-4l")],
+        }) as unknown as IFamilyDetail,
+    });
+
+    const empty = renderHook(() => useFamilyPacks(""));
+    expect(empty.result.current.packs).toEqual([]);
+    expect(empty.result.current.brandId).toBeNull();
+    expect(empty.result.current.isLoading).toBe(false);
+    expect(fake.calls).toHaveLength(0);
+    empty.unmount();
+
+    const loaded = renderHook(() => useFamilyPacks("opus"));
+    await waitFor(() => expect(loaded.result.current.brandId).toBe("brand-bo"));
+    expect(loaded.result.current.isLoading).toBe(false);
+  });
 });

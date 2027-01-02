@@ -10,7 +10,7 @@ import { createTestDb } from "../helpers/testDb";
  * Verifies whether an extra index on bill_line(tint_shade_id) is needed within the 50 ms budget.
  */
 const TOTAL_LINES = 100_000;
-const BUDGET_MS = 100;
+const BUDGET_MS = 50;
 
 describe("last machine price performance at 100,000 bill lines (spec 020 OI-4 T038)", () => {
   it("resolves findLastMachinePrice under budget on 100,000 bill lines", () => {
