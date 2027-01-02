@@ -18,7 +18,7 @@ import { useBarcodeEntry } from "./hooks/useBarcodeEntry";
 import { useItemSearch } from "./hooks/useItemSearch";
 import { useLineConversions } from "./hooks/useLineConversions";
 import { useQuantityFocus } from "./hooks/useQuantityFocus";
-import { ApprovalPrompt } from "../../control/ApprovalPrompt";
+import { BillingApprovalPrompt } from "../ApprovalPrompt";
 import { BillView } from "../BillView";
 import { CustomerPicker, type IPickedCustomer } from "../CustomerPicker";
 import { HeldBillsDialog } from "../HeldBills";
@@ -40,6 +40,7 @@ export function NewBillScreen() {
   const [isTintOnlyOpen, setIsTintOnlyOpen] = useState(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
   const [isCustomerOpen, setIsCustomerOpen] = useState(false);
+  const [selectedLineKey, setSelectedLineKey] = useState<string | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const { onQtyFieldRef } = useQuantityFocus();
   const focusSearch = useCallback(() => {
@@ -81,6 +82,13 @@ export function NewBillScreen() {
     recallHeldBill,
   } = useHeldBills(form, replaceForm, resetForm);
 
+  const revertBelowCostLine = useCallback(
+    (lineKey: string) => {
+      patchLine(lineKey, { isManualPrice: false });
+    },
+    [patchLine],
+  );
+
   const roundedTotal = useRoundedTotal(evaluation.grandTotalPaise);
   const {
     saved,
@@ -90,8 +98,9 @@ export function NewBillScreen() {
     pendingApproval,
     approveAndRetry,
     rejectApproval,
+    timeoutApproval,
     cancelApproval,
-  } = useBillSave(form, evaluation, resetForm);
+  } = useBillSave(form, evaluation, resetForm, revertBelowCostLine);
   const { query, matches, highlightedIndex, setQuery, setHighlightedIndex, clearSearch } =
     useItemSearch();
 
@@ -156,6 +165,19 @@ export function NewBillScreen() {
       if (shortcut === "saveAndPrint" || shortcut === "saveOnly") {
         if (evaluation.valid) void save();
       }
+      if (shortcut === "switchBatch") {
+        const targetLine =
+          form.draft.lines.find(
+            (line) => line.key === selectedLineKey && (line.batches?.length ?? 0) > 1,
+          ) ?? [...form.draft.lines].reverse().find((line) => (line.batches?.length ?? 0) > 1);
+        if (targetLine && targetLine.batches && targetLine.batches.length > 1) {
+          const currentIndex = targetLine.batches.findIndex(
+            (batch) => batch.id === targetLine.batchId,
+          );
+          const nextBatch = targetLine.batches[(currentIndex + 1) % targetLine.batches.length]!;
+          patchLine(targetLine.key, { batchId: nextBatch.id });
+        }
+      }
       if (shortcut === "escape") {
         if (isShortcutsOpen) setIsShortcutsOpen(false);
         else if (isCustomerOpen) setIsCustomerOpen(false);
@@ -167,7 +189,7 @@ export function NewBillScreen() {
     [
       evaluation.valid,
       focusSearch,
-      form.draft.lines.length,
+      form.draft.lines,
       gridFamily,
       holdCurrentBill,
       isCustomerOpen,
@@ -175,8 +197,10 @@ export function NewBillScreen() {
       isShortcutsOpen,
       isTintOnlyOpen,
       openRecallDialog,
+      patchLine,
       resetForm,
       save,
+      selectedLineKey,
     ],
   );
   useCounterShortcuts({ enabled: !saved && ready, onShortcut: handleShortcut });
@@ -295,6 +319,7 @@ export function NewBillScreen() {
         onLineRemove={removeLine}
         onEnterQty={() => searchRef.current?.focus()}
         onQtyFieldRef={onQtyFieldRef}
+        onSelectLine={setSelectedLineKey}
       />
 
       <BillSummaryPanel
@@ -379,10 +404,11 @@ export function NewBillScreen() {
       )}
 
       {pendingApproval && (
-        <ApprovalPrompt
+        <BillingApprovalPrompt
           requirement={pendingApproval}
           onApproved={approveAndRetry}
           onRejected={rejectApproval}
+          onTimeout={timeoutApproval}
           onCancel={cancelApproval}
         />
       )}

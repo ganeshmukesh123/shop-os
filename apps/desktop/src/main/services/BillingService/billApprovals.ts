@@ -42,6 +42,13 @@ interface IPricedBillLine {
   ratePaise: number;
   lineDiscountPaise: number;
   amountPaise: number;
+  unitCostPaise?: number | null;
+  approvalId?: string | null;
+}
+
+interface IIndexedGatedRequirement extends IGatedRequirement {
+  lineIndex?: number;
+  explicitApprovalId?: string | null;
 }
 
 function getPermissionGrant(tx: Handle, ctx: ICtx, userId: string, permission: string) {
@@ -79,21 +86,24 @@ function collectBelowCostRequirements(
   ctx: ICtx,
   userId: string,
   lines: readonly IPricedBillLine[],
-): IGatedRequirement[] {
+): IIndexedGatedRequirement[] {
   const grant = getPermissionGrant(tx, ctx, userId, "bill.below_cost");
   const mode = (grant?.mode ?? "deny") as PermissionMode;
-  const required: IGatedRequirement[] = [];
+  const required: IIndexedGatedRequirement[] = [];
 
   lines.forEach((line, lineIndex) => {
-    const variant = tx
-      .select({ purchasePricePaise: itemVariant.purchasePricePaise })
-      .from(itemVariant)
-      .where(and(eq(itemVariant.id, line.itemId), eq(itemVariant.shopId, ctx.shopId)))
-      .get();
-    const costPerUnit = variant?.purchasePricePaise ?? null;
+    let costPerUnit = line.unitCostPaise ?? null;
+    if (line.unitCostPaise === undefined) {
+      const variant = tx
+        .select({ purchasePricePaise: itemVariant.purchasePricePaise })
+        .from(itemVariant)
+        .where(and(eq(itemVariant.id, line.itemId), eq(itemVariant.shopId, ctx.shopId)))
+        .get();
+      costPerUnit = variant?.purchasePricePaise ?? null;
+    }
     if (costPerUnit === null || costPerUnit <= 0) return;
     const costTotalPaise = Math.round((line.quantityMilli * costPerUnit) / 1000);
-    if (line.amountPaise >= costTotalPaise) return;
+    if (line.ratePaise >= costPerUnit && line.amountPaise >= costTotalPaise) return;
     if (mode === "deny") {
       throw new CoreError("PERMISSION_DENIED", "Below-cost sales are not allowed for your role.");
     }
@@ -117,6 +127,8 @@ function collectBelowCostRequirements(
         amountPaise: line.amountPaise,
         costTotalPaise,
       },
+      lineIndex,
+      explicitApprovalId: line.approvalId ?? null,
     });
   });
 
@@ -167,7 +179,7 @@ export function enforceBillApprovals(
     approvalIds?: readonly string[];
     overCreditRequirement?: IGatedRequirement | null;
   },
-): { creditApprovalId: string | null } {
+): { creditApprovalId: string | null; lineApprovalIds: Map<number, string> } {
   const {
     actor,
     clientBillId,
@@ -188,7 +200,7 @@ export function enforceBillApprovals(
     grossTotalPaise,
     totalDiscountPaise: lineDiscounts + billDiscountPaise,
   });
-  const required: IGatedRequirement[] = [...belowCost];
+  const required: IIndexedGatedRequirement[] = [...belowCost];
   if (overDiscount) required.push(overDiscount);
   if (overCreditRequirement) {
     const grant = getPermissionGrant(tx, ctx, actor.userId, "credit.over_limit");
@@ -201,7 +213,9 @@ export function enforceBillApprovals(
     }
     if (mode === "request") required.push(overCreditRequirement);
   }
-  if (required.length === 0) return { creditApprovalId: null };
+  if (required.length === 0) {
+    return { creditApprovalId: null, lineApprovalIds: new Map() };
+  }
 
   const repo = new ApprovalRepository(tx, ctx);
   const supplied = approvalIds
@@ -209,20 +223,35 @@ export function enforceBillApprovals(
     .filter((entry) => entry.id.length > 0);
 
   const missing: IGatedRequirement[] = [];
-  const toConsume: Array<{ approvalId: string; requirement: IGatedRequirement }> = [];
+  const toConsume: Array<{ approvalId: string; requirement: IIndexedGatedRequirement }> = [];
+  const claimedIds = new Set<string>();
 
   for (const requirement of required) {
-    const matched = supplied.find(
-      (entry) =>
-        entry.record !== undefined &&
-        entry.record.kind === requirement.kind &&
-        entry.record.subjectType === requirement.subjectType &&
-        entry.record.subjectId === requirement.subjectId,
-    );
-    if (!matched) {
-      missing.push(requirement);
+    if (requirement.explicitApprovalId) {
+      toConsume.push({ approvalId: requirement.explicitApprovalId, requirement });
+      claimedIds.add(requirement.explicitApprovalId);
     } else {
-      toConsume.push({ approvalId: matched.id, requirement });
+      const exactMatch = supplied.find(
+        (entry) =>
+          !claimedIds.has(entry.id) &&
+          entry.record !== undefined &&
+          entry.record.kind === requirement.kind &&
+          entry.record.subjectType === requirement.subjectType &&
+          entry.record.subjectId === requirement.subjectId,
+      );
+      const kindMatch =
+        exactMatch ??
+        supplied.find(
+          (entry) =>
+            !claimedIds.has(entry.id) &&
+            (entry.record === undefined || entry.record.kind === requirement.kind),
+        );
+      if (!kindMatch) {
+        missing.push(requirement);
+      } else {
+        toConsume.push({ approvalId: kindMatch.id, requirement });
+        claimedIds.add(kindMatch.id);
+      }
     }
   }
 
@@ -234,6 +263,7 @@ export function enforceBillApprovals(
   }
 
   let creditApprovalId: string | null = null;
+  const lineApprovalIds = new Map<number, string>();
   for (const item of toConsume) {
     actor.approvals.consume(tx, item.approvalId, {
       kind: item.requirement.kind,
@@ -248,8 +278,11 @@ export function enforceBillApprovals(
     if (item.requirement.kind === "over_credit") {
       creditApprovalId = item.approvalId;
     }
+    if (item.requirement.kind === "below_cost" && item.requirement.lineIndex !== undefined) {
+      lineApprovalIds.set(item.requirement.lineIndex, item.approvalId);
+    }
   }
-  return { creditApprovalId };
+  return { creditApprovalId, lineApprovalIds };
 }
 
 export function enforceCancelApproval(

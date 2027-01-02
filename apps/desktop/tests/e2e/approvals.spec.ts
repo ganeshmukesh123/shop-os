@@ -74,6 +74,12 @@ test("quickstart 2: below-cost approval, rejection, self-approval refusal, deleg
     await expect(page.getByTestId(PROMPT_IDS.dialog)).toHaveCount(0);
     await expect(page.getByTestId(BILL_HEADER_TEST_IDS.titleHeading)).toHaveCount(0);
 
+    // Spec 003 T035 reverts a rejected below-cost price; re-enter ₹80 to test self-approval refusal and Owner approval.
+    await page
+      .getByTestId(BILL_LINE_ROW_TEST_IDS.rateInput)
+      .and(page.getByLabel("Rate (₹) Enamel 1L"))
+      .fill("80");
+
     // Save again -> self-approval by Counter Staff refused -> Owner approves -> bill saves!
     await page.getByTestId(BILL_SUMMARY_PANEL_TEST_IDS.saveButton).click();
     await expect(page.getByTestId(PROMPT_IDS.dialog)).toBeVisible();

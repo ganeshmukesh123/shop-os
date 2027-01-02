@@ -10,4 +10,5 @@ export interface IBillLinesTableProps {
   onEnterQty: () => void;
   /** Lets the screen focus a line's quantity field after an item is added. */
   onQtyFieldRef: (lineKey: string, quantityField: HTMLInputElement | null) => void;
+  onSelectLine?: (lineKey: string) => void;
 }

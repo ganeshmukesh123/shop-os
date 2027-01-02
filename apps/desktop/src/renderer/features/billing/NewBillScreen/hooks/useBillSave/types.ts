@@ -17,5 +17,6 @@ export interface IBillSave {
   pendingApproval: IApprovalRequirement | null;
   approveAndRetry: (approvalId: string) => void;
   rejectApproval: (reason: string) => void;
+  timeoutApproval: () => void;
   cancelApproval: () => void;
 }

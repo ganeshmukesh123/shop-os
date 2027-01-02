@@ -157,7 +157,9 @@ export function BillSummaryPanel({
             size="4"
             onClick={onSave}
             loading={isSaving}
-            disabled={!evaluation.valid}
+            disabled={
+              !evaluation.valid || form.draft.lines.some((line) => line.guard === "above_mrp")
+            }
           >
             {uiText.bill.save} {uiText.bill.saveShortcut}
           </Button>

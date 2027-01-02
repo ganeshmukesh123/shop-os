@@ -12,6 +12,7 @@ export function BillLinesTable({
   onLineRemove,
   onEnterQty,
   onQtyFieldRef,
+  onSelectLine,
 }: IBillLinesTableProps) {
   if (lines.length === 0)
     return (
@@ -51,6 +52,7 @@ export function BillLinesTable({
             onChange={(linePatch) => onLineChange(draftLine.key, linePatch)}
             onRemove={() => onLineRemove(draftLine.key)}
             onEnterQty={onEnterQty}
+            onSelectLine={() => onSelectLine?.(draftLine.key)}
           />
         ))}
       </Table.Body>
