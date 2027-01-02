@@ -32,3 +32,6 @@ export interface IDemoSeedSummary {
 
 /** The current formula of each demo shade, by shade name ("Sky Blue"). */
 export type DemoFormulaIds = ReadonlyMap<string, string>;
+
+/** Machine-tinted library shade ids by normalised code ("7241"). */
+export type DemoMachineShadeIds = ReadonlyMap<string, string>;

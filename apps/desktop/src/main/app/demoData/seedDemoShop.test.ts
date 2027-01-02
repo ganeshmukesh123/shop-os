@@ -52,10 +52,11 @@ describe("seedDemoShop (dev demo data)", () => {
     expect(countRows(testDb, "item_barcode")).toBeGreaterThan(3);
     expect(countRows(testDb, "item_search_name")).toBeGreaterThan(2);
     expect(countRows(testDb, "unit_conversion")).toBeGreaterThan(0);
-    expect(countRows(testDb, "tint_shade")).toBe(3);
-    expect(countRows(testDb, "bill")).toBe(8);
+    expect(countRows(testDb, "tint_shade")).toBe(5);
+    expect(countRows(testDb, "bill")).toBe(9);
     expect(countRows(testDb, "bill", "status = 'cancelled'")).toBe(1);
     expect(countRows(testDb, "bill_line_tint")).toBeGreaterThan(0);
+    expect(countRows(testDb, "bill_line", "tint_shade_id is not null")).toBe(2);
     expect(countRows(testDb, "exception_event", "kind = 'duplicate_barcode'")).toBe(1);
     expect(countRows(testDb, "draft_bill")).toBe(1);
   });
@@ -91,6 +92,6 @@ describe("seedDemoShop (dev demo data)", () => {
 
     expect(secondSummary.isSeeded).toBe(false);
     expect(countRows(testDb, "item_variant")).toBe(variantCount);
-    expect(countRows(testDb, "bill")).toBe(8);
+    expect(countRows(testDb, "bill")).toBe(9);
   });
 });

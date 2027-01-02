@@ -42,4 +42,24 @@ describe("BillLinesTable: tinted lines (spec 002 T067)", () => {
       ),
     ).toBeTruthy();
   });
+
+  it("shows the machine shade brand, code, name, and Non-returnable badge for a machine-tinted line", () => {
+    const machineTintedLine: IBillLine = {
+      ...TINTED,
+      tint: undefined,
+      tintShade: { brand: "Asian Paints", code: "7241", name: "Magnolia Mist" },
+    };
+
+    renderWithTheme(<BillLinesTable lines={[machineTintedLine]} />);
+
+    expect(
+      screen.getByTestIdWithText(TINTED_NOTE_TEST_IDS.mixText, "Asian Paints 7241 — Magnolia Mist"),
+    ).toBeTruthy();
+    expect(
+      screen.getByTestIdWithText(
+        TINTED_NOTE_TEST_IDS.nonReturnableBadge,
+        uiText.bill.tint.nonReturnable,
+      ),
+    ).toBeTruthy();
+  });
 });
