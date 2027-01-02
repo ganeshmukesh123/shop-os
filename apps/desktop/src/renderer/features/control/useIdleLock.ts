@@ -1,6 +1,8 @@
 import { useEffect } from "react";
 import { call } from "../../shared/api/api";
 
+export const IDLE_LOCK_CHANGED_EVENT = "shopos:idle-lock-changed";
+
 export function useIdleLock(active: boolean, end: (command: "session.lock") => Promise<void>) {
   useEffect(() => {
     if (!active) return;
@@ -10,10 +12,8 @@ export function useIdleLock(active: boolean, end: (command: "session.lock") => P
     const lock = () => {
       if (!disposed) void end("session.lock");
     };
-    const touch = () => {
-      const now = Date.now();
-      if (now >= last && now - last < 10000) return;
-      last = now;
+    const sendTouch = () => {
+      last = Date.now();
       void call("session.touch", {})
         .then(({ lockAtMs }) => {
           if (disposed) return;
@@ -22,13 +22,20 @@ export function useIdleLock(active: boolean, end: (command: "session.lock") => P
         })
         .catch(lock);
     };
-    touch();
+    const touch = () => {
+      const now = Date.now();
+      if (now >= last && now - last < 10000) return;
+      sendTouch();
+    };
+    sendTouch();
     const events = ["pointerdown", "keydown", "input", "wheel"];
     events.forEach((name) => window.addEventListener(name, touch, true));
+    window.addEventListener(IDLE_LOCK_CHANGED_EVENT, sendTouch);
     return () => {
       disposed = true;
       clearTimeout(timer);
       events.forEach((name) => window.removeEventListener(name, touch, true));
+      window.removeEventListener(IDLE_LOCK_CHANGED_EVENT, sendTouch);
     };
   }, [active, end]);
 }

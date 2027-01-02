@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { IBackupStatus, IShopProfile } from "@shopos/core";
 import { call, messageOf } from "../../../shared/api/api";
 import { useToast } from "../../../shared/components/Toast";
+import { IDLE_LOCK_CHANGED_EVENT } from "../../control/useIdleLock";
 import { uiText } from "../../../shared/text/strings";
 
 /** What the Settings screen shows and does: read the profile and backup status, save, back up. */
@@ -25,6 +26,7 @@ export function useSettingsScreen() {
   async function save(profileToSave: IShopProfile) {
     try {
       setShopProfile(await call("settings.update", profileToSave));
+      window.dispatchEvent(new Event(IDLE_LOCK_CHANGED_EVENT));
       toast("success", uiText.settings.saved);
       setStatus(await call("backup.status", {}));
     } catch (caughtError) {

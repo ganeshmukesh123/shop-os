@@ -3,6 +3,7 @@ import { LAYOUT } from "../../../shared/constants/layout";
 import { ThemePicker } from "../../../shared/theme/ThemePicker";
 import { useThemePreference } from "../../../shared/theme/useThemePreference";
 import { uiText } from "../../../shared/text/strings";
+import { useRoleAccess } from "../../control/AccessGate";
 import { RolesScreen } from "../../control/Roles";
 import { UsersScreen } from "../../control/Users";
 import { BackupSection } from "./components/BackupSection/BackupSection";
@@ -24,11 +25,16 @@ function parseIdleMinutes(rawValue: string): number | undefined {
 
 export function SettingsScreen() {
   const { preference: themePreference, setPreference: setThemePreference } = useThemePreference();
+  const { can } = useRoleAccess();
   const settings = useSettingsScreen();
   const { shopProfile } = settings;
   const restoreBackup = useRestoreBackup(shopProfile, settings.toast);
   if (!shopProfile) return <Text data-testid={TEST_IDS.loadingText}>{uiText.common.loading}…</Text>;
 
+  const canEditSettings = can("settings.edit");
+  const canExportData = can("data.export");
+  const canManageUsers = can("users.manage");
+  const showBackupSection = canEditSettings || canExportData;
   const templateCheck = checkNumberTemplate(shopProfile, new Date());
   const idleMinutes = shopProfile.idleLockMinutes ?? 5;
   const isIdleValid = idleMinutes >= 1 && idleMinutes <= 60;
@@ -50,76 +56,94 @@ export function SettingsScreen() {
           <Tabs.Trigger data-testid={TEST_IDS.shopTab} value="shop">
             {tabLabels.shop}
           </Tabs.Trigger>
-          <Tabs.Trigger data-testid={TEST_IDS.usersTab} value="users">
-            {tabLabels.users}
-          </Tabs.Trigger>
-          <Tabs.Trigger data-testid={TEST_IDS.rolesTab} value="roles">
-            {tabLabels.roles}
-          </Tabs.Trigger>
+          {canManageUsers && (
+            <Tabs.Trigger data-testid={TEST_IDS.usersTab} value="users">
+              {tabLabels.users}
+            </Tabs.Trigger>
+          )}
+          {canManageUsers && (
+            <Tabs.Trigger data-testid={TEST_IDS.rolesTab} value="roles">
+              {tabLabels.roles}
+            </Tabs.Trigger>
+          )}
         </Tabs.List>
         <Tabs.Content value="shop">
           <Flex direction="column" gap="3" pt="3" maxWidth={LAYOUT.pageNarrow}>
-            <Heading size="3">{uiText.settings.shop}</Heading>
-            <ShopProfileFields
-              profile={shopProfile}
-              templateCheck={templateCheck}
-              onChange={settings.change}
-            />
-            <BillSettingsFields settings={shopProfile} onChange={settings.change} />
-            <Box width={LAYOUT.seriesFieldWidth}>
-              <Text as="label" size="2" weight="medium">
-                {idleLabels.label}
-                <TextField.Root
-                  mt="1"
-                  inputMode="numeric"
-                  data-testid={TEST_IDS.idleLockInput}
-                  value={String(idleMinutes)}
-                  onChange={(changeEvent) =>
-                    settings.change({ idleLockMinutes: parseIdleMinutes(changeEvent.target.value) })
-                  }
+            {canEditSettings && (
+              <>
+                <Heading size="3">{uiText.settings.shop}</Heading>
+                <ShopProfileFields
+                  profile={shopProfile}
+                  templateCheck={templateCheck}
+                  onChange={settings.change}
                 />
-              </Text>
-              <Text as="div" size="1" color="gray" mt="1">
-                {idleLabels.help}
-              </Text>
-            </Box>
-            <Flex>
-              <Button
-                data-testid={TEST_IDS.saveButton}
-                size="3"
-                onClick={() => void settings.save(shopProfile)}
-                disabled={!canSave}
-              >
-                {uiText.settings.save}
-              </Button>
-            </Flex>
-
-            <Separator size="4" my="3" />
-            <Heading size="3">{uiText.settings.backup}</Heading>
-            <BackupSection
-              backupFolder={shopProfile.backupFolder}
-              status={settings.status}
-              isBackingUp={settings.isBackingUp}
-              onChooseFolder={() => void settings.chooseFolder(shopProfile)}
-              onBackUpNow={() => void settings.backUpNow()}
-              onRestore={() => void restoreBackup.start()}
-            />
-
-            <Separator size="4" my="3" />
+                <BillSettingsFields settings={shopProfile} onChange={settings.change} />
+                <Box width={LAYOUT.seriesFieldWidth}>
+                  <Text as="label" size="2" weight="medium">
+                    {idleLabels.label}
+                    <TextField.Root
+                      mt="1"
+                      inputMode="numeric"
+                      data-testid={TEST_IDS.idleLockInput}
+                      value={String(idleMinutes)}
+                      onChange={(changeEvent) =>
+                        settings.change({
+                          idleLockMinutes: parseIdleMinutes(changeEvent.target.value),
+                        })
+                      }
+                    />
+                  </Text>
+                  <Text as="div" size="1" color="gray" mt="1">
+                    {idleLabels.help}
+                  </Text>
+                </Box>
+                <Flex>
+                  <Button
+                    data-testid={TEST_IDS.saveButton}
+                    size="3"
+                    onClick={() => void settings.save(shopProfile)}
+                    disabled={!canSave}
+                  >
+                    {uiText.settings.save}
+                  </Button>
+                </Flex>
+                <Separator size="4" my="3" />
+              </>
+            )}
+            {showBackupSection && (
+              <>
+                <Heading size="3">{uiText.settings.backup}</Heading>
+                <BackupSection
+                  backupFolder={shopProfile.backupFolder}
+                  status={settings.status}
+                  isBackingUp={settings.isBackingUp}
+                  canEditBackup={canEditSettings}
+                  canExport={canExportData}
+                  onChooseFolder={() => void settings.chooseFolder(shopProfile)}
+                  onBackUpNow={() => void settings.backUpNow()}
+                  onRestore={() => void restoreBackup.start()}
+                />
+                <Separator size="4" my="3" />
+              </>
+            )}
             <Heading size="3">{uiText.theme.title}</Heading>
             <ThemePicker preference={themePreference} onChange={setThemePreference} />
           </Flex>
         </Tabs.Content>
-        <Tabs.Content value="users">
-          <Box pt="3">
-            <UsersScreen />
-          </Box>
-        </Tabs.Content>
-        <Tabs.Content value="roles">
-          <Box pt="3">
-            <RolesScreen />
-          </Box>
-        </Tabs.Content>
+        {canManageUsers && (
+          <Tabs.Content value="users">
+            <Box pt="3">
+              <UsersScreen />
+            </Box>
+          </Tabs.Content>
+        )}
+        {canManageUsers && (
+          <Tabs.Content value="roles">
+            <Box pt="3">
+              <RolesScreen />
+            </Box>
+          </Tabs.Content>
+        )}
       </Tabs.Root>
       <RestoreBackupDialog {...restoreBackup.dialog} />
     </Flex>

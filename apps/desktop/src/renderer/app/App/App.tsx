@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Box, Flex } from "@radix-ui/themes";
+import { useRoleAccess } from "../../features/control/AccessGate";
 import { ItemsScreen } from "../../features/inventory/ItemsScreen";
 import { NewBillScreen } from "../../features/billing/NewBillScreen";
 import { BillsScreen } from "../../features/bills/BillsScreen";
@@ -13,10 +14,16 @@ import { useMenuCollapsed } from "../useMenuCollapsed";
 import type { Route } from "./types";
 import { APP_TEST_IDS as TEST_IDS } from "./constants";
 
+const FALLBACK_ROUTES: readonly Route[] = ["bill", "bills", "items", "tinting", "settings"];
+
 export function App() {
   const [route, setRoute] = useState<Route>("bill");
   const [negatives, setNegatives] = useState(0);
-  const clockWarnings = useClockWarnings(route);
+  const { canAccessRoute } = useRoleAccess();
+  const activeRoute: Route = canAccessRoute(route)
+    ? route
+    : (FALLBACK_ROUTES.find(canAccessRoute) ?? "items");
+  const clockWarnings = useClockWarnings(activeRoute);
   const { isMenuCollapsed, toggleMenu } = useMenuCollapsed();
 
   // Keyboard: Ctrl/Cmd+1..5 to switch screens.
@@ -31,26 +38,26 @@ export function App() {
         "5": "tinting",
       };
       const shortcutRoute = map[keyboardEvent.key];
-      if (shortcutRoute) {
+      if (shortcutRoute && canAccessRoute(shortcutRoute)) {
         keyboardEvent.preventDefault();
         setRoute(shortcutRoute);
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
+  }, [canAccessRoute]);
 
   useEffect(() => {
     call("items.list", { needsCorrection: true, limit: 1, offset: 0 })
       .then((listResult) => setNegatives(listResult.total))
       .catch(() => {});
-  }, [route]);
+  }, [activeRoute]);
 
   return (
     <Flex height="100vh">
       <SideMenu
         isCollapsed={isMenuCollapsed}
-        route={route}
+        route={activeRoute}
         needsCorrectionCount={negatives}
         onNavigate={setRoute}
         onToggle={toggleMenu}
@@ -58,11 +65,11 @@ export function App() {
       <Box flexGrow="1" p="4" overflow="auto" asChild>
         <main data-testid={TEST_IDS.main}>
           <ClockWarnings warnings={clockWarnings} />
-          {route === "items" && <ItemsScreen />}
-          {route === "bill" && <NewBillScreen />}
-          {route === "bills" && <BillsScreen />}
-          {route === "tinting" && <TintingScreen />}
-          {route === "settings" && <SettingsScreen />}
+          {activeRoute === "items" && <ItemsScreen />}
+          {activeRoute === "bill" && <NewBillScreen />}
+          {activeRoute === "bills" && <BillsScreen />}
+          {activeRoute === "tinting" && <TintingScreen />}
+          {activeRoute === "settings" && <SettingsScreen />}
         </main>
       </Box>
     </Flex>

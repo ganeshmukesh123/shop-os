@@ -10,6 +10,26 @@ import "./access.css";
 const labels = uiText.access;
 type Access = ReturnType<typeof useAccess>;
 const Counter = createContext<Access | null>(null);
+
+export function useRoleAccess() {
+  const access = useContext(Counter);
+  const user = access?.state?.user;
+  const permissions = access?.state?.permissions;
+  const can = (permission: string) =>
+    !user || permissions === undefined ? true : permissions.includes(permission);
+  const canAccessRoute = (route: "items" | "bill" | "bills" | "tinting" | "settings"): boolean => {
+    if (!user || permissions === undefined) return true;
+    const ROUTE_ACCESS: Record<typeof route, boolean> = {
+      items: true,
+      bill: can("bill.create"),
+      bills: can("bill.create") || user.role === "accountant",
+      tinting: can("item.edit") || can("price.edit"),
+      settings: true,
+    };
+    return ROUTE_ACCESS[route];
+  };
+  return { user, can, canAccessRoute };
+}
 export function CounterControls({ collapsed }: { collapsed: boolean }) {
   const access = useContext(Counter);
   if (!access?.state?.user) return null;

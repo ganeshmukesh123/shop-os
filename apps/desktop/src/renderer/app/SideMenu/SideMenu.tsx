@@ -1,4 +1,4 @@
-import { CounterControls } from "../../features/control/AccessGate";
+import { CounterControls, useRoleAccess } from "../../features/control/AccessGate";
 import { Flex, Text } from "@radix-ui/themes";
 import { LAYOUT } from "../../shared/constants/layout";
 import { uiText } from "../../shared/text/strings";
@@ -14,6 +14,8 @@ import type { ISideMenuProps } from "./types";
  */
 export function SideMenu(props: ISideMenuProps) {
   const { isCollapsed, route, needsCorrectionCount, onNavigate, onToggle } = props;
+  const { canAccessRoute } = useRoleAccess();
+  const visibleEntries = SIDE_MENU_ENTRIES.filter((entry) => canAccessRoute(entry.route));
   return (
     <Flex
       direction="column"
@@ -36,7 +38,7 @@ export function SideMenu(props: ISideMenuProps) {
         >
           {isCollapsed ? uiText.appShortName : uiText.appName}
         </Text>
-        {SIDE_MENU_ENTRIES.map((entry) => (
+        {visibleEntries.map((entry) => (
           <SideMenuEntry
             key={entry.route}
             entry={entry}

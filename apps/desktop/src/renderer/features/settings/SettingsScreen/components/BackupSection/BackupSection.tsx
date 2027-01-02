@@ -14,30 +14,34 @@ export function BackupSection({
   onChooseFolder,
   onBackUpNow,
   onRestore,
+  canEditBackup = true,
+  canExport = true,
 }: IBackupSectionProps) {
   return (
     <>
-      <SettingsField label={uiText.settings.backupFolder}>
-        <Flex gap="2">
-          <Box flexGrow="1">
-            <TextField.Root
-              data-testid={TEST_IDS.folderInput}
+      {canEditBackup && (
+        <SettingsField label={uiText.settings.backupFolder}>
+          <Flex gap="2">
+            <Box flexGrow="1">
+              <TextField.Root
+                data-testid={TEST_IDS.folderInput}
+                size="3"
+                readOnly
+                value={backupFolder}
+                placeholder={uiText.settings.noFolderChosen}
+              />
+            </Box>
+            <Button
+              data-testid={TEST_IDS.chooseFolderButton}
               size="3"
-              readOnly
-              value={backupFolder}
-              placeholder={uiText.settings.noFolderChosen}
-            />
-          </Box>
-          <Button
-            data-testid={TEST_IDS.chooseFolderButton}
-            size="3"
-            variant="soft"
-            onClick={onChooseFolder}
-          >
-            {uiText.settings.choose}
-          </Button>
-        </Flex>
-      </SettingsField>
+              variant="soft"
+              onClick={onChooseFolder}
+            >
+              {uiText.settings.choose}
+            </Button>
+          </Flex>
+        </SettingsField>
+      )}
       <Text data-testid={TEST_IDS.lastBackupText} size="2">
         {uiText.settings.lastBackup}:{" "}
         <b data-testid={TEST_IDS.lastBackupTimeText}>
@@ -54,24 +58,28 @@ export function BackupSection({
         </StatusMessage>
       )}
       <Flex gap="3">
-        <Button
-          data-testid={TEST_IDS.backUpNowButton}
-          size="3"
-          onClick={onBackUpNow}
-          loading={isBackingUp}
-          disabled={!backupFolder}
-        >
-          {uiText.settings.runNow}
-        </Button>
-        <Button
-          data-testid={TEST_IDS.restoreButton}
-          size="3"
-          variant="soft"
-          color="gray"
-          onClick={onRestore}
-        >
-          {uiText.settings.restore}
-        </Button>
+        {canExport && (
+          <Button
+            data-testid={TEST_IDS.backUpNowButton}
+            size="3"
+            onClick={onBackUpNow}
+            loading={isBackingUp}
+            disabled={!backupFolder}
+          >
+            {uiText.settings.runNow}
+          </Button>
+        )}
+        {canEditBackup && (
+          <Button
+            data-testid={TEST_IDS.restoreButton}
+            size="3"
+            variant="soft"
+            color="gray"
+            onClick={onRestore}
+          >
+            {uiText.settings.restore}
+          </Button>
+        )}
       </Flex>
     </>
   );

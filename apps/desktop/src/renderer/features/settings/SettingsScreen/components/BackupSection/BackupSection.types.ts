@@ -8,4 +8,6 @@ export interface IBackupSectionProps {
   onChooseFolder: () => void;
   onBackUpNow: () => void;
   onRestore: () => void;
+  canEditBackup?: boolean;
+  canExport?: boolean;
 }

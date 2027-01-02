@@ -1,6 +1,6 @@
 import { act, fireEvent, renderHook } from "@testing-library/react";
 import { installFakeShopos } from "../../../../tests/helpers/fakeShopos";
-import { useIdleLock } from "./useIdleLock";
+import { IDLE_LOCK_CHANGED_EVENT, useIdleLock } from "./useIdleLock";
 afterEach(() => {
   vi.useRealTimers();
 });
@@ -46,5 +46,15 @@ it("contacts main after a backward clock jump", async () => {
   renderHook(() => useIdleLock(true, async () => {}));
   vi.setSystemTime(Date.now() - 60000);
   fireEvent.keyDown(window, { key: "A" });
+  expect(touch).toHaveBeenCalledTimes(2);
+});
+
+it("refreshes the deadline immediately when idle lock settings change", () => {
+  vi.useFakeTimers();
+  const touch = vi.fn(() => ({ lockAtMs: Date.now() + 60000 }));
+  installFakeShopos({ "session.touch": touch });
+  renderHook(() => useIdleLock(true, async () => {}));
+  expect(touch).toHaveBeenCalledTimes(1);
+  window.dispatchEvent(new Event(IDLE_LOCK_CHANGED_EVENT));
   expect(touch).toHaveBeenCalledTimes(2);
 });
