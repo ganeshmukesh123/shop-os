@@ -7,6 +7,7 @@ import { LAYOUT } from "../../../../../shared/constants/layout";
 import { StatusMessage } from "../../../../../shared/components/StatusMessage/StatusMessage";
 import { fillText } from "../../../../../shared/text/fillText";
 import { uiText } from "../../../../../shared/text/strings";
+import { ApprovalPrompt } from "../../../../control/ApprovalPrompt";
 import { CancelDialogButtons } from "./CancelDialogButtons";
 import { CancelReasonField } from "./CancelReasonField";
 import type { ICancelBillDialogProps } from "./types";
@@ -17,10 +18,16 @@ import { CANCEL_BILL_DIALOG_TEST_IDS as TEST_IDS } from "./constants";
 /** Asks why a bill is cancelled (required, FR-017) and says what cancelling does before it is done. */
 export function CancelBillDialog({ bill, onClose, onCancelled }: ICancelBillDialogProps) {
   const text = uiText.bills.cancel;
-  const { reason, setReason, isBusy, errorMessage, canCancel, cancelBill } = useCancelBill(
-    bill.id,
-    onCancelled,
-  );
+  const {
+    reason,
+    setReason,
+    isBusy,
+    errorMessage,
+    canCancel,
+    cancelBill,
+    pendingApproval,
+    clearApproval,
+  } = useCancelBill(bill.id, onCancelled, bill.number);
   const returnFocus = useReturnFocus();
   return (
     <AlertDialog.Root open onOpenChange={(isNowOpen) => !isNowOpen && !isBusy && onClose()}>
@@ -50,6 +57,14 @@ export function CancelBillDialog({ bill, onClose, onCancelled }: ICancelBillDial
           />
         </Flex>
       </AlertDialog.Content>
+      {pendingApproval && (
+        <ApprovalPrompt
+          requirement={pendingApproval}
+          onApproved={(approvalId) => void cancelBill(approvalId)}
+          onRejected={(rejectedReason) => clearApproval(rejectedReason)}
+          onCancel={() => clearApproval()}
+        />
+      )}
     </AlertDialog.Root>
   );
 }

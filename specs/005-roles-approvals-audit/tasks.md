@@ -86,8 +86,8 @@ description: "Task list for feature 005: roles, approvals, audit log, cash day-c
 - [x] T031 [US2] Implement `desktop/src/main/repositories/ApprovalRepository.ts`, `desktop/src/main/services/approvals/ApprovalService.ts` and the `ApprovalPort` adapter to pass T029 and T030; register `approvals.*`
 - [x] T032 [US2] Apply discount limits (role and user, percent and rupees per bill) to the existing bill save path in `desktop/src/main/services/BillingService.ts`, returning `APPROVAL_REQUIRED` with kind `over_discount`; wire the stock-adjust threshold (`stock.adjust` mode and threshold) into `desktop/src/main/services/InventoryService.ts`
 - [x] T033 [US2] Require a `cancel` approval in the existing cancel path and record the cancel in the audit log
-- [ ] T034 [P] [US2] Build `desktop/src/renderer/features/control/ApprovalPrompt/` (what is asked, by whom, amount; approver picker and PIN; 2-minute countdown; reject reason) and reuse it from billing, cancel and stock adjust
-- [ ] T035 [US2] Write the e2e spec `desktop/tests/e2e/approvals.spec.ts` for quickstart 2
+- [x] T034 [P] [US2] Build `desktop/src/renderer/features/control/ApprovalPrompt/` (what is asked, by whom, amount; approver picker and PIN; 2-minute countdown; reject reason) and reuse it from billing, cancel and stock adjust
+- [x] T035 [US2] Write the e2e spec `desktop/tests/e2e/approvals.spec.ts` for quickstart 2
 
 ---
 
