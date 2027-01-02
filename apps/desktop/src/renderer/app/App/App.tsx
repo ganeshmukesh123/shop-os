@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Box, Flex } from "@radix-ui/themes";
 import { useRoleAccess } from "../../features/control/AccessGate";
+import { ProblemReportButton } from "../../features/control/ProblemReport";
 import { ItemsScreen } from "../../features/inventory/ItemsScreen";
 import { NewBillScreen } from "../../features/billing/NewBillScreen";
 import { BillsScreen } from "../../features/bills/BillsScreen";
@@ -64,6 +65,9 @@ export function App() {
       />
       <Box flexGrow="1" p="4" overflow="auto" asChild>
         <main data-testid={TEST_IDS.main}>
+          <Flex justify="end" mb="2">
+            <ProblemReportButton screen={activeRoute} />
+          </Flex>
           <ClockWarnings warnings={clockWarnings} />
           {activeRoute === "items" && <ItemsScreen />}
           {activeRoute === "bill" && <NewBillScreen />}

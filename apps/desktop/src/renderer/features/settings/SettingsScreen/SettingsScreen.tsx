@@ -8,6 +8,7 @@ import { useRoleAccess } from "../../control/AccessGate";
 import { AuditViewer } from "../../control/AuditViewer";
 import { CashSession } from "../../control/CashSession";
 import { DayClose } from "../../control/DayClose";
+import { ProblemReportsList } from "../../control/ProblemReport";
 import { RolesScreen } from "../../control/Roles";
 import { UsersScreen } from "../../control/Users";
 import { BackupSection } from "./components/BackupSection/BackupSection";
@@ -81,6 +82,11 @@ export function SettingsScreen() {
           {canUseCash && (
             <Tabs.Trigger data-testid={TEST_IDS.cashTab} value="cash">
               {tabLabels.cash}
+            </Tabs.Trigger>
+          )}
+          {canManageUsers && (
+            <Tabs.Trigger data-testid={TEST_IDS.reportsTab} value="reports">
+              {tabLabels.reports}
             </Tabs.Trigger>
           )}
         </Tabs.List>
@@ -176,6 +182,13 @@ export function SettingsScreen() {
               <Separator size="4" />
               <DayClose refreshKey={cashRefreshKey} />
             </Flex>
+          </Tabs.Content>
+        )}
+        {canManageUsers && (
+          <Tabs.Content value="reports">
+            <Box pt="3">
+              <ProblemReportsList />
+            </Box>
           </Tabs.Content>
         )}
       </Tabs.Root>
