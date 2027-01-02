@@ -1,3 +1,4 @@
+import { roleHandlers } from "./roleHandlers";
 import { userHandlers } from "./userHandlers";
 import { sessionHandlers } from "./sessionHandlers";
 import { guardHandlers, type CommandGuard } from "./guard";
@@ -106,6 +107,7 @@ type ThemeCommandName = "settings.getTheme" | "settings.setTheme";
 type BillCommandName = Exclude<
   CommandName,
   | `users.${string}`
+  | `roles.${string}`
   | `session.${string}`
   | ItemCommandName
   | SystemCommandName
@@ -176,6 +178,7 @@ function createBillHandlers(services: IServices): Pick<Handlers, BillCommandName
 export function createHandlers(services: IServices, shell: IShell): Handlers {
   return guardHandlers(services.guard, {
     ...userHandlers(services.guard.userAdmin),
+    ...roleHandlers(services.guard.userAdmin),
     ...sessionHandlers(services.guard),
     ...createItemHandlers(services),
     ...createBillHandlers(services),

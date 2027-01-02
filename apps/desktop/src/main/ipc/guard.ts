@@ -31,6 +31,9 @@ export const COMMAND_POLICY = {
   "users.save": "users.manage",
   "users.setActive": "users.manage",
   "users.resetPin": "users.manage",
+  "roles.list": "users.manage",
+  "roles.setPermission": "users.manage",
+  "roles.setDiscountLimits": "users.manage",
 
   "bills.draft.save": "bill.create",
   "bills.draft.load": "bill.create",

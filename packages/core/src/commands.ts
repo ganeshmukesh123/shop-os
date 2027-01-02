@@ -1,3 +1,4 @@
+import { ROLE_NAMES, type IRoleCommands } from "./control/roleCommands";
 import { USER_NAMES, type IUserCommands } from "./control/userCommands";
 import { SESSION_NAMES, type ISessionCommands } from "./control/sessionCommands";
 import { FAMILY_COMMAND_NAMES, type IFamilyCommandMap } from "./catalogue/familyCommandMap";
@@ -39,6 +40,7 @@ export interface ICommandMap
   extends
     ISessionCommands,
     IUserCommands,
+    IRoleCommands,
     IFamilyCommandMap,
     IItemListCommandMap,
     IMergeCommandMap,
@@ -81,6 +83,7 @@ export type CommandName = keyof ICommandMap;
 export const COMMAND_NAMES = [
   ...SESSION_NAMES,
   ...USER_NAMES,
+  ...ROLE_NAMES,
   "items.list",
   "items.create",
   "items.update",

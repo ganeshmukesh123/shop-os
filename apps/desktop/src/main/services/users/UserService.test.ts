@@ -182,3 +182,29 @@ it("protects administration and clears inapplicable thresholds", async () => {
   ).toBe(0);
   sqlite.close();
 });
+
+it("updates role discount limits with audit logging and rolls back on audit failure", async () => {
+  const { users, sqlite } = await fixture();
+  users.setDiscountLimits({ roleCode: "counter", discountLimitBp: 500, discountLimitPaise: 2500 });
+  users.setDiscountLimits({ roleCode: "counter", discountLimitBp: 500, discountLimitPaise: 2500 });
+  expect(sqlite.prepare("select action, before_json, after_json from audit_log").all()).toEqual([
+    {
+      action: "role.update_discount_limits",
+      before_json: '{"discountLimitBp":300,"discountLimitPaise":null}',
+      after_json: '{"discountLimitBp":500,"discountLimitPaise":2500}',
+    },
+  ]);
+  expect(() =>
+    users.setDiscountLimits({ roleCode: "counter", discountLimitBp: 10001 }),
+  ).toThrowError(expect.objectContaining({ code: "INVALID_DISCOUNT" }));
+  sqlite.exec(
+    "create trigger reject_limit_audit before insert on audit_log begin select raise(abort,'limit rollback'); end",
+  );
+  expect(() => users.setDiscountLimits({ roleCode: "counter", discountLimitBp: null })).toThrow(
+    /limit rollback/,
+  );
+  expect(
+    sqlite.prepare("select discount_limit_bp from app_role where code='counter'").pluck().get(),
+  ).toBe(500);
+  sqlite.close();
+});

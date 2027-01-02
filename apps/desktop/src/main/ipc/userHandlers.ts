@@ -5,9 +5,13 @@ import type { Handlers } from "./handlers";
 import { cmd } from "./command";
 const id = z.string().min(1).max(80);
 const pin = z.string().max(64);
+const discountLimitBp = z.number().int().min(0).max(10000).nullable().optional();
+const discountLimitPaise = z.number().int().min(0).nullable().optional();
 const details = z.object({
   name: z.string().trim().min(1).max(60),
   role: z.enum(["owner", "manager", "counter", "godown", "accountant"]),
+  discountLimitBp,
+  discountLimitPaise,
 });
 const save = z.union([details.extend({ id }).strict(), details.extend({ pin }).strict()]);
 function profile(user: ReturnType<UserService["list"]>[number]) {
@@ -16,6 +20,8 @@ function profile(user: ReturnType<UserService["list"]>[number]) {
     name: user.name,
     role: user.role as RoleCode,
     isActive: user.isActive,
+    discountLimitBp: user.discountLimitBp,
+    discountLimitPaise: user.discountLimitPaise,
   };
 }
 export function userHandlers(users: UserService): Pick<Handlers, keyof IUserCommands> {
@@ -26,7 +32,10 @@ export function userHandlers(users: UserService): Pick<Handlers, keyof IUserComm
     "users.save": cmd<"users.save">(save, async (input: IUserCommands["users.save"][0]) => ({
       user: profile(
         input.id !== undefined
-          ? users.edit(input.id, input.name, input.role)
+          ? users.edit(input.id, input.name, input.role, {
+              discountLimitBp: input.discountLimitBp,
+              discountLimitPaise: input.discountLimitPaise,
+            })
           : await users.create(input),
       ),
     })),
