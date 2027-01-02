@@ -29,7 +29,8 @@ function buildTintedLine(item: IItem, tinted: ITintedPick): IDraftLine {
   return {
     ...buildLine(item, crypto.randomUUID()),
     rate: paiseToInput(tinted.ratePaise),
-    tint: tinted.tint,
+    ...(tinted.tint ? { tint: tinted.tint } : {}),
+    ...(tinted.machineTint ? { machineTint: tinted.machineTint } : {}),
     tintLabel: tinted.label,
   };
 }
@@ -40,12 +41,18 @@ function quantityTextPlusOne(quantityText: string): string {
   return Number.isFinite(quantity) ? String(quantity + 1) : "1";
 }
 
+/** Only plain lines coalesce; formula-tinted and machine-tinted lines stay distinct. */
+const isPlainLine = (draftLine: IDraftLine): boolean =>
+  draftLine.tint === undefined && draftLine.machineTint === undefined;
+
 function addItemToForm(
   form: IBillForm,
   item: IItem,
   onLineToFocus: (lineKey: string) => void,
 ): IBillForm {
-  const existingLine = form.draft.lines.find((draftLine) => draftLine.itemId === item.id);
+  const existingLine = form.draft.lines.find(
+    (draftLine) => draftLine.itemId === item.id && isPlainLine(draftLine),
+  );
   if (existingLine) {
     onLineToFocus(existingLine.key);
     return withLines(
