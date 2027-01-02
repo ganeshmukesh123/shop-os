@@ -44,6 +44,13 @@ describe("lookup seed rows (spec 002 T019)", () => {
         requires_reason: 1,
       },
       {
+        code: "edit_reverse",
+        direction: "in",
+        requires_doc: 1,
+        required_doc_type: "bill",
+        requires_reason: 0,
+      },
+      {
         code: "merge_in",
         direction: "in",
         requires_doc: 1,
@@ -78,12 +85,20 @@ describe("lookup seed rows (spec 002 T019)", () => {
         required_doc_type: "bill",
         requires_reason: 0,
       },
+      {
+        code: "sale_return",
+        direction: "in",
+        requires_doc: 1,
+        required_doc_type: "sales_return",
+        requires_reason: 0,
+      },
     ]);
   });
 
-  it("seeds the same rows and the Tinted returns location by migration as by first run", () => {
+  it("seeds the same rows and locations by migration as by first run", () => {
     expect(lookupRows(upgradeDatabaseWithOneBill())).toEqual(lookupRows(createTestDb().sqlite));
     expect(lookupRows(createTestDb().sqlite).locations).toEqual([
+      { name: "Defective", kind: "defective" },
       { name: "Shop floor", kind: "shop_floor" },
       { name: "Tinted returns", kind: "tinted_returns" },
     ]);
@@ -107,7 +122,12 @@ describe("the rebuild keeps every row (spec 002 T019)", () => {
       movementsBefore.map((movementRow) => ({ ...movementRow, batch_id: null, user_id: null })),
     );
     expect(tableRows(after0019, "bill_tender")).toEqual(
-      tendersBefore.map((tenderRow) => ({ ...tenderRow, approval_id: null })),
+      tendersBefore.map((tenderRow) => ({
+        ...tenderRow,
+        approval_id: null,
+        reference: null,
+        tendered_paise: null,
+      })),
     );
     expect(after0019.pragma("foreign_key_check")).toEqual([]);
   });

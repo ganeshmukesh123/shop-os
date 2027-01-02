@@ -16,6 +16,7 @@ import { base } from "./schemaBase";
 import { itemVariant } from "./itemSchema";
 import { docKind, tenderMode, tenderStatus } from "./lookupSchema";
 import { tintFormula, tintShade } from "./tintSchema";
+import { itemBatch, priceTier } from "./variantDetailSchema";
 
 // Feature 002 tables live in their own files; drizzle-kit reads them through these re-exports.
 export * from "./catalogueSchema";
@@ -64,18 +65,40 @@ export const bill = sqliteTable(
     status: text("status").notNull(),
     cancelReason: text("cancel_reason"),
     cancelledAt: integer("cancelled_at"),
+    // Spec 003 (migration 0031): bill versioning, pricing tier, place of supply, quotation & cancel approval
+    versionNo: integer("version_no").notNull().default(1),
+    previousVersionId: text("previous_version_id"),
+    editReason: text("edit_reason"),
+    priceTierId: text("price_tier_id").references(() => priceTier.id),
+    placeOfSupplyState: text("place_of_supply_state").notNull().default("27"),
+    quotationId: text("quotation_id"),
+    cancelApprovalId: text("cancel_approval_id").references(() => approvalRequest.id),
+    hlc: text("hlc"),
   },
   (tableColumns) => [
-    uniqueIndex("bill_no_uq").on(tableColumns.shopId, tableColumns.billNo),
+    uniqueIndex("bill_no_uq").on(
+      tableColumns.shopId,
+      tableColumns.billNo,
+      tableColumns.versionNo,
+      tableColumns.deviceId,
+    ),
     uniqueIndex("bill_counter_fy_seq_uq").on(
       tableColumns.counterCode,
       tableColumns.financialYear,
       tableColumns.seq,
+      tableColumns.versionNo,
+      tableColumns.deviceId,
     ),
     uniqueIndex("bill_client_bill_id_uq").on(tableColumns.shopId, tableColumns.clientBillId),
     index("bill_business_date_idx").on(tableColumns.businessDate),
     index("bill_customer_idx").on(tableColumns.customerName),
+    index("bill_prev_version_idx").on(tableColumns.previousVersionId),
+    index("bill_party_date_idx").on(tableColumns.partyId, tableColumns.businessDate),
     check("bill_no_len", sql`length(${tableColumns.billNo}) <= 16`),
+    check(
+      "bill_version_rules",
+      sql`(${tableColumns.versionNo} = 1 and ${tableColumns.previousVersionId} is null) or (${tableColumns.versionNo} > 1 and ${tableColumns.previousVersionId} is not null and ${tableColumns.editReason} is not null and length(trim(${tableColumns.editReason})) between 1 and 200)`,
+    ),
     check(
       "bill_business_date_format",
       sql`${tableColumns.businessDate} glob '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'`,
@@ -133,6 +156,13 @@ export const billLine = sqliteTable(
     tintShadeBrand: text("tint_shade_brand"),
     tintShadeCode: text("tint_shade_code"),
     tintShadeName: text("tint_shade_name"),
+    // Spec 003 (migration 0031): batch, MRP cap, manual price, bill discount share, approval, quote link
+    batchId: text("batch_id").references(() => itemBatch.id),
+    mrpCapPaise: integer("mrp_cap_paise"),
+    isManualPrice: integer("is_manual_price").notNull().default(0),
+    billDiscountSharePaise: integer("bill_discount_share_paise").notNull().default(0),
+    approvalId: text("approval_id").references(() => approvalRequest.id),
+    quotationLineId: text("quotation_line_id"),
   },
   (tableColumns) => [
     index("bill_line_bill_idx").on(tableColumns.billId),
@@ -140,9 +170,16 @@ export const billLine = sqliteTable(
     index("bill_line_variant_idx").on(tableColumns.variantId),
     // The formula-freeze triggers look up "is this formula on any bill line"
     index("bill_line_tint_formula_idx").on(tableColumns.tintFormulaId),
+    index("bill_line_quote_line_idx").on(tableColumns.quotationLineId),
     check("bill_line_qty_pos", sql`${tableColumns.qtyBaseMilli} > 0`),
     check("bill_line_price_nonneg", sql`${tableColumns.unitPricePaise} >= 0`),
     check("bill_line_discount_nonneg", sql`${tableColumns.lineDiscountPaise} >= 0`),
+    check(
+      "bill_line_mrp_cap",
+      sql`${tableColumns.mrpCapPaise} is null or ${tableColumns.unitPricePaise} <= ${tableColumns.mrpCapPaise}`,
+    ),
+    check("bill_line_manual_bool", sql`${tableColumns.isManualPrice} in (0, 1)`),
+    check("bill_line_bill_disc_share_nonneg", sql`${tableColumns.billDiscountSharePaise} >= 0`),
   ],
 );
 
@@ -160,9 +197,15 @@ export const billTender = sqliteTable(
     // status: a tender_status code; 'label' in this release (the app does not collect money)
     status: text("status").notNull(),
     approvalId: text("approval_id").references(() => approvalRequest.id),
+    reference: text("reference"),
+    tenderedPaise: integer("tendered_paise"),
   },
   (tableColumns) => [
     index("bill_tender_bill_idx").on(tableColumns.billId),
+    index("bill_tender_status_idx").on(tableColumns.status),
+    uniqueIndex("bill_tender_upi_ref_uq")
+      .on(tableColumns.businessId, tableColumns.reference)
+      .where(sql`${tableColumns.mode} = 'upi' and ${tableColumns.reference} is not null`),
     foreignKey({
       columns: [tableColumns.businessId, tableColumns.mode],
       foreignColumns: [tenderMode.businessId, tenderMode.code],
@@ -172,6 +215,14 @@ export const billTender = sqliteTable(
       foreignColumns: [tenderStatus.businessId, tenderStatus.code],
     }),
     check("bill_tender_amount_nonneg", sql`${tableColumns.amountPaise} >= 0`),
+    check(
+      "bill_tender_ref_len",
+      sql`${tableColumns.reference} is null or length(${tableColumns.reference}) <= 40`,
+    ),
+    check(
+      "bill_tender_tendered_cash",
+      sql`${tableColumns.tenderedPaise} is null or (${tableColumns.mode} = 'cash' and ${tableColumns.tenderedPaise} >= ${tableColumns.amountPaise})`,
+    ),
   ],
 );
 
@@ -205,9 +256,17 @@ export const shopProfile = sqliteTable(
     upiVpa: text("upi_vpa"),
     upiPayeeName: text("upi_payee_name"),
     ageingBuckets: text("ageing_buckets").notNull().default("[30,60,90]"),
+    homeStateCode: text("home_state_code").notNull().default("27"),
+    quoteValidityDays: integer("quote_validity_days").notNull().default(7),
+    gstRegistrationType: text("gst_registration_type").notNull().default("composition"),
   },
   (tableColumns) => [
     check("profile_ageing_buckets", sql`json_type(ageing_buckets)='array'`),
+    check("profile_quote_validity_days", sql`quote_validity_days between 1 and 90`),
+    check(
+      "profile_gst_reg_type",
+      sql`gst_registration_type in ('composition','regular','unregistered')`,
+    ),
     check(
       "profile_idle_lock_minutes",
       sql`typeof(idle_lock_minutes)='integer' AND idle_lock_minutes BETWEEN 1 AND 60`,
@@ -285,7 +344,10 @@ export const billNumberGap = sqliteTable(
       "bill_number_gap_range",
       sql`${tableColumns.seqFrom} >= 1 and ${tableColumns.seqTo} >= ${tableColumns.seqFrom}`,
     ),
-    check("bill_number_gap_reason", sql`${tableColumns.reason} in ('lost_in_restore')`),
+    check(
+      "bill_number_gap_reason",
+      sql`${tableColumns.reason} in ('lost_in_restore','device_crash')`,
+    ),
     check("bill_number_gap_estimated_bool", sql`${tableColumns.isEstimated} in (0, 1)`),
   ],
 );
@@ -313,3 +375,4 @@ export * from "./auditSchema";
 export * from "./cashSchema";
 export * from "./partySchema";
 export * from "./khataSchema";
+export * from "./billingSchema";

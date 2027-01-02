@@ -131,6 +131,7 @@ export const itemBatch = sqliteTable(
     variantId: variantId(),
     batchCode: text("batch_code"),
     mrpPaise: integer("mrp_paise").notNull(),
+    mrpPackQtyMilli: integer("mrp_pack_qty_milli").notNull().default(1000),
     landedCostPaise: integer("landed_cost_paise"),
     receivedAt: integer("received_at").notNull(),
   },

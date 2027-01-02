@@ -22,7 +22,10 @@ export const location = sqliteTable(
   },
   (tableColumns) => [
     check("location_name_len", sql`length(${tableColumns.name}) between 1 and 80`),
-    check("location_kind", sql`${tableColumns.kind} in ('shop_floor', 'godown', 'tinted_returns')`),
+    check(
+      "location_kind",
+      sql`${tableColumns.kind} in ('shop_floor', 'godown', 'tinted_returns', 'defective')`,
+    ),
   ],
 );
 

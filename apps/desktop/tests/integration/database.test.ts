@@ -159,7 +159,9 @@ describe("schema contract", () => {
         .sort();
     // A tinted line points at its formula (spec 002 T020) or machine-tint shade (spec 020 T016)
     expect(referencedTables(billLine)).toEqual([
+      "approval_request",
       "bill",
+      "item_batch",
       "item_variant",
       "tint_formula",
       "tint_shade",
