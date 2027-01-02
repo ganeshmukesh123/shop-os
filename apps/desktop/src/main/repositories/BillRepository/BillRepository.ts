@@ -1,5 +1,5 @@
 import { and, asc, eq, sql } from "drizzle-orm";
-import { CoreError, localIsoOf } from "@shopos/core";
+import { CoreError, findCurrentVersion, localIsoOf } from "@shopos/core";
 import type { IBill, IBillLine, PaymentMode } from "@shopos/core";
 import type { Handle } from "../../db/connection";
 import { isoOfMs, newId, nowMs } from "../../db/ids";
@@ -15,6 +15,7 @@ import type { INewBill, INewLine } from "./BillRepository.types";
 export const toBill = (billRow: typeof bill.$inferSelect, paymentMode: PaymentMode): IBill => ({
   id: billRow.id,
   number: billRow.billNo,
+  versionNo: billRow.versionNo,
   seriesCode: billRow.counterCode,
   seq: billRow.seq,
   billDate: localIsoOf(billRow.billedAt, billRow.timeZone),
@@ -206,13 +207,18 @@ export class BillRepository {
     return tenderRow.mode as PaymentMode;
   }
 
-  get(id: string): { bill: IBill; lines: IBillLine[] } | null {
+  /** Reads a specific stored bill version row without forwarding to a newer version. */
+  getExactVersion(id: string): { bill: IBill; lines: IBillLine[] } | null {
     const billRow = this.databaseHandle.select().from(bill).where(eq(bill.id, id)).get();
     if (!billRow) return null;
+    return this.hydrateBillRow(billRow);
+  }
+
+  private hydrateBillRow(billRow: typeof bill.$inferSelect): { bill: IBill; lines: IBillLine[] } {
     const lines = this.databaseHandle
       .select()
       .from(billLine)
-      .where(eq(billLine.billId, id))
+      .where(eq(billLine.billId, billRow.id))
       .orderBy(asc(billLine.lineNo))
       .all();
     const colorantsOf = colorantsOfLines(
@@ -220,9 +226,37 @@ export class BillRepository {
       lines.map((lineRow) => lineRow.id),
     );
     return {
-      bill: toBill(billRow, this.tenderMode(id)),
+      bill: toBill(billRow, this.tenderMode(billRow.id)),
       lines: lines.map((lineRow) => withTint(toLine(lineRow), lineRow, colorantsOf)),
     };
+  }
+
+  /** Lists all versions sharing a bill number, oldest first (spec 003 T020). */
+  listVersionsByBillNo(billNo: string): Array<{ bill: IBill; lines: IBillLine[] }> {
+    const rows = this.databaseHandle
+      .select()
+      .from(bill)
+      .where(and(eq(bill.shopId, this.ctx.shopId), eq(bill.billNo, billNo)))
+      .orderBy(asc(bill.versionNo), asc(bill.billedAt), asc(bill.id))
+      .all();
+    return rows.map((row) => this.hydrateBillRow(row));
+  }
+
+  /**
+   * Resolves the current version for a bill id (spec 003 T020): if a newer version replaced this
+   * row, returns the winning current leaf so bills.get, reprint, and cancel always act on it.
+   */
+  get(id: string): { bill: IBill; lines: IBillLine[] } | null {
+    const billRow = this.databaseHandle.select().from(bill).where(eq(bill.id, id)).get();
+    if (!billRow) return null;
+    const siblings = this.databaseHandle
+      .select()
+      .from(bill)
+      .where(and(eq(bill.shopId, billRow.shopId), eq(bill.billNo, billRow.billNo)))
+      .all();
+    if (siblings.length <= 1) return this.hydrateBillRow(billRow);
+    const { current } = findCurrentVersion(siblings);
+    return this.hydrateBillRow(current);
   }
 
   // ----- draft (crash recovery; not a financial record) -----

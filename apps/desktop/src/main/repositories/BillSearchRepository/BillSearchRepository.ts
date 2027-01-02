@@ -24,10 +24,20 @@ export class BillSearchRepository {
     private readonly ctx: ICtx,
   ) {}
 
-  /** The conditions for a bill search: this shop's bills that match every filter that was given. */
+  /** The conditions for a bill search: this shop's current bill versions matching every filter. */
   private conditions(filter: BillsListInput): SQL[] {
     const containing = (searchText: string) => `%${escapeLike(searchText.trim())}%`;
-    const conditions: SQL[] = [eq(bill.shopId, this.ctx.shopId)];
+    const currentVersionCondition = sql`not exists (
+      select 1 from bill child where child.previous_version_id = ${bill.id}
+    ) and ${bill.id} = (
+      select leaf.id from bill leaf
+      where leaf.shop_id = ${bill.shopId}
+        and leaf.bill_no = ${bill.billNo}
+        and not exists (select 1 from bill c2 where c2.previous_version_id = leaf.id)
+      order by coalesce(leaf.hlc, '') desc, leaf.billed_at desc, leaf.version_no desc, leaf.id desc
+      limit 1
+    )`;
+    const conditions: SQL[] = [eq(bill.shopId, this.ctx.shopId), currentVersionCondition];
     if (filter.number?.trim()) {
       conditions.push(
         sql`${bill.billNo} LIKE ${containing(filter.number)} ESCAPE '\\' COLLATE NOCASE`,
