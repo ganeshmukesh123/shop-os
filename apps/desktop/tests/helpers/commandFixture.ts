@@ -17,7 +17,11 @@ export class CommandFixture extends CommandGuard {
       !name.startsWith("reports.") &&
       !name.startsWith("parties.") &&
       !name.startsWith("ledger.") &&
-      !name.startsWith("payments.")
+      !name.startsWith("payments.") &&
+      !name.startsWith("statements.") &&
+      !name.startsWith("reminders.") &&
+      !name.startsWith("templates.") &&
+      name !== "whatsapp.open"
     )
       return;
     super.authorize(name, input);

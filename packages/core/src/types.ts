@@ -118,6 +118,10 @@ export interface IShopProfile {
   idleLockMinutes?: number;
   /** Approval kinds delegated to Managers independently of action mode (FR-003). */
   managerDelegatedKinds?: ApprovalKind[];
+  /** Shop UPI VPA for statement/reminder payment links (spec 004). */
+  upiVpa?: string | null;
+  /** Payee display name for UPI intent links (spec 004). */
+  upiPayeeName?: string | null;
 }
 
 // ---------- command inputs ----------
@@ -259,6 +263,8 @@ export const settingsUpdateInput = z.object({
   timeZone: z.string().refine(isValidTimeZone, "Unknown time zone"),
   idleLockMinutes: z.number().int().min(1).max(60).optional(),
   managerDelegatedKinds: z.array(z.enum(MANAGER_DELEGABLE_KINDS)).optional(),
+  upiVpa: z.string().trim().max(100).nullable().optional(),
+  upiPayeeName: z.string().trim().max(100).nullable().optional(),
 });
 export type SettingsUpdateInput = z.infer<typeof settingsUpdateInput>;
 

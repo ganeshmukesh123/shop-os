@@ -95,11 +95,11 @@ description: "Task list for feature 004: parties and khata"
 
 **Independent Test**: quickstart 3.
 
-- [ ] T034 [P] [US3] Write tests in `desktop/src/main/services/statements/StatementService.test.ts`: statement for a period has the opening balance first and the right closing balance; the WhatsApp URL has the phone in `91XXXXXXXXXX` form and the message filled from the template; the UPI link is left out with a warning when no VPA is set
-- [ ] T035 [P] [US3] Write tests in `desktop/src/main/services/reminders/ReminderService.test.ts`: the overdue list holds only parties with open bills past their credit days; `prepare` writes one `reminder_log` row per party; consent withdrawn for marketing does not stop a reminder
-- [ ] T036 [US3] Implement `StatementService.ts` (PDF through `desktop/src/main/services/electronRenderer.ts`, `statementHtml.ts`) and `ReminderService.ts` with `ReminderRepository.ts` and `TemplateRepository.ts` to pass T034 and T035
+- [x] T034 [P] [US3] Write tests in `desktop/src/main/services/statements/StatementService.test.ts`: statement for a period has the opening balance first and the right closing balance; the WhatsApp URL has the phone in `91XXXXXXXXXX` form and the message filled from the template; the UPI link is left out with a warning when no VPA is set
+- [x] T035 [P] [US3] Write tests in `desktop/src/main/services/reminders/ReminderService.test.ts`: the overdue list holds only parties with open bills past their credit days; `prepare` writes one `reminder_log` row per party; consent withdrawn for marketing does not stop a reminder
+- [x] T036 [US3] Implement `StatementService.ts` (PDF through `desktop/src/main/services/electronRenderer.ts`, `statementHtml.ts`) and `ReminderService.ts` with `ReminderRepository.ts` and `TemplateRepository.ts` to pass T034 and T035
 
-- [ ] T037 [US3] Add `statements.*`, `reminders.*`, `templates.*` commands; use 018's WhatsApp allow-list if it ships by M4, otherwise build the dedicated main-process `https://wa.me/` opener in [research D7](research.md#d7-whatsapp-statements-and-reminders-links-not-an-api)
+- [x] T037 [US3] Add `statements.*`, `reminders.*`, `templates.*` commands; use 018's WhatsApp allow-list if it ships by M4, otherwise build the dedicated main-process `https://wa.me/` opener in [research D7](research.md#d7-whatsapp-statements-and-reminders-links-not-an-api)
 
 - [ ] T038 [P] [US3] Build `desktop/src/renderer/features/khata/StatementShare/` (period, preview, "Send on WhatsApp": 2 taps from the party page) and `Reminders/` (overdue list, template picker in English or Hindi, step-through with "Next", count sent)
 - [ ] T039 [P] [US3] Build a template editor in `desktop/src/renderer/features/khata/Reminders/TemplateEditor/` with placeholder help

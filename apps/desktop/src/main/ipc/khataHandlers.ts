@@ -1,12 +1,14 @@
 import { z } from "zod";
 import {
+  buildWhatsAppUrl,
   CoreError,
   type ILedgerCommands,
   type IPartyCommands,
   type IPaymentCommands,
+  type IStatementCommands,
 } from "@shopos/core";
 import type { CommandGuard } from "./guard";
-import type { Handlers } from "./handlers";
+import type { Handlers, IShell } from "./handlers";
 import { cmd, none } from "./command";
 
 const partyTypeSchema = z.enum(["customer", "contractor", "dealer", "distributor", "staff"]);
@@ -144,6 +146,59 @@ const printReceiptInput = z
 
 const shareReceiptInput = z.object({ id: z.string().min(1).max(80) }).strict();
 
+const statementBuildInput = z
+  .object({
+    partyId: z.string().min(1).max(80),
+    from: dateSchema,
+    to: dateSchema,
+  })
+  .strict();
+
+const statementShareInput = z
+  .object({
+    partyId: z.string().min(1).max(80),
+    from: dateSchema,
+    to: dateSchema,
+    templateCode: z.string().min(1).max(60).optional(),
+  })
+  .strict();
+
+const overdueListInput = z
+  .object({
+    minDaysOverdue: z.number().int().min(0).max(3650).optional(),
+  })
+  .strict();
+
+const reminderPrepareInput = z
+  .object({
+    partyId: z.string().min(1).max(80),
+    templateCode: z.string().min(1).max(60),
+  })
+  .strict();
+
+const templateListInput = z
+  .object({
+    kind: z.enum(["statement", "reminder"]).optional(),
+  })
+  .strict();
+
+const templateSaveInput = z
+  .object({
+    code: z.string().min(1).max(60),
+    kind: z.enum(["statement", "reminder"]),
+    language: z.enum(["en", "hi"]),
+    body: z.string().min(1).max(1000),
+    isActive: z.boolean().optional(),
+  })
+  .strict();
+
+const whatsappOpenInput = z
+  .object({
+    phone: z.string().min(1).max(30),
+    message: z.string().min(1).max(2000),
+  })
+  .strict();
+
 function actorOf(guard: CommandGuard) {
   const userId = guard.session.current().user?.id;
   if (!userId) return undefined;
@@ -152,7 +207,11 @@ function actorOf(guard: CommandGuard) {
 
 export function khataHandlers(
   guard: CommandGuard,
-): Pick<Handlers, keyof IPartyCommands | keyof ILedgerCommands | keyof IPaymentCommands> {
+  shell?: IShell,
+): Pick<
+  Handlers,
+  keyof IPartyCommands | keyof ILedgerCommands | keyof IPaymentCommands | keyof IStatementCommands
+> {
   return {
     "parties.search": cmd<"parties.search">(
       searchInput,
@@ -227,6 +286,40 @@ export function khataHandlers(
       shareReceiptInput,
       (input: IPaymentCommands["payments.shareReceipt"][0]) =>
         guard.payments.shareReceipt(input.id, actorOf(guard)),
+    ),
+    "statements.build": cmd<"statements.build">(
+      statementBuildInput,
+      (input: IStatementCommands["statements.build"][0]) => guard.statements.build(input),
+    ),
+    "statements.share": cmd<"statements.share">(
+      statementShareInput,
+      (input: IStatementCommands["statements.share"][0]) =>
+        guard.statements.share(input, actorOf(guard)),
+    ),
+    "reminders.overdueList": cmd<"reminders.overdueList">(
+      overdueListInput,
+      (input: IStatementCommands["reminders.overdueList"][0]) => guard.reminders.overdueList(input),
+    ),
+    "reminders.prepare": cmd<"reminders.prepare">(
+      reminderPrepareInput,
+      (input: IStatementCommands["reminders.prepare"][0]) =>
+        guard.reminders.prepare(input, actorOf(guard)),
+    ),
+    "templates.list": cmd<"templates.list">(
+      templateListInput,
+      (input: IStatementCommands["templates.list"][0]) => guard.reminders.listTemplates(input),
+    ),
+    "templates.save": cmd<"templates.save">(
+      templateSaveInput,
+      (input: IStatementCommands["templates.save"][0]) => guard.reminders.saveTemplate(input),
+    ),
+    "whatsapp.open": cmd<"whatsapp.open">(
+      whatsappOpenInput,
+      async (input: IStatementCommands["whatsapp.open"][0]) => {
+        const url = buildWhatsAppUrl(input.phone, input.message);
+        const opened = shell?.openWhatsApp ? await shell.openWhatsApp(url) : false;
+        return { opened, url };
+      },
     ),
   };
 }

@@ -1,4 +1,4 @@
-import type { BrowserWindow, Dialog } from "electron";
+import { shell as electronShell, type BrowserWindow, type Dialog } from "electron";
 import type { IShell } from "../ipc/handlers";
 import { restoreBackup } from "../services/BackupService";
 import { restoreWithNumbering, type IRestoreNumberingPlan } from "../services/RestoreNumbering";
@@ -85,6 +85,16 @@ export function createShell(dependencies: IShellDependencies): IShell {
         () => restoreAndRelaunch(filePath, dependencies, numbering),
         RESTORE_DELAY_MILLISECONDS,
       );
+    },
+    async openWhatsApp(url) {
+      if (!url.startsWith("https://wa.me/")) {
+        throw new Error("Only https://wa.me/ URLs are permitted.");
+      }
+      if (process.env.SHOPOS_E2E_STUB_EXTERNAL === "1") {
+        return true;
+      }
+      await electronShell.openExternal(url);
+      return true;
     },
   };
 }

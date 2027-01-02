@@ -9,3 +9,4 @@ export * from "./phone";
 export * from "./whatsapp";
 export * from "./partyCommands";
 export * from "./paymentCommands";
+export * from "./statementCommands";
