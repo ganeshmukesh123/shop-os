@@ -130,10 +130,10 @@ description: "Task list for feature 005: roles, approvals, audit log, cash day-c
 
 ## Phase 8: Polish and cross-cutting
 
-- [ ] T052 [P] Check every new screen in System, Light and Dark (quickstart 6)
-- [ ] T053 [P] Move all new screen text into `desktop/src/renderer/strings.ts`
-- [ ] T054 Add the owner PIN recovery procedure (recovery code, and the second-owner fallback) to the written restore guide from 001
-- [ ] T055 Run `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build && pnpm test:e2e`
+- [x] T052 [P] Check every new screen in System, Light and Dark (quickstart 6)
+- [x] T053 [P] Move all new screen text into `desktop/src/renderer/strings.ts`
+- [x] T054 Add the owner PIN recovery procedure (recovery code, and the second-owner fallback) to the written restore guide from 001
+- [x] T055 Run `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build && pnpm test:e2e`
 - [ ] T056 Two-week trial with 001's M6: record SC-001, SC-003, SC-004, SC-005 in `specs/005-roles-approvals-audit/plan.md`
 
 ---
