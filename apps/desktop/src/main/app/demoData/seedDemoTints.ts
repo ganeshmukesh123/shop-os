@@ -1,6 +1,6 @@
 import { DEMO_TINT_CHARGES } from "./constants";
 import { idOf } from "./idOf";
-import type { DemoFormulaIds, DemoItemIds, IDemoServices } from "./types";
+import type { DemoFormulaIds, DemoItemIds, DemoMachineShadeIds, IDemoServices } from "./types";
 
 /** Quantities in thousandths of a ml: 12 ml = 12_000. */
 const DEMO_SHADES = [
@@ -30,10 +30,20 @@ const DEMO_SHADES = [
   },
 ] as const;
 
-/** Tint charges, then one custom shade per customer or site; returns each shade's formula id. */
-export function seedDemoTints(services: IDemoServices, itemIds: DemoItemIds): DemoFormulaIds {
+const DEMO_MACHINE_SHADES = [
+  { code: "7241", name: "Magnolia Mist" },
+  { code: "8812", name: "Ivory Dew" },
+] as const;
+
+export interface IDemoTintIds {
+  formulaIds: DemoFormulaIds;
+  machineShadeIds: DemoMachineShadeIds;
+}
+
+/** Tint charges, custom formula shades, and machine-tinted library shades (spec 002 + spec 020). */
+export function seedDemoTints(services: IDemoServices, itemIds: DemoItemIds): IDemoTintIds {
   services.tints.saveCharges({ rules: [...DEMO_TINT_CHARGES] });
-  return new Map(
+  const formulaIds = new Map(
     DEMO_SHADES.map(({ baseName, colorants, ...shadeLabels }) => {
       const { formula } = services.tints.saveCustomShade({
         ...shadeLabels,
@@ -46,4 +56,16 @@ export function seedDemoTints(services: IDemoServices, itemIds: DemoItemIds): De
       return [shadeLabels.shadeName, formula.id] as const;
     }),
   );
+  const asianPaints = services.catalogue
+    .listBrands()
+    .brands.find((brand) => brand.name === "Asian Paints");
+  const machineShadeIds = new Map(
+    asianPaints
+      ? DEMO_MACHINE_SHADES.map(({ code, name }) => {
+          const { shade } = services.tints.addShade({ brandId: asianPaints.id, code, name });
+          return [shade.code, shade.id] as const;
+        })
+      : [],
+  );
+  return { formulaIds, machineShadeIds };
 }

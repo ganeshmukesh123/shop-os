@@ -46,7 +46,7 @@ export function seedDemoShop(db: DB, ctx: ICtx, seedTime: Date): IDemoSeedSummar
   }
   const itemIds = seedDemoCatalogue(services);
   seedDemoCodesAndStock(services, itemIds);
-  const formulaIds = seedDemoTints(services, itemIds);
-  seedDemoBills({ services, itemIds, formulaIds }, seedTime);
+  const { formulaIds, machineShadeIds } = seedDemoTints(services, itemIds);
+  seedDemoBills({ services, itemIds, formulaIds, machineShadeIds }, seedTime);
   return { isSeeded: true };
 }
