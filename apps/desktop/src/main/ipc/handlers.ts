@@ -1,3 +1,4 @@
+import { auditHandlers } from "./auditHandlers";
 import { approvalHandlers } from "./approvalHandlers";
 import { roleHandlers } from "./roleHandlers";
 import { userHandlers } from "./userHandlers";
@@ -110,6 +111,7 @@ type BillCommandName = Exclude<
   | `users.${string}`
   | `roles.${string}`
   | `approvals.${string}`
+  | `audit.${string}`
   | `session.${string}`
   | ItemCommandName
   | SystemCommandName
@@ -133,10 +135,16 @@ function createItemHandlers(services: IServices): Pick<Handlers, ItemCommandName
       services.inventory.listItems(commandInput),
     ),
     "items.create": cmd<"items.create">(itemsCreateInput, (commandInput) =>
-      searchRefreshedAfter(services.inventory.createItem(commandInput), services.search),
+      searchRefreshedAfter(
+        services.inventory.createItem(commandInput, currentControlActor(services)),
+        services.search,
+      ),
     ),
     "items.update": cmd<"items.update">(itemsUpdateInput, (commandInput) =>
-      searchRefreshedAfter(services.inventory.updateItem(commandInput), services.search),
+      searchRefreshedAfter(
+        services.inventory.updateItem(commandInput, currentControlActor(services)),
+        services.search,
+      ),
     ),
     "stock.adjust": cmd<"stock.adjust">(stockAdjustInput, (commandInput) =>
       services.inventory.adjustStock(commandInput, currentControlActor(services)),
@@ -195,6 +203,7 @@ export function createHandlers(services: IServices, shell: IShell): Handlers {
     ...userHandlers(services.guard.userAdmin),
     ...roleHandlers(services.guard.userAdmin),
     ...approvalHandlers(services.guard.approvals),
+    ...auditHandlers(services.guard),
     ...sessionHandlers(services.guard),
     ...createItemHandlers(services),
     ...createBillHandlers(services),

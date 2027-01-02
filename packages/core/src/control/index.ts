@@ -10,3 +10,4 @@ export * from "./sessionCommands";
 export * from "./userCommands";
 export * from "./roleCommands";
 export * from "./approvalCommands";
+export * from "./auditCommands";

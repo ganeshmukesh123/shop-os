@@ -1,6 +1,14 @@
+import fs from "node:fs";
 import { createHash } from "node:crypto";
 import { setImmediate as yieldToCounter } from "node:timers/promises";
-import { hashAuditRow, type AuditPayload } from "@shopos/core";
+import {
+  CoreError,
+  hashAuditRow,
+  type AuditPayload,
+  type IAuditExportInput,
+  type IAuditListInput,
+  type IAuditVerifyResult,
+} from "@shopos/core";
 import type { DB, Handle } from "../../db/connection";
 import type { ICtx } from "../../db/seed";
 import { AuditRepository } from "../../repositories/AuditRepository";
@@ -19,6 +27,9 @@ export class AuditService implements IAuditPort {
     private readonly ctx: ICtx,
     private readonly now: () => number = Date.now,
   ) {}
+  recordDirect(event: AuditEvent) {
+    this.db.transaction((tx) => this.record(tx, event));
+  }
   record(transaction: Handle, event: AuditEvent) {
     const store = new AuditRepository(transaction, this.ctx);
     const last = store.head();
@@ -63,6 +74,51 @@ export class AuditService implements IAuditPort {
       }
     }
     return first;
+  }
+
+  list(filter: IAuditListInput) {
+    return new AuditRepository(this.db, this.ctx).list(filter);
+  }
+
+  async verifySummary(): Promise<IAuditVerifyResult> {
+    const repo = new AuditRepository(this.db, this.ctx);
+    const checked = repo.totalCount();
+    const broken = await this.verify();
+    return broken ? { checked, brokenAtSeq: broken.seq } : { checked };
+  }
+
+  exportLog(input: IAuditExportInput, userId: string): { filePath: string } {
+    const { entries } = this.list({
+      from: input.from,
+      to: input.to,
+      limit: 100_000,
+      offset: 0,
+    });
+    try {
+      fs.writeFileSync(
+        input.filePath,
+        JSON.stringify({ exportedAt: this.now(), entries }, null, 2),
+      );
+    } catch (writeError) {
+      throw new CoreError(
+        "WRITE_FAILED",
+        writeError instanceof Error ? writeError.message : "Could not write audit export file.",
+      );
+    }
+    this.db.transaction((tx) => {
+      this.record(tx, {
+        action: "data.export",
+        userId,
+        entityType: "audit_log",
+        afterJson: JSON.stringify({
+          from: input.from,
+          to: input.to,
+          filePath: input.filePath,
+          count: entries.length,
+        }),
+      });
+    });
+    return { filePath: input.filePath };
   }
 
   private async scan(deviceId: string, end: number, stopped: () => boolean) {

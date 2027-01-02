@@ -202,6 +202,19 @@ export class BillingService {
       // The 90-day sales that rank the bill search (spec 002 T048)
       new SalesStatRepository(tx, this.ctx).recordSale(billedAt, baseLines);
       bills.clearDraft();
+      if (actor?.audit) {
+        actor.audit.record(tx, {
+          action: "bill.save",
+          userId: actor.userId,
+          entityType: "bill",
+          entityId: saved.id,
+          afterJson: JSON.stringify({
+            number: saved.number,
+            paymentMode: saved.paymentMode,
+            grandTotalPaise: saved.grandTotalPaise,
+          }),
+        });
+      }
 
       const negativeStockItems = this.itemsWithNegativeStock(items, [
         ...stockedLineItemIds,
