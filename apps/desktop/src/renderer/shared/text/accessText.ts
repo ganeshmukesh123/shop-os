@@ -1,6 +1,11 @@
 export const accessText = {
   pinHint: "4 to 6 digits",
   codeHint: "XXXX-XXXX-XXXX",
+  erase: "Delete last digit",
+  clear: "Clear",
+  attempts: "attempts left",
+  retryIn: (seconds: number) => `Try again in ${seconds} ${seconds === 1 ? "second" : "seconds"}.`,
+  lastAttempt: "1 attempt left",
   title: {
     setup: "Set up your shop",
     recover: "Reset owner PIN",

@@ -1,3 +1,4 @@
+import { SignIn } from "./SignIn";
 import { Button, Flex, Heading, Text, TextField } from "@radix-ui/themes";
 import { uiText } from "../../shared/text/strings";
 import { StatusMessage } from "../../shared/components/StatusMessage";
@@ -61,27 +62,7 @@ function Identity({ access }: { access: Access }) {
         />
       </Text>
     );
-  return <Account state={access.state} />;
-}
-function Account({ state }: { state: Access["state"] }) {
-  return (
-    <Text as="label" size="2" weight="medium">
-      {labels.account}
-      <select
-        className="access-account"
-        name="account"
-        required
-        data-testid={ids.account}
-        defaultValue={state?.user?.id}
-      >
-        {state?.accounts.map((account) => (
-          <option value={account.id} key={account.id}>
-            {account.name}
-          </option>
-        ))}
-      </select>
-    </Text>
-  );
+  return <SignIn access={access} />;
 }
 export function AccessForm({ access }: { access: Access }) {
   const { mode, busy, error } = access;
@@ -93,9 +74,10 @@ export function AccessForm({ access }: { access: Access }) {
         event.preventDefault();
         const form = event.currentTarget;
         const data = new FormData(form);
-        form.querySelectorAll<HTMLInputElement>('input[type="password"]').forEach((field) => {
-          field.value = "";
-        });
+        if (creating)
+          form.querySelectorAll<HTMLInputElement>('input[type="password"]').forEach((field) => {
+            field.value = "";
+          });
         void access.submit(data);
       }}
     >
@@ -105,7 +87,7 @@ export function AccessForm({ access }: { access: Access }) {
           {labels.note[mode]}
         </Text>
         <Identity access={access} />
-        <Secret creating={creating} />
+        {creating && <Secret creating />}
         {creating && <Secret creating confirm />}
         {error && (
           <StatusMessage role="danger" testId={ids.error} label={labels.error}>
@@ -125,7 +107,6 @@ function RecoveryLink({ access }: { access: Access }) {
   const { mode, busy } = access;
   return (
     <>
-      {" "}
       {mode !== "setup" && (
         <Button
           type="button"

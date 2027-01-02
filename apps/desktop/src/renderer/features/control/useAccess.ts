@@ -4,7 +4,7 @@ import {
 } from "../../shared/theme/themePreference/themePreference";
 import { useCallback, useEffect, useState, useRef } from "react";
 import type { ISessionDisplay } from "@shopos/core";
-import { call, messageOf } from "../../shared/api/api";
+import { ApiError, call, messageOf } from "../../shared/api/api";
 import { uiText } from "../../shared/text/strings";
 import type { AccessMode } from "./constants";
 import { useIdleLock } from "./useIdleLock";
@@ -66,15 +66,40 @@ function useCounterState() {
     [refresh],
   );
   useIdleLock(!!state?.user && !state.isLocked, end);
-  return { state, error, setError, refresh, end, clear: () => setState(null) };
+  return {
+    state,
+    error,
+    setError,
+    refresh,
+    end,
+    clear: () => setState(null),
+    clearError: () => setError(""),
+  };
+}
+function describeError(reason: unknown) {
+  if (!(reason instanceof ApiError)) return messageOf(reason);
+  if (reason.code === "USER_LOCKED") {
+    const until = (reason.details as { until?: number } | undefined)?.until;
+    if (typeof until === "number" && Number.isFinite(until))
+      return uiText.access.retryIn(Math.max(1, Math.ceil((until - Date.now()) / 1000)));
+  }
+  if (reason.code !== "WRONG_PIN") return messageOf(reason);
+  const attempts = (reason.details as { attemptsLeft?: number } | undefined)?.attemptsLeft;
+  if (!attempts) return reason.message;
+  const hint = attempts === 1 ? uiText.access.lastAttempt : `${attempts} ${uiText.access.attempts}`;
+  return `${reason.message} ${hint}.`;
+}
+function useSubmission() {
+  const inFlight = useRef(false);
+  const [busy, setBusy] = useState(false);
+  return { inFlight, busy, setBusy };
 }
 export function useAccess() {
   const counter = useCounterState();
   const { state, clear, setError, refresh } = counter;
   const [recover, setRecover] = useState(false);
   const [code, setCode] = useState("");
-  const inFlight = useRef(false);
-  const [busy, setBusy] = useState(false);
+  const { inFlight, busy, setBusy } = useSubmission();
   const mode = modeFor(state, recover);
   async function submit(form: FormData) {
     if (inFlight.current) return;
@@ -87,7 +112,7 @@ export function useAccess() {
       setCode(recovery);
       if (!recovery) await refresh();
     } catch (reason) {
-      setError(messageOf(reason));
+      setError(describeError(reason));
     } finally {
       inFlight.current = false;
       setBusy(false);

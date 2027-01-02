@@ -71,7 +71,7 @@ T021–T022 progress: active-owner checks, replacement users, last-owner protect
 - [ ] T022 [US1] Implement `desktop/src/main/repositories/UserRepository.ts`, `RoleRepository.ts` and `desktop/src/main/services/users/UserService.ts` to pass T021; register `session.*`, `users.*`, `roles.*`
 - [x] T023 [US1] Record sign-in, sign-out, failed PIN, lockout, switch and recovery in the audit log through `AuditPort`
 - [x] T024 [P] [US1] Build `desktop/src/renderer/features/control/OwnerSetup/` (shown before any screen when no user exists; recovery code with Print and "I have written it down")
-- [ ] T025 [P] [US1] Build `desktop/src/renderer/features/control/SignIn/` (user tiles, PIN pad with large keys, attempts left) and `LockOverlay/` (over the current screen; quick switch)
+- [x] T025 [P] [US1] Build `desktop/src/renderer/features/control/SignIn/` (user tiles, PIN pad with large keys, attempts left) and `LockOverlay/` (over the current screen; quick switch)
 - [ ] T026 [P] [US1] Build `desktop/src/renderer/features/control/Users/` and `Roles/` (permission grid matching the PRD table, action modes and independent per-kind manager delegation)
 - [ ] T027 [US1] Add the throttled `session.touch` on input events in the app shell and hide actions the role cannot use (the main-process guard still decides)
 - [ ] T028 [US1] Write the e2e spec `desktop/tests/e2e/signInRoles.spec.ts` for quickstart 1 (including the `sqlite3` CLI check that no PIN is readable)

@@ -21,6 +21,8 @@ it("keeps the counter hidden until the owner saves the recovery code and signs i
       setup = false;
       return { user, recoveryCode: "ABCD-EFGH-JKLM" };
     },
+    "settings.getTheme": () => ({ theme: null }),
+    "settings.setTheme": (input) => input,
     "session.signIn": () => {
       signedIn = true;
       return { user, role: user.role, permissions: [] };
@@ -116,6 +118,65 @@ it("recovers after a load error and prints the replacement code on request", asy
   expect(print).toHaveBeenCalledOnce();
   print.mockRestore();
 });
+it("clears typed digits on account changes and explains attempts left", async () => {
+  const { calls } = installFakeShopos({
+    "session.current": () => ({
+      accounts: [user, { id: "staff", name: "Staff" }],
+      needsSetup: false,
+      isLocked: false,
+    }),
+    "session.signIn": () => {
+      throw Object.assign(new Error("Incorrect PIN."), {
+        code: "WRONG_PIN",
+        details: { attemptsLeft: 3 },
+      });
+    },
+  });
+  render(<AccessGate>Counter</AccessGate>);
+  await screen.findByTestId(ids.account);
+  const digits = screen.getAllByTestId(ids.digit);
+  fireEvent.click(digits[0]!);
+  fireEvent.click(screen.getAllByTestId(ids.tile)[1]!);
+  const pin = screen.getByTestId(ids.pin) as HTMLInputElement;
+  expect(pin.value).toBe("");
+  fireEvent.click(digits[1]!);
+  fireEvent.click(screen.getByTestId(ids.erase));
+  for (const digit of digits.slice(0, 4)) fireEvent.click(digit);
+  expect(pin.value).toBe("1234");
+  fireEvent.click(screen.getByTestId(ids.submit));
+  expect((await screen.findByTestId(ids.error)).textContent).toContain("3 attempts left");
+  expect(calls).toContainEqual({
+    commandName: "session.signIn",
+    input: { userId: "staff", pin: "1234" },
+  });
+  expect(pin.value).toBe("");
+  fireEvent.click(digits[0]!);
+  fireEvent.click(screen.getByTestId(ids.clear));
+  expect(pin.value).toBe("");
+});
+it("warns about the last attempt without dismissing the lock screen on Escape", async () => {
+  installFakeShopos({
+    "session.current": () => ({ accounts: [user], needsSetup: false, isLocked: true, user }),
+    "session.switchUser": () => {
+      throw Object.assign(new Error("Incorrect PIN."), {
+        code: "WRONG_PIN",
+        details: { attemptsLeft: 1 },
+      });
+    },
+  });
+  render(<AccessGate>Counter</AccessGate>);
+  await screen.findByTestId(ids.account);
+  fireEvent.keyDown(window, { ctrlKey: true, key: "2" });
+  expect(
+    fireEvent(
+      screen.getByTestId(ids.account).closest("dialog") as HTMLDialogElement,
+      new Event("cancel", { cancelable: true }),
+    ),
+  ).toBe(false);
+  fill(ids.pin, "1234");
+  fireEvent.click(screen.getByTestId(ids.submit));
+  expect((await screen.findByTestId(ids.error)).textContent).toContain("1 attempt left");
+});
 
 it("keeps the underlying dialog open during shield interactions", async () => {
   const change = vi.fn();
@@ -139,4 +200,42 @@ it("keeps the underlying dialog open during shield interactions", async () => {
   fill(ids.pin, "1234");
   fireEvent.keyDown(pin, { key: "Escape" });
   expect(change).not.toHaveBeenCalled();
+});
+
+it("protects the PIN during verification and restores keyboard focus after lockout", async () => {
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const signIn = vi.fn(async () => {
+    await pending;
+    throw Object.assign(new Error("Locked"), {
+      code: "USER_LOCKED",
+      details: { until: Date.now() + 30000 },
+    });
+  });
+  installFakeShopos({
+    "session.current": () => ({ accounts: [user], needsSetup: false, isLocked: false }),
+    "session.signIn": signIn,
+  });
+  render(<AccessGate>Counter</AccessGate>);
+  const pin = (await screen.findByTestId(ids.pin)) as HTMLInputElement;
+  await vi.waitFor(() => expect(document.activeElement).toBe(pin));
+  const tile = screen.getByTestId(ids.tile);
+  tile.focus();
+  fireEvent.click(tile);
+  expect(document.activeElement).toBe(pin);
+  const digit = screen.getAllByTestId(ids.digit)[0]!;
+  digit.focus();
+  fireEvent.click(digit);
+  expect(document.activeElement).toBe(pin);
+  fill(ids.pin, "1234");
+  fireEvent.click(screen.getByTestId(ids.submit));
+  expect(pin.readOnly).toBe(true);
+  fill(ids.pin, "9");
+  expect(pin.value).toBe("");
+  release();
+  expect((await screen.findByTestId(ids.error)).textContent).toContain("30 seconds");
+  expect(document.activeElement).toBe(pin);
+  expect(signIn).toHaveBeenCalledOnce();
 });
