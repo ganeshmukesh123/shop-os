@@ -19,6 +19,7 @@ import { CatalogueRepository } from "../../repositories/CatalogueRepository";
 import { FamilyRepository } from "../../repositories/FamilyRepository";
 import { ItemRepository } from "../../repositories/ItemRepository";
 import { StockRepository } from "../../repositories/StockRepository";
+import { enforceStockAdjustApproval, type IControlActor } from "../BillingService/billApprovals";
 import { refuseMergedReactivation } from "../mergedItem";
 
 export class InventoryService {
@@ -87,7 +88,10 @@ export class InventoryService {
     });
   }
 
-  adjustStock(raw: StockAdjustInput): { item: IItem; movement: IStockMovement | null } {
+  adjustStock(
+    raw: StockAdjustInput,
+    actor?: IControlActor,
+  ): { item: IItem; movement: IStockMovement | null } {
     const input = stockAdjustInput.parse(raw);
     if (input.note.trim().length === 0)
       throw new CoreError("NOTE_REQUIRED", "A note is required for a stock adjustment");
@@ -107,6 +111,16 @@ export class InventoryService {
         reason: "adjustment",
         note: input.note.trim(),
       });
+      if (actor) {
+        enforceStockAdjustApproval(tx, this.ctx, {
+          actor,
+          itemId: current.id,
+          itemName: current.name,
+          deltaMilli: delta,
+          movementId: movement.id,
+          approvalId: input.approvalId,
+        });
+      }
       items.addStockDelta(current.id, delta);
       return { item: items.get(current.id)!, movement };
     });

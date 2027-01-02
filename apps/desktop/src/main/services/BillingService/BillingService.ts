@@ -29,6 +29,7 @@ import { SalesStatRepository } from "../../repositories/SalesStatRepository";
 import { SettingsRepository } from "../../repositories/SettingsRepository";
 import { StockRepository } from "../../repositories/StockRepository";
 import { finalSurvivorOf } from "../barcode";
+import { enforceBillApprovals, enforceCancelApproval, type IControlActor } from "./billApprovals";
 import { toBaseLines } from "./enteredUnits";
 import { prepareMachineTintLine, resolveLineItemId } from "./machineTintLines";
 import { prepareTintedLine, tintColumns, tintedOf } from "./tintedLines";
@@ -48,6 +49,7 @@ export class BillingService {
     raw: BillsSaveInput,
     now: Date = new Date(),
     userId: string | null = null,
+    actor?: IControlActor,
   ): { bill: IBill; lines: IBillLine[]; negativeStockItems: IItem[] } {
     const input = billsSaveInput.parse(raw);
     if (input.lines.length === 0)
@@ -137,8 +139,26 @@ export class BillingService {
         billDiscountPaise: totals.billDiscountPaise,
         roundOffPaise: rounded.roundOffPaise,
         grandTotalPaise: rounded.roundedTotalPaise,
-        userId,
+        userId: actor?.userId ?? userId,
       });
+      if (actor) {
+        enforceBillApprovals(tx, this.ctx, {
+          actor,
+          clientBillId: input.clientBillId,
+          billId: saved.id,
+          billDiscountPaise: input.billDiscountPaise,
+          approvalIds: input.approvalIds,
+          lines: pricedLines.map((lineInput, lineIndex) => ({
+            draftLineKey: input.lines[lineIndex]?.draftLineKey,
+            itemId: lineInput.itemId,
+            itemName: resolved[lineIndex]!.name,
+            quantityMilli: lineInput.quantityMilli,
+            ratePaise: lineInput.ratePaise,
+            lineDiscountPaise: lineInput.lineDiscountPaise,
+            amountPaise: totals.lineAmounts[lineIndex]!,
+          })),
+        });
+      }
       const lines = bills.insertLines(
         saved.id,
         pricedLines.map((lineInput, lineIndex) => ({
@@ -203,7 +223,11 @@ export class BillingService {
    * one equal and opposite `sale_cancel` movement per `sale` movement and give the stock back. The bill, its
    * lines and the original `sale` movements are never changed, and its number is never reused.
    */
-  cancelBill(raw: BillsCancelInput, now: Date = new Date()): { bill: IBill } {
+  cancelBill(
+    raw: BillsCancelInput,
+    now: Date = new Date(),
+    actor?: IControlActor,
+  ): { bill: IBill } {
     const input = billsCancelInput.parse(raw);
     const reason = input.reason.trim();
     if (!reason) throw new CoreError("REASON_REQUIRED", "Say why the bill is being cancelled");
@@ -212,12 +236,31 @@ export class BillingService {
       const bills = new BillRepository(tx, this.ctx);
       const savedBill = bills.get(input.id);
       if (!savedBill) throw new CoreError("NOT_FOUND", "Bill not found");
+      if (actor) {
+        enforceCancelApproval(tx, this.ctx, {
+          actor,
+          billId: input.id,
+          billNumber: savedBill.bill.number,
+          approvalId: input.approvalId,
+        });
+      }
       const wasPosted = new BillCancelRepository(tx, this.ctx).markCancelled(
         input.id,
         reason,
         now.getTime(),
       );
       if (!wasPosted) throw new CoreError("ALREADY_CANCELLED", "This bill is already cancelled");
+      if (actor?.audit) {
+        actor.audit.record(tx, {
+          action: "bill.cancel",
+          userId: actor.userId,
+          entityType: "bill",
+          entityId: input.id,
+          beforeJson: JSON.stringify({ status: "posted" }),
+          afterJson: JSON.stringify({ status: "cancelled", cancelReason: reason }),
+          reason,
+        });
+      }
 
       const stock = new StockRepository(tx, this.ctx);
       const items = new ItemRepository(tx, this.ctx);
