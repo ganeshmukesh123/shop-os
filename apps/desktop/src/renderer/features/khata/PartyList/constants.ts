@@ -1,5 +1,7 @@
 export const PARTY_LIST_TEST_IDS = {
   section: "party-list-section",
+  viewPartiesButton: "party-list-view-parties-button",
+  viewAgeingButton: "party-list-view-ageing-button",
   searchInput: "party-list-search-input",
   addButton: "party-list-add-button",
   verifyButton: "party-list-verify-button",
@@ -7,5 +9,8 @@ export const PARTY_LIST_TEST_IDS = {
   verifyMessage: "party-list-verify-message",
   table: "party-list-table",
   row: "party-list-row",
+  ageingTable: "party-list-ageing-table",
+  ageingRow: "party-list-ageing-row",
+  ageingTotals: "party-list-ageing-totals",
   emptyText: "party-list-empty-text",
 } as const;
