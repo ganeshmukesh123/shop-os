@@ -304,9 +304,8 @@ describe("PaymentService (T026, T028, T030)", () => {
         ),
       ).toThrowError(expect.objectContaining({ code: "DUPLICATE_REFERENCE" }));
 
-      // Duplicate UPI reference from bill_tender (once 003 adds bill_tender.reference) -> DUPLICATE_REFERENCE
+      // Duplicate UPI reference from bill_tender -> DUPLICATE_REFERENCE
       const savedBill = createCreditBill(partyA.id, 500, "2026-04-02");
-      testDb.sqlite.exec(`ALTER TABLE bill_tender ADD COLUMN reference TEXT`);
       testDb.sqlite
         .prepare(
           `INSERT INTO bill_tender (

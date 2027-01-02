@@ -62,14 +62,44 @@ describe("spec 002 migrations on a 001 database (T021)", () => {
     const { snapshot, after002 } = upgradeAcross002(options);
 
     expect(snapshot.bills).toHaveLength(1);
+    const retailTierId = after002
+      .prepare("select id from price_tier where code = 'retail' limit 1")
+      .pluck()
+      .get();
     expect(allRows(after002, "bill")).toEqual(
-      snapshot.bills.map((row) => ({ ...row, user_id: null, party_id: null })),
+      snapshot.bills.map((row) => ({
+        ...row,
+        user_id: null,
+        party_id: null,
+        version_no: 1,
+        previous_version_id: null,
+        edit_reason: null,
+        price_tier_id: retailTierId,
+        place_of_supply_state: "27",
+        quotation_id: null,
+        cancel_approval_id: null,
+        hlc: null,
+      })),
     );
     expect(allRows(after002, "bill_line")).toEqual(
-      snapshot.lines.map((lineRow) => ({ ...lineRow, ...BILL_LINE_002_COLUMNS })),
+      snapshot.lines.map((lineRow) => ({
+        ...lineRow,
+        ...BILL_LINE_002_COLUMNS,
+        batch_id: null,
+        mrp_cap_paise: null,
+        is_manual_price: 0,
+        bill_discount_share_paise: 0,
+        approval_id: null,
+        quotation_line_id: null,
+      })),
     );
     expect(allRows(after002, "bill_tender")).toEqual(
-      snapshot.tenders.map((row) => ({ ...row, approval_id: null })),
+      snapshot.tenders.map((row) => ({
+        ...row,
+        approval_id: null,
+        reference: null,
+        tendered_paise: null,
+      })),
     );
     expect(allRows(after002, "stock_movement")).toEqual(
       snapshot.movements.map((movementRow) => ({ ...movementRow, batch_id: null, user_id: null })),

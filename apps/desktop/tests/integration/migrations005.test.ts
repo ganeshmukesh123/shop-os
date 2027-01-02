@@ -7,7 +7,13 @@ import { createDatabaseFileAtMigration0004WithOneBill } from "../helpers/upgrade
 it("keeps posted bills and stock intact when upgrading through 0027", () => {
   const path = createDatabaseFileAtMigration0004WithOneBill();
   const before = openDatabase(path, { migrationsFolder: migrationsFolderUpTo(27) }).sqlite;
-  const bills = before.prepare("select *,null as user_id,null as party_id from bill").all();
+  const bills = before
+    .prepare(
+      `select *, null as user_id, null as party_id, 1 as version_no, null as previous_version_id,
+              null as edit_reason, (select id from price_tier where code = 'retail' limit 1) as price_tier_id,
+              '27' as place_of_supply_state, null as quotation_id, null as cancel_approval_id, null as hlc from bill`,
+    )
+    .all();
   const movements = before
     .prepare("select *,null as user_id from stock_movement order by id")
     .all();

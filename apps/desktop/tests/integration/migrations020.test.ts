@@ -67,14 +67,44 @@ describe("migration 0026 upgrade and Tinting seed parity (spec 020 T018)", () =>
   ])("leaves every existing bill, line, tender and movement unchanged with %s", (_label, opts) => {
     const { snapshot, after020 } = upgradeAcross020(opts);
 
+    const retailTierId = after020
+      .prepare("select id from price_tier where code = 'retail' limit 1")
+      .pluck()
+      .get();
     expect(allRows(after020, "bill")).toEqual(
-      snapshot.bills.map((row) => ({ ...row, user_id: null, party_id: null })),
+      snapshot.bills.map((row) => ({
+        ...row,
+        user_id: null,
+        party_id: null,
+        version_no: 1,
+        previous_version_id: null,
+        edit_reason: null,
+        price_tier_id: retailTierId,
+        place_of_supply_state: "27",
+        quotation_id: null,
+        cancel_approval_id: null,
+        hlc: null,
+      })),
     );
     expect(allRows(after020, "bill_line")).toEqual(
-      snapshot.lines.map((lineRow) => ({ ...lineRow, ...MACHINE_TINT_NULL_COLUMNS })),
+      snapshot.lines.map((lineRow) => ({
+        ...lineRow,
+        ...MACHINE_TINT_NULL_COLUMNS,
+        batch_id: null,
+        mrp_cap_paise: null,
+        is_manual_price: 0,
+        bill_discount_share_paise: 0,
+        approval_id: null,
+        quotation_line_id: null,
+      })),
     );
     expect(allRows(after020, "bill_tender")).toEqual(
-      snapshot.tenders.map((row) => ({ ...row, approval_id: null })),
+      snapshot.tenders.map((row) => ({
+        ...row,
+        approval_id: null,
+        reference: null,
+        tendered_paise: null,
+      })),
     );
     expect(allRows(after020, "stock_movement")).toEqual(
       snapshot.movements.map((row) => ({ ...row, user_id: null })),
