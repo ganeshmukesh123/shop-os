@@ -1,3 +1,4 @@
+import { approvalHandlers } from "./approvalHandlers";
 import { roleHandlers } from "./roleHandlers";
 import { userHandlers } from "./userHandlers";
 import { sessionHandlers } from "./sessionHandlers";
@@ -108,6 +109,7 @@ type BillCommandName = Exclude<
   CommandName,
   | `users.${string}`
   | `roles.${string}`
+  | `approvals.${string}`
   | `session.${string}`
   | ItemCommandName
   | SystemCommandName
@@ -186,6 +188,7 @@ export function createHandlers(services: IServices, shell: IShell): Handlers {
   return guardHandlers(services.guard, {
     ...userHandlers(services.guard.userAdmin),
     ...roleHandlers(services.guard.userAdmin),
+    ...approvalHandlers(services.guard.approvals),
     ...sessionHandlers(services.guard),
     ...createItemHandlers(services),
     ...createBillHandlers(services),

@@ -9,7 +9,8 @@ export class CommandFixture extends CommandGuard {
       this.needsSetup() &&
       !name.startsWith("session.") &&
       !name.startsWith("users.") &&
-      !name.startsWith("roles.")
+      !name.startsWith("roles.") &&
+      !name.startsWith("approvals.")
     )
       return;
     super.authorize(name, input);

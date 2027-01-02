@@ -1,3 +1,4 @@
+import { APPROVAL_NAMES, type IApprovalCommands } from "./control/approvalCommands";
 import { ROLE_NAMES, type IRoleCommands } from "./control/roleCommands";
 import { USER_NAMES, type IUserCommands } from "./control/userCommands";
 import { SESSION_NAMES, type ISessionCommands } from "./control/sessionCommands";
@@ -41,6 +42,7 @@ export interface ICommandMap
     ISessionCommands,
     IUserCommands,
     IRoleCommands,
+    IApprovalCommands,
     IFamilyCommandMap,
     IItemListCommandMap,
     IMergeCommandMap,
@@ -84,6 +86,7 @@ export const COMMAND_NAMES = [
   ...SESSION_NAMES,
   ...USER_NAMES,
   ...ROLE_NAMES,
+  ...APPROVAL_NAMES,
   "items.list",
   "items.create",
   "items.update",

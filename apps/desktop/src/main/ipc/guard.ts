@@ -1,7 +1,14 @@
+import { ApprovalService } from "../services/approvals/ApprovalService";
 import { AuditService } from "../services/audit/AuditService";
 import { UserService } from "../services/users/UserService";
 import { OwnerAccess } from "../services/users/OwnerAccess";
-import { CoreError, permissionMode, type CommandName, type PermissionMode } from "@shopos/core";
+import {
+  CoreError,
+  permissionMode,
+  type ApprovalKind,
+  type CommandName,
+  type PermissionMode,
+} from "@shopos/core";
 import type { DB } from "../db/connection";
 import type { ICtx } from "../db/seed";
 import { PermissionRepository } from "../repositories/PermissionRepository";
@@ -13,6 +20,11 @@ import type { Handlers } from "./handlers";
 import { FamilyRepository } from "../repositories/FamilyRepository";
 import { editsPrice, adjustmentValue } from "./guardValues";
 import { toFailure } from "./command";
+
+const REQUEST_KIND_BY_POLICY: Partial<Record<string, ApprovalKind>> = {
+  "bill.cancel": "cancel",
+  "stock.adjust": "stock_adjust_over_threshold",
+};
 
 export const SESSION_POLICY = {
   "session.setupOwner": "public",
@@ -34,6 +46,10 @@ export const COMMAND_POLICY = {
   "roles.list": "users.manage",
   "roles.setPermission": "users.manage",
   "roles.setDiscountLimits": "users.manage",
+  "approvals.request": "session",
+  "approvals.decideAtCounter": "session",
+  "approvals.get": "session",
+  "approvals.list": "session",
 
   "bills.draft.save": "bill.create",
   "bills.draft.load": "bill.create",
@@ -127,22 +143,22 @@ export class CommandGuard {
   readonly users: SessionRepository;
   readonly userAdmin: UserService;
   readonly ownerAccess: OwnerAccess;
+  readonly approvals: ApprovalService;
+  readonly audit: AuditService;
   private readonly disposable: boolean;
   constructor(db: DB, ctx: ICtx, testPins = false) {
     this.disposable = import.meta.env.DEV && testPins;
     const encode = import.meta.env.DEV && testPins ? encodeTestPin : hashPin;
+    const checkPin = import.meta.env.DEV && testPins ? verifyTestPin : undefined;
     this.variants = new FamilyRepository(db, ctx);
     this.users = new SessionRepository(db, ctx);
     this.permissions = new PermissionRepository(db, ctx);
     const audit = new AuditService(db, ctx);
-    this.session = new SessionManager(
-      this.users,
-      Date.now,
-      import.meta.env.DEV && testPins ? verifyTestPin : undefined,
-      audit,
-    );
+    this.audit = audit;
+    this.session = new SessionManager(this.users, Date.now, checkPin, audit);
     this.userAdmin = new UserService(db, ctx, this.session, { audit, encodePin: encode });
     this.ownerAccess = new OwnerAccess(db, ctx, this.session, { audit, encodePin: encode });
+    this.approvals = new ApprovalService(db, ctx, this.session, { audit, verifyPin: checkPin });
   }
   private checkBackupAccess(name: string) {
     if (
@@ -189,7 +205,24 @@ export class CommandGuard {
         ? adjustmentValue(this.variants, input)
         : undefined;
     const mode = permissionMode(new Map([[policy, rule]]), policy, amount);
-    if (mode === "request") throw new CoreError("APPROVAL_REQUIRED", "Approval required.");
+    if (mode === "request") {
+      const approvalKind = REQUEST_KIND_BY_POLICY[policy];
+      const approvalId =
+        input && typeof input === "object" && "approvalId" in input
+          ? (input as { approvalId?: unknown }).approvalId
+          : undefined;
+      if (
+        approvalKind &&
+        typeof approvalId === "string" &&
+        this.approvals.isAdmissibleForGuard(approvalId, approvalKind, id)
+      ) {
+        return;
+      }
+      throw new CoreError("APPROVAL_REQUIRED", "Approval required.", {
+        kind: approvalKind ?? policy,
+        amountPaise: amount ?? null,
+      });
+    }
     if (mode !== "allow") throw new CoreError("PERMISSION_DENIED", "Action not allowed.");
   }
 }
