@@ -36,7 +36,11 @@ export async function launch(
       ...extraArgs,
       ...(packagedExecutable ? [] : [path.resolve(__dirname, "../../out/main/index.js")]),
     ],
-    env: { ...process.env, SHOPOS_USER_DATA: dataDir },
+    env: {
+      ...process.env,
+      SHOPOS_USER_DATA: dataDir,
+      SHOPOS_E2E_STUB_EXTERNAL: process.env.SHOPOS_E2E_STUB_EXTERNAL ?? "1",
+    },
   });
   const page = await app.firstWindow();
   await page.waitForLoadState("domcontentloaded");

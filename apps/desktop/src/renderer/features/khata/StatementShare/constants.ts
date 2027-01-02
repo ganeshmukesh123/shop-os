@@ -1,0 +1,15 @@
+export const STATEMENT_SHARE_TEST_IDS = {
+  dialog: "statement-share-dialog",
+  fromInput: "statement-share-from-input",
+  toInput: "statement-share-to-input",
+  templateSelect: "statement-share-template-select",
+  refreshButton: "statement-share-refresh-button",
+  previewCard: "statement-share-preview-card",
+  openingText: "statement-share-opening-text",
+  closingText: "statement-share-closing-text",
+  sendButton: "statement-share-send-button",
+  warningMessage: "statement-share-warning-message",
+  sentBanner: "statement-share-sent-banner",
+  errorMessage: "statement-share-error-message",
+  closeButton: "statement-share-close-button",
+} as const;

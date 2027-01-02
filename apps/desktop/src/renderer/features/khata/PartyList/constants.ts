@@ -2,6 +2,7 @@ export const PARTY_LIST_TEST_IDS = {
   section: "party-list-section",
   viewPartiesButton: "party-list-view-parties-button",
   viewAgeingButton: "party-list-view-ageing-button",
+  viewRemindersButton: "party-list-view-reminders-button",
   searchInput: "party-list-search-input",
   addButton: "party-list-add-button",
   verifyButton: "party-list-verify-button",

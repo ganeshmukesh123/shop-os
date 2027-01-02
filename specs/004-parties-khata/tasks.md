@@ -101,9 +101,9 @@ description: "Task list for feature 004: parties and khata"
 
 - [x] T037 [US3] Add `statements.*`, `reminders.*`, `templates.*` commands; use 018's WhatsApp allow-list if it ships by M4, otherwise build the dedicated main-process `https://wa.me/` opener in [research D7](research.md#d7-whatsapp-statements-and-reminders-links-not-an-api)
 
-- [ ] T038 [P] [US3] Build `desktop/src/renderer/features/khata/StatementShare/` (period, preview, "Send on WhatsApp": 2 taps from the party page) and `Reminders/` (overdue list, template picker in English or Hindi, step-through with "Next", count sent)
-- [ ] T039 [P] [US3] Build a template editor in `desktop/src/renderer/features/khata/Reminders/TemplateEditor/` with placeholder help
-- [ ] T040 [US3] Write the e2e spec `desktop/tests/e2e/statements.spec.ts` for quickstart 3 (link opening stubbed); test OI-3 on 5 phones and record OI-2 to OI-4 in `specs/004-parties-khata/research.md`
+- [x] T038 [P] [US3] Build `desktop/src/renderer/features/khata/StatementShare/` (period, preview, "Send on WhatsApp": 2 taps from the party page) and `Reminders/` (overdue list, template picker in English or Hindi, step-through with "Next", count sent)
+- [x] T039 [P] [US3] Build a template editor in `desktop/src/renderer/features/khata/Reminders/TemplateEditor/` with placeholder help
+- [x] T040 [US3] Write the e2e spec `desktop/tests/e2e/statements.spec.ts` for quickstart 3 (link opening stubbed); test OI-3 on 5 phones and record OI-2 to OI-4 in `specs/004-parties-khata/research.md`
 
 ---
 
