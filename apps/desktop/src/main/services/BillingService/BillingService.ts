@@ -1,14 +1,7 @@
 import {
   CoreError,
-  assertQuantity,
   billsCancelInput,
-  billsSaveInput,
   businessDateOf,
-  computeBill,
-  financialYearOfBusinessDate,
-  formatBillNumber,
-  isStocklessVariant,
-  roundBillTotal,
   type IBill,
   type IBillLine,
   type BillsCancelInput,
@@ -23,7 +16,7 @@ import { BillCancelRepository } from "../../repositories/BillCancelRepository";
 import { BillRepository } from "../../repositories/BillRepository";
 import { BillSearchRepository } from "../../repositories/BillSearchRepository";
 import { FamilyRepository } from "../../repositories/FamilyRepository";
-import { ItemRepository, getVariantSystemKey } from "../../repositories/ItemRepository";
+import { ItemRepository } from "../../repositories/ItemRepository";
 import { NumberGapRepository } from "../../repositories/NumberGapRepository";
 import { SalesStatRepository } from "../../repositories/SalesStatRepository";
 import { SettingsRepository } from "../../repositories/SettingsRepository";
@@ -31,16 +24,8 @@ import { StockRepository } from "../../repositories/StockRepository";
 import { finalSurvivorOf } from "../barcode";
 import { LedgerService } from "../ledger/LedgerService";
 import { createPartyLedgerPort } from "../ledger/partyLedgerAdapter";
-import {
-  enforceBillApprovals,
-  enforceCancelApproval,
-  type IControlActor,
-  type IGatedRequirement,
-} from "./billApprovals";
-import { toBaseLines } from "./enteredUnits";
-import { prepareMachineTintLine, resolveLineItemId } from "./machineTintLines";
-import { prepareTintedLine, tintColumns, tintedOf } from "./tintedLines";
-import { writeTintedLine } from "./tintedMovements";
+import { saveBillUseCase } from "../billing/SaveBill";
+import { enforceCancelApproval, type IControlActor } from "./billApprovals";
 
 export class BillingService {
   constructor(
@@ -58,244 +43,7 @@ export class BillingService {
     userId: string | null = null,
     actor?: IControlActor,
   ): { bill: IBill; lines: IBillLine[]; negativeStockItems: IItem[] } {
-    const input = billsSaveInput.parse(raw);
-    if (input.lines.length === 0)
-      throw new CoreError("EMPTY_BILL", "A bill needs at least one line");
-    return this.db.transaction((tx) => {
-      const items = new ItemRepository(tx, this.ctx);
-      const stock = new StockRepository(tx, this.ctx);
-      const bills = new BillRepository(tx, this.ctx);
-      const profile = new SettingsRepository(tx, this.ctx).get();
-
-      // Idempotent save: a retry, double-click or crash-and-retry with the same id returns the
-      // first bill and changes nothing (no second bill, no second stock movement).
-      const alreadySaved = bills.findByClientBillId(input.clientBillId);
-      if (alreadySaved) {
-        return {
-          ...alreadySaved,
-          negativeStockItems: this.itemsWithNegativeStock(
-            items,
-            alreadySaved.lines.map((savedLine) => savedLine.itemId),
-          ),
-        };
-      }
-
-      // Resolve hidden system charge keys (e.g. 'tinting') to their seeded variant UUID
-      const inputLines = input.lines.map((lineInput) => ({
-        ...lineInput,
-        itemId: resolveLineItemId(tx, this.ctx, lineInput.itemId),
-      }));
-      // A line typed in rolls is billed and stocked in metres (spec 002 T034)
-      const baseLines = toBaseLines(tx, this.ctx, inputLines, (itemId) => items.get(itemId)?.unit);
-      const resolved = baseLines.map((lineInput) => {
-        const catalogItem = items.get(lineInput.itemId);
-        if (!catalogItem) throw new CoreError("NOT_FOUND", "Item not found on the bill");
-        if (!catalogItem.active)
-          throw new CoreError("ITEM_INACTIVE", `${catalogItem.name} is inactive`);
-        assertQuantity(lineInput.quantityMilli, catalogItem.allowsDecimal);
-        return catalogItem;
-      });
-      const systemKeys = baseLines.map((lineInput) => getVariantSystemKey(tx, lineInput.itemId));
-      // Spec 002 T061 + Spec 020 T022: check formula-tint and machine-tint lines before writing
-      const tinted = baseLines.map((lineInput) => prepareTintedLine(tx, this.ctx, lineInput));
-      const machineTinted = baseLines.map((lineInput, lineIndex) =>
-        prepareMachineTintLine(tx, this.ctx, lineInput, systemKeys[lineIndex] ?? null),
-      );
-      const pricedLines = baseLines.map((lineInput, lineIndex) => ({
-        ...lineInput,
-        ratePaise: tinted[lineIndex]?.unitPricePaise ?? lineInput.ratePaise,
-      }));
-      const totals = computeBill({
-        lines: pricedLines,
-        billDiscountPaise: input.billDiscountPaise,
-      });
-
-      // The bill's date and financial year come from the shop's zone, never the device's (FR-019a).
-      const billedAt = now.getTime();
-      const businessDate = businessDateOf(billedAt, profile.timeZone);
-      const billFinancialYear = financialYearOfBusinessDate(businessDate);
-      const { seq, numberSeriesId } = bills.nextSeq(
-        profile.seriesCode,
-        billFinancialYear,
-        profile.numberTemplate,
-      );
-      const number = formatBillNumber(
-        profile.numberTemplate,
-        profile.seriesCode,
-        billFinancialYear,
-        seq,
-      );
-
-      // Lines keep exact paise; only the grand total is rounded, and the difference is kept apart (FR-010a).
-      const rounded = roundBillTotal(totals.grandTotalPaise, profile.roundBillTotal);
-      const ledgerPort = createPartyLedgerPort(new LedgerService(this.db, this.ctx));
-
-      let overCreditRequirement: IGatedRequirement | null = null;
-      if (input.paymentMode === "credit") {
-        if (!input.partyId) {
-          throw new CoreError("CREDIT_NEEDS_PARTY", "Choose a party for a credit bill.");
-        }
-        const creditCheck = ledgerPort.checkCredit(tx, {
-          partyId: input.partyId,
-          newCreditPaise: rounded.roundedTotalPaise,
-          todayBusinessDate: businessDate,
-        });
-        if (creditCheck.status === "over_limit" || creditCheck.status === "overdue") {
-          overCreditRequirement = {
-            kind: "over_credit",
-            subjectType: "draft_bill",
-            subjectId: input.clientBillId,
-            amountPaise: rounded.roundedTotalPaise,
-            detail: {
-              partyId: input.partyId,
-              status: creditCheck.status,
-              reason: creditCheck.reason ?? "Over credit limit",
-              usedBp: creditCheck.usedBp,
-            },
-          };
-        }
-      }
-
-      const saved = bills.insertBillHeader({
-        number,
-        seriesCode: profile.seriesCode,
-        financialYear: billFinancialYear,
-        numberSeriesId,
-        seq,
-        billedAt,
-        businessDate,
-        partyId: input.partyId ?? null,
-        customerName: input.customerName?.trim() || null,
-        clientBillId: input.clientBillId,
-        docTitle: profile.docTitle,
-        timeZone: profile.timeZone,
-        paymentMode: input.paymentMode,
-        linesTotalPaise: totals.linesTotalPaise,
-        billDiscountPaise: totals.billDiscountPaise,
-        roundOffPaise: rounded.roundOffPaise,
-        grandTotalPaise: rounded.roundedTotalPaise,
-        userId: actor?.userId ?? userId,
-      });
-
-      let creditApprovalId: string | null = null;
-      if (actor) {
-        const result = enforceBillApprovals(tx, this.ctx, {
-          actor,
-          clientBillId: input.clientBillId,
-          billId: saved.id,
-          billDiscountPaise: input.billDiscountPaise,
-          approvalIds: input.approvalIds,
-          overCreditRequirement,
-          lines: pricedLines.map((lineInput, lineIndex) => ({
-            draftLineKey: input.lines[lineIndex]?.draftLineKey,
-            itemId: lineInput.itemId,
-            itemName: resolved[lineIndex]!.name,
-            quantityMilli: lineInput.quantityMilli,
-            ratePaise: lineInput.ratePaise,
-            lineDiscountPaise: lineInput.lineDiscountPaise,
-            amountPaise: totals.lineAmounts[lineIndex]!,
-          })),
-        });
-        creditApprovalId = result.creditApprovalId;
-      } else if (overCreditRequirement) {
-        throw new CoreError("APPROVAL_REQUIRED", "Approval required.", {
-          ...overCreditRequirement,
-          required: [overCreditRequirement],
-        });
-      }
-
-      bills.insertTender(saved.id, input.paymentMode, saved.grandTotalPaise, creditApprovalId);
-
-      if (input.paymentMode === "credit" && input.partyId && saved.grandTotalPaise > 0) {
-        ledgerPort.postBillCredit(tx, {
-          partyId: input.partyId,
-          billId: saved.id,
-          amountPaise: saved.grandTotalPaise,
-          businessDate,
-          userId: actor?.userId ?? userId,
-          approvalId: creditApprovalId,
-          occurredAt: billedAt,
-        });
-      }
-      const lines = bills.insertLines(
-        saved.id,
-        pricedLines.map((lineInput, lineIndex) => ({
-          lineNo: lineIndex + 1,
-          itemId: lineInput.itemId,
-          itemNameSnapshot: resolved[lineIndex]!.name,
-          unitSnapshot: resolved[lineIndex]!.unit,
-          quantityMilli: lineInput.quantityMilli,
-          ratePaise: lineInput.ratePaise,
-          lineDiscountPaise: lineInput.lineDiscountPaise,
-          amountPaise: totals.lineAmounts[lineIndex]!,
-          enteredUom: lineInput.enteredUom,
-          qtyEnteredMilli: lineInput.qtyEnteredMilli,
-          ...(machineTinted[lineIndex] ?? tintColumns(tinted[lineIndex])),
-        })),
-      );
-      const stockedLineItemIds: string[] = [];
-      baseLines.forEach((lineInput, lineIndex) => {
-        const isStockless = isStocklessVariant({ systemKey: systemKeys[lineIndex] });
-        if (!isStockless) {
-          stock.append({
-            itemId: lineInput.itemId,
-            quantityMilli: -lineInput.quantityMilli,
-            reason: "sale",
-            billId: saved.id,
-          });
-          items.addStockDelta(lineInput.itemId, -lineInput.quantityMilli);
-          stockedLineItemIds.push(lineInput.itemId);
-        }
-      });
-      const colorantIds = lines.flatMap((savedLine, lineIndex) =>
-        tintedOf(tinted[lineIndex], (tintedLine) =>
-          writeTintedLine(
-            tx,
-            this.ctx,
-            { billId: saved.id, billLineId: savedLine.id, cansMilli: savedLine.quantityMilli },
-            tintedLine,
-          ),
-        ),
-      );
-      // The 90-day sales that rank the bill search (spec 002 T048)
-      new SalesStatRepository(tx, this.ctx).recordSale(billedAt, baseLines);
-      bills.clearDraft();
-      if (actor?.cash && saved.paymentMode === "cash" && saved.grandTotalPaise > 0) {
-        actor.cash.record(tx, {
-          kind: "cash_sale",
-          amountPaise: saved.grandTotalPaise,
-          docType: "bill",
-          docId: saved.id,
-          userId: actor.userId,
-        });
-      }
-      if (actor?.audit) {
-        actor.audit.record(tx, {
-          action: "bill.save",
-          userId: actor.userId,
-          entityType: "bill",
-          entityId: saved.id,
-          afterJson: JSON.stringify({
-            number: saved.number,
-            paymentMode: saved.paymentMode,
-            grandTotalPaise: saved.grandTotalPaise,
-          }),
-        });
-      }
-
-      const negativeStockItems = this.itemsWithNegativeStock(items, [
-        ...stockedLineItemIds,
-        ...colorantIds,
-      ]);
-      // Read back, so a tinted line comes with its colorants as bills.get gives them (T067)
-      return { bill: saved, lines: bills.get(saved.id)!.lines, negativeStockItems };
-    });
-  }
-
-  private itemsWithNegativeStock(items: ItemRepository, itemIds: string[]): IItem[] {
-    return [...new Set(itemIds)]
-      .map((itemId) => items.get(itemId)!)
-      .filter((item) => item.stockMilli < 0);
+    return saveBillUseCase(this.db, this.ctx, raw, now, userId, actor);
   }
 
   /**

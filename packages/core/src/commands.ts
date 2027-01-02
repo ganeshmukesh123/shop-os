@@ -1,3 +1,7 @@
+import {
+  ADVANCED_BILLING_COMMAND_NAMES,
+  type IAdvancedBillingCommands,
+} from "./billing/advancedBillingCommands";
 import { PARTY_IMPORT_COMMAND_NAMES, type IPartyImportCommands } from "./khata/partyImportCommands";
 import { STATEMENT_COMMAND_NAMES, type IStatementCommands } from "./khata/statementCommands";
 import { PAYMENT_COMMAND_NAMES, type IPaymentCommands } from "./khata/paymentCommands";
@@ -63,6 +67,7 @@ export interface ICommandMap
     IPaymentCommands,
     IStatementCommands,
     IPartyImportCommands,
+    IAdvancedBillingCommands,
     IFamilyCommandMap,
     IItemListCommandMap,
     IMergeCommandMap,
@@ -115,6 +120,7 @@ export const COMMAND_NAMES = [
   ...PAYMENT_COMMAND_NAMES,
   ...STATEMENT_COMMAND_NAMES,
   ...PARTY_IMPORT_COMMAND_NAMES,
+  ...ADVANCED_BILLING_COMMAND_NAMES,
   "items.list",
   "items.create",
   "items.update",

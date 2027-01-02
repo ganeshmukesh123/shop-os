@@ -1,3 +1,4 @@
+import { advancedBillingHandlers } from "./advancedBillingHandlers";
 import { khataHandlers } from "./khataHandlers";
 import { reportHandlers } from "./reportHandlers";
 import { cashHandlers } from "./cashHandlers";
@@ -27,6 +28,7 @@ import {
   type ITintCommandMap,
   type IImportLabelCommandMap,
   type CommandName,
+  type IAdvancedBillingCommands,
   type Result,
 } from "@shopos/core";
 import type { BackupService } from "../services/BackupService";
@@ -138,6 +140,7 @@ type BillCommandName = Exclude<
   | keyof IMergeCommandMap
   | keyof ITintCommandMap
   | keyof IImportLabelCommandMap
+  | keyof IAdvancedBillingCommands
 >;
 
 function currentControlActor(services: IServices) {
@@ -229,6 +232,7 @@ export function createHandlers(services: IServices, shell: IShell): Handlers {
     ...cashHandlers(services.guard),
     ...reportHandlers(services.guard),
     ...khataHandlers(services.guard, shell),
+    ...advancedBillingHandlers(services.guard),
     ...sessionHandlers(services.guard),
     ...createItemHandlers(services),
     ...createBillHandlers(services),

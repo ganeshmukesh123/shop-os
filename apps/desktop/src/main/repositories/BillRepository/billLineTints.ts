@@ -28,7 +28,7 @@ export function colorantsOfLines(handle: Handle, lineIds: readonly string[]): Co
 
 import type { INewLine } from "./BillRepository.types";
 
-/** Optional unit, formula-tint, and machine-tint columns written on bill_line insert. */
+/** Optional unit, pricing, formula-tint, and machine-tint columns written on bill_line insert. */
 export const optionalLineFields = (newLine: INewLine) => ({
   enteredUom: newLine.enteredUom ?? null,
   qtyEnteredMilli: newLine.qtyEnteredMilli ?? null,
@@ -36,6 +36,12 @@ export const optionalLineFields = (newLine: INewLine) => ({
   tintChargePaise: newLine.tintChargePaise ?? null,
   costPaise: newLine.costPaise ?? null,
   isReturnable: newLine.isReturnable === false ? 0 : 1,
+  billDiscountSharePaise: newLine.billDiscountSharePaise ?? 0,
+  batchId: newLine.batchId ?? null,
+  mrpCapPaise: newLine.mrpCapPaise ?? null,
+  isManualPrice: newLine.isManualPrice ? 1 : 0,
+  approvalId: newLine.approvalId ?? null,
+  quotationLineId: newLine.quotationLineId ?? null,
 });
 
 export const machineTintFields = (newLine: INewLine) => ({

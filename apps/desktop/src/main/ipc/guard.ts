@@ -1,5 +1,7 @@
 import os from "node:os";
 import path from "node:path";
+import { HeldBillService } from "../services/held/HeldBillService";
+import { PriceLinesService } from "../services/billing/PriceLinesService";
 import { LedgerService } from "../services/ledger/LedgerService";
 import { PartyImportService } from "../services/import/PartyImport";
 import { PartyService } from "../services/parties/PartyService";
@@ -108,7 +110,11 @@ export const COMMAND_POLICY = {
 
   "bills.draft.save": "bill.create",
   "bills.draft.load": "bill.create",
+  "bills.price": "bill.create",
   "bills.save": "bill.create",
+  "held.hold": "bill.create",
+  "held.list": "bill.create",
+  "held.recall": "bill.create",
   "bills.list": "bill.create",
   "bills.get": "bill.create",
   "bills.gaps": "bill.create",
@@ -209,6 +215,8 @@ export class CommandGuard {
   readonly statements: StatementService;
   readonly reminders: ReminderService;
   readonly partyImports: PartyImportService;
+  readonly priceLines: PriceLinesService;
+  readonly heldBills: HeldBillService;
   private readonly disposable: boolean;
   constructor(
     db: DB,
@@ -254,6 +262,8 @@ export class CommandGuard {
     this.partyImports = new PartyImportService(db, ctx, {
       ledger: this.ledger,
     });
+    this.priceLines = new PriceLinesService(db, ctx);
+    this.heldBills = new HeldBillService(db, ctx);
   }
   private checkBackupAccess(name: string) {
     if (
