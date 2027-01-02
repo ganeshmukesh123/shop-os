@@ -63,12 +63,14 @@ describe("spec 002 migrations on a 001 database (T021)", () => {
 
     expect(snapshot.bills).toHaveLength(1);
     expect(allRows(after002, "bill")).toEqual(
-      snapshot.bills.map((row) => ({ ...row, user_id: null })),
+      snapshot.bills.map((row) => ({ ...row, user_id: null, party_id: null })),
     );
     expect(allRows(after002, "bill_line")).toEqual(
       snapshot.lines.map((lineRow) => ({ ...lineRow, ...BILL_LINE_002_COLUMNS })),
     );
-    expect(allRows(after002, "bill_tender")).toEqual(snapshot.tenders);
+    expect(allRows(after002, "bill_tender")).toEqual(
+      snapshot.tenders.map((row) => ({ ...row, approval_id: null })),
+    );
     expect(allRows(after002, "stock_movement")).toEqual(
       snapshot.movements.map((movementRow) => ({ ...movementRow, batch_id: null, user_id: null })),
     );

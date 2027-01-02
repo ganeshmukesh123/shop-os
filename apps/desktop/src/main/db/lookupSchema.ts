@@ -24,6 +24,7 @@ export const movementDocType = codeTable("movement_doc_type");
 export const tenderMode = codeTable("tender_mode");
 export const tenderStatus = codeTable("tender_status");
 export const exceptionKind = codeTable("exception_kind");
+export const docKind = codeTable("doc_kind");
 
 /**
  * How a movement type moves stock. `direction`: `in` (to a location), `out` (from one), `either`

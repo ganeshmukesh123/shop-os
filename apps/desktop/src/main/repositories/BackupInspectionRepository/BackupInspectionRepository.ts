@@ -37,10 +37,16 @@ export class BackupInspectionRepository {
 
   /** The latest financial year in which the backup issued a number for this counter, or null. */
   latestFinancialYear(counterCode: string): string | null {
-    const hasNumberSeries = this.tableColumns("number_series").length > 0;
-    const yearQuery = hasNumberSeries
-      ? "select financial_year from number_series where counter_code = ? and last_seq > 0 order by substr(financial_year, 1, 2) desc limit 1"
-      : "select financial_year from number_counter where series_code = ? and last_seq > 0 order by substr(financial_year, 1, 2) desc limit 1";
+    const seriesColumns = this.tableColumns("number_series");
+    let yearQuery =
+      "select financial_year from number_counter where series_code = ? and last_seq > 0 order by substr(financial_year, 1, 2) desc limit 1";
+    if (seriesColumns.includes("doc_kind")) {
+      yearQuery =
+        "select financial_year from number_series where counter_code = ? and doc_kind = 'bill' and last_seq > 0 order by substr(financial_year, 1, 2) desc limit 1";
+    } else if (seriesColumns.length > 0) {
+      yearQuery =
+        "select financial_year from number_series where counter_code = ? and last_seq > 0 order by substr(financial_year, 1, 2) desc limit 1";
+    }
     const yearRow = this.backupDatabase.prepare(yearQuery).get(counterCode) as
       { financial_year: string } | undefined;
     return yearRow?.financial_year ?? null;
@@ -48,10 +54,16 @@ export class BackupInspectionRepository {
 
   /** The last number the backup issued in a series, or 0 when it has no such series (older backups call it a counter). */
   lastSeq(counterCode: string, financialYear: string): number {
-    const hasNumberSeries = this.tableColumns("number_series").length > 0;
-    const seriesQuery = hasNumberSeries
-      ? "select last_seq from number_series where counter_code = ? and financial_year = ?"
-      : "select last_seq from number_counter where series_code = ? and financial_year = ?";
+    const seriesColumns = this.tableColumns("number_series");
+    let seriesQuery =
+      "select last_seq from number_counter where series_code = ? and financial_year = ?";
+    if (seriesColumns.includes("doc_kind")) {
+      seriesQuery =
+        "select last_seq from number_series where counter_code = ? and financial_year = ? and doc_kind = 'bill'";
+    } else if (seriesColumns.length > 0) {
+      seriesQuery =
+        "select last_seq from number_series where counter_code = ? and financial_year = ?";
+    }
     const seriesRow = this.backupDatabase.prepare(seriesQuery).get(counterCode, financialYear) as
       { last_seq: number } | undefined;
     return seriesRow?.last_seq ?? 0;
