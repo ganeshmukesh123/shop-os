@@ -86,7 +86,11 @@ function buildServices(
   rebuildItemSalesStats(db, context);
   const search = new SearchService(db, context);
   return {
-    guard: new CommandGuard(db, context, testPins, { dataDir, microphoneArm }),
+    guard: new CommandGuard(db, context, testPins, {
+      dataDir,
+      microphoneArm,
+      htmlRenderer: electronRenderer,
+    }),
     inventory: new InventoryService(db, context),
     itemList: new ItemListService(db, context, search),
     search,

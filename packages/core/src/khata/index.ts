@@ -6,4 +6,6 @@ export * from "./statement";
 export * from "./messageTemplate";
 export * from "./gstin";
 export * from "./phone";
+export * from "./whatsapp";
 export * from "./partyCommands";
+export * from "./paymentCommands";

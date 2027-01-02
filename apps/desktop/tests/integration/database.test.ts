@@ -176,7 +176,12 @@ describe("schema contract", () => {
     ]);
     // merged_into_id points at another variant (spec 002 T017)
     expect(referencedTables(itemVariant)).toEqual(["item_family", "item_variant"]);
-    expect(referencedTables(billTender)).toEqual(["bill", "tender_mode", "tender_status"]);
+    expect(referencedTables(billTender)).toEqual([
+      "approval_request",
+      "bill",
+      "tender_mode",
+      "tender_status",
+    ]);
   });
 
   it("matches control foreign keys to the migrated database", () => {

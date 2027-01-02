@@ -2,6 +2,8 @@ import os from "node:os";
 import path from "node:path";
 import { LedgerService } from "../services/ledger/LedgerService";
 import { PartyService } from "../services/parties/PartyService";
+import { PaymentService } from "../services/payments/PaymentService";
+import type { IHtmlRenderer } from "../services/PrintService";
 import { ProblemReportService } from "../services/reports/ProblemReportService";
 import type { IMicrophoneArm } from "../app/permissionPolicy/permissionPolicy";
 import { CashService } from "../services/cash/CashService";
@@ -85,6 +87,12 @@ export const COMMAND_POLICY = {
   "ledger.checkCredit": "session",
   "ledger.adjust": "session",
   "ledger.verify": "report.profit",
+  "ledger.ageing": "session",
+  "payments.receive": "payment.receive",
+  "payments.reverse": "payment.receive",
+  "payments.list": "session",
+  "payments.printReceipt": "session",
+  "payments.shareReceipt": "session",
 
   "bills.draft.save": "bill.create",
   "bills.draft.load": "bill.create",
@@ -185,12 +193,13 @@ export class CommandGuard {
   readonly reports: ProblemReportService;
   readonly ledger: LedgerService;
   readonly parties: PartyService;
+  readonly payments: PaymentService;
   private readonly disposable: boolean;
   constructor(
     db: DB,
     ctx: ICtx,
     testPins = false,
-    options?: { dataDir?: string; microphoneArm?: IMicrophoneArm },
+    options?: { dataDir?: string; microphoneArm?: IMicrophoneArm; htmlRenderer?: IHtmlRenderer },
   ) {
     this.disposable = import.meta.env.DEV && testPins;
     const encode = import.meta.env.DEV && testPins ? encodeTestPin : hashPin;
@@ -206,13 +215,19 @@ export class CommandGuard {
     this.approvals = new ApprovalService(db, ctx, this.session, { audit, verifyPin: checkPin });
     this.cash = new CashService(db, ctx, this.session, { audit });
     this.dayClose = new DayCloseService(db, ctx);
+    const dataDir = options?.dataDir ?? path.join(os.tmpdir(), "shopos-reports-default");
     this.reports = new ProblemReportService(db, ctx, this.session, {
       audit,
-      dataDir: options?.dataDir ?? path.join(os.tmpdir(), "shopos-reports-default"),
+      dataDir,
       microphoneArm: options?.microphoneArm,
     });
     this.ledger = new LedgerService(db, ctx);
     this.parties = new PartyService(db, ctx, this.ledger);
+    this.payments = new PaymentService(db, ctx, {
+      dataDir,
+      htmlRenderer: options?.htmlRenderer,
+      ledger: this.ledger,
+    });
   }
   private checkBackupAccess(name: string) {
     if (
