@@ -2,6 +2,7 @@ import { accessText } from "./accessText";
 import { billGridText } from "./billGridText";
 import { billBarcodeText, billTintText } from "./billBarcodeText";
 import { billRepeatText } from "./billRepeatText";
+import { billTintDeskText } from "./billTintDeskText";
 import { billTintPickerText } from "./billTintPickerText";
 import { familyText } from "./familyText";
 import { familyRowText } from "./familyRowText";
@@ -125,6 +126,7 @@ export const uiText = {
     grid: billGridText,
     barcode: billBarcodeText,
     tint: billTintText,
+    tintDesk: billTintDeskText,
     tintPicker: billTintPickerText,
     repeat: billRepeatText,
     title: "New bill",

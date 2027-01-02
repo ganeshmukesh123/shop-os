@@ -1,8 +1,8 @@
 # Shop OS: Codebase Architecture Walkthrough (for new joiners)
 
-This is a guide to **the code on `main`** (features `001-shop-os-mvp` and
-`002-items-variants-tinting`, checked against commit `0d22b1a`, 5 December
-2026). Work in open pull requests is not
+This is a guide to **the code on `main`** (features `001-shop-os-mvp`,
+`002-items-variants-tinting`, `019-app-navigation`, `020-machine-tinted-paint`,
+and `021-items-screen-redesign`). Work in open pull requests is not
 described until it merges; `README.md` in this folder says when to update this
 guide. It goes module by module, then follows every main code flow
 from the key press to the SQLite row.
@@ -137,7 +137,7 @@ shop-os-v2/
 |       |       |-- features/     billing, bills, inventory, items,
 |       |       |                 tinting, import, labels, settings
 |       |       `-- shared/       api, toast, status, theme, text
-|       |-- drizzle/          generated SQL migrations 0000..0025
+|       |-- drizzle/          generated SQL migrations 0000..0026
 |       |-- tests/            e2e, helpers, setup (most tests sit
 |       |                     beside the code they test)
 |       `-- scripts/          Electron-ABI SQLite helpers
