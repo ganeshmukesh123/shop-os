@@ -3,6 +3,8 @@ import path from "node:path";
 import { LedgerService } from "../services/ledger/LedgerService";
 import { PartyService } from "../services/parties/PartyService";
 import { PaymentService } from "../services/payments/PaymentService";
+import { ReminderService } from "../services/reminders/ReminderService";
+import { StatementService } from "../services/statements/StatementService";
 import type { IHtmlRenderer } from "../services/PrintService";
 import { ProblemReportService } from "../services/reports/ProblemReportService";
 import type { IMicrophoneArm } from "../app/permissionPolicy/permissionPolicy";
@@ -93,6 +95,13 @@ export const COMMAND_POLICY = {
   "payments.list": "session",
   "payments.printReceipt": "session",
   "payments.shareReceipt": "session",
+  "statements.build": "session",
+  "statements.share": "session",
+  "reminders.overdueList": "session",
+  "reminders.prepare": "session",
+  "templates.list": "session",
+  "templates.save": "settings.edit",
+  "whatsapp.open": "session",
 
   "bills.draft.save": "bill.create",
   "bills.draft.load": "bill.create",
@@ -194,6 +203,8 @@ export class CommandGuard {
   readonly ledger: LedgerService;
   readonly parties: PartyService;
   readonly payments: PaymentService;
+  readonly statements: StatementService;
+  readonly reminders: ReminderService;
   private readonly disposable: boolean;
   constructor(
     db: DB,
@@ -226,6 +237,14 @@ export class CommandGuard {
     this.payments = new PaymentService(db, ctx, {
       dataDir,
       htmlRenderer: options?.htmlRenderer,
+      ledger: this.ledger,
+    });
+    this.statements = new StatementService(db, ctx, {
+      dataDir,
+      htmlRenderer: options?.htmlRenderer,
+      ledger: this.ledger,
+    });
+    this.reminders = new ReminderService(db, ctx, {
       ledger: this.ledger,
     });
   }

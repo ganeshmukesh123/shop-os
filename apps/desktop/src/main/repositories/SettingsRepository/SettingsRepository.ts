@@ -56,6 +56,8 @@ export class SettingsRepository {
       timeZone: profileRow.timeZone,
       idleLockMinutes: profileRow.idleLockMinutes,
       managerDelegatedKinds: parseDelegatedKinds(profileRow.managerDelegatedKinds),
+      ...(profileRow.upiVpa !== null ? { upiVpa: profileRow.upiVpa } : {}),
+      ...(profileRow.upiPayeeName !== null ? { upiPayeeName: profileRow.upiPayeeName } : {}),
     };
   }
 
@@ -79,7 +81,8 @@ export class SettingsRepository {
   }
 
   update(newProfile: IShopProfile): IShopProfile {
-    const { idleLockMinutes, managerDelegatedKinds, ...baseProfile } = newProfile;
+    const { idleLockMinutes, managerDelegatedKinds, upiVpa, upiPayeeName, ...baseProfile } =
+      newProfile;
     this.databaseHandle
       .update(shopProfile)
       .set({
@@ -89,6 +92,8 @@ export class SettingsRepository {
         ...(managerDelegatedKinds !== undefined
           ? { managerDelegatedKinds: JSON.stringify(Array.from(new Set(managerDelegatedKinds))) }
           : {}),
+        ...(upiVpa !== undefined ? { upiVpa } : {}),
+        ...(upiPayeeName !== undefined ? { upiPayeeName } : {}),
         updatedAt: nowMs(),
       })
       .where(eq(shopProfile.shopId, this.ctx.shopId))

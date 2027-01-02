@@ -101,6 +101,8 @@ export interface IShell {
   pickImportFile(): Promise<string | null>;
   /** Close the database, put the backup in place and relaunch. */
   scheduleRestore(filePath: string, numbering?: IRestoreNumberingPlan): void;
+  /** Open a validated https://wa.me/ link via OS handler (spec 004 research D7). */
+  openWhatsApp?(url: string): Promise<boolean>;
 }
 
 export type Handlers = {
@@ -121,6 +123,10 @@ type BillCommandName = Exclude<
   | `parties.${string}`
   | `ledger.${string}`
   | `payments.${string}`
+  | `statements.${string}`
+  | `reminders.${string}`
+  | `templates.${string}`
+  | "whatsapp.open"
   | `session.${string}`
   | ItemCommandName
   | SystemCommandName
@@ -220,7 +226,7 @@ export function createHandlers(services: IServices, shell: IShell): Handlers {
     ...auditHandlers(services.guard),
     ...cashHandlers(services.guard),
     ...reportHandlers(services.guard),
-    ...khataHandlers(services.guard),
+    ...khataHandlers(services.guard, shell),
     ...sessionHandlers(services.guard),
     ...createItemHandlers(services),
     ...createBillHandlers(services),
