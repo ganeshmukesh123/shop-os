@@ -1,3 +1,4 @@
+import { sessionHandlers } from "./sessionHandlers";
 import { guardHandlers, type CommandGuard } from "./guard";
 import {
   billsCancelInput,
@@ -103,6 +104,7 @@ type ItemCommandName = "items.list" | "items.create" | "items.update" | "stock.a
 type ThemeCommandName = "settings.getTheme" | "settings.setTheme";
 type BillCommandName = Exclude<
   CommandName,
+  | `session.${string}`
   | ItemCommandName
   | SystemCommandName
   | ThemeCommandName
@@ -171,6 +173,7 @@ function createBillHandlers(services: IServices): Pick<Handlers, BillCommandName
 /** One handler per command in contracts/ipc-commands.md. */
 export function createHandlers(services: IServices, shell: IShell): Handlers {
   return guardHandlers(services.guard, {
+    ...sessionHandlers(services.guard),
     ...createItemHandlers(services),
     ...createBillHandlers(services),
     ...createSystemHandlers(services, shell),

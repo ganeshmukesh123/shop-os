@@ -87,6 +87,7 @@ export class OwnerAccess {
           const now = this.now();
           repository.consume(current, pinHash, now);
           repository.issue(current.userId, codeHash, now);
+          this.session.recordSignOut(tx);
           this.audit.record(tx, {
             action: "owner.recover",
             userId: current.userId,
@@ -96,7 +97,7 @@ export class OwnerAccess {
         },
         { behavior: "immediate" },
       );
-      this.session.signOut();
+      this.session.clearAfterSignOut();
       return { newRecoveryCode };
     } finally {
       this.busy = false;

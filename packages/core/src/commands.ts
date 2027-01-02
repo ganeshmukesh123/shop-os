@@ -1,3 +1,4 @@
+import { SESSION_NAMES, type ISessionCommands } from "./control/sessionCommands";
 import { FAMILY_COMMAND_NAMES, type IFamilyCommandMap } from "./catalogue/familyCommandMap";
 import { ITEM_LIST_COMMAND_NAMES, type IItemListCommandMap } from "./catalogue/itemListCommands";
 import { MERGE_COMMAND_NAMES, type IMergeCommandMap } from "./catalogue/mergeCommandMap";
@@ -35,6 +36,7 @@ import type { SavedTheme, SettingsSetThemeInput } from "./theme";
 /** Renderer to main-process commands (specs/001-shop-os-mvp/contracts/ipc-commands.md): name -> [input, data]. */
 export interface ICommandMap
   extends
+    ISessionCommands,
     IFamilyCommandMap,
     IItemListCommandMap,
     IMergeCommandMap,
@@ -75,6 +77,7 @@ export interface ICommandMap
 export type CommandName = keyof ICommandMap;
 
 export const COMMAND_NAMES = [
+  ...SESSION_NAMES,
   "items.list",
   "items.create",
   "items.update",
