@@ -59,12 +59,12 @@ description: "Task list for feature 003: advanced counter billing"
 
 **Independent Test**: quickstart 1.
 
-- [ ] T021 [P] [US1] Write tests in `desktop/src/main/services/billing/PriceLinesService.test.ts` for `bills.price`: party price, tier, retail, manual; batches listed oldest first; no writes
-- [ ] T022 [P] [US1] Write tests in `desktop/src/main/services/held/HeldBillService.test.ts`: hold 10, the 11th gives `HELD_LIMIT_REACHED`; recall returns the payload and removes the row; held bills are per counter
-- [ ] T023 [P] [US1] Write tests in `desktop/tests/integration/saveBillWithParty.test.ts`: `bills.save` with `partyId` and `tierCode` stores them and the snapshot name; `CUSTOMER_REQUIRED` for a non-Retail tier or a warranty-tracked line without a party
-- [ ] T024 [US1] Implement `desktop/src/main/services/billing/PriceLinesService.ts` and `HeldBillService.ts` in `desktop/src/main/services/held/` with `HeldBillRepository.ts` to pass T021 and T022
-- [ ] T025 [US1] Extend `desktop/src/main/services/billing/SaveBill.ts` (split from `BillingService.ts`) for party, tier and customer rules to pass T023
-- [ ] T026 [US1] Add `bills.price` and `held.*` to `core/src/commands.ts` and `desktop/src/main/ipc/handlers.ts`
+- [x] T021 [P] [US1] Write tests in `desktop/src/main/services/billing/PriceLinesService.test.ts` for `bills.price`: party price, tier, retail, manual; batches listed oldest first; no writes
+- [x] T022 [P] [US1] Write tests in `desktop/src/main/services/held/HeldBillService.test.ts`: hold 10, the 11th gives `HELD_LIMIT_REACHED`; recall returns the payload and removes the row; held bills are per counter
+- [x] T023 [P] [US1] Write tests in `desktop/tests/integration/saveBillWithParty.test.ts`: `bills.save` with `partyId` and `tierCode` stores them and the snapshot name; `CUSTOMER_REQUIRED` for a non-Retail tier or a warranty-tracked line without a party
+- [x] T024 [US1] Implement `desktop/src/main/services/billing/PriceLinesService.ts` and `HeldBillService.ts` in `desktop/src/main/services/held/` with `HeldBillRepository.ts` to pass T021 and T022
+- [x] T025 [US1] Extend `desktop/src/main/services/billing/SaveBill.ts` (split from `BillingService.ts`) for party, tier and customer rules to pass T023
+- [x] T026 [US1] Add `bills.price` and `held.*` to `core/src/commands.ts` and `desktop/src/main/ipc/handlers.ts`
 - [ ] T027 [P] [US1] Create `desktop/src/renderer/features/billing/shortcuts.ts` from `contracts/keyboard-shortcuts.md` and `ShortcutHelp/` (F1)
 - [ ] T028 [P] [US1] Build `desktop/src/renderer/features/billing/CustomerPicker/` (F7; search by name or phone; quick-add with name, phone and consent tick through 004's command)
 - [ ] T029 [P] [US1] Build `desktop/src/renderer/features/billing/HeldBills/` (F3 hold, F4 recall list)

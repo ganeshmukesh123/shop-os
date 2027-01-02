@@ -61,6 +61,9 @@ export interface IBill {
   seq: number;
   billDate: string;
   partyId?: string | null;
+  priceTierId?: string | null;
+  placeOfSupplyState?: string | null;
+  quotationId?: string | null;
   customerName: string | null;
   /** The document title printed on this bill, stored when it was saved (FR-015a). */
   docTitle: string;
@@ -91,7 +94,14 @@ export interface IBillLine {
   quantityMilli: number;
   ratePaise: number;
   lineDiscountPaise: number;
+  billDiscountSharePaise?: number;
   amountPaise: number;
+  batchId?: string | null;
+  mrpCapPaise?: number | null;
+  isManualPrice?: boolean;
+  costPaise?: number | null;
+  approvalId?: string | null;
+  quotationLineId?: string | null;
   /** Spec 002 T067: a tinted can, with what was mixed per can; it cannot be returned */
   tint?: { colorants: { name: string; qtyMilli: number }[] };
   /** Spec 020: snapshot of the shade on a machine-tinted can or tint-only line */
@@ -197,6 +207,11 @@ export const billLineInput = z
       .object({ shadeId: z.string().min(1) })
       .strict()
       .optional(),
+    /** Spec 003: batch, manual price override, quotation line link, and line-level approval */
+    batchId: z.string().min(1).max(80).nullable().optional(),
+    isManualPrice: z.boolean().optional(),
+    quotationLineId: z.string().min(1).max(80).nullable().optional(),
+    approvalId: z.string().min(1).max(80).nullable().optional(),
   })
   .refine(
     (line) => !(line.tint !== undefined && line.machineTint !== undefined),
@@ -208,6 +223,13 @@ export const billsSaveInput = z.object({
   /** Unique id made when the bill is started; saving the same id twice returns the first bill (no duplicates). */
   clientBillId: z.string().uuid(),
   partyId: z.string().min(1).max(80).optional(),
+  tierCode: z.string().trim().min(1).max(40).optional(),
+  placeOfSupplyState: z
+    .string()
+    .regex(/^\d{2}$/)
+    .nullable()
+    .optional(),
+  quotationId: z.string().min(1).max(80).nullable().optional(),
   customerName: z.string().trim().max(80).optional(),
   paymentMode: paymentModeSchema,
   billDiscountPaise: nonNegPaise,

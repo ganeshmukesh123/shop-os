@@ -214,6 +214,22 @@ const DISPATCH_CASES = {
     input: { defaultName: "bill.pdf" },
     expected: { ok: true, data: { path: PICKED_PDF_PATH } },
   },
+  "bills.price": {
+    input: { lines: [] },
+    expected: { ok: true, data: { tierCode: "retail", lines: [] } },
+  },
+  "held.hold": {
+    input: { label: "Walk-in", payload: { lines: [] } },
+    expected: { ok: true },
+  },
+  "held.list": {
+    input: {},
+    expected: { ok: true, data: { held: [] } },
+  },
+  "held.recall": {
+    input: { id: "missing-held-id" },
+    expected: { ok: false, code: "NOT_FOUND", message: "Held bill not found" },
+  },
   ...FAMILY_DISPATCH_CASES,
   ...ITEM_LIST_DISPATCH_CASES,
   ...MERGE_DISPATCH_CASES,

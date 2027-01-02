@@ -12,6 +12,9 @@ export interface INewBill {
   /** That instant's calendar date in the shop's time zone, YYYY-MM-DD. */
   businessDate: string;
   partyId?: string | null;
+  priceTierId?: string | null;
+  placeOfSupplyState?: string | null;
+  quotationId?: string | null;
   customerName: string | null;
   clientBillId: string;
   /** The shop's document title when the bill was saved; stored so a reprint is identical. */
@@ -39,7 +42,13 @@ export interface INewLine {
   quantityMilli: number;
   ratePaise: number;
   lineDiscountPaise: number;
+  billDiscountSharePaise?: number;
   amountPaise: number;
+  batchId?: string | null;
+  mrpCapPaise?: number | null;
+  isManualPrice?: boolean;
+  approvalId?: string | null;
+  quotationLineId?: string | null;
   /** Spec 002 T034: the alternate unit typed and the quantity in it; null for the base unit */
   enteredUom?: string | null;
   qtyEnteredMilli?: number | null;
