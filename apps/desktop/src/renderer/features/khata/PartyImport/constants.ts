@@ -1,0 +1,18 @@
+export const PARTY_IMPORT_TEST_IDS = {
+  dialog: "party-import-dialog",
+  chooseFileButton: "party-import-choose-file-button",
+  filePathInput: "party-import-file-path-input",
+  previewButton: "party-import-preview-button",
+  summaryCard: "party-import-summary-card",
+  rowsOkText: "party-import-rows-ok-text",
+  openingTotalText: "party-import-opening-total-text",
+  errorsTable: "party-import-errors-table",
+  errorRow: "party-import-error-row",
+  duplicatesBox: "party-import-duplicates-box",
+  duplicateGroup: "party-import-duplicate-group",
+  confirmTotalInput: "party-import-confirm-total-input",
+  commitButton: "party-import-commit-button",
+  errorMessage: "party-import-error-message",
+  successBanner: "party-import-success-banner",
+  closeButton: "party-import-close-button",
+} as const;

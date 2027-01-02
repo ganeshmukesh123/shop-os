@@ -4,6 +4,7 @@ import {
   CoreError,
   type ILedgerCommands,
   type IPartyCommands,
+  type IPartyImportCommands,
   type IPaymentCommands,
   type IStatementCommands,
 } from "@shopos/core";
@@ -199,6 +200,14 @@ const whatsappOpenInput = z
   })
   .strict();
 
+const partyImportPreviewInput = z.object({ filePath: z.string().min(1).max(2000) }).strict();
+const partyImportCommitInput = z
+  .object({
+    previewId: z.string().min(1).max(80),
+    confirmedTotalPaise: z.number().int(),
+  })
+  .strict();
+
 function actorOf(guard: CommandGuard) {
   const userId = guard.session.current().user?.id;
   if (!userId) return undefined;
@@ -210,7 +219,11 @@ export function khataHandlers(
   shell?: IShell,
 ): Pick<
   Handlers,
-  keyof IPartyCommands | keyof ILedgerCommands | keyof IPaymentCommands | keyof IStatementCommands
+  | keyof IPartyCommands
+  | keyof ILedgerCommands
+  | keyof IPaymentCommands
+  | keyof IStatementCommands
+  | keyof IPartyImportCommands
 > {
   return {
     "parties.search": cmd<"parties.search">(
@@ -320,6 +333,16 @@ export function khataHandlers(
         const opened = shell?.openWhatsApp ? await shell.openWhatsApp(url) : false;
         return { opened, url };
       },
+    ),
+    "import.parties.preview": cmd<"import.parties.preview">(
+      partyImportPreviewInput,
+      (input: IPartyImportCommands["import.parties.preview"][0]) =>
+        guard.partyImports.preview(input),
+    ),
+    "import.parties.commit": cmd<"import.parties.commit">(
+      partyImportCommitInput,
+      (input: IPartyImportCommands["import.parties.commit"][0]) =>
+        guard.partyImports.commit(input, actorOf(guard)),
     ),
   };
 }

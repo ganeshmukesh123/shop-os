@@ -127,6 +127,8 @@ type BillCommandName = Exclude<
   | `reminders.${string}`
   | `templates.${string}`
   | "whatsapp.open"
+  | "import.parties.preview"
+  | "import.parties.commit"
   | `session.${string}`
   | ItemCommandName
   | SystemCommandName

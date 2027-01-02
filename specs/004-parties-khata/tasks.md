@@ -111,11 +111,11 @@ description: "Task list for feature 004: parties and khata"
 
 **Independent Test**: quickstart 4.
 
-- [ ] T041 [P] [US4] Write tests in `core/tests/khata/partyImportRows.test.ts`: maps name, type, phones, address, area, pin, GSTIN, tier, limit, days, opening balance, as-of date; reports bad rows with row and column; groups duplicates by phone and near-identical name; totals good rows
-- [ ] T042 [P] [US4] Write tests in `desktop/src/main/services/import/PartyImport.test.ts`: commit refuses a typed total that differs by even 1 paisa (`TOTAL_MISMATCH`); commit is one transaction creating parties and one `opening_balance` entry each with the import batch id; importing the same file twice posts nothing new
-- [ ] T043 [US4] Implement `core/src/khata/partyImportRows.ts` and `desktop/src/main/services/import/PartyImport.ts` on 002's `ImportService` (or a CSV preview here if 002's is absent) to pass T041 and T042
-- [ ] T044 [P] [US4] Build `desktop/src/renderer/features/khata/PartyImport/` (errors, duplicate groups, total, "type the total from your books to confirm")
-- [ ] T045 [US4] Write the e2e spec `desktop/tests/e2e/partyImport.spec.ts` for quickstart 4; run it on the owner's real balances (SC-005) and record the result in `specs/004-parties-khata/plan.md`
+- [x] T041 [P] [US4] Write tests in `core/tests/khata/partyImportRows.test.ts`: maps name, type, phones, address, area, pin, GSTIN, tier, limit, days, opening balance, as-of date; reports bad rows with row and column; groups duplicates by phone and near-identical name; totals good rows
+- [x] T042 [P] [US4] Write tests in `desktop/src/main/services/import/PartyImport.test.ts`: commit refuses a typed total that differs by even 1 paisa (`TOTAL_MISMATCH`); commit is one transaction creating parties and one `opening_balance` entry each with the import batch id; importing the same file twice posts nothing new
+- [x] T043 [US4] Implement `core/src/khata/partyImportRows.ts` and `desktop/src/main/services/import/PartyImport.ts` on 002's `ImportService` (or a CSV preview here if 002's is absent) to pass T041 and T042
+- [x] T044 [P] [US4] Build `desktop/src/renderer/features/khata/PartyImport/` (errors, duplicate groups, total, "type the total from your books to confirm")
+- [x] T045 [US4] Write the e2e spec `desktop/tests/e2e/partyImport.spec.ts` for quickstart 4; run it on the owner's real balances (SC-005) and record the result in `specs/004-parties-khata/plan.md`
 
 ---
 

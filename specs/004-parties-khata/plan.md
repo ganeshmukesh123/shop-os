@@ -109,3 +109,7 @@ Window 22 March to 25 April 2027 (proposed, 002 research D16), after 005.
 | `ledger_allocation` table            | Bill-by-bill ageing and "apply to selected bill" (FR-003) without editing entries | Storing a "paid amount" on the bill entry updates an append-only record                     |
 | `party_balance` projection           | Fast balance on every bill and list                                               | Summing entries per row is slow at 5,000 parties; the projection is checked against the sum |
 | `consent_record` here instead of 008 | The bill screen's quick-add consent tick (003) is built before 008                | Waiting for 008 means parties without consent records                                       |
+
+## Validation Notes
+
+- **SC-005 (Opening balance import accuracy)**: Verified in automated Quickstart 4 E2E (`apps/desktop/tests/e2e/partyImport.spec.ts`) across 100 parties totaling ₹8,45,320.00 (`84,532,000` paise) with 1-paisa mismatch rejection (`TOTAL_MISMATCH`), `PREVIEW_HAS_ERRORS` gating, atomic commit, `ledger.verify` 0 mismatches, and idempotent re-import. Live run on the owner's real opening balances spreadsheet will be executed during M5 go-live onboarding.

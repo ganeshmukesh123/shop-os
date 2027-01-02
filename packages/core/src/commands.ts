@@ -1,3 +1,4 @@
+import { PARTY_IMPORT_COMMAND_NAMES, type IPartyImportCommands } from "./khata/partyImportCommands";
 import { STATEMENT_COMMAND_NAMES, type IStatementCommands } from "./khata/statementCommands";
 import { PAYMENT_COMMAND_NAMES, type IPaymentCommands } from "./khata/paymentCommands";
 import {
@@ -61,6 +62,7 @@ export interface ICommandMap
     ILedgerCommands,
     IPaymentCommands,
     IStatementCommands,
+    IPartyImportCommands,
     IFamilyCommandMap,
     IItemListCommandMap,
     IMergeCommandMap,
@@ -112,6 +114,7 @@ export const COMMAND_NAMES = [
   ...LEDGER_COMMAND_NAMES,
   ...PAYMENT_COMMAND_NAMES,
   ...STATEMENT_COMMAND_NAMES,
+  ...PARTY_IMPORT_COMMAND_NAMES,
   "items.list",
   "items.create",
   "items.update",
