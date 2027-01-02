@@ -4,6 +4,7 @@ import { ThemePicker } from "../../../shared/theme/ThemePicker";
 import { useThemePreference } from "../../../shared/theme/useThemePreference";
 import { uiText } from "../../../shared/text/strings";
 import { useRoleAccess } from "../../control/AccessGate";
+import { AuditViewer } from "../../control/AuditViewer";
 import { RolesScreen } from "../../control/Roles";
 import { UsersScreen } from "../../control/Users";
 import { BackupSection } from "./components/BackupSection/BackupSection";
@@ -34,6 +35,7 @@ export function SettingsScreen() {
   const canEditSettings = can("settings.edit");
   const canExportData = can("data.export");
   const canManageUsers = can("users.manage");
+  const canViewAudit = can("report.profit");
   const showBackupSection = canEditSettings || canExportData;
   const templateCheck = checkNumberTemplate(shopProfile, new Date());
   const idleMinutes = shopProfile.idleLockMinutes ?? 5;
@@ -64,6 +66,11 @@ export function SettingsScreen() {
           {canManageUsers && (
             <Tabs.Trigger data-testid={TEST_IDS.rolesTab} value="roles">
               {tabLabels.roles}
+            </Tabs.Trigger>
+          )}
+          {canViewAudit && (
+            <Tabs.Trigger data-testid={TEST_IDS.auditTab} value="audit">
+              {tabLabels.audit}
             </Tabs.Trigger>
           )}
         </Tabs.List>
@@ -142,6 +149,13 @@ export function SettingsScreen() {
           <Tabs.Content value="roles">
             <Box pt="3">
               <RolesScreen />
+            </Box>
+          </Tabs.Content>
+        )}
+        {canViewAudit && (
+          <Tabs.Content value="audit">
+            <Box pt="3">
+              <AuditViewer />
             </Box>
           </Tabs.Content>
         )}

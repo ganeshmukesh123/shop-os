@@ -98,8 +98,8 @@ description: "Task list for feature 005: roles, approvals, audit log, cash day-c
 - [x] T036 [P] [US3] Write tests in `desktop/tests/integration/auditCoverage.test.ts`: item create and update, price change, party and settings changes, bill save and cancel, approvals, exports, backups and restores each write one entry with the changed fields only in `before_json` and `after_json`; extend this suite in T043/T048 for cash open (including implicit open), start/cancel count, close with count, and report creation
 - [x] T037 [US3] Call `AuditPort.record` from every existing writing service (`InventoryService`, `BillingService`, `SettingsService`, `BackupService`, and 002's services) to pass the existing-service cases in T036
 - [x] T038 [US3] Implement `audit.list`, `audit.verify` and `audit.export` (requires `data.export`; the export itself is audited)
-- [ ] T039 [P] [US3] Build `desktop/src/renderer/features/control/AuditViewer/` (filters by date, user, action, item; before and after side by side; "Chain verified" or "Chain broken at entry 1234")
-- [ ] T040 [US3] Write `desktop/tests/e2e/auditTamper.spec.ts` for quickstart 3 steps 2 to 4 (tamper attempts with the `sqlite3` CLI on a test copy; SC-002)
+- [x] T039 [P] [US3] Build `desktop/src/renderer/features/control/AuditViewer/` (filters by date, user, action, item; before and after side by side; "Chain verified" or "Chain broken at entry 1234")
+- [x] T040 [US3] Write `desktop/tests/e2e/auditTamper.spec.ts` for quickstart 3 steps 2 to 4 (tamper attempts with the `sqlite3` CLI on a test copy; SC-002)
 
 ---
 
